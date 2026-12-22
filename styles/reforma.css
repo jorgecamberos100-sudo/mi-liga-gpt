@@ -209,6 +209,7 @@ body:not(.sitio) { font-family: var(--texto); }
 }
 
 /* piezas de los paneles */
+body:not(.sitio) .acts { align-items: center; } body:not(.sitio) .acts .chip { align-self: center; } .modo-app .tabbar a { font-size: 11px; font-stretch: 84%; }
 body:not(.sitio) .btn { font: 800 15px/1.15 var(--texto); letter-spacing: 0; color: #0a0a0a; border-radius: 0; padding: 13px 20px; clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%); } body:not(.sitio) .btn.ghost { background: #26262e; border: 0; color: #fff; } body:not(.sitio) .btn.sm { padding: 11px 16px; font-size: 14px; }
 body:not(.sitio) :is(input, select, textarea, .chip, .top p, .cl-who span, .fld label, .tabbar a) { font-family: var(--texto); }
 body:not(.sitio) .view > .cl-card { background: var(--panel); padding: 20px 18px; clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 22px, 100% 100%, 0 100%); }

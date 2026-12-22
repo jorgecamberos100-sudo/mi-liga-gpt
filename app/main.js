@@ -75,7 +75,10 @@ async function getCtx(clubId, teamId) {
   return cache[k];
 }
 
-async function route() {
+// Deja a la vista la pestaña en la que se está, aunque la fila sea más ancha que la pantalla.
+const centrar = () => document.querySelectorAll(".tabbar, .sts, .tts").forEach((n) => { const a = n.querySelector("[aria-current]"); if (a && n.scrollWidth > n.clientWidth) n.scrollLeft = a.offsetLeft - n.offsetLeft - (n.clientWidth - a.offsetWidth) / 2; });
+const route = () => dibujar().then(centrar);
+async function dibujar() {
   let { club, team, view } = parse();
   document.body.classList.remove("sitio", "fijo");
   document.body.classList.toggle("modo-app", esApp()); document.body.classList.toggle("modo-web", !esApp());

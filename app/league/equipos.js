@@ -25,7 +25,7 @@ export async function render(ctx) {
       <button class="btn" type="submit">Crear código</button></form>
     ${invites.map((i) => {
       const dead = !i.active || (i.expires_at && new Date(i.expires_at) < new Date()) || (i.max_uses && i.uses >= i.max_uses);
-      const msg = `Te invito a vincular tu equipo con ${ctx.l.name}. Código: ${i.code}. Entra a ${appURL()}#/cuenta, abre «Vincular con una liga» y escríbelo.`;
+      const msg = `Te invito a vincular tu equipo con ${ctx.l.name}. Código: ${i.code}. Entra a ${appURL()}#/cuenta, abre «Vincular con la liga» y escríbelo.`;
       return `<div class="cl-row static inv${dead ? " off" : ""}"><span><b class="code">${esc(i.code)}</b><small>${esc(i.label || "Sin nombre")} · ${i.uses}${i.max_uses ? "/" + i.max_uses : ""} usos${i.expires_at ? " · vence " + esc(dshort(i.expires_at)) : ""}${dead ? " · " + (i.active ? "agotado o vencido" : "revocado") : ""}</small></span>
         ${dead ? "" : `<span class="acts">${btn("Copiar", `data-la="copy" data-v="${esc(i.code)}"`, "ghost")}<a class="btn sm ghost" href="${esc(waLink(msg))}" target="_blank" rel="noopener">WhatsApp</a>${btn("Revocar", `data-la="revoke" data-v="${esc(i.code)}"`, "ghost")}</span>`}</div>`;
     }).join("")}`);

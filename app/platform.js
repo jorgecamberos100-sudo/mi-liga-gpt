@@ -82,7 +82,7 @@ async function hub(app, user) {
   if (roles.includes("team")) parts.push(await teamsCard());
   if (roles.includes("league")) parts.push(await leaguesCard());
   parts.push(await plansCard());
-  parts.push(card("¿Te invitaron a administrar una liga?", `<form data-pf="adminjoin" class="fld"><label>Código de administrador<input name="code" placeholder="XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" required></label>
+  parts.push(card(FUNCIONES.planes ? "¿Te invitaron a administrar una liga?" : "¿Te invitaron a administrar la liga?", `<form data-pf="adminjoin" class="fld"><label>Código de administrador<input name="code" placeholder="XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" required></label>
     <button class="btn ghost" type="submit">Entrar a la liga</button><p class="msg" role="alert" hidden></p><p class="hint">La liga te da el código y define qué puedes hacer. Cada código sirve una sola vez.</p></form>`));
   const missing = Object.keys(ROLES).filter((r) => !roles.includes(r) && (FUNCIONES.planes || r !== "league"));
   parts.push(card("Lo que organizas", `<p>${roles.map((r) => ROLES[r][0]).join(" y ")}.</p>
@@ -109,7 +109,7 @@ async function teamsCard() {
     return `<a class="cl-row" href="#/${esc(m.club_id)}/${esc(m.team_id)}/inicio"><span><b>${esc(name(m.club_id))}</b><small>${esc(m.team_id)}${esc(why)}</small></span>${FUNCIONES.planes ? `<span class="chip ok">${esc(e ? e.name : "")}</span>` : ""}</a>`
       + act.map((x) => `<div class="cl-row static sub"><span><b>${esc(x.league_name || x.league_id)}</b><small>${FUNCIONES.planes && x.status === "approved" && x.pro ? "Pro cubierto por la liga" : ""}</small></span><span class="acts">${chip(LST[x.status][1], LST[x.status][0])}${x.status === "approved" ? `<button type="button" class="btn sm" data-cl="regleague" data-c="${esc(m.club_id)}" data-t="${esc(m.team_id)}">Registrar jugadores</button>` : ""}<button type="button" class="btn sm ghost" data-cl="unlink" data-id="${esc(x.id)}">${x.status === "pending" ? "Cancelar" : "Dejar la liga"}</button></span></div>`).join("");
   }).join("");
-  const linkForm = mine.length ? `<form data-pf="link" class="fld"><label>Vincular con una liga<input name="code" placeholder="Código de la liga" autocomplete="off" autocapitalize="characters" required></label>
+  const linkForm = mine.length ? `<form data-pf="link" class="fld"><label>Vincular con la liga<input name="code" placeholder="Código de la liga" autocomplete="off" autocapitalize="characters" required></label>
     ${mine.length > 1 ? `<label>Equipo<select name="team">${mine.map((m) => `<option value="${esc(m.club_id)}/${esc(m.team_id)}">${esc(name(m.club_id))}</option>`).join("")}</select></label>` : `<input type="hidden" name="team" value="${esc(mine[0].club_id)}/${esc(mine[0].team_id)}">`}
     <button class="btn ghost" type="submit">Pedir vinculación</button><p class="msg" role="alert" hidden></p><p class="hint">Tu liga te da el código.${FUNCIONES.planes ? " Al vincularte, la liga puede darte Pro sin costo mientras su contrato siga vigente." : ""}</p></form>` : "";
   const form = `<form data-pf="team" class="fld"><label>${mine.length ? "Crear otro equipo" : "Crea tu equipo"}<input name="nm" placeholder="Nombre del equipo" maxlength="60" required></label>
