@@ -3,14 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#071a12">
+<meta name="theme-color" content="#0b110d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Mi Liga">
 <title>Mi Liga</title>
 <meta name="description" content="Mi Liga: la página pública y el control de tu liga de fútbol amateur en un solo lugar. Tabla, calendario, goleo, resultados y cobros desde el celular.">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/favicon.png">
+<link rel="icon" href="icons/favicon.png" type="image/png">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="stylesheet" href="styles/fonts.css">
 <link rel="stylesheet" href="styles/app.css">
@@ -27,13 +28,15 @@
 </script>
 </head>
 <body>
-<div id="app" class="app-shell"><main class="content" aria-label="Cargando Mi Liga">
-<div class="skeleton" style="height:44px;width:55%"></div>
-<div class="skeleton" style="height:120px"></div>
-<div class="skeleton" style="height:180px"></div>
-<div class="skeleton" style="height:56px"></div></main></div>
+<div id="escena" data-toma="aerea" hidden>
+  <picture><source media="(min-aspect-ratio: 105/100)" srcset="img/aerea-ancha.webp"><img class="fija fija-aerea" src="img/aerea.webp" alt=""></picture>
+  <picture><source media="(min-aspect-ratio: 105/100)" srcset="img/tierra-ancha.webp"><img class="fija fija-tierra" src="img/tierra.webp" alt=""></picture>
+  <div class="fija-marca" aria-hidden="true"><div class="fija-logo"></div><div class="fija-nombre"></div></div>
+</div>
+<div id="app"><main class="content" aria-label="Cargando la liga"></main></div>
 <div id="sheet-root"></div>
 <div id="toast-root" aria-live="polite"></div>
+<script>/* La primera imagen sale antes que el resto. */ if (/^(#\/?(liga)?)?$/.test(location.hash.split("?")[0])) { var e = document.getElementById("escena"); e.hidden = false; if (/liga/.test(location.hash)) e.dataset.toma = "pasto"; }</script>
 <script type="module" src="app/fase1/app.js"></script>
 <noscript><p style="padding:16px">Para ver Mi Liga, activa JavaScript en tu navegador.</p></noscript>
 </body>

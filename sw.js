@@ -1,22 +1,13 @@
 // Mi Liga — service worker: red primero, copia guardada sin señal.
 // Así la app abre en la cancha aunque no haya datos, después de la primera visita.
-// La pieza 3D de la portada carga Three.js desde CDN de forma diferida; la
-// primera visita necesita señal para bajarlo y después queda en esta caché.
-// Sin señal en la primera visita, la portada muestra el escudo SVG completo.
-const CACHE = "mi-liga-fase1-v2";
+// La escena 3D y Three.js viven en el mismo sitio: no dependen de nadie más y
+// también abren sin señal después de la primera visita.
+const CACHE = "mi-liga-v10";
 const CORE = [
-  "./",
-  "index.html",
-  "manifest.webmanifest",
-  "styles/fonts.css",
-  "styles/app.css",
-  "app/config.js",
-  "app/fase1/app.js",
-  "app/fase1/hero3d.js",
-  "app/fase1/data.js",
-  "app/league/categories.js",
-  "icons/icon-192.png",
-  "icons/icon-512.png",
+  "./", "index.html", "manifest.webmanifest", "styles/fonts.css", "styles/app.css",
+  "app/config.js", "app/fase1/app.js", "app/fase1/data.js", "app/fase1/escudos.js", "app/fase1/entrada.js", "app/fase1/escena3d.js",
+  "app/league/categories.js", "vendor/three.module.min.js",
+  "img/aerea.webp", "img/tierra.webp", "img/pasto.webp", "icons/icon-192.png", "icons/icon-512.png",
 ];
 
 self.addEventListener("install", (e) => {

@@ -1,19 +1,31 @@
 {
-  "background_color": "#071a12",
-  "description": "La página y el control de tu liga de fútbol amateur, en un solo lugar.",
+  "background_color": "#2c6a1f",
+  "description": "La página web y la plataforma de tu liga de fútbol, en un solo lugar.",
   "display": "standalone",
   "icons": [
     {
-      "purpose": "any maskable",
-      "sizes": "192x192",
       "src": "icons/icon-192.png",
-      "type": "image/png"
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
     },
     {
-      "purpose": "any maskable",
-      "sizes": "512x512",
       "src": "icons/icon-512.png",
-      "type": "image/png"
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     },
     {
       "src": "icons/icon.svg",
@@ -24,9 +36,9 @@
   ],
   "lang": "es-MX",
   "name": "Mi Liga",
-  "orientation": "portrait",
   "scope": "./",
   "short_name": "Mi Liga",
   "start_url": "./",
-  "theme_color": "#071a12"
+  "theme_color": "#0b110d",
+  "id": "./"
 }

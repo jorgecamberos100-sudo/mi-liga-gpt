@@ -1,7 +1,7 @@
 // Mi Liga — configuración única de la app.
 // El nombre del producto vive SOLO aquí; toda la app lo lee de este archivo.
 export const APP_NAME = "Mi Liga";
-export const APP_TAGLINE = "La página y el control de tu liga, en un solo lugar";
+export const APP_TAGLINE = "La página web y la plataforma de tu liga, en un solo lugar";
 
 // Conexión a la base de datos (Supabase). Fase 1 trabaja en modo de prueba local:
 // todo se guarda en este navegador y funciona sin señal después de la primera visita.
