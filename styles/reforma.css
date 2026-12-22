@@ -139,7 +139,7 @@ body.fijo { overflow: hidden; }
 
 .pie { position: relative; overflow: hidden; background: #000; padding: 40px 18px calc(34px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 18px; justify-items: start; color: #c9c9d2; font-size: 14.5px; } .pie img { height: 112px; } .pie p { margin: 3px 0 0; } .pie p:first-child { font-weight: 800; font-size: 17px; color: #fff; }
 .pie::after { content: ""; position: absolute; top: -10%; bottom: -10%; right: -8px; width: 74px; background: linear-gradient(90deg, var(--naranja) 0 28%, #000 28% 34%, #fff 34% 64%, #000 64% 70%, var(--azul) 70%); transform: skewX(-24deg); }
-.web .chat { background: var(--panel); border: 0; border-radius: 0; } .web .chat input { background: #1e1e25; border: 0; border-radius: 0; padding: 14px; font-size: 16px; } .web .chat h2 { font-size: 21px; letter-spacing: -.01em; } .web .chat h2::after { display: none; }
+.web .chat { background: var(--panel); border: 0; border-radius: 0; padding: 20px 18px; clip-path: polygon(0 0, calc(100% - 26px) 0, 100% 26px, 100% 100%, 0 100%); } .pie > div:not(.rd) { padding-right: 84px; } .web .chat input { background: #1e1e25; border: 0; border-radius: 0; padding: 14px; font-size: 16px; } .web .chat h2 { font-size: 21px; letter-spacing: -.01em; } .web .chat h2::after { display: none; }
 .web :focus-visible, .ap :focus-visible { outline: 3px solid #ffb066; outline-offset: 2px; }
 
 /* ---- tableta ---- */
@@ -162,7 +162,7 @@ body.fijo { overflow: hidden; }
   .tj-h h2 { font-size: 24px; } .tb td { padding: 10px; } .bn { min-height: 220px; padding: 26px 26px; align-content: start; } .bn b { font-size: clamp(22px, 1.95vw, 34px); } .bn::before { width: 74px; right: -6px; } [data-punto="cielo"] .esc-luz { background: linear-gradient(180deg, rgba(5, 5, 6, .12), rgba(5, 5, 6, .2) 42%, rgba(5, 5, 6, .8) 74%, rgba(5, 5, 6, .92)); }
   .esc-luz { background: linear-gradient(180deg, rgba(5, 5, 6, .35), rgba(5, 5, 6, .3) 30%, rgba(5, 5, 6, .84) 62%, rgba(5, 5, 6, .94)); }
   .pie { padding: 44px 48px; grid-template-columns: auto 1fr auto; } .pie .rd { grid-column: auto; margin-right: 110px; }
-  .ancha .pts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); } .ancha .pt { grid-template-columns: minmax(0, 1fr) 128px minmax(0, 1fr); } .ancha .pt, .ancha .pt:nth-child(odd) { background: none; box-shadow: inset 0 1px 0 #24242b; }
+  .ancha .pts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 28px; padding-inline: 8px; } .ancha .pt { grid-template-columns: minmax(0, 1fr) 128px minmax(0, 1fr); } .ancha .pt, .ancha .pt:nth-child(odd) { background: none; box-shadow: inset 0 1px 0 #24242b; }
   /* inicio: panel negro cortado en diagonal, como el escudo */
   .ini .ri { width: 48vw; position: absolute; height: 100vh; bottom: auto; }
   .ini .ri::before { inset: 0 0 0 -60vh; transform: skewX(var(--incl)); transform-origin: 100% 0; background: linear-gradient(90deg, #050506 calc(100% - 112px), #000 0 calc(100% - 104px), var(--naranja) 0 calc(100% - 74px), #000 0 calc(100% - 66px), #fff 0 calc(100% - 40px), #000 0 calc(100% - 32px), var(--azul) 0); }
