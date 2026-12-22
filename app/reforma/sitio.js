@@ -64,10 +64,15 @@ function goleo(T, max) {
   return `<div class="tb-w"><table class="tb"><thead><tr><th class="n">Jugador</th><th class="n">Equipo</th><th>Goles</th></tr></thead><tbody>${g.map((x, i) => `<tr><td class="n"><i>${i + 1}</i><span>${esc(x.jugador)}</span></td><td class="n eqc">${esc(x.equipo)}</td><td class="p">${esc(x.goles)}</td></tr>`).join("")}</tbody></table></div>`;
 }
 const sanc = (T, max) => { const s = max ? T.sancionados.slice(0, max) : T.sancionados; return s.length ? `<div class="tb-w"><table class="tb"><thead><tr><th class="n">Jugador</th><th class="n">Equipo</th><th>Partidos</th></tr></thead><tbody>${s.map((x) => `<tr><td class="n"><span>${esc(x.jugador)}</span></td><td class="n eqc">${esc(x.equipo)}</td><td class="p">${esc(x.partidos ?? "")}</td></tr>`).join("")}</tbody></table></div>` : ""; };
+// Con la vuelta jugada: la suma de los dos partidos, y abajo cómo quedó la vuelta.
+function marcadorGlobal(p) {
+  const g = /^(\d+)\s*-\s*(\d+)$/.exec(p.global || ""), pen = p.pl != null ? `, ${p.pl}-${p.pv} pen.` : "";
+  return g ? `<b>${+g[1] + p.gl} - ${+g[2] + p.gv}</b><small>Global (vuelta ${p.gl}-${p.gv}${pen})</small>` : `<b>${p.gl} - ${p.gv}</b><small>Final${pen}</small>`;
+}
 // Llaves de la eliminatoria: cada cruce con su global.
 function llaves(T) {
   const ps = T.partidos.filter((p) => p.llave != null).sort((a, b) => a.llave - b.llave); if (!ps.length) return "";
-  return `<ul class="lls">${ps.map((p) => `<li class="ll"><span class="ll-e">${escudo(T, p.local)}<b>${esc(p.local)}</b></span><span class="ll-c">${jugado(p) ? `<b>${p.gl} - ${p.gv}</b><small>Final</small>` : p.global ? `<b>${esc(p.global)}</b><small>Global de ida</small>` : "<b>vs</b>"}</span><span class="ll-e v"><b>${esc(p.visita)}</b>${escudo(T, p.visita)}</span></li>`).join("")}</ul>`;
+  return `<ul class="lls">${ps.map((p) => `<li class="ll"><span class="ll-e">${escudo(T, p.local)}<b>${esc(p.local)}</b></span><span class="ll-c">${jugado(p) ? marcadorGlobal(p) : p.global ? `<b>${esc(p.global)}</b><small>Global de ida</small>` : "<b>vs</b>"}</span><span class="ll-e v"><b>${esc(p.visita)}</b>${escudo(T, p.visita)}</span></li>`).join("")}</ul>`;
 }
 
 // ---------- marco: franja, barra, menús, pie ----------
@@ -85,7 +90,7 @@ function marco(L, TS, cuerpo, { T = null, sec = "", titulo = "" } = {}) {
 
 // ---------- pantallas ----------
 function vInicio(L, TS, todos) {
-  const ps = todos.flatMap((T) => T.partidos.map((p) => ({ ...p, T }))), ult = ps.filter(jugado).sort((a, b) => cuando(b).localeCompare(cuando(a))).slice(0, 8), prox = ps.filter((p) => !jugado(p) && !paso(p) && p.estado !== "canceled").sort((a, b) => cuando(a).localeCompare(cuando(b))).slice(0, 8);
+  const ps = todos.flatMap((T) => T.partidos.map((p) => ({ ...p, T }))), ult = todos.flatMap((T) => T.partidos.filter((p) => jugado(p) && !/consolaci/i.test(p.jornada || "")).sort((a, b) => cuando(b).localeCompare(cuando(a))).slice(0, 4).map((p) => ({ ...p, T }))), prox = ps.filter((p) => !jugado(p) && !paso(p) && p.estado !== "canceled").sort((a, b) => cuando(a).localeCompare(cuando(b))).slice(0, 8);
   return `<div class="car" tabindex="0" aria-label="Torneos en juego">${todos.map((T, i) => `<a class="sl s${i % 3}" href="${ruta(T.id)}"><small>${esc(T.temporada || L.temporada)}</small><b>${esc(T.nombre)}</b><span>${esc(T.fase || "Ver torneo")}</span></a>`).join("")}</div><div class="car-p" aria-hidden="true">${todos.map((_, i) => `<i${i ? "" : ' class="on"'}></i>`).join("")}</div>
     <div class="cols">${tarjeta("Resultados", `<div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="true" data-tb="u">Últimos</button><button type="button" role="tab" aria-selected="false" data-tb="p">Próximos</button></div><div data-pn="u">${lista(null, ult, "Todavía no hay partidos jugados.")}</div><div data-pn="p" hidden>${lista(null, prox, L.calendario || "Todavía no están cargados los próximos partidos.")}</div>`)}
     ${tarjeta("Torneos", `<div class="bns">${todos.map((T) => `<a class="bn" href="${ruta(T.id)}"><b>${esc(T.nombre)}</b><span>${esc([Math.max(T.total, T.equipos.length) ? Math.max(T.total, T.equipos.length) + " equipos" : "", T.fase].filter(Boolean).join(" · "))}</span></a>`).join("")}</div>`)}
@@ -157,7 +162,7 @@ export async function renderSitio(app, partes) {
     else { const s = SEC[b] ? b : "resumen", v = { resumen: vResumen, liga: vLiga, resultados: vResultados, equipos: vEquipos, goleo: (t) => tarjeta("Goleadores", goleo(t) || vacio("Todavía no está cargado el goleo de este torneo."), { h: "h1" }), sancionados: (t) => tarjeta("Jugadores sancionados", sanc(t) || vacio("Todavía no hay sanciones cargadas."), { h: "h1" }) }[s]; html = marco(L, TS, v(T), { T, sec: s, titulo: SEC[s] }); }
   } else if (sec === "entrar") html = marco(L, TS, vEntrar(), { sec });
   else { const Ts = (await Promise.all(TS.map((t) => torneo(t.id)))).filter(Boolean); html = marco(L, TS, sec === "torneos" ? vTorneos(L, Ts) : vInicio(L, TS, Ts), { sec: sec === "torneos" ? sec : "inicio" }); T = null;
-    app.innerHTML = html; const pc = document.getElementById("pub-chat"), x = Ts.find((t) => t.raw); if (pc && x) mountChat(pc, L.id, x.raw); }
+    app.innerHTML = html; const pc = document.getElementById("pub-chat"), x = Ts.find((t) => t.raw); if (pc && x) mountChat(pc, L.id, { ...x.raw, goleo: x.goleo }); }
   if (!app.querySelector(".web") || sec === "t" || sec === "entrar") app.innerHTML = html;
   eventos(app, L, T);
 }
