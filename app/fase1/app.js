@@ -6,7 +6,8 @@ import { APP_NAME, APP_TAGLINE, SMS_AUTH_ENABLED } from "../config.js";
 import { createDemoState } from "./data.js";
 import { computeStandings, computeScorers, roundRobin, validateResult, isCrossCategory } from "../league/categories.js";
 import { escudoEquipo, escudoLiga, relieveDeLiga, relieveListo, relieveDeEquipo, equipoListo, tono } from "./escudos.js";
-import { ponerToma } from "./entrada.js";
+import { ponerToma, otraFoto } from "./entrada.js";
+import { guardarFoto } from "./tomas.js";
 
 const LS_STATE = "miliga-fase1-estado-v1";
 const LS_SESSION = "miliga-fase1-sesion-v1";
@@ -865,6 +866,8 @@ function viewAjustes() {
       <label class="field"><span class="label">Nombre</span><input class="input" name="name" value="${esc(L.name)}" required></label>
       <label class="field"><span class="label">Logo (del logo salen los colores)</span>
       <input class="input" type="file" accept="image/*" data-change="logo-file-ajustes"></label>
+      <label class="field"><span class="label">Foto de la cancha (fondo de la página)</span>
+      <input class="input" type="file" accept="image/*" data-change="foto-pasto"></label>
       <div class="row wrap-gap">
         <label class="field grow"><span class="label">Color principal</span><input class="input color-input" name="primary" type="color" value="${esc(L.colors.primary)}"></label>
         <label class="field grow"><span class="label">Color de acento</span><input class="input color-input" name="accent" type="color" value="${esc(L.colors.accent)}"></label>
@@ -1379,6 +1382,10 @@ document.addEventListener("change", (e) => {
   else if (c === "birth") {
     const age = (Date.now() - new Date(el.value).getTime()) / (365.25 * 24 * 3600 * 1000);
     document.getElementById("tutor-box").hidden = !(age < 18);
+  }
+  else if (c === "foto-pasto") {
+    const file = el.files && el.files[0];
+    if (file) guardarFoto(file).then(() => { otraFoto(); toast("Foto guardada: ya es el fondo de tu página."); }).catch(() => toast("No se pudo guardar la foto. Prueba con otra."));
   }
   else if (c === "logo-file" || c === "logo-file-ajustes") {
     const file = el.files && el.files[0];
