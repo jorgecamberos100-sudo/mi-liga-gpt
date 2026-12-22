@@ -12,7 +12,7 @@ La hoja es `styles/app.css`. Si algo cambia allí, se corrige aquí.
 
 ## Reglas
 
-1. **La cancha es la imagen de la marca.** Entrada en 3D (`docs/FASE1.md`) y textura
+1. **La cancha es la imagen de la marca.** Tomas de la entrada (`docs/FASE1.md`) y pasto
    `img/pasto.webp` en los encabezados. No se usan fotos de banco ni ilustraciones sueltas.
 2. **El color es de cada liga.** `--league` sale de su logo; el JS calcula `--league-ink`
    (texto encima), `--league-text` (texto sobre fondo claro u oscuro, con contraste) y
@@ -25,8 +25,9 @@ La hoja es `styles/app.css`. Si algo cambia allí, se corrige aquí.
 5. **Esquinas:** 14px en botones y campos, 22px en tarjetas. **Margen lateral:** 20px en
    celular, 32px desde 700px.
 6. **Toque mínimo de 44px**, 52px en botones principales. Nada se desborda a 360px.
-7. **Escudos** dibujados por código (`app/fase1/escudos.js`), con forma y símbolo propios
-   por equipo. Nunca se deforman.
+7. **Escudos.** El de la liga es una pieza con relieve (`app/fase1/relieve.js`): oro, esmalte
+   y balón. Los de equipo se dibujan en `app/fase1/escudos.js`, con forma y símbolo propios.
+   Nunca se deforman.
 8. **Un botón principal por decisión.** El verde de WhatsApp solo es para WhatsApp.
 9. **Palabras de la liga:** «Encargado de la liga», «Encargado de equipo», «Jornada 5»,
    «12:00 p. m.». En pantalla no se escribe «delegado», «organizador» ni «J5».

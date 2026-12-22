@@ -31,19 +31,18 @@ entorno y Taste traía auditorías de seguridad mixtas: no se instaló nada.
   nombre/colores recolorea, tema claro manual, crear liga en 4 pasos, registro
   de menor pide tutor). Primera carga local medida: ~0.5 s.
 
-## Entrada 3D
+## Entrada de la cancha
 
-- La cancha es una escena 3D hecha con código (`app/fase1/escena3d.js`, Three.js r160
-  y sombreadores propios): pasto por hojas, balón, portería con red, cielo y nubes.
-- Toma aérea: el logo de la liga pintado en el círculo central. Al entrar, la cámara
-  baja al pasto: balón a la izquierda, portería al fondo a la derecha y el escudo con
-  el nombre de la liga en el cielo. Esa toma queda de fondo en la página de inicio.
-- Logo, nombre y colores salen de cada liga (`app/fase1/escudos.js`).
-- `app/fase1/entrada.js` la carga después de pintar la portada. Mientras carga, sin
-  WebGL, con ahorro de datos o en un equipo lento se ven las fotos fijas de la misma
-  escena (`img/`). Se pausa al bajar la página y respeta «reducir movimiento».
-- Three.js vive en `vendor/` (licencia MIT incluida). No se usa CDN.
-- Pendiente: medir fluidez en celulares reales, Android e iPhone.
+- Las dos tomas y la bajada de cámara se calculan con un trazador de rayos propio
+  (`tools/cancha/`): hojas de pasto, balón, portería, red y árboles con luz, sombras y
+  desenfoque reales. El celular solo muestra el resultado, así que no se calienta ni se traba.
+- `app/fase1/entrada.js` pone encima, en su lugar exacto en cada cuadro, el logo de la
+  liga pintado en el círculo central y el escudo con el nombre en el cielo.
+- `app/fase1/relieve.js` convierte el escudo de cada liga en una pieza con volumen.
+  Trabaja en un hilo aparte y guarda el resultado en el celular.
+- En pantalla ancha, con «reducir movimiento», con ahorro de datos o si el video no está
+  listo, la toma cambia con un fundido.
+- Origen y licencia de las imágenes: `img/CREDITOS.md`.
 
 ## Estándar base de apps (George, 2026-12-21)
 

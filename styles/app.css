@@ -56,7 +56,7 @@ a { -webkit-tap-highlight-color: transparent; }
 #escena { position: fixed; inset: 0; height: 100lvh; z-index: 0; overflow: hidden; background: #3f6b22; }
 .set { position: absolute; inset: 0; } .set .fija, .bajada { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; } .set .fija { transition: opacity .55s var(--ease); }
 .fija-tierra, #escena[data-toma="pasto"] .fija-aerea, .bajada { opacity: 0; } #escena[data-toma="pasto"] .fija-tierra { opacity: 1; } #escena.bajando .bajada { opacity: 1; } #escena.bajando .fija { opacity: 0 !important; transition: none; }
-.pintura { position: absolute; left: 0; top: 0; width: 900px; height: 900px; transform-origin: 0 0; } .pintura, .cielo { visibility: hidden; } .pintura.lista, .cielo.lista { visibility: visible; }
+.pintura { position: absolute; left: 0; top: 0; width: 900px; height: 900px; transform-origin: 0 0; } .pintura, .cielo { visibility: hidden; opacity: 0; } .pintura.lista, .cielo.lista { visibility: visible; }
 .cielo { position: absolute; left: 0; top: 0; will-change: transform; } #escena:not(.bajando) .pintura, #escena:not(.bajando) .cielo { transition: opacity .5s; }
 @media (min-aspect-ratio: 105/100) {
 }
