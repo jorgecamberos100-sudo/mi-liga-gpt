@@ -10,7 +10,9 @@
 //   computadora (a lo ancho): los mismos con -ancho antes de .mp4 (dron-balon-ancho.mp4 …)
 // El primer cuadro y el último de cada uno deben coincidir con la foto de donde sale y a donde llega.
 const IMG = (f) => new URL("../../img/entrada/" + f, import.meta.url).href;
-const VID = (f) => new URL("../../video-entrada/" + f, import.meta.url).href;
+// ?videos=prueba usa clips de ensayo (barras de color) para comprobar el recorrido antes de tener los buenos.
+const CARPETA = new URLSearchParams(location.search).get("videos") === "prueba" ? "tests/video-prueba/" : "video-entrada/";
+const VID = (f) => new URL("../../" + CARPETA + f, import.meta.url).href;
 const FOTO = { dron: ["cancha-con-escudo.jpg", "cancha-ancha.jpg"], balon: ["3-balon-cerca.jpg", "balon-ancho.jpg"], cielo: ["luces.jpg", "luces-ancho.jpg"] };
 const VIDEOS = ["dron-balon", "balon-dron", "balon-cielo", "cielo-balon"];
 const SIGUE = { dron: "balon", balon: "cielo", cielo: "balon" };
