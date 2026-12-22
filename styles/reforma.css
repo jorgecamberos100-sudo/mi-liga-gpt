@@ -219,6 +219,8 @@ body:not(.sitio) .view > .cl-card { background: var(--panel); padding: 20px 18px
 .tl svg { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; } .tl b { font: italic 900 19px/1.1 var(--letra); font-stretch: 118%; text-transform: uppercase; } .tl small { grid-column: 2; color: var(--muted); font-size: 14px; line-height: 1.35; } .modo-app .tl { border-radius: 12px; }
 @media (min-width: 1024px) { .tl { grid-template-columns: minmax(0, 1fr); align-content: start; gap: 12px; padding: 26px 24px 28px; min-height: 210px; } .tl svg { width: 38px; height: 38px; } .tl b { font-size: 23px; } .tl small { grid-column: 1; font-size: 15px; } .tls { gap: 16px; } .modo-web:not(.sitio) .tabbar { margin-top: 0; } }
 
+body:not(.sitio) .row-acts { justify-content: flex-start; }
+@media (min-width: 1024px) { .install { display: none; } }
 /* próximo partido del equipo: tarjeta azul con las franjas */
 .hero-match { position: relative; overflow: hidden; background: var(--azul) !important; border: 0 !important; border-radius: 0 !important; padding: 22px 20px 24px !important; clip-path: polygon(0 0, calc(100% - 26px) 0, 100% 26px, 100% 100%, 0 100%); } .modo-app .hero-match { clip-path: none; border-radius: 14px !important; }
 .hero-match::before { content: "" !important; position: absolute; inset: auto; top: -20% !important; bottom: -20% !important; right: -6px !important; left: auto !important; height: auto !important; width: 58px !important; background: linear-gradient(90deg, var(--naranja) 0 28%, #050506 28% 34%, #fff 34% 64%, #050506 64% 70%, var(--azul-3) 70%) !important; transform: skewX(-24deg); }
