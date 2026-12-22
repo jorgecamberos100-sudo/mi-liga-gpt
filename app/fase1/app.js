@@ -5,7 +5,7 @@
 import { APP_NAME, APP_TAGLINE, SMS_AUTH_ENABLED } from "../config.js";
 import { createDemoState } from "./data.js";
 import { computeStandings, computeScorers, roundRobin, validateResult, isCrossCategory } from "../league/categories.js";
-import { escudoEquipo, escudoLiga, tono } from "./escudos.js";
+import { escudoEquipo, escudoLiga, relieveDeLiga, relieveListo, tono } from "./escudos.js";
 import { ponerToma } from "./entrada.js";
 
 const LS_STATE = "miliga-fase1-estado-v1";
@@ -81,9 +81,13 @@ function icon(name, size = 22) {
 function shieldSVG(team, cls = "") {
   return `<span class="shield ${cls}" role="img" aria-label="Escudo de ${esc(team.name)}">${escudoEquipo(team)}</span>`;
 }
+const logoAdentro = (L) => { const r = relieveListo(L); return r ? `<img src="${r.escudo}" alt="">` : L.logoData ? `<img src="${L.logoData}" alt="">` : escudoLiga(L); };
+/* La pieza con relieve llega un momento después y toma el lugar del escudo plano. */
+let vistiendo = null;
+function vestirEscudo() { const L = S.league; if (relieveListo(L) || vistiendo === L) return; vistiendo = L; relieveDeLiga(L).then(() => { document.querySelectorAll(".logo-liga").forEach((e) => { e.innerHTML = logoAdentro(S.league); }); }).catch(() => {}).finally(() => { vistiendo = null; }); }
 function leagueLogo(cls = "") {
   const L = S.league;
-  return `<span class="shield logo-liga ${cls}" role="img" aria-label="Escudo de ${esc(L.name)}">${L.logoData ? `<img src="${L.logoData}" alt="">` : escudoLiga(L)}</span>`;
+  return `<span class="shield logo-liga ${cls}" role="img" aria-label="Escudo de ${esc(L.name)}">${logoAdentro(L)}</span>`;
 }
 /* Marca del producto: una cancha con forma de escudo. */
 function marcaMiLiga(size = 28) {
@@ -1199,7 +1203,8 @@ function render() {
   // Al tocar algo dentro de la misma pantalla, la página no brinca hasta arriba.
   const misma = raw === ultimaRuta, y = scrollY; ultimaRuta = raw;
   const toma = path === "/" || path === "" ? 0 : path === "/liga" ? 1 : null;
-  const viaje = ponerToma(toma, S.league, leagueLogo("xl"));
+  vestirEscudo();
+  const viaje = ponerToma(toma, S.league);
   $app.className = "ruta-" + (seg[0] || "portada");
   $app.innerHTML = html;
   document.documentElement.classList.toggle("sin-scroll", toma === 0);

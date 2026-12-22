@@ -1,5 +1,6 @@
 // Mi Liga — escudos dibujados con código. Cada equipo sale distinto por forma,
 // partición y emblema, con filo doble y un brillo suave de esmalte.
+import { FORMA, hojas, piezas, escudoEnRelieve, logoEnRelieve, letrasEnRelieve } from "./relieve.js";
 let seq = 0;
 const FORMAS = {
   clasico: "M50 4C63 11 78 14 93 14v44c0 30-20 47-43 58C27 105 7 88 7 58V14c15 0 30-3 43-10z",
@@ -49,38 +50,75 @@ export function escudoEquipo(t) {
   if (!d) { const s = String(t.short || t.name || "?").slice(0, 3).toUpperCase(); d = `<text x="50" y="${s.length > 2 ? 70 : 74}" text-anchor="middle" font-family="Archivo,Arial,sans-serif" font-weight="900" font-size="${s.length > 2 ? 32 : 42}" fill="C">${s.replace(/[<&>]/g, "")}</text>`; }
   return base(f[0], c1, c2, FONDO[f[1]](sub), d.replaceAll('"C"', `"${c2}"`).replaceAll('"K"', `"${tono(c1, -0.35)}"`));
 }
-/* Escudo de liga sin logo propio: cancha vista desde arriba, balón e iniciales. */
+/* Escudo plano de la liga sin logo propio: el mismo diseño que la pieza con relieve.
+   Se ve un instante antes que ella y es el que se pinta en el pasto. */
 export function escudoLiga(L) {
-  const c1 = L.colors.primary, c2 = L.colors.accent, w = "#f6f4ec", s = String(L.logoText || L.name || "ML").slice(0, 3).toUpperCase().replace(/[<&>]/g, "");
-  const dentro = `<g stroke="${w}" stroke-width="1.6" fill="none" opacity=".30"><path d="M0 58h100"/><circle cx="50" cy="58" r="30"/></g>
-  <path d="M0 0h100v31H0z" fill="${tono(c1, -0.42)}"/><path d="M0 31h100" stroke="${c2}" stroke-width="2.400"/>
-  <text x="50" y="26" text-anchor="middle" font-family="Archivo,Arial,sans-serif" font-weight="900" font-size="19" letter-spacing="3" fill="${w}">${s}</text>
-  <circle cx="50" cy="66" r="23" fill="${w}"/><g fill="${tono(c1, -0.5)}"><path d="M50 55.500l10 7.200-3.800 11.700H43.800L40 62.700z"/><path d="M43.500 44l6.500 4.600 6.500-4.600A23 23 0 0 0 43.500 44zM71.900 59l-6.200 4.700 2.400 7.600h4.200A23 23 0 0 0 71.900 59zM28.100 59l6.200 4.700-2.400 7.600h-4.200A23 23 0 0 1 28.100 59zM63.500 84.700l-2.400-7.400h-0.500l-4.700 7.900.7 2.900a23 23 0 0 0 6.900-3.400zM36.500 84.700l2.400-7.400h.5l4.700 7.900-.7 2.900a23 23 0 0 1-6.900-3.400z"/></g>
-  <g stroke="${tono(c1, -0.5)}" stroke-width="1.500"><path d="M50 48.600v7M65.700 63.700l-5.700-1M34.300 63.700l5.700-1M61 77.300l-4.800-3M39 77.300l4.800-3"/></g>`;
-  return base("clasico", c1, c2, "", dentro);
+  const c1 = L.colors.primary, o = tono(L.colors.accent, .12), w = "#f7f5ee", n = "#15181a", id = "l" + (seq++).toString(36), s = String(L.logoText || L.name || "ML").slice(0, 3).toUpperCase().replace(/[<&>]/g, ""), k = (e) => `translate(50 60) scale(${e}) translate(-50 -60)`;
+  let rayos = ""; for (let i = 0; i < 24; i++) { const a = i * 15 * Math.PI / 180, b = a + .131; rayos += `M50 64L${(50 + 90 * Math.cos(a)).toFixed(1)} ${(64 + 90 * Math.sin(a)).toFixed(1)}L${(50 + 90 * Math.cos(b)).toFixed(1)} ${(64 + 90 * Math.sin(b)).toFixed(1)}z`; }
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 120" width="100" height="120" aria-hidden="true"><defs><clipPath id="${id}"><path d="${FORMA}" transform="${k(".828 .838")}"/></clipPath></defs>
+  <path d="${FORMA}" fill="${o}"/><path d="${FORMA}" fill="${tono(c1, -.5)}" transform="${k(".895 .9")}"/><path d="${FORMA}" fill="${o}" transform="${k(".855 .863")}"/>
+  <g clip-path="url(#${id})"><path d="M0 0h100v120H0z" fill="${c1}"/><path d="${rayos}" fill="${tono(c1, .14)}"/><path d="M0 0h100v32H0z" fill="${tono(c1, -.45)}"/><path d="M0 32.200h100" stroke="${o}" stroke-width="1.700"/></g>
+  <g>${hojas().replaceAll('"#fff"', `"${o}"`)}</g><text x="51" y="28.300" text-anchor="middle" font-family="Archivo,Arial,sans-serif" font-weight="900" font-size="16.500" letter-spacing="2" fill="${o}">${s}</text>
+  <circle cx="50" cy="64" r="17" fill="${w}"/><g fill="${n}"><path d="M50 57.200l6.500 4.700-2.500 7.600h-8l-2.500-7.600z"/><path d="M44.800 47.800l5.200 3.400 5.200-3.400a17 17 0 0 0-10.400 0zM66.400 59.600l-4.900 3.800 1.900 5.900 3.100.3a17 17 0 0 0-.1-10zM33.600 59.600l4.900 3.800-1.900 5.900-3.100.3a17 17 0 0 1 .1-10zM60.300 77.500l-2.200-5.700-6 .1-2.100 5.500 2.900 3.300a17 17 0 0 0 7.400-3.200zM39.700 77.500z"/></g><g stroke="${n}" stroke-width=".9"><path d="M50 51v6.200M61.500 63.400l-5-1.500M38.500 63.400l5-1.500M56.500 72.500L54 69.500M43.500 74L46 69.500"/></g></svg>`;
 }
 
-/* ---------- lienzos para la escena 3D ---------- */
-function cargar(src) { return new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; }); }
-export async function lienzosDeLiga(L) {
-  let img;
-  if (L.logoData) img = await cargar(L.logoData);
-  else img = await cargar("data:image/svg+xml;charset=utf-8," + encodeURIComponent(escudoLiga(L).replace('width="100" height="120"', 'width="850" height="1020"')));
-  try { await Promise.race([document.fonts.load('900 90px "Archivo"', L.name), new Promise((r) => setTimeout(r, 900))]); } catch (e) { /* usa la letra del sistema */ }
-  const pon = (x, cx, cy, mw, mh) => { const k = Math.min(mw / img.width, mh / img.height), w = img.width * k, h = img.height * k; x.drawImage(img, cx - w / 2, cy - h / 2, w, h); };
-  const crest = document.createElement("canvas"); crest.width = crest.height = 1024; pon(crest.getContext("2d"), 512, 512, 960, 960);
-  const lock = document.createElement("canvas"); lock.width = lock.height = 1024; {
-    const x = lock.getContext("2d"); x.shadowColor = "rgba(8,28,60,.38)"; x.shadowBlur = 34; x.shadowOffsetY = 8; pon(x, 512, 345, 600, 600);
-    x.textAlign = "center"; x.textBaseline = "alphabetic"; x.fillStyle = "#fff"; x.shadowBlur = 26; x.shadowOffsetY = 5;
-    const palabras = L.name.split(" "); const fuente = (s) => { x.font = `900 ${s}px "Archivo", Arial, sans-serif`; };
-    let lineas = [L.name], s = 132; fuente(s);
-    if (x.measureText(L.name).width > 940) { const corte = (n) => [palabras.slice(0, n).join(" "), palabras.slice(n).join(" ")]; let mejor = 1, dif = 1e9; for (let n = 1; n < palabras.length; n++) { const [a, b] = corte(n), d = Math.abs(x.measureText(a).width - x.measureText(b).width); if (d < dif) { dif = d; mejor = n; } } if (palabras.length > 1) lineas = corte(mejor); }
-    while (s > 40 && Math.max(...lineas.map((l) => x.measureText(l).width)) > 960) { s -= 4; fuente(s); }
-    lineas.forEach((l, i) => x.fillText(l, 512, 800 + i * s * 0.98));
+/* ---------- escudo con relieve ---------- */
+const cargar = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
+const lienzo = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
+const deSvg = (s) => cargar("data:image/svg+xml;charset=utf-8," + encodeURIComponent(s));
+const alfa = (x, W, H) => { const d = x.getImageData(0, 0, W, H).data, f = new Float32Array(W * H); for (let i = 0; i < f.length; i++) f[i] = d[i * 4 + 3] / 255; return f; };
+let obrero = null, turno = 0; const esperan = new Map();
+function calcular(d) {
+  const aqui = () => d.que === "escudo" ? escudoEnRelieve(d.mapas, d.letras, d.colores, d.W, d.H) : d.que === "logo" ? logoEnRelieve(d.rgba, d.W, d.H) : letrasEnRelieve(d.m, d.W, d.H);
+  try {
+    if (!obrero) { obrero = new Worker(new URL("./relieve.js", import.meta.url), { type: "module" }); obrero.onmessage = ({ data: r }) => { esperan.get(r.id)?.[0](r.o); esperan.delete(r.id); }; obrero.onerror = () => { obrero = false; for (const [, f] of esperan) f[1](); esperan.clear(); }; }
+    const id = ++turno; return new Promise((ok, no) => { esperan.set(id, [ok, no]); obrero.postMessage({ ...d, id }); }).catch(aqui);
+  } catch (e) { return Promise.resolve(aqui()); }
+}
+export const firmaDe = (L) => [L.name, L.logoText, L.colors.primary, L.colors.accent, (L.logoData || "").length, (L.logoData || "").slice(-40)].join("|");
+const letra = (x, s) => { x.font = `900 ${s}px "Archivo", Arial, sans-serif`; };
+const fuenteLista = (t) => Promise.race([document.fonts.load('900 90px "Archivo"', t), new Promise((r) => setTimeout(r, 1500))]).catch(() => {});
+function renglones(x, nombre, ancho, s) { // una o dos líneas parejas
+  const p = nombre.split(" "); letra(x, s); let l = [nombre];
+  if (p.length > 1 && x.measureText(nombre).width > ancho * .8) { let dif = 1e9; for (let n = 1; n < p.length; n++) { const a = p.slice(0, n).join(" "), b = p.slice(n).join(" "), d = Math.abs(x.measureText(a).width - x.measureText(b).width); if (d < dif) { dif = d; l = [a, b]; } } }
+  while (s > 40 && Math.max(...l.map((t) => x.measureText(t).width)) > ancho) { s -= 4; letra(x, s); }
+  return [l, s];
+}
+const aBlob = (c) => new Promise((ok) => c.toBlob(ok, "image/webp", .92));
+async function hacer(L) {
+  await fuenteLista(L.name); const W = 640, H = 768, c = lienzo(W, H), x = c.getContext("2d", { willReadFrequently: true }); let o;
+  if (L.logoData) { const i = await cargar(L.logoData), k = Math.min((W - 24) / i.width, (H - 24) / i.height), w = i.width * k, h = i.height * k; x.drawImage(i, (W - w) / 2, (H - h) / 2, w, h); o = await calcular({ que: "logo", rgba: x.getImageData(0, 0, W, H).data, W, H }); }
+  else {
+    const mapas = {}; for (const [k, s] of Object.entries(piezas())) { x.clearRect(0, 0, W, H); x.drawImage(await deSvg(s), 0, 0, W, H); mapas[k] = alfa(x, W, H); }
+    x.clearRect(0, 0, W, H); x.fillStyle = "#fff"; x.textAlign = "center"; x.textBaseline = "alphabetic"; const s = String(L.logoText || L.name || "ML").slice(0, 3).toUpperCase(); letra(x, 104); try { x.letterSpacing = "12px"; } catch (e) { /* opcional */ } x.fillText(s, W / 2 + 6, H * .236);
+    o = await calcular({ que: "escudo", mapas, letras: alfa(x, W, H), colores: L.colors, W, H });
   }
-  const board = document.createElement("canvas"); board.width = 1024; board.height = 150; {
-    const x = board.getContext("2d"); x.fillStyle = "#fff"; x.textBaseline = "middle"; let s = 84; const f = () => { x.font = `900 ${s}px "Archivo", Arial, sans-serif`; }; f();
-    while (s > 30 && x.measureText(L.name).width > 800) { s -= 4; f(); } const tw = x.measureText(L.name).width, x0 = (1024 - tw - 130) / 2; pon(x, x0 + 48, 75, 110, 116); x.fillText(L.name, x0 + 130, 80);
-  }
-  return { crest, lockup: lock, board };
+  x.putImageData(new ImageData(o, W, H), 0, 0);
+  // escudo y nombre juntos, para el cielo
+  const G = lienzo(1000, 1240), g = G.getContext("2d", { willReadFrequently: true }), T = lienzo(1000, 380), t = T.getContext("2d", { willReadFrequently: true }); const [l, s] = renglones(t, L.name, 940, 190);
+  t.fillStyle = "#fff"; t.textAlign = "center"; l.forEach((q, i) => t.fillText(q, 500, s * .82 + i * s * .92)); t.putImageData(new ImageData(await calcular({ que: "letras", m: alfa(t, 1000, 380), W: 1000, H: 380 }), 1000, 380), 0, 0);
+  g.drawImage(c, 160, 0, 680, 816); g.shadowColor = "rgba(10, 34, 66, .42)"; g.shadowBlur = 26; g.shadowOffsetY = 6; g.drawImage(T, 0, 850);
+  return { escudo: await aBlob(c), cielo: await aBlob(G) };
+}
+/* Devuelve { escudo, cielo } como direcciones de imagen. Se guarda para no repetir el cálculo. */
+const listos = new Map(), VER = "r1";
+export const relieveListo = (L) => listos.get(firmaDe(L));
+export async function relieveDeLiga(L) {
+  const f = firmaDe(L); if (listos.has(f)) return listos.get(f);
+  if (L.id === "ejemplo" || (!L.logoData && f === EJEMPLO)) { const r = { escudo: "img/escudo-ejemplo.webp", cielo: "img/cielo-ejemplo.webp" }; listos.set(f, r); return r; }
+  let caja = null; const dir = (k) => "./_escudo/" + VER + "/" + k + "/" + encodeURIComponent(f).slice(-900);
+  try { caja = await caches.open("mi-liga-escudos"); const a = await caja.match(dir("escudo")), b = await caja.match(dir("cielo")); if (a && b) { const r = { escudo: URL.createObjectURL(await a.blob()), cielo: URL.createObjectURL(await b.blob()) }; listos.set(f, r); return r; } } catch (e) { caja = null; }
+  const h = await hacer(L); if (caja) { caja.put(dir("escudo"), new Response(h.escudo)).catch(() => {}); caja.put(dir("cielo"), new Response(h.cielo)).catch(() => {}); }
+  const r = { escudo: URL.createObjectURL(h.escudo), cielo: URL.createObjectURL(h.cielo) }; listos.set(f, r); return r;
+}
+export const EJEMPLO = "Liga La Central|LC|#14532d|#c9a227|0|";
+
+/* Logo pintado en el pasto: la pintura deja asomar hojas y agarra la luz del sol. */
+export async function pinturaDeLiga(L) {
+  const N = 900, c = lienzo(N, N), x = c.getContext("2d", { willReadFrequently: true });
+  const i = L.logoData ? await cargar(L.logoData) : await deSvg(escudoLiga(L).replace('width="100" height="120"', 'width="750" height="900"')), k = Math.min(N / i.width, N / i.height), w = i.width * k, h = i.height * k; x.drawImage(i, (N - w) / 2, (N - h) / 2, w, h);
+  const d = x.getImageData(0, 0, N, N), a = d.data; let r = 7; const az = () => ((r = (r * 16807) % 2147483647) - 1) / 2147483646;
+  const G = 60, man = new Float32Array((G + 2) * (G + 2)).map(az), suaveR = (px, py) => { const u = px / N * G, v = py / N * G, m = u | 0, n = v | 0, s = u - m, t = v - n; return (man[n * (G + 2) + m] * (1 - s) + man[n * (G + 2) + m + 1] * s) * (1 - t) + (man[(n + 1) * (G + 2) + m] * (1 - s) + man[(n + 1) * (G + 2) + m + 1] * s) * t; };
+  for (let y = 0; y < N; y++) for (let q = 0; q < N; q++) { const j = (y * N + q) * 4; if (!a[j + 3]) continue; const f = az(), g = suaveR(q, y), hoja = f < .10 + .20 * g ? .30 : f < .34 ? .72 : .93, l = .74 + .30 * az() + .12 * (g - .5); a[j] = a[j] * l * 1.02 + 6; a[j + 1] = a[j + 1] * l + 9; a[j + 2] = a[j + 2] * l * .90 + 2; a[j + 3] *= hoja; }
+  x.putImageData(d, 0, 0); return c;
 }

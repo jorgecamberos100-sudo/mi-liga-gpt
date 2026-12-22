@@ -28,11 +28,13 @@
 </script>
 </head>
 <body>
-<div id="escena" data-toma="aerea" hidden>
+<div id="escena" data-toma="aerea" hidden><div class="set">
   <picture><source media="(min-aspect-ratio: 105/100)" srcset="img/aerea-ancha.webp"><img class="fija fija-aerea" src="img/aerea.webp" alt=""></picture>
   <picture><source media="(min-aspect-ratio: 105/100)" srcset="img/tierra-ancha.webp"><img class="fija fija-tierra" src="img/tierra.webp" alt=""></picture>
-  <div class="fija-marca" aria-hidden="true"><div class="fija-logo"></div><div class="fija-nombre"></div></div>
-</div>
+  <video class="bajada" muted playsinline disablepictureinpicture aria-hidden="true"></video>
+  <canvas class="pintura" width="900" height="900" aria-hidden="true"></canvas>
+  <img class="cielo" alt="" aria-hidden="true">
+</div></div>
 <div id="app"><main class="content" aria-label="Cargando la liga"></main></div>
 <div id="sheet-root"></div>
 <div id="toast-root" aria-live="polite"></div>
