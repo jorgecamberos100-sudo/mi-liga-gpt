@@ -1,7 +1,7 @@
 <!doctype html><meta charset="utf-8"><title>Revisión de tamaños</title>
 <style>body{margin:0;background:#777;display:flex;gap:14px;padding:6px;align-items:flex-start}iframe{border:0;background:#000;flex:none}</style>
 <!-- Para revisar varios tamaños juntos: vista.html?p=390x844:web:w/inicio,390x844:app:w/inicio  (ancho x alto : modo : ruta : bajar tantos píxeles) -->
-<script>
+<body><script>
 (new URLSearchParams(location.search).get("p") || "390x844:web:w/inicio").split(",").forEach((x) => {
   const [t, m, r, y] = x.split(":"), [w, h] = t.split("x"), f = document.createElement("iframe");
   f.width = w; f.height = h; f.src = "../index.html?modo=" + m + "#/" + r; document.body.append(f);

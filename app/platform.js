@@ -121,7 +121,7 @@ async function teamsCard() {
 async function leaguesCard() {
   const mine = await api.myLeagues();
   const rows = mine.map((l) => `<a class="cl-row" href="#/liga/${esc(l.id)}/inicio"><span><b>${esc(l.name)}</b></span><span class="chip ok">${esc(ROLE_NAME[l.role] || l.role)}</span></a>`).join("");
-  if (!FUNCIONES.planes) return rows ? card("Mi liga", rows) : "";
+  if (!FUNCIONES.planes) return rows ? card("La liga que administras", rows) : "";
   return card("Mis ligas", `${rows}<form data-pf="league" class="fld"><label>${mine.length ? "Crear otra liga" : "Crea tu liga"}<input name="nm" placeholder="Nombre de la liga" maxlength="80" required></label><button class="btn" type="submit">Crear liga</button><p class="msg" role="alert" hidden></p></form>`);
 }
 
