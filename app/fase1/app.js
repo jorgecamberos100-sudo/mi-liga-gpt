@@ -181,7 +181,10 @@ function themeControl() {
 
 /* ---------- marco ----------
    Dos mundos: el sitio web de la liga (público) y la plataforma (encargados y jugadores). */
-const SITIO = [["/liga", "Inicio"], ["/liga/calendario", "Calendario"], ["/liga/tabla", "Tabla"], ["/liga/goleo", "Goleo"], ["/liga/equipos", "Equipos"], ["/liga/info", "La liga"]];
+// Orden de un sistema de torneos: el torneo con su submenú fijo y, aparte, lo de la liga.
+const TORNEO = [["/liga", "Resumen"], ["/liga/tabla", "Tabla"], ["/liga/calendario", "Resultados"], ["/liga/goleo", "Goleadores"], ["/liga/equipos", "Equipos"]];
+const SITIO = [...TORNEO, ["/liga/info", "Reglamento y contacto"]];
+const submenu = (route) => `<nav class="tabs" aria-label="Secciones del torneo">${TORNEO.map(([h, l]) => `<a class="tab ${route === h ? "active" : ""}" href="#${h}">${l}</a>`).join("")}</nav>`;
 const PANEL = { org: "/org", delegado: "/delegado", jugador: "/jugador" };
 function navFor(ctx) {
   if (ctx === "org") return [
@@ -224,7 +227,7 @@ function layout(ctx, title, body, opts = {}) {
     return `<div class="banda">${siteHead(true)}<div class="banda-txt">
         ${opts.back ? `<a class="back-link" href="#${opts.back}">${icon("back", 20)}Regresar</a>` : ""}
         <h1 class="display">${esc(title)}</h1>${opts.sub ? `<p>${esc(opts.sub)}</p>` : ""}</div></div>
-      ${ctx === "public" && !opts.back ? `<nav class="tabs" aria-label="Secciones de la liga">${SITIO.map(([h, l]) => `<a class="tab ${route === h ? "active" : ""}" href="#${h}">${l}</a>`).join("")}</nav>` : ""}
+      ${ctx === "public" && !opts.back && TORNEO.some(([h]) => h === route) ? submenu(route) : ""}
       ${previewBar()}${offlineSlot()}<main class="content ${ctx === "entrada" ? "angosto" : ""}">${body}</main>${siteFoot()}`;
   }
   const nav = navFor(ctx);
@@ -322,20 +325,34 @@ function puertas() {
     ${p("delegado", "shield", "Encargado de equipo", "Tu plantel, quién va a jugar y tu cuenta")}
     ${p("jugador", "user", "Jugador", "Confirma si vas y enseña tu credencial")}</div>`;
 }
+/* Resumen del torneo: última y próxima jornada, tabla corta, goleadores y sancionados. */
+function filaPartido(m) {
+  const h = teamById(m.homeId), a = teamById(m.awayId); if (!h || !a) return "";
+  const jugado = m.status === "played", lado = (t, g, otro) => `<span class="pt-eq ${jugado && g < otro ? "pierde" : ""}">${shieldSVG(t, "sm")}<span>${esc(t.name)}</span>${jugado ? `<b>${g}</b>` : ""}</span>`;
+  return `<a class="pt" href="#/liga/partido/${m.id}"><span class="pt-lados">${lado(h, m.homeGoals, m.awayGoals)}${lado(a, m.awayGoals, m.homeGoals)}</span>
+    <span class="pt-dato">${jugado ? "<strong>Final</strong>" : `<strong>${hora12(m.time)}</strong>`}<small>${esc(fmtDateShort(m.dateISO))}</small><small>${esc(m.venue)}</small></span></a>`;
+}
 function viewPublicaInicio() {
-  const next = nextMatches(4), last = lastResults(3), rows = standings(), gol = scorersList(), L = S.league;
-  const sec = (t, link, txt, inner, cls = "") => `<section class="sec ${cls}"><div class="section-head"><h2 class="display">${t}</h2>${link ? `<a href="#${link}">${txt}</a>` : ""}</div>${inner}</section>`;
+  const rows = standings(), gol = scorersList(), L = S.league, T = S.tournament;
+  const jugadas = lastResults(1), vienen = nextMatches(1), rondas = [...new Set(S.matches.map((m) => m.round))];
+  const cual = ui.resumen === "proximos" && vienen.length || !jugadas.length ? "proximos" : "ultimos";
+  const ref = (cual === "ultimos" ? jugadas : vienen)[0], juegos = ref ? S.matches.filter((m) => m.round === ref.round && (cual === "ultimos") === (m.status === "played")).sort((x, y) => cuando(x).localeCompare(cuando(y))) : [];
+  const castigos = S.sanctions.filter((s) => s.kind === "suspension" && s.status === "active" && playerById(s.playerId));
+  const sec = (t, link, txt, inner, cls = "") => `<section class="bloque ${cls}"><div class="bloque-top"><h3>${t}</h3>${link ? `<a href="#${link}">${txt}</a>` : ""}</div>${inner}</section>`;
+  const pest = (v, t, hay) => `<button class="${cual === v ? "active" : ""}" data-action="resumen" data-v="${v}" aria-pressed="${cual === v}" ${hay ? "" : "disabled"}>${t}</button>`;
   const body = `<section class="cancha"><h1 class="sr-only">${esc(L.name)}</h1></section>
-  <div class="hoja"><div class="hoja-in">
-    ${next.length ? sec("Próxima jornada", "/liga/calendario", "Ver calendario", partidoEstelar(next[0]) + (next.length > 1 ? fixtureList(next.slice(1)) : ""), "a-jornada")
-      : sec("Próxima jornada", "", "", emptyState("Sin partidos próximos", "Cuando la liga publique la siguiente jornada, aparece aquí."), "a-jornada")}
-    ${rows.length ? sec("Tabla de posiciones", "/liga/tabla", "Ver completa", filasTabla(rows.slice(0, 5)), "a-tabla") : ""}
-    ${last.length ? sec("Últimos resultados", "/liga/calendario", "Ver todos", fixtureList(last), "a-result") : ""}
-    ${gol.length ? sec("Goleo", "/liga/goleo", "Ver lista", goleador(gol[0]) + `<div class="list">${gol.slice(1, 4).map((s, i) => filaGol(s, i + 2)).join("")}</div>`, "a-goleo") : ""}
-    ${S.teams.length ? sec("Equipos", "/liga/equipos", "Ver todos", muroEquipos(), "a-equipos") : ""}
+  <div class="hoja noche" style="--acento:${esc(L.colors.accent)}">
+  ${submenu("/liga")}
+  <header class="torneo-top"><p>Torneo</p><h2>${esc(T.name)}</h2><span>Fútbol ${T.format}<i></i>${S.teams.length} equipos<i></i>${ref ? `${esc(jornada(ref.round))} de ${rondas.length}` : esc(L.days)}</span></header>
+  <div class="resumen">
+    ${juegos.length ? sec(esc(jornada(ref.round)), "/liga/calendario", "Todos los resultados", `<div class="pestanas" role="group" aria-label="Partidos">${pest("ultimos", "Últimos", jugadas.length)}${pest("proximos", "Próximos", vienen.length)}</div><div class="caja">${juegos.map(filaPartido).join("")}</div>`, "b-jornada")
+      : sec("Partidos", "", "", emptyState("Sin partidos todavía", "Cuando la liga publique la primera jornada, aparece aquí."), "b-jornada")}
+    ${rows.length ? sec("Tabla", "/liga/tabla", "Tabla completa", `<div class="caja tb"><div class="tb-f tb-h"><span></span><span>Equipo</span><span>PJ</span><span>DG</span><span>PTS</span></div>${rows.slice(0, 5).map((r) => `<a class="tb-f ${r.pos === 1 ? "primero" : ""}" href="#/liga/tabla"><b>${r.pos}</b><span class="tb-eq">${shieldSVG(teamById(r.id), "sm")}<span>${esc(r.name)}</span></span><span>${r.pj}</span><span>${r.dg > 0 ? "+" + r.dg : r.dg}</span><strong>${r.pts}</strong></a>`).join("")}</div>`, "b-tabla") : ""}
+    ${gol.length ? sec("Goleadores", "/liga/goleo", "Lista completa", `<div class="caja">${gol.slice(0, 5).map((g, i) => `<div class="gl ${i ? "" : "primero"}">${shieldSVG(teamById(g.teamId), i ? "sm" : "lg")}<span class="gl-n"><strong>${esc(publicName(g.player))}</strong><small>${esc(g.team)}</small></span><b>${g.goals}</b></div>`).join("")}</div>`, "b-goleo") : ""}
+    ${sec("Sancionados", "", "", `<div class="caja">${castigos.length ? castigos.map((s) => `<div class="gl"><i class="roja"></i><span class="gl-n"><strong>${esc(publicName(playerById(s.playerId).name))}</strong><small>${esc(teamById(s.teamId).name)}</small></span><em>Suspendido</em></div>`).join("") : `<p class="vacio">Nadie está suspendido en esta jornada.</p>`}</div>`, "b-sancion")}
   </div>
-  <section class="acceso"><div class="hoja-in"><h2 class="display">Entra a lo tuyo</h2><p>La página la ve cualquiera sin cuenta. Los encargados y jugadores entran a su propio panel.</p>${puertas()}</div></section>
-  <div class="hoja-in">${sec("Inscribe a tu equipo", "", "", `<p class="lead">${esc(L.days)} en ${esc(L.venue)}. Escríbele a la liga y te mandan el enlace para registrar a tus jugadores.</p>${botonInscripcion()}`, "a-inscribe")}</div></div>`;
+  <section class="acceso"><div class="hoja-in"><h2>Entra a lo tuyo</h2><p>La página la ve cualquiera sin cuenta. Los encargados y jugadores entran a su propio panel.</p>${puertas()}</div></section>
+  <section class="resumen inscribe"><div class="bloque"><div class="bloque-top"><h3>Inscribe a tu equipo</h3></div><p>${esc(L.days)} en ${esc(L.venue)}. Escríbele a la liga y te mandan el enlace para registrar a tus jugadores.</p>${botonInscripcion()}</div></section></div>`;
   return layout("public", L.name, body, { cancha: true });
 }
 function botonInscripcion() {
@@ -369,7 +386,7 @@ function viewCalendario() {
   </div>
   ${list.length ? rondasEnOrden(list).map((g) => `<section class="sec"><div class="section-head"><h2 class="display">${esc(jornada(g.r))}</h2><span>${esc(fmtDateShort(g.ms[0].dateISO))}</span></div>${fixtureList(g.ms, true)}</section>`).join("") : emptyState("Sin partidos con ese filtro", "Prueba con otro equipo u otra jornada.")}
   ${shareBtn("Compartir calendario", `Calendario de ${S.league.name}`, "/liga/calendario", "btn btn-wa btn-block")}`;
-  return layout("public", "Calendario", body, { sub: `Torneo ${S.tournament.name}` });
+  return layout("public", "Resultados", body, { sub: `Torneo ${S.tournament.name}` });
 }
 function viewTabla() {
   const cats = S.tournament.categories || [];
@@ -390,7 +407,7 @@ function viewGoleo() {
     ${shareBtn("Compartir goleo", `Goleo de ${S.league.name}`, "/liga/goleo", "btn btn-wa btn-block")}`
     : emptyState("Todavía no hay goles", "Con el primer resultado sale la lista de goleadores.")}
   ${S.league.privacy.minors ? `<p class="hint">En esta liga juegan menores, por eso no se publican nombres.</p>` : ""}`;
-  return layout("public", "Goleo", body, { sub: `Torneo ${S.tournament.name}` });
+  return layout("public", "Goleadores", body, { sub: `Torneo ${S.tournament.name}` });
 }
 function viewInfo() {
   const L = S.league;
@@ -401,7 +418,7 @@ function viewInfo() {
     <p class="lead">Escríbele a la liga y te mandan el enlace de tu equipo. Para ver resultados no necesitas cuenta.</p>${botonInscripcion()}</section>
   <section class="sec"><div class="section-head"><h2 class="display">Reglamento</h2></div><p class="pre">${esc(L.rules || "La liga todavía no publica su reglamento.")}</p></section>
   <section class="sec"><div class="section-head"><h2 class="display">Cómo se ve la página</h2></div>${themeControl()}</section>`;
-  return layout("public", "La liga", body, { sub: L.name });
+  return layout("public", "Reglamento y contacto", body, { sub: L.name });
 }
 function viewPartido(id) {
   const m = matchById(id);
@@ -1272,6 +1289,7 @@ document.addEventListener("click", (e) => {
   if (a === "theme") { applyTheme(v); render(); if (document.querySelector(".menu")) abrirMenu(); }
   else if (a === "menu") abrirMenu();
   else if (a === "menu-cerrar") cerrarMenu();
+  else if (a === "resumen") { ui.resumen = v; render(); }
   else if (a === "ver-equipo") { ui.calTeam = v; ui.calRound = ""; go("/liga/calendario"); }
   else if (a === "demo-role") demoRole(el.dataset.role);
   else if (a === "reset-demo") confirmSheet("¿Reiniciar el ejemplo?", "Se borran los cambios que hiciste en la liga de ejemplo en este celular.", "Sí, reiniciar", () => { resetDemo(); toast("Ejemplo reiniciado."); go("/"); render(); });
