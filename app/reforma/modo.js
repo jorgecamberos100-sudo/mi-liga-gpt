@@ -4,7 +4,7 @@
 // Para revisar la app sin instalarla: agregar ?modo=app al enlace (y ?modo=web para volver).
 const K = "modo-vista";
 const pedido = new URLSearchParams(location.search).get("modo");
-try { if (pedido === "app" || pedido === "web") sessionStorage.setItem(K, pedido); } catch (e) { /* sin almacenamiento */ }
+try { if (window === top && (pedido === "app" || pedido === "web")) sessionStorage.setItem(K, pedido); } catch (e) { /* sin almacenamiento */ }
 export function esApp() {
   let m = pedido; try { m = m || sessionStorage.getItem(K); } catch (e) { /* sin almacenamiento */ }
   if (m === "app") return true; if (m === "web") return false;

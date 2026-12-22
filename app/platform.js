@@ -43,7 +43,7 @@ const SECTIONS = {
   finanzas: { label: "Finanzas", f: ["league_finance"], txt: "Conceptos de cobro configurables y qué debe y ha pagado cada equipo. Son registros administrativos, no cobros dentro de la app." },
   ajustes: { label: "Ajustes", f: ["public_page"], txt: "Reglamento, cuotas, escudo y colores de la liga, página pública y administradores con permisos." },
 };
-const ROLE_NAME = { owner: "Superadministrador", admin: "Administrador" };
+const ROLE_NAME = { owner: "Encargado de la liga", admin: "Administrador" };
 
 const shell = (title, sub, body, extra = "") => `<header class="top"><div class="top-t"><h1>${esc(title)}</h1>${sub ? `<p>${esc(sub)}</p>` : ""}</div>${extra}</header><div id="view" class="view">${body}</div>`;
 
@@ -178,16 +178,15 @@ async function league(app, user, id, sec) {
   if (MODULES[sec]) {
     try { body = await MODULES[sec].render(curLeague); } catch (e) { console.error(e); body = card(S.label, `<p class="hint">${esc(friendly(e))}</p>`); }
   } else if (sec === "inicio") {
-    body = card("Tu liga", `<div class="cl-who"><b>${esc(l.name)}</b><span>${esc(ROLE_NAME[l.me?.role] || "")}</span></div>${FUNCIONES.planes ? `<p class="hint">Plan: ${esc(ent ? ent.name : "—")}${ent ? ` · ${esc(priceLine(ent))}` : ""}</p>` : ""}`)
-      + (await plansCard({ league: ent ? ent.id : null }))
-      + card("Cómo se arma", `<ol class="steps">${Object.entries(SECTIONS).filter(([k]) => k !== "inicio").map(([k, s]) => `<li><a href="#/liga/${esc(id)}/${k}"><b>${esc(s.label)}</b></a><small>${esc(s.txt)}</small></li>`).join("")}</ol>`);
+    body = `<div class="tls">${Object.entries(SECTIONS).filter(([k]) => k !== "inicio").map(([k, x]) => `<a class="tl" href="#/liga/${esc(id)}/${k}">${icon[k] || icon.inicio}<b>${esc(x.label)}</b><small>${esc(x.txt)}</small></a>`).join("")}</div>`
+      + (FUNCIONES.planes ? card("Tu plan", `<p class="hint">Plan: ${esc(ent ? ent.name : "—")}${ent ? ` · ${esc(priceLine(ent))}` : ""}</p>`) : "") + (await plansCard({ league: ent ? ent.id : null }));
   } else {
     body = card(S.label, `<p>${esc(S.txt)}</p><p class="hint">Esta sección se construye en las siguientes etapas.</p>
       <ul class="feat">${S.f.map((f) => `<li><span>${esc(FEATURES[f])}</span>${FUNCIONES.planes ? `<span class="chip ${can(ent, f) ? "ok" : "due"}">${can(ent, f) ? "En tu plan" : "No incluido"}</span>` : ""}</li>`).join("")}</ul>`);
     if (sec === "ajustes") body += card("Administradores", `<div class="cl-row static"><span><b>${esc(user.email)}</b><small>${esc(ROLE_NAME[l.me?.role] || "")}</small></span></div><p class="hint">Invitar administradores con permisos y revocarlos llega en la siguiente etapa.</p>`);
   }
   const tabs = Object.entries(SECTIONS);
-  app.innerHTML = shell(l.name, "Panel de liga", body, acc)
+  app.innerHTML = shell(sec === "inicio" ? l.name : S.label, sec === "inicio" ? "Panel de la liga" : l.name, body, acc)
     + `<nav class="tabbar" style="--n:${tabs.length}" aria-label="Secciones">${tabs.map(([k, v]) => `<a href="#/liga/${esc(id)}/${k}"${k === sec ? ' aria-current="page"' : ""}>${icon[k] || icon.inicio}<span>${v.label}</span></a>`).join("")}</nav>`;
 }
 
