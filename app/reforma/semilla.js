@@ -35,6 +35,8 @@ export async function sembrar() {
     (t.equipos || []).forEach((e) => { const n = e.nombre || e; d.ttems.push({ id: eid(n), tournament_id: tid, league_id: L.id, name: n, link_id: null, contact: null, status: "active", created_at: ya }); });
     (t.partidos || []).forEach((p, i) => { const f = p.gl != null; d.lmatches.push({ id: tid + "-m" + i, tournament_id: tid, league_id: L.id, round: p.jornada || null, starts_at: p.fecha || null, venue: p.sede || null, home_id: eid(p.local), away_id: eid(p.visita), status: f ? "played" : p.estado || "scheduled", home_goals: f ? p.gl : null, away_goals: f ? p.gv : null, home_pens: p.pl ?? null, away_pens: p.pv ?? null, notes: p.global ? "Global antes de la vuelta: " + p.global : null, stage: ko ? "knockout" : "league", group_label: null, ko_round: ko ? p.ronda || 1 : null, ko_slot: ko ? p.llave : null, updated_at: ya }); });
   });
+  // Una alineación ya puesta, para que el jugador vea la formación desde la primera vez.
+  const KA = "app:muestra/principal:lineup"; try { if (!localStorage.getItem(KA)) localStorage.setItem(KA, JSON.stringify({ form: "4-3-3", slots: ["p7", "p9", "p6", "p5", "p11", "p4", "p3", "p13", "p2", "p10", "p1"] })); } catch (e) { /* sin almacenamiento */ }
   d.semilla = L.version; guardar(d);
 }
 
