@@ -9,6 +9,7 @@ run "Sin secretos" sh tests/check_secrets.sh
 run "Base de datos" python3 tests/db/test_db.py
 run "Formaciones" node tests/unit/test_forms.mjs
 run "Posiciones y goleo" node tests/unit/test_standings.mjs
+run "Categorías y reparto de puntos" node tests/unit/test_categories.mjs
 run "Saldos y CSV" node tests/unit/test_report.mjs
 run "Lectura de actas" node tests/unit/test_ocr.mjs
 run "Asistente de la liga" node tests/unit/test_chat.mjs

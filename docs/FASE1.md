@@ -68,3 +68,20 @@ partido cruzado ya capturado con reparto manual. Pruebas en
 - Las fotos de jugadores son iniciales; la foto real llega con la base.
 - El motor anterior se conserva intacto en el repo para Fase 2; las pantallas
   de Fase 1 son nuevas y no dependen de él en tiempo de ejecución.
+
+## Verificación de entrega (2026-12-22)
+
+- Recorrido Playwright re-corrido de principio a fin a 360×800: entrada
+  (primera carga local ~0.8 s), ejemplo, tabla general y por categoría, goleo,
+  organizador captura 2–1 en partido entre categorías con reparto manual y
+  motivo, tabla se mueve, delegado con alineación 2-3-1 de 7, jugador confirma
+  Voy, claro/oscuro manual, recolor al guardar marca. Sin errores JS y sin
+  scroll lateral.
+- Proporciones corregidas tras mirar capturas: encabezado de liga compacto en
+  fila (antes héroe repetido que empujaba la tabla), goleadores en dos
+  columnas, tabla con columnas fijas sin cortar PTS ni nombres.
+- Pruebas: sintaxis y sin-secretos en verde; unitarias del motor intactas en
+  verde (bracket 20, chat 25, entrenamiento 44, OCR 21, printout 8, rating 24,
+  report 9, standings 19, forms) + categorías 12. No se corrieron en esta
+  entrega las suites de base de datos ni e2e del motor anterior (las pantallas
+  nuevas no dependen de él en tiempo de ejecución); quedan para la revisión.
