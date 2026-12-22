@@ -644,7 +644,7 @@ function viewGuardado(id) {
   const m = matchById(id), h = teamById(m.homeId), a = teamById(m.awayId);
   const rows = standings();
   const body = `<section class="card center-card">${icon("check", 40)}
-    <h2 class="display">${esc(h.name)} ${m.homeGoals}–${m.awayGoals} ${esc(a.name)}</h2>
+    <h2 class="display">${esc(h.name)} <span class="nb">${m.homeGoals}–${m.awayGoals}</span> ${esc(a.name)}</h2>
     <p class="muted">Resultado guardado. Así quedó la tabla general:</p></section>
     <div class="card card-flat list">${rows.map((r) => `<div class="list-row"><span class="pos ${r.pos === 1 ? "pos-first" : ""}">${r.pos}</span>
       ${shieldSVG(teamById(r.id), "sm")}<span class="list-main"><span class="list-title">${esc(r.name)}</span></span><strong class="pts">${r.pts} pts</strong></div>`).join("")}</div>

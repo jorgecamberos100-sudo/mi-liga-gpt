@@ -254,3 +254,5 @@ form { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); } .
 @media (hover: hover) { .btn-primary:hover, .site-enter:hover { filter: brightness(1.1); } .fixture:hover, .rowlink:hover td, a.list-row:hover { background: color-mix(in srgb, var(--league) 6%, transparent); } .muro button:hover .shield, .equipo:hover .shield { transform: translateY(-4px); } .puerta:hover { transform: translateY(-2px); } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 @media print { body { background: #fff; } .topbar, .bottom-nav, .sidebar, .btn, .offline-bar, #escena, .hint { display: none !important; } .credencial { box-shadow: none; border: 1px solid #999; } * { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
+
+.nb { white-space: nowrap; }

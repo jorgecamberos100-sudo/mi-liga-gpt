@@ -2,7 +2,7 @@
 // Así la app abre en la cancha aunque no haya datos, después de la primera visita.
 // La escena 3D y Three.js viven en el mismo sitio: no dependen de nadie más y
 // también abren sin señal después de la primera visita.
-const CACHE = "mi-liga-v11";
+const CACHE = "mi-liga-v12";
 const CORE = [
   "./", "index.html", "manifest.webmanifest", "styles/fonts.css", "styles/app.css",
   "app/config.js", "app/fase1/app.js", "app/fase1/data.js", "app/fase1/escudos.js", "app/fase1/entrada.js", "app/fase1/escena3d.js",
