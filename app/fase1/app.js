@@ -5,7 +5,8 @@
 import { APP_NAME, APP_TAGLINE, SMS_AUTH_ENABLED } from "../config.js";
 import { createDemoState } from "./data.js";
 import { computeStandings, computeScorers, roundRobin, validateResult, isCrossCategory } from "../league/categories.js";
-import { mountHero3D, unmountHero3D } from "./hero3d.js";
+import { escudoEquipo, escudoLiga, tono } from "./escudos.js";
+import { ponerToma } from "./entrada.js";
 
 const LS_STATE = "miliga-fase1-estado-v1";
 const LS_SESSION = "miliga-fase1-sesion-v1";
@@ -75,33 +76,17 @@ function icon(name, size = 22) {
   return `<svg class="ic" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ""}</svg>`;
 }
 
-/* ---------- escudos geométricos sobrios, uno por equipo ---------- */
+/* ---------- escudos: dibujados en escudos.js ---------- */
 function shieldSVG(team, cls = "") {
-  const c1 = team.color || "#14532d", c2 = team.color2 || "#c9a227";
-  const pat = {
-    mezquite: `<path d="M20 6v28M12 12l8-4 8 4M12 22l8-4 8 4" stroke="${c2}" stroke-width="2.4" fill="none"/>`,
-    faro: `<circle cx="20" cy="15" r="4.5" fill="${c2}"/><path d="M20 19.5V34M13 34h14M14 26h12" stroke="${c2}" stroke-width="2.4"/>`,
-    cumbres: `<path d="M8 30L17 14l5 8 3-4 7 12z" fill="${c2}"/>`,
-    halcones: `<path d="M9 14c6-4 16-4 22 0-5 1-8 4-11 8-3-4-6-7-11-8z" fill="${c2}"/><path d="M20 24v9" stroke="${c2}" stroke-width="2.4"/>`,
-    furia: `<path d="M20 8c4 6 8 9 8 15a8 8 0 1 1-16 0c0-6 4-9 8-15z" fill="${c2}"/>`,
-    barrio: `<path d="M11 32V18l6-5v19M23 32V13l7 5v14" fill="none" stroke="${c2}" stroke-width="2.6"/>`,
-    leones: `<circle cx="20" cy="20" r="8" fill="none" stroke="${c2}" stroke-width="2.6"/><path d="M20 8v4M20 28v4M8 20h4M28 20h4M11.5 11.5l2.8 2.8M25.7 25.7l2.8 2.8M28.5 11.5l-2.8 2.8M14.3 25.7l-2.8 2.8" stroke="${c2}" stroke-width="2.2"/>`,
-    puerto: `<path d="M9 16c4-3 7 3 11 0s7 3 11 0M9 24c4-3 7 3 11 0s7 3 11 0M9 32c4-3 7 3 11 0s7 3 11 0" fill="none" stroke="${c2}" stroke-width="2.4"/>`,
-    "shield-diamond": `<path d="M20 9l9 11-9 11L11 20z" fill="none" stroke="${c2}" stroke-width="2.6"/><circle cx="20" cy="20" r="3" fill="${c2}"/>`,
-    "shield-circle": `<circle cx="20" cy="20" r="9" fill="none" stroke="${c2}" stroke-width="2.6"/><circle cx="20" cy="20" r="3.2" fill="${c2}"/>`,
-    "shield-triangle": `<path d="M20 10l11 20H9z" fill="none" stroke="${c2}" stroke-width="2.6" stroke-linejoin="round"/>`,
-    "shield-chevron": `<path d="M10 16l10-7 10 7M10 25l10-7 10 7" fill="none" stroke="${c2}" stroke-width="2.8" stroke-linecap="round"/>`,
-    "shield-diagonal": `<path d="M9 31L31 9" stroke="${c2}" stroke-width="5"/><path d="M9 20L20 9M20 31l11-11" stroke="${c2}" stroke-width="2" opacity=".65"/>`,
-    "shield-stripes": `<path d="M15 8v28M25 8v28" stroke="${c2}" stroke-width="4.5"/>`,
-    "shield-cross": `<path d="M20 9v24M9 20h22" stroke="${c2}" stroke-width="4.5"/>`,
-    "shield-wave": `<path d="M9 16c4-3 7 3 11 0s7 3 11 0M9 25c4-3 7 3 11 0s7 3 11 0" fill="none" stroke="${c2}" stroke-width="2.6"/>`,
-  }[team.shield] || `<circle cx="20" cy="20" r="7" fill="${c2}"/>`;
-  return `<span class="shield ${cls}" role="img" aria-label="Escudo de ${esc(team.name)}"><svg viewBox="0 0 40 44" aria-hidden="true"><path d="M20 2l16 5v14c0 10-7 17-16 21C11 38 4 31 4 21V7z" fill="${c1}" stroke="${c2}" stroke-width="1.6"/>${pat}</svg></span>`;
+  return `<span class="shield ${cls}" role="img" aria-label="Escudo de ${esc(team.name)}">${escudoEquipo(team)}</span>`;
 }
 function leagueLogo(cls = "") {
   const L = S.league;
-  if (L.logoData) return `<span class="shield ${cls}"><img src="${L.logoData}" alt="Logo de ${esc(L.name)}" style="width:100%;height:100%;object-fit:cover;border-radius:inherit"></span>`;
-  return `<span class="shield ${cls}" role="img" aria-label="Logo de ${esc(L.name)}"><svg viewBox="0 0 40 44" aria-hidden="true"><path d="M20 2l16 5v14c0 10-7 17-16 21C11 38 4 31 4 21V7z" fill="${L.colors.primary}" stroke="${L.colors.accent}" stroke-width="1.6"/><circle cx="20" cy="19" r="7.5" fill="none" stroke="#f5f5f0" stroke-width="1.8"/><path d="M20 15.5l3.3 2.4-1.3 3.9h-4l-1.3-3.9z" fill="${L.colors.accent}"/></svg></span>`;
+  return `<span class="shield logo-liga ${cls}" role="img" aria-label="Escudo de ${esc(L.name)}">${L.logoData ? `<img src="${L.logoData}" alt="">` : escudoLiga(L)}</span>`;
+}
+/* Marca del producto: una cancha con forma de escudo. */
+function marcaMiLiga(size = 28) {
+  return `<svg class="marca" width="${size}" height="${size}" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round" aria-hidden="true"><path d="M32 6c7 4 15 6 23 6v20c0 14-9 22-23 27C18 54 9 46 9 32V12c8 0 16-2 23-6z"/><path d="M9 31h46"/><circle cx="32" cy="31" r="9" fill="var(--marca-fondo, transparent)"/></svg>`;
 }
 
 /* ---------- estado y sesión ---------- */
@@ -155,21 +140,15 @@ function publicName(name) {
   if (mode === "initials") return name.split(" ").map((w) => w[0] + ".").join(" ");
   return name;
 }
-function shade(hex, f) {
-  const m = /^#?([0-9a-f]{6})$/i.exec(hex || "");
-  if (!m) return hex;
-  const n = parseInt(m[1], 16);
-  const ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((x) => Math.max(0, Math.min(255, Math.round(x * f))));
-  return "#" + ch.map((x) => x.toString(16).padStart(2, "0")).join("");
-}
+const luz = (hex) => { const n = parseInt(String(hex).slice(1), 16) || 0; return (0.2126 * (n >> 16 & 255) + 0.7152 * (n >> 8 & 255) + 0.0722 * (n & 255)) / 255; };
 function applyLeagueColors() {
-  const r = document.documentElement.style;
-  const light = document.documentElement.dataset.theme === "light";
-  r.setProperty("--league", S.league.colors.primary);
-  r.setProperty("--league-ink", contrastInk(S.league.colors.primary));
-  // En claro el acento se oscurece para que el texto dorado cumpla contraste AA con sol.
-  r.setProperty("--gold", light ? shade(S.league.colors.accent, 0.58) : S.league.colors.accent);
-  r.setProperty("--accent", S.league.colors.accent);
+  const r = document.documentElement.style, light = document.documentElement.dataset.theme === "light";
+  const c = S.league.colors.primary, a = S.league.colors.accent;
+  let boton = c, texto = c, oro = a;
+  if (light) { while (luz(texto) > 0.36) texto = tono(texto, -0.12); while (luz(oro) > 0.40) oro = tono(oro, -0.12); if (luz(boton) > 0.9) boton = tono(boton, -0.12); }
+  else { while (luz(boton) < 0.24) boton = tono(boton, 0.07); while (luz(texto) < 0.62) texto = tono(texto, 0.09); while (luz(oro) < 0.56) oro = tono(oro, 0.08); }
+  r.setProperty("--league", boton); r.setProperty("--league-ink", contrastInk(boton)); r.setProperty("--league-text", texto);
+  r.setProperty("--league-deep", tono(c, luz(c) > 0.3 ? -0.72 : -0.52)); r.setProperty("--gold", oro); r.setProperty("--accent", a);
 }
 function themePref() { return localStorage.getItem(LS_THEME) || "auto"; }
 function applyTheme(pref) {
@@ -177,7 +156,7 @@ function applyTheme(pref) {
   const dark = pref === "dark" || (pref === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
   document.documentElement.dataset.theme = dark ? "dark" : "light";
   document.documentElement.dataset.themePref = pref;
-  document.querySelector('meta[name="theme-color"]').content = dark ? "#071a12" : "#f4f1e8";
+  document.querySelector('meta[name="theme-color"]').content = dark ? "#0b110d" : "#f3f5f2";
 }
 function themeControl() {
   const p = themePref();
@@ -187,7 +166,10 @@ function themeControl() {
   </div>`;
 }
 
-/* ---------- marco: barra superior, menú lateral (computadora) y barra inferior (celular) ---------- */
+/* ---------- marco ----------
+   Dos mundos: el sitio web de la liga (público) y la plataforma (encargados y jugadores). */
+const SITIO = [["/liga", "Inicio"], ["/liga/calendario", "Calendario"], ["/liga/tabla", "Tabla"], ["/liga/goleo", "Goleo"], ["/liga/equipos", "Equipos"], ["/liga/info", "La liga"]];
+const PANEL = { org: "/org", delegado: "/delegado", jugador: "/jugador" };
 function navFor(ctx) {
   if (ctx === "org") return [
     ["/org", "Inicio", "home"], ["/org/partidos", "Partidos", "calendar"], ["/org/equipos", "Equipos", "shield"],
@@ -195,204 +177,213 @@ function navFor(ctx) {
   if (ctx === "delegado") return [
     ["/delegado", "Mi equipo", "shield"], ["/delegado/asistencia", "Asistencia", "check"],
     ["/delegado/plantel", "Plantel", "users"], ["/delegado/cuentas", "Cuentas", "money"]];
-  if (ctx === "jugador") return [
-    ["/jugador", "Inicio", "home"], ["/jugador/credencial", "Credencial", "card"], ["/liga", "La liga", "ball"]];
-  if (ctx === "public") return [
-    ["/liga", "Inicio", "home"], ["/liga/calendario", "Calendario", "calendar"], ["/liga/tabla", "Tabla", "table"],
-    ["/liga/goleo", "Goleo", "trophy"], ["/liga/info", "Info", "info"]];
-  return [["/", "Inicio", "home"], ["/liga", "Liga de ejemplo", "ball"], ["/entrar", "Entrar", "user"]];
+  return [["/jugador", "Inicio", "home"], ["/jugador/credencial", "Credencial", "card"], ["/liga", "La liga", "ball"]];
+}
+const offlineSlot = () => `<div id="offline-slot">${navigator.onLine ? "" : `<div class="offline-bar">Sin señal. Estás viendo la copia guardada en tu celular.</div>`}</div>`;
+const previewBar = () => (ui.preview ? `<div class="offline-bar">Estás viendo como ${esc(ui.preview)}. <a href="#/org/mas" data-action="exit-preview">Volver al panel</a></div>` : "");
+const exampleTag = () => (S.example ? `<span class="example-tag">Liga de ejemplo</span>` : "");
+function accesoBtn(cls) {
+  return session && PANEL[session.role] && !session.pending ? `<a class="${cls}" href="#${PANEL[session.role]}">Mi panel</a>` : `<a class="${cls}" href="#/entrar">Entrar</a>`;
+}
+function siteHead(over) {
+  const route = currentRoute();
+  return `<header class="site-head ${over ? "over" : ""}">
+    <a class="site-brand" href="#/" aria-label="${esc(S.league.name)}, portada">${leagueLogo("sm")}<strong>${esc(S.league.name)}</strong></a>
+    <nav class="site-nav" aria-label="Secciones">${SITIO.map(([h, l]) => `<a class="${route === h ? "active" : ""}" href="#${h}">${l}</a>`).join("")}</nav>
+    ${accesoBtn("site-enter")}
+    <button class="menu-btn" data-action="menu" aria-label="Abrir menú"><i></i><i></i></button>
+  </header>`;
+}
+function siteFoot() {
+  const L = S.league;
+  return `<footer class="site-foot">
+    <div class="foot-top">${leagueLogo("lg")}<div><strong class="display">${esc(L.name)}</strong><p>${esc(L.days)} · ${esc(L.venue)}</p></div></div>
+    <nav>${SITIO.map(([h, l]) => `<a href="#${h}">${l}</a>`).join("")}<a href="#/entrar">Entrar</a></nav>
+    <div class="foot-brand"><span>${marcaMiLiga(30)}<span>Página y plataforma hechas con <strong>${esc(APP_NAME)}</strong></span></span><a href="#/crear">Crear la de mi liga</a></div>
+    ${S.example ? `<p class="foot-note">Liga de ejemplo: equipos, nombres y resultados inventados. <button data-action="reset-demo">Reiniciar ejemplo</button></p>` : ""}
+  </footer>`;
 }
 function layout(ctx, title, body, opts = {}) {
   const route = currentRoute();
+  if (ctx === "public" || ctx === "entrada") {
+    if (opts.portada) return `${siteHead(true)}${offlineSlot()}<main class="portada">${body}</main>`;
+    if (opts.cancha) return `${siteHead(true)}${previewBar()}${offlineSlot()}<main>${body}</main>${siteFoot()}`;
+    return `<div class="banda">${siteHead(true)}<div class="banda-txt">
+        ${opts.back ? `<a class="back-link" href="#${opts.back}">${icon("back", 20)}Regresar</a>` : ""}
+        <h1 class="display">${esc(title)}</h1>${opts.sub ? `<p>${esc(opts.sub)}</p>` : ""}</div></div>
+      ${ctx === "public" && !opts.back ? `<nav class="tabs" aria-label="Secciones de la liga">${SITIO.map(([h, l]) => `<a class="tab ${route === h ? "active" : ""}" href="#${h}">${l}</a>`).join("")}</nav>` : ""}
+      ${previewBar()}${offlineSlot()}<main class="content ${ctx === "entrada" ? "angosto" : ""}">${body}</main>${siteFoot()}`;
+  }
   const nav = navFor(ctx);
-  const isActive = (h) => route === h || (h !== "/" && h !== "/liga" && route.startsWith(h + "/")) || (h === "/liga" && route === "/liga");
-  const exampleTag = S.example ? `<span class="example-tag">Liga de ejemplo</span>` : "";
-  const previewBar = ui.preview ? `<div class="offline-bar">Estás viendo como ${esc(ui.preview)}. <a href="#/org/mas" data-action="exit-preview">Volver al panel</a></div>` : "";
-  return `
-  <aside class="sidebar">
-    <a class="side-brand" href="#/">${leagueLogo("sm")}<span><strong class="display">${esc(APP_NAME)}</strong><small>${esc(S.league.name)}</small></span></a>
-    <nav class="side-nav">${nav.map(([h, l, i]) => `<a class="nav-item ${isActive(h) ? "active" : ""}" href="#${h}">${icon(i)}<span>${l}</span></a>`).join("")}</nav>
-    <div class="side-foot">${exampleTag}${themeControl()}</div>
-  </aside>
+  const isActive = (h) => route === h || (h !== "/liga" && !["/org", "/delegado", "/jugador"].includes(h) && route.startsWith(h + "/"))
+    || (h === "/org/partidos" && /^\/org\/(capturar|guardado|torneo)/.test(route)) || (h === "/org/equipos" && route.startsWith("/org/equipo/")) || (h === "/org/jugadores" && route.startsWith("/org/credencial")) || (h === "/org/mas" && /^\/org\/(sanciones|cobros|ajustes)/.test(route)) || (h === "/delegado" && route === "/delegado/objecion");
+  const papel = { org: "Encargado de la liga", delegado: "Encargado de equipo", jugador: "Jugador" }[ctx];
+  const links = nav.map(([h, l, i]) => `<a class="nav-item ${isActive(h) ? "active" : ""}" href="#${h}" ${isActive(h) ? 'aria-current="page"' : ""}>${icon(i)}<span>${l}</span></a>`).join("");
+  return `<div class="panel">
+  <aside class="sidebar"><a class="side-brand" href="#/liga">${leagueLogo("sm")}<span><strong>${esc(S.league.name)}</strong><small>${papel}</small></span></a>
+    <nav class="side-nav">${links}</nav><div class="side-foot">${themeControl()}<a class="side-out" href="#/liga">Ver la página de la liga</a></div></aside>
   <div class="main">
     <header class="topbar">
-      ${opts.back ? `<a class="back-link" href="#${opts.back}" aria-label="Regresar">${icon("back")}</a>` : ""}
-      <div class="topbar-title"><h1 class="display">${esc(title)}</h1>${opts.sub ? `<p>${esc(opts.sub)}</p>` : ""}</div>
-      ${exampleTag}
+      ${opts.back ? `<a class="back-link" href="#${opts.back}" aria-label="Regresar">${icon("back")}</a>` : `<a class="top-logo" href="#/liga" aria-label="Página de la liga">${ctx === "delegado" && myTeam() ? shieldSVG(myTeam(), "sm") : leagueLogo("sm")}</a>`}
+      <div class="topbar-title"><h1 class="display">${esc(title)}</h1><p>${esc(opts.sub || papel)}</p></div>${exampleTag()}
     </header>
-    ${previewBar}
-    <div id="offline-slot">${navigator.onLine ? "" : `<div class="offline-bar">Sin señal. Estás viendo la copia guardada en tu celular.</div>`}</div>
+    ${previewBar()}${offlineSlot()}
     <main class="content">${body}</main>
-    <nav class="bottom-nav">${nav.map(([h, l, i]) => `<a class="nav-item ${isActive(h) ? "active" : ""}" href="#${h}">${icon(i)}<span>${l}</span></a>`).join("")}</nav>
-  </div>`;
+    <nav class="bottom-nav" aria-label="Menú">${links}</nav>
+  </div></div>`;
 }
+const hora12 = (t) => { const [h, m] = String(t || "").split(":"); if (!m) return esc(t || "Por definir"); const n = +h; return `${n % 12 || 12}:${m}<small>${n < 12 ? "a. m." : "p. m."}</small>`; };
+const jornada = (r) => (/^J\d+$/.test(r) ? "Jornada " + r.slice(1) : r);
 function fixtureCard(m, opts = {}) {
   const h = teamById(m.homeId), a = teamById(m.awayId);
   if (!h || !a) return "";
-  const played = m.status === "played";
-  const cross = isCrossCategory(m, teamsMap());
-  return `<a class="fixture card" href="#/liga/partido/${m.id}">
-    <div class="fixture-meta"><span>${esc(m.round)} · ${esc(fmtDateShort(m.dateISO))} · ${esc(m.time)}</span><span>${esc(m.venue)}</span></div>
-    <div class="fixture-teams">
-      <span class="fixture-team">${shieldSVG(h)}<span>${esc(h.name)}</span></span>
-      ${played ? `<span class="score"><span class="score-num">${m.homeGoals}</span><span class="score-sep">–</span><span class="score-num">${m.awayGoals}</span></span>`
-               : `<span class="fixture-vs">vs</span>`}
-      <span class="fixture-team">${shieldSVG(a)}<span>${esc(a.name)}</span></span>
-    </div>
-    ${cross ? `<div class="fixture-meta"><span class="badge gold">Partido entre categorías ${esc(h.category)} y ${esc(a.category)}</span>${m.pointsOverride ? `<span class="badge">Puntos repartidos: ${m.pointsOverride.home}–${m.pointsOverride.away}</span>` : ""}</div>` : ""}
-    ${opts.note ? `<p class="hint">${esc(opts.note)}</p>` : ""}
+  const played = m.status === "played", cross = isCrossCategory(m, teamsMap());
+  const w = !played ? "" : m.homeGoals > m.awayGoals ? "gana-l" : m.homeGoals < m.awayGoals ? "gana-v" : "";
+  return `<a class="fixture ${w}" href="#/liga/partido/${m.id}">
+    <span class="fixture-team">${shieldSVG(h)}<span>${esc(h.name)}</span></span>
+    <span class="fx-mid">${played ? `<span class="score"><b>${m.homeGoals}</b><i></i><b>${m.awayGoals}</b></span><small>Final</small>` : `<span class="fx-hora">${hora12(m.time)}</span><small>${esc(fmtDateShort(m.dateISO))}</small>`}</span>
+    <span class="fixture-team">${shieldSVG(a)}<span>${esc(a.name)}</span></span>
+    <span class="fixture-meta">${esc(jornada(m.round))} · ${esc(m.venue)}${played ? ` · ${esc(fmtDateShort(m.dateISO))}` : ""}${cross ? ` · <em>Categoría ${esc(h.category)} contra ${esc(a.category)}${m.pointsOverride ? `, puntos ${m.pointsOverride.home}–${m.pointsOverride.away}` : ""}</em>` : ""}</span>
+    ${opts.note ? `<span class="hint">${esc(opts.note)}</span>` : ""}
   </a>`;
 }
+const fixtureList = (arr) => `<div class="fixtures">${arr.map((m) => fixtureCard(m)).join("")}</div>`;
 function emptyState(title, text, actionHtml = "") {
-  return `<div class="empty card"><h2 class="display">${esc(title)}</h2><p class="muted">${esc(text)}</p>${actionHtml}</div>`;
+  return `<div class="empty">${marcaMiLiga(44)}<h2 class="display">${esc(title)}</h2><p>${esc(text)}</p>${actionHtml}</div>`;
 }
+const iniciales = (n) => esc(String(n).split(" ").map((w) => w[0]).slice(0, 2).join(""));
 
-/* ---------- entrada del producto + selector de demo (solo antes de entrar) ---------- */
+/* ---------- portada: la cancha desde arriba ---------- */
 function viewEntrada() {
-  const top3 = standings().slice(0, 3);
-  const next = nextMatches(2);
-  const body = `
-  <section class="hero">
-    <div class="hero-3d" data-hero-3d role="img" aria-label="Escudo de ${esc(APP_NAME)} en tres dimensiones">
-      <div class="hero-3d-fallback">${leagueLogo("lg")}</div>
-    </div>
-    <h2 class="display hero-title">${esc(APP_NAME)}</h2>
-    <p class="hero-tag">${esc(APP_TAGLINE)}</p>
-    <div class="hero-actions">
-      <a class="btn btn-primary btn-block" href="#/liga">Ver liga de ejemplo</a>
-      <a class="btn btn-ghost btn-block" href="#/crear">Crear mi liga</a>
-      <p class="hint center">Crear tu liga en esta fase es en modo de prueba: se guarda solo en este celular.</p>
-    </div>
-  </section>
-  <section class="phone-preview" aria-label="Vista real de la app">
-    <div class="section-head"><h3 class="section-title display">${esc(S.league.name)}</h3>${S.example ? `<span class="example-tag">Liga de ejemplo</span>` : ""}</div>
-    <p class="muted small">Torneo ${esc(S.tournament.name)} · Fútbol ${S.tournament.format} · ${esc(S.league.days)}</p>
-    ${next.map((m) => fixtureCard(m)).join("") || emptyState("Sin partidos próximos", "Cuando el organizador genere el calendario, aquí se verá la próxima jornada.")}
-    <div class="card card-flat">
-      <h4 class="section-title">Primeros lugares</h4>
-      ${top3.map((r) => `<div class="list-row"><span class="pos ${r.pos === 1 ? "pos-first" : ""}">${r.pos}</span>${shieldSVG(teamById(r.id), "sm")}<span class="list-main"><span class="list-title">${esc(r.name)}</span></span><strong class="pts">${r.pts} pts</strong></div>`).join("")}
-      <a class="btn btn-ghost btn-block" href="#/liga/tabla">Ver tabla completa</a>
-    </div>
-  </section>
-  <section class="card">
-    <h3 class="section-title display">Entrar</h3>
-    <p class="muted">La página de la liga se ve sin cuenta. Tu cuenta solo hace falta para organizar, ser delegado o confirmar que vas a jugar.</p>
-    <a class="btn btn-google btn-block" href="#/entrar">${icon("google", 24)}Continuar con Google</a>
-    <a class="btn btn-ghost btn-block" href="#/entrar?via=correo">Entrar con correo</a>
-    <p class="hint center">Si te invitaron por enlace, ese enlace ya sabe tu papel: no tienes que elegir nada.</p>
-  </section>
-  ${S.example ? `<section class="card demo-box">
-    <h3 class="section-title display">Ver la liga de ejemplo como…</h3>
-    <p class="muted small">Selector de demostración para enseñar la app. En una liga real no existe: cada quien entra a lo suyo.</p>
-    <div class="demo-grid">
-      <button class="btn btn-ghost" data-action="demo-role" data-role="public">Visitante</button>
-      <button class="btn btn-ghost" data-action="demo-role" data-role="org">Organizador</button>
-      <button class="btn btn-ghost" data-action="demo-role" data-role="delegado">Delegado</button>
-      <button class="btn btn-ghost" data-action="demo-role" data-role="jugador">Jugador</button>
-    </div>
-    <button class="btn btn-ghost btn-block" data-action="reset-demo">Reiniciar ejemplo</button>
-    <div class="mt"><span class="label">Tema</span>${themeControl()}</div>
-  </section>` : ""}`;
-  return layout("entrada", APP_NAME, body, { sub: APP_TAGLINE });
+  const L = S.league;
+  const body = `<div class="portada-txt">
+    <h1 class="display">${esc(L.name)}</h1>
+    <p>Torneo ${esc(S.tournament.name)}, fútbol ${S.tournament.format}. ${esc(L.days)} en ${esc(L.venue)}.</p>
+    <a class="btn btn-luz btn-block" href="#/liga">Entrar a la liga</a>
+    <a class="portada-link" href="#/entrar">Soy encargado o jugador</a>
+  </div>`;
+  return layout("entrada", L.name, body, { portada: true });
 }
 
-/* ---------- página pública ---------- */
-function publicHead(active) {
-  const tabs = [["/liga", "Inicio"], ["/liga/calendario", "Calendario"], ["/liga/tabla", "Tabla"], ["/liga/goleo", "Goleo"], ["/liga/info", "Info"]];
-  return `<section class="league-head">
-    ${leagueLogo("xl")}
-    <div><h2 class="display league-name">${esc(S.league.name)}</h2>
-    <p class="muted">Torneo ${esc(S.tournament.name)} · Fútbol ${S.tournament.format} · ${esc(S.league.days)} · ${esc(S.league.venue)}</p></div>
-  </section>
-  <nav class="tabs">${tabs.map(([h, l]) => `<a class="tab ${active === l ? "active" : ""}" href="#${h}">${l}</a>`).join("")}</nav>`;
+/* ---------- sitio público ---------- */
+function publicHead() { return ""; }
+function partidoEstelar(m) {
+  const h = teamById(m.homeId), a = teamById(m.awayId);
+  const dias = Math.round((new Date(m.dateISO + "T12:00:00") - new Date(new Date().toDateString() + " 12:00")) / 864e5);
+  const falta = dias <= 0 ? "Hoy" : dias === 1 ? "Mañana" : `Faltan ${dias} días`;
+  return `<a class="estelar" href="#/liga/partido/${m.id}">
+    <span class="estelar-top"><span>${esc(jornada(m.round))}</span><span>${falta}</span></span>
+    <span class="estelar-vs"><span class="fixture-team">${shieldSVG(h, "xl")}<span>${esc(h.name)}</span></span>
+      <span class="fx-mid"><span class="fx-hora">${hora12(m.time)}</span></span>
+      <span class="fixture-team">${shieldSVG(a, "xl")}<span>${esc(a.name)}</span></span></span>
+    <span class="estelar-pie">${esc(fmtDate(m.dateISO))}<br>${esc(m.venue)}</span></a>`;
+}
+function filasTabla(rows, cat) {
+  return `<div class="table-wrap"><table class="table">
+    <thead><tr><th>#</th><th class="left">Equipo</th><th title="Partidos jugados">PJ</th><th title="Diferencia de goles">DIF</th><th title="Puntos">PTS</th></tr></thead>
+    <tbody>${rows.map((r) => `
+      <tr class="rowlink ${r.pos === 1 ? "lider" : ""}" data-action="tabla-row" data-v="${r.id}" tabindex="0" aria-expanded="${ui.expandedRow === r.id}">
+        <td><span class="pos">${r.pos}</span></td>
+        <td class="left"><span class="team-cell">${shieldSVG(teamById(r.id), "sm")}<span>${esc(r.name)}${!cat && r.category ? `<small>Categoría ${esc(r.category)}</small>` : ""}</span></span></td>
+        <td>${r.pj}</td><td>${r.dg > 0 ? "+" + r.dg : r.dg}</td><td class="pts">${r.pts}</td></tr>
+      ${ui.expandedRow === r.id ? `<tr class="row-detail"><td colspan="5"><dl><div><dt>Ganados</dt><dd>${r.g}</dd></div><div><dt>Empatados</dt><dd>${r.e}</dd></div><div><dt>Perdidos</dt><dd>${r.p}</dd></div><div><dt>A favor</dt><dd>${r.gf}</dd></div><div><dt>En contra</dt><dd>${r.gc}</dd></div></dl>${r.crossPlayed ? `<p>${r.crossPlayed === 1 ? "1 partido" : r.crossPlayed + " partidos"} contra la otra categoría.</p>` : ""}</td></tr>` : ""}`).join("")}
+    </tbody></table></div>`;
+}
+function goleador(first) {
+  return `<section class="scorer-hero"><div class="scorer-txt"><p>Goleador del torneo</p><h3 class="display">${esc(publicName(first.player))}</h3>
+      <span class="scorer-team">${shieldSVG(teamById(first.teamId), "sm")}${esc(first.team)}</span></div>
+      <div class="goals-big">${first.goals}<small>goles</small></div></section>`;
+}
+const filaGol = (s, i) => `<div class="list-row"><span class="pos">${i}</span>${shieldSVG(teamById(s.teamId), "sm")}
+  <span class="list-main"><span class="list-title">${esc(publicName(s.player))}</span><span class="list-sub">${esc(s.team)}</span></span><strong class="pts">${s.goals}</strong></div>`;
+function puertas() {
+  const p = (role, ic, t, d) => `<${S.example ? `button data-action="demo-role" data-role="${role}"` : `a href="#/entrar"`} class="puerta">${icon(ic, 28)}<span><strong>${t}</strong><small>${d}</small></span>${icon("chev", 20)}</${S.example ? "button" : "a"}>`;
+  return `<div class="puertas">
+    ${p("org", "trophy", "Encargado de la liga", "Resultados, calendario, equipos y cobros")}
+    ${p("delegado", "shield", "Encargado de equipo", "Tu plantel, quién va a jugar y tu cuenta")}
+    ${p("jugador", "user", "Jugador", "Confirma si vas y enseña tu credencial")}</div>`;
 }
 function viewPublicaInicio() {
-  const next = nextMatches(4), last = lastResults(4), top3 = standings().slice(0, 3);
-  const body = `${publicHead("Inicio")}
-  <div class="section-head"><h3 class="section-title display">Próxima jornada</h3>
-  ${shareBtn("Compartir", `Próxima jornada de ${S.league.name}`, "/liga", "btn btn-wa btn-sm")}</div>
-  ${next.length ? next.map((m) => fixtureCard(m)).join("") : emptyState("Sin partidos próximos", "El organizador todavía no genera la siguiente jornada.")}
-  <h3 class="section-title display mt">Últimos resultados</h3>
-  ${last.length ? last.map((m) => fixtureCard(m)).join("") : emptyState("Todavía no hay resultados", "Cuando se capture el primer marcador, aparecerá aquí.")}
-  <div class="section-head mt"><h3 class="section-title display">Primeros lugares</h3><a href="#/liga/tabla">Tabla completa</a></div>
-  <div class="card card-flat">${top3.map((r) => `<div class="list-row"><span class="pos ${r.pos === 1 ? "pos-first" : ""}">${r.pos}</span>${shieldSVG(teamById(r.id), "sm")}<span class="list-main"><span class="list-title">${esc(r.name)}</span><span class="list-sub">Categoría ${esc(r.category || "—")} · ${r.pj} jugados</span></span><strong class="pts">${r.pts} pts</strong></div>`).join("")}</div>`;
-  return layout("public", S.league.name, body, { sub: "Página pública · sin cuenta" });
+  const next = nextMatches(4), last = lastResults(3), rows = standings(), gol = scorersList(), L = S.league;
+  const sec = (t, link, txt, inner, cls = "") => `<section class="sec ${cls}"><div class="section-head"><h2 class="display">${t}</h2>${link ? `<a href="#${link}">${txt}</a>` : ""}</div>${inner}</section>`;
+  const body = `<section class="cancha"><h1 class="sr-only">${esc(L.name)}</h1></section>
+  <div class="hoja"><div class="hoja-in">
+    ${next.length ? sec("Próxima jornada", "/liga/calendario", "Ver calendario", partidoEstelar(next[0]) + (next.length > 1 ? fixtureList(next.slice(1)) : ""), "a-jornada")
+      : sec("Próxima jornada", "", "", emptyState("Sin partidos próximos", "Cuando la liga publique la siguiente jornada, aparece aquí."), "a-jornada")}
+    ${rows.length ? sec("Tabla de posiciones", "/liga/tabla", "Ver completa", filasTabla(rows.slice(0, 5)), "a-tabla") : ""}
+    ${last.length ? sec("Últimos resultados", "/liga/calendario", "Ver todos", fixtureList(last), "a-result") : ""}
+    ${gol.length ? sec("Goleo", "/liga/goleo", "Ver lista", goleador(gol[0]) + `<div class="list">${gol.slice(1, 4).map((s, i) => filaGol(s, i + 2)).join("")}</div>`, "a-goleo") : ""}
+    ${S.teams.length ? sec("Equipos", "/liga/equipos", "Ver todos", muroEquipos(), "a-equipos") : ""}
+  </div>
+  <section class="acceso"><div class="hoja-in"><h2 class="display">Entra a lo tuyo</h2><p>La página la ve cualquiera sin cuenta. Los encargados y jugadores entran a su propio panel.</p>${puertas()}</div></section>
+  <div class="hoja-in">${sec("Inscribe a tu equipo", "", "", `<p class="lead">${esc(L.days)} en ${esc(L.venue)}. Escríbele a la liga y te mandan el enlace para registrar a tus jugadores.</p>${botonInscripcion()}`, "a-inscribe")}</div></div>`;
+  return layout("public", L.name, body, { cancha: true });
+}
+function botonInscripcion() {
+  const L = S.league;
+  return L.whatsapp ? `<a class="btn btn-wa btn-block" target="_blank" rel="noopener" href="https://wa.me/${esc(L.whatsapp)}?text=${encodeURIComponent("Hola, quiero inscribir un equipo en " + L.name)}">${icon("whatsapp")}Escribir a la liga</a>`
+    : shareBtn("Compartir la liga por WhatsApp", `${L.name}: calendario, tabla y goleo`, "/liga", "btn btn-wa btn-block");
+}
+function muroEquipos() {
+  return `<div class="muro">${S.teams.map((t) => `<button data-action="ver-equipo" data-v="${t.id}">${shieldSVG(t, "lg")}<span>${esc(t.name)}</span></button>`).join("")}</div>`;
+}
+function viewEquipos() {
+  const pos = Object.fromEntries(standings().map((r) => [r.id, r]));
+  const cats = (S.tournament.categories || []).filter((c) => S.teams.some((t) => t.category === c.id));
+  const grupo = (list) => `<div class="equipos">${list.map((t) => { const r = pos[t.id] || {}; return `<button class="equipo" data-action="ver-equipo" data-v="${t.id}">${shieldSVG(t, "xl")}<strong>${esc(t.name)}</strong><small>${r.pj ? `Lugar ${r.pos}, ${r.pts} puntos` : "Sin partidos todavía"}</small></button>`; }).join("")}</div>`;
+  const body = !S.teams.length ? emptyState("Todavía no hay equipos", "Cuando la liga registre equipos, aquí se ven sus escudos.")
+    : cats.length ? cats.map((c) => `<section class="sec"><div class="section-head"><h2 class="display">${esc(c.name)}</h2></div>${grupo(S.teams.filter((t) => t.category === c.id))}</section>`).join("") : grupo(S.teams);
+  return layout("public", "Equipos", body, { sub: `${S.teams.length} equipos en el torneo ${S.tournament.name}` });
 }
 function viewCalendario() {
   const rounds = [...new Set(S.matches.map((m) => m.round))];
   let list = S.matches.slice().sort((a, b) => (a.dateISO + a.time).localeCompare(b.dateISO + b.time));
   if (ui.calTeam) list = list.filter((m) => m.homeId === ui.calTeam || m.awayId === ui.calTeam);
   if (ui.calRound) list = list.filter((m) => m.round === ui.calRound);
-  const body = `${publicHead("Calendario")}
-  <div class="row wrap-gap">
-    <label class="field grow"><span class="label">Equipo</span>
-      <select class="select" data-change="cal-team"><option value="">Todos los equipos</option>
+  const grupos = [...new Set(list.map((m) => m.round))];
+  const body = `<div class="filtros">
+    <label class="field"><span class="label">Equipo</span>
+      <select class="select" data-change="cal-team"><option value="">Todos</option>
       ${S.teams.map((t) => `<option value="${t.id}" ${ui.calTeam === t.id ? "selected" : ""}>${esc(t.name)}</option>`).join("")}</select></label>
-    <label class="field grow"><span class="label">Jornada</span>
+    <label class="field"><span class="label">Jornada</span>
       <select class="select" data-change="cal-round"><option value="">Todas</option>
-      ${rounds.map((r) => `<option ${ui.calRound === r ? "selected" : ""}>${r}</option>`).join("")}</select></label>
+      ${rounds.map((r) => `<option value="${esc(r)}" ${ui.calRound === r ? "selected" : ""}>${esc(jornada(r))}</option>`).join("")}</select></label>
   </div>
-  ${shareBtn("Compartir calendario por WhatsApp", `Calendario de ${S.league.name}`, "/liga/calendario", "btn btn-wa btn-block")}
-  <div class="mt">${list.length ? list.map((m) => fixtureCard(m)).join("") : emptyState("Sin partidos con ese filtro", "Prueba con otro equipo u otra jornada.")}</div>`;
-  return layout("public", "Calendario", body, { sub: S.league.name });
+  ${list.length ? grupos.map((g) => { const ms = list.filter((m) => m.round === g); return `<section class="sec"><div class="section-head"><h2 class="display">${esc(jornada(g))}</h2><span>${esc(fmtDate(ms[0].dateISO))}</span></div>${fixtureList(ms)}</section>`; }).join("") : emptyState("Sin partidos con ese filtro", "Prueba con otro equipo u otra jornada.")}
+  ${shareBtn("Compartir calendario", `Calendario de ${S.league.name}`, "/liga/calendario", "btn btn-wa btn-block")}`;
+  return layout("public", "Calendario", body, { sub: `Torneo ${S.tournament.name}` });
 }
 function viewTabla() {
   const cats = S.tournament.categories || [];
   const rows = standings(ui.tablaCat || null);
-  const body = `${publicHead("Tabla")}
-  <div class="section-head"><h3 class="section-title display">Tabla de posiciones</h3>
-  ${shareBtn("Compartir tabla", `Tabla de ${S.league.name}`, "/liga/tabla", "btn btn-wa btn-sm")}</div>
-  ${cats.length ? `<div class="segmented" role="group" aria-label="Categoría">
+  const body = `${cats.length ? `<div class="segmented" role="group" aria-label="Categoría">
     <button class="seg ${!ui.tablaCat ? "active" : ""}" data-action="tabla-cat" data-v="">General</button>
     ${cats.map((c) => `<button class="seg ${ui.tablaCat === c.id ? "active" : ""}" data-action="tabla-cat" data-v="${c.id}">${esc(c.name)}</button>`).join("")}
-  </div>
-  <p class="hint">Hay partidos entre categorías: cuentan según lo que configuró el organizador${S.tournament.crossPoints === "manual" ? " (reparto manual de puntos, con motivo)" : ""}.</p>` : ""}
-  <div class="table-wrap card card-flat"><table class="table">
-    <thead><tr><th>#</th><th class="left">Equipo</th><th>PJ</th><th>DIF</th><th>PTS</th></tr></thead>
-    <tbody>${rows.map((r) => `
-      <tr class="rowlink" data-action="tabla-row" data-v="${r.id}" tabindex="0" aria-expanded="${ui.expandedRow === r.id}">
-        <td><span class="pos ${r.pos === 1 ? "pos-first" : ""}">${r.pos}</span></td>
-        <td class="left"><span class="row team-cell">${shieldSVG(teamById(r.id), "sm")}<span>${esc(r.name)}${!ui.tablaCat && r.category ? `<small class="muted"> · ${esc(r.category)}</small>` : ""}</span></span></td>
-        <td>${r.pj}</td><td>${r.dg > 0 ? "+" + r.dg : r.dg}</td><td class="pts">${r.pts}</td></tr>
-      ${ui.expandedRow === r.id ? `<tr class="row-detail"><td colspan="5">Ganados ${r.g} · Empatados ${r.e} · Perdidos ${r.p} · Goles ${r.gf} a favor, ${r.gc} en contra${r.crossPlayed ? ` · ${r.crossPlayed} partido(s) entre categorías` : ""}</td></tr>` : ""}`).join("")}
-    </tbody></table></div>
-  <p class="hint">Toca un equipo para ver ganados, empatados, perdidos y goles. En la tabla se ven los nombres de todos; el interior de cada equipo solo lo ve su gente.</p>`;
-  return layout("public", "Tabla", body, { sub: S.league.name });
+  </div>` : ""}
+  ${rows.length ? filasTabla(rows, ui.tablaCat) : emptyState("Todavía no hay tabla", "Se arma sola con el primer resultado.")}
+  <p class="hint">Toca un equipo para ver sus ganados, empatados, perdidos y goles.${cats.length && S.tournament.crossPoints === "manual" ? " En los partidos entre categorías la liga reparte los puntos." : ""}</p>
+  ${shareBtn("Compartir tabla", `Tabla de ${S.league.name}`, "/liga/tabla", "btn btn-wa btn-block")}`;
+  return layout("public", "Tabla de posiciones", body, { sub: `Torneo ${S.tournament.name}` });
 }
 function viewGoleo() {
   const list = scorersList();
-  const first = list[0], rest = list.slice(1, 10);
-  const body = `${publicHead("Goleo")}
-  <div class="section-head"><h3 class="section-title display">Goleadores</h3>
-  ${shareBtn("Compartir goleo", `Goleo de ${S.league.name}`, "/liga/goleo", "btn btn-wa btn-sm")}</div>
-  ${first ? `<section class="scorer-hero card">
-      <span class="scorer-rank display">1º</span>
-      <span class="avatar lg">${esc(publicName(first.player).split(" ").map((w) => w[0]).slice(0, 2).join(""))}</span>
-      <div class="list-main"><h4 class="display scorer-name">${esc(publicName(first.player))}</h4>
-      <p class="muted">${shieldSVG(teamById(first.teamId), "sm")} ${esc(first.team)}</p></div>
-      <div class="center"><div class="goals-big display">${first.goals}</div><div class="muted small">goles</div></div>
-    </section>
-    <div class="card card-flat list">${rest.map((s, i) => `
-      <div class="list-row"><span class="pos">${i + 2}</span><span class="avatar">${esc(publicName(s.player).split(" ").map((w) => w[0]).slice(0, 2).join(""))}</span>
-      <span class="list-main"><span class="list-title">${esc(publicName(s.player))}</span><span class="list-sub">${esc(s.team)}</span></span>
-      <strong class="pts">${s.goals}</strong></div>`).join("")}</div>`
-    : emptyState("Todavía no hay goles", "Cuando se capturen resultados con goleadores, aquí saldrá la lista.")}
-  <p class="hint">${S.league.privacy.minors ? "Esta liga tiene menores: no se publican nombres." : S.league.privacy.scorers === "full" ? "Nombres completos, como lo configuró la liga." : "Nombres protegidos, como lo configuró la liga."}</p>`;
-  return layout("public", "Goleo", body, { sub: S.league.name });
+  const first = list[0], rest = list.slice(1, 12);
+  const body = `${first ? `${goleador(first)}<div class="list">${rest.map((x, i) => filaGol(x, i + 2)).join("")}</div>
+    ${shareBtn("Compartir goleo", `Goleo de ${S.league.name}`, "/liga/goleo", "btn btn-wa btn-block")}`
+    : emptyState("Todavía no hay goles", "Con el primer resultado sale la lista de goleadores.")}
+  ${S.league.privacy.minors ? `<p class="hint">En esta liga juegan menores, por eso no se publican nombres.</p>` : ""}`;
+  return layout("public", "Goleo", body, { sub: `Torneo ${S.tournament.name}` });
 }
 function viewInfo() {
   const L = S.league;
-  const body = `${publicHead("Info")}
-  <section class="card"><h3 class="section-title display">Días y sedes</h3>
-    <p>${esc(L.days)} · ${esc(L.venue)}</p><p class="muted">${esc(L.info || "")}</p></section>
-  <section class="card"><h3 class="section-title display">Cómo inscribirse</h3>
-    <p>Habla con el organizador por WhatsApp y te manda el enlace de tu equipo. No necesitas crear cuenta para ver la liga.</p>
-    ${L.whatsapp ? `<a class="btn btn-wa btn-block" target="_blank" rel="noopener" href="https://wa.me/${esc(L.whatsapp)}?text=${encodeURIComponent("Hola, quiero inscribir un equipo en " + L.name)}">${icon("whatsapp")}WhatsApp al organizador</a>`
-                 : shareBtn("Compartir esta liga por WhatsApp", `Liga ${L.name} en ${APP_NAME}`, "/liga/info", "btn btn-wa btn-block")}</section>
-  <section class="card"><h3 class="section-title display">Reglamento</h3><p class="pre">${esc(L.rules || "El organizador todavía no publica el reglamento.")}</p></section>
-  <section class="card"><h3 class="section-title display">Tema de la app</h3>${themeControl()}
-    <p class="hint">Automático sigue el modo claro u oscuro de tu celular.</p></section>`;
-  return layout("public", "Información", body, { sub: S.league.name });
+  const body = `<dl class="ficha"><div><dt>Días</dt><dd>${esc(L.days)}</dd></div><div><dt>Sede</dt><dd>${esc(L.venue)}</dd></div>
+    <div><dt>Fútbol</dt><dd>${S.tournament.format} contra ${S.tournament.format}</dd></div><div><dt>Torneo</dt><dd>${esc(S.tournament.name)}</dd></div></dl>
+  ${L.info ? `<p class="lead">${esc(L.info)}</p>` : ""}
+  <section class="sec"><div class="section-head"><h2 class="display">Inscribe a tu equipo</h2></div>
+    <p class="lead">Escríbele a la liga y te mandan el enlace de tu equipo. Para ver resultados no necesitas cuenta.</p>${botonInscripcion()}</section>
+  <section class="sec"><div class="section-head"><h2 class="display">Reglamento</h2></div><p class="pre">${esc(L.rules || "La liga todavía no publica su reglamento.")}</p></section>
+  <section class="sec"><div class="section-head"><h2 class="display">Cómo se ve la página</h2></div>${themeControl()}</section>`;
+  return layout("public", "La liga", body, { sub: L.name });
 }
 function viewPartido(id) {
   const m = matchById(id);
@@ -402,11 +393,11 @@ function viewPartido(id) {
   const cards = (m.events || []).filter((e) => e.kind !== "goal").sort((x, y) => (x.minute || 0) - (y.minute || 0));
   const evName = (e) => publicName(e.player || (playerById(e.playerId) || {}).name || "Jugador");
   const body = `
-  <section class="card match-hero">
-    <p class="center muted">${esc(m.round)} · ${esc(fmtDate(m.dateISO))} · ${esc(m.time)} · ${esc(m.venue)}</p>
+  <section class="match-hero">
+    <p class="match-fecha">${esc(jornada(m.round))} · ${esc(fmtDate(m.dateISO))}<br>${esc(m.venue)}</p>
     <div class="fixture-teams big">
       <span class="fixture-team">${shieldSVG(h, "xl")}<span>${esc(h.name)}</span><small class="muted">Categoría ${esc(h.category || "—")}</small></span>
-      ${m.status === "played" ? `<span class="score"><span class="score-num">${m.homeGoals}</span><span class="score-sep">–</span><span class="score-num">${m.awayGoals}</span></span>` : `<span class="fixture-vs display">vs</span>`}
+      ${m.status === "played" ? `<span class="fx-mid"><span class="score"><b>${m.homeGoals}</b><i></i><b>${m.awayGoals}</b></span></span>` : `<span class="fx-mid"><span class="fx-hora">${hora12(m.time)}</span></span>`}
       <span class="fixture-team">${shieldSVG(a, "xl")}<span>${esc(a.name)}</span><small class="muted">Categoría ${esc(a.category || "—")}</small></span>
     </div>
     <p class="center">${m.status === "played" ? `<span class="badge gold">Final</span>` : `<span class="badge">Por jugarse</span>`}
@@ -420,31 +411,24 @@ function viewPartido(id) {
   ${m.status === "played"
     ? shareBtn("Compartir resultado", `${h.name} ${m.homeGoals}–${m.awayGoals} ${a.name} · ${S.league.name}`, "/liga/partido/" + m.id, "btn btn-wa btn-block")
     : shareBtn("Compartir partido", `${h.name} vs ${a.name}, ${fmtDateShort(m.dateISO)} ${m.time} en ${m.venue} · ${S.league.name}`, "/liga/partido/" + m.id, "btn btn-wa btn-block")}`;
-  return layout("public", "Ficha del partido", body, { sub: S.league.name, back: "/liga/calendario" });
+  return layout("public", m.status === "played" ? "Resultado" : "Próximo partido", body, { sub: S.league.name, back: "/liga/calendario" });
 }
 
 /* ---------- entrar / invitaciones ---------- */
 function viewEntrar(params) {
   const via = params.get("via");
-  const body = `<section class="hero login-hero">
-    <div class="hero-badge">${leagueLogo("lg")}</div>
-    <h2 class="display hero-title">${esc(APP_NAME)}</h2>
-    <p class="hero-tag">${esc(APP_TAGLINE)}</p>
-    <div class="pitch-photo" aria-hidden="true"><span class="pitch-photo-line"></span></div>
-    ${via === "correo" ? `
+  const body = via === "correo" ? `
     <form data-form="login-email" class="card form-card">
       <label class="field"><span class="label">Correo</span><input class="input" name="email" type="email" required autocomplete="email" placeholder="tu@correo.com"></label>
       <label class="field"><span class="label">Contraseña</span><input class="input" name="password" type="password" required autocomplete="current-password"></label>
-      <button class="btn btn-primary btn-block" type="submit">Entrar con correo</button>
-      <p class="hint center">Modo de prueba: entra como organizador de la liga de ejemplo.</p>
-    </form>` : `
+      <button class="btn btn-primary btn-block" type="submit">Entrar</button>
+      <p class="hint">Por ahora es de prueba: cualquier correo entra como encargado de la liga. No escribas una contraseña real.</p>
+    </form>` : `${S.example ? `<p class="lead">En la liga de ejemplo entras directo, sin contraseña. Elige cómo la quieres ver.</p>${puertas()}` : ""}
+    <div class="login-real">${S.example ? `<p class="separa"><span>Así se entra en una liga real</span></p>` : ""}
     <button class="btn btn-google btn-block" data-action="login-google">${icon("google", 24)}Continuar con Google</button>
-    <p class="hint center">Entra en un toque</p>
-    <a class="btn btn-ghost btn-block" href="#/entrar?via=correo">Entrar con correo</a>`}
-    ${SMS_AUTH_ENABLED ? "" : `<p class="hint center">Entrar con celular y código por SMS está preparado pero apagado por ahora.</p>`}
-    <p class="hint center">En esta fase la entrada es de prueba y se guarda solo en este celular. La cuenta real llega en la siguiente fase.</p>
-  </section>`;
-  return layout("entrada", "Entrar", body, { back: "/" });
+    <a class="btn btn-ghost btn-block" href="#/entrar?via=correo">Entrar con correo</a>
+    <p class="hint center">Todavía es de prueba y se guarda solo en este celular.</p></div>`;
+  return layout("entrada", via === "correo" ? "Entrar con correo" : "Entra a lo tuyo", body, { sub: S.league.name, back: via === "correo" ? "/entrar" : "/liga" });
 }
 function viewInvitacion(role, teamId) {
   const t = teamById(teamId);
@@ -1173,6 +1157,7 @@ function render() {
   else if (path === "/liga/tabla") html = viewTabla();
   else if (path === "/liga/goleo") html = viewGoleo();
   else if (path === "/liga/info") html = viewInfo();
+  else if (path === "/liga/equipos") html = viewEquipos();
   else if (seg[0] === "liga" && seg[1] === "partido") html = viewPartido(seg[2]);
   else if (path === "/entrar") html = viewEntrar(params);
   else if (path === "/crear") html = viewCrear();
@@ -1211,14 +1196,30 @@ function render() {
     html = path === "/jugador/credencial" ? viewJugadorCredencial() : viewJugador();
   }
   else html = layout("entrada", "No encontrado", emptyState("Esa pantalla no existe", "Revisa el enlace o regresa al inicio.", `<a class="btn btn-primary" href="#/">Ir al inicio</a>`));
+  // Al tocar algo dentro de la misma pantalla, la página no brinca hasta arriba.
+  const misma = raw === ultimaRuta, y = scrollY; ultimaRuta = raw;
+  const toma = path === "/" || path === "" ? 0 : path === "/liga" ? 1 : null;
+  const viaje = ponerToma(toma, S.league, leagueLogo("xl"));
+  $app.className = "ruta-" + (seg[0] || "portada");
   $app.innerHTML = html;
-  document.title = APP_NAME + " · " + S.league.name;
-  window.scrollTo(0, 0);
-  // Pieza 3D premium solo en la portada; en pantallas de trabajo no va.
-  const stage3d = $app.querySelector("[data-hero-3d]");
-  if (stage3d) mountHero3D(stage3d, S.league.colors);
-  else unmountHero3D();
+  document.documentElement.classList.toggle("sin-scroll", toma === 0);
+  $app.classList.toggle("llegando", viaje && toma === 1);
+  document.title = S.league.name + (path === "/" ? "" : " · " + APP_NAME);
+  window.scrollTo(0, misma ? y : 0);
+  cabeza();
 }
+let ultimaRuta = null;
+function cabeza() { const h = $app.querySelector(".site-head"); if (h) h.classList.toggle("solida", scrollY > (h.closest(".banda") ? 70 : innerHeight * 0.55)); }
+addEventListener("scroll", cabeza, { passive: true });
+function abrirMenu() {
+  const root = document.getElementById("sheet-root"), route = currentRoute();
+  root.innerHTML = `<div class="menu" role="dialog" aria-modal="true" aria-label="Menú">
+    <div class="menu-top"><span class="site-brand">${leagueLogo("sm")}<strong>${esc(S.league.name)}</strong></span><button class="menu-btn abierto" data-action="menu-cerrar" aria-label="Cerrar menú"><i></i><i></i></button></div>
+    <nav>${SITIO.map(([h, l], i) => `<a class="${route === h ? "active" : ""}" style="--i:${i}" href="#${h}">${l}</a>`).join("")}</nav>
+    <div class="menu-pie">${accesoBtn("btn btn-primary btn-block")}${themeControl()}</div></div>`;
+  document.documentElement.classList.add("con-menu"); root.querySelector("button").focus();
+}
+function cerrarMenu() { document.getElementById("sheet-root").innerHTML = ""; document.documentElement.classList.remove("con-menu"); }
 function go(hash) { if (location.hash === "#" + hash) render(); else location.hash = "#" + hash; }
 
 function demoRole(role) {
@@ -1252,7 +1253,10 @@ document.addEventListener("click", (e) => {
   if (!el) return;
   if (navigator.vibrate) navigator.vibrate(8);
   const a = el.dataset.action, v = el.dataset.v;
-  if (a === "theme") { applyTheme(v); render(); }
+  if (a === "theme") { applyTheme(v); render(); if (document.querySelector(".menu")) abrirMenu(); }
+  else if (a === "menu") abrirMenu();
+  else if (a === "menu-cerrar") cerrarMenu();
+  else if (a === "ver-equipo") { ui.calTeam = v; ui.calRound = ""; go("/liga/calendario"); }
   else if (a === "demo-role") demoRole(el.dataset.role);
   else if (a === "reset-demo") confirmSheet("¿Reiniciar el ejemplo?", "Se borran los cambios que hiciste en la liga de ejemplo en este celular.", "Sí, reiniciar", () => { resetDemo(); toast("Ejemplo reiniciado."); go("/"); render(); });
   else if (a === "delete-account") confirmSheet("¿Borrar tu cuenta?", "Se cierra tu sesión y se eliminan los datos guardados en este celular. Esto no se puede deshacer.", "Sí, borrar mi cuenta", () => {
@@ -1510,10 +1514,10 @@ document.addEventListener("submit", (e) => {
 document.addEventListener("keydown", (e) => {
   const row = e.target.closest && e.target.closest('[data-action="tabla-row"]');
   if (row && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); row.click(); }
-  if (e.key === "Escape") document.getElementById("sheet-root").innerHTML = "";
+  if (e.key === "Escape") cerrarMenu();
 });
 /* ---------- arranque ---------- */
-window.addEventListener("hashchange", render);
+window.addEventListener("hashchange", () => { cerrarMenu(); render(); });
 window.addEventListener("online", render);
 window.addEventListener("offline", render);
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if (themePref() === "auto") { applyTheme("auto"); render(); } });
