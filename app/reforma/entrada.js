@@ -67,7 +67,10 @@ export function bind(root) {
     if (viene[n]) video(n); else fotos(n);
   }
   // ¿Ya existen los videos? Se revisa sin estorbar; en cuanto estén en la carpeta, se usan solos.
-  TRAMOS.forEach((t, i) => fetch(t.video, { method: "HEAD" }).then((r) => { if (r.ok && /video/.test(r.headers.get("content-type") || "")) { const v = vids[i]; viene[i] = true; v.onerror = () => { viene[i] = false; }; v.oncanplay = () => { listo[i] = true; }; v.preload = "auto"; v.src = t.video; v.load(); } }).catch(() => {}));
+  const traer = () => TRAMOS.forEach((t, i) => fetch(t.video, { method: "HEAD" }).then((r) => { if (r.ok && /video/.test(r.headers.get("content-type") || "")) { const v = vids[i]; viene[i] = true; v.onerror = () => { viene[i] = false; }; v.oncanplay = () => { listo[i] = true; }; v.preload = "auto"; v.src = t.video; v.load(); } }).catch(() => {}));
+  // Primero la foto de la cancha, completa; después los videos, para que no le quiten velocidad.
+  const foto = piso.querySelector("img"), lista = () => { foto.classList.add("ok"); traer(); };
+  if (foto.complete && foto.naturalWidth) lista(); else { foto.onload = lista; foto.onerror = traer; }
 
   medir(); camara(0); pasto.style.opacity = 0;
   const re = () => { if (!E.isConnected) return removeEventListener("resize", re); medir(); if (parada === 0) camara(0); else if (parada === 1) camara(1); else { camara(1); cielo(1); } };

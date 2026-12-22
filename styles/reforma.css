@@ -164,7 +164,7 @@ body.con-entrada { overflow: hidden; background: #050505; }
 .ent-cam, .ent-3d, .ent-som, .ent-v { position: absolute; inset: 0; width: 100%; height: 100%; }
 .ent-v { object-fit: cover; opacity: 0; transition: opacity .28s linear; } .ent-v.ve { opacity: 1; }
 .ent-piso { position: absolute; left: 50%; top: 50%; transform-origin: 0 0; will-change: transform; }
-.ent-piso img { display: block; width: 100%; height: 100%; }
+.ent-piso img { display: block; width: 100%; height: 100%; opacity: 0; transition: opacity .6s; } .ent-piso img.ok { opacity: 1; }
 .ent-3d { background: linear-gradient(#0a0808, #17120f 46%, #050805 52%); overflow: hidden; }
 .ent-pasto { position: absolute; inset: 0; will-change: transform, opacity; transform-origin: 50% 50%; }
 .ent-pasto img { width: 100%; height: 100%; object-fit: cover; display: block; }
