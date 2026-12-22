@@ -23,7 +23,7 @@ async def main():
     # --- el delegado crea su equipo y se vincula
     await signup(pg, "beto@eq.com", ["team"])
     await pg.fill("form[data-pf=team] input[name=nm]", "Los Halcones"); await pg.click("text=Crear equipo"); await pg.wait_for_selector("text=Agregar jugador")
-    await pg.goto(B + "#/cuenta"); await pg.wait_for_selector("text=Vincular con una liga"); await pg.fill("input[name=code]", code); await pg.click("text=Pedir vinculación"); await toast(pg, "Solicitud enviada")
+    await pg.goto(B + "#/cuenta"); await pg.wait_for_selector("text=Vincular con la liga"); await pg.fill("input[name=code]", code); await pg.click("text=Pedir vinculación"); await toast(pg, "Solicitud enviada")
     await signout(pg)
     await signin(pg, "ana@liga.com"); await pg.click("text=Liga Reforma"); await pg.wait_for_selector(".tabbar"); await tab(pg, "Equipos"); await pg.click("text=Aprobar"); await toast(pg, "vinculado")
     await tab(pg, "Torneos")

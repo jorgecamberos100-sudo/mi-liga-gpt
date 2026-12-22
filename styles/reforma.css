@@ -26,8 +26,8 @@ body.fijo { overflow: hidden; }
 .rueda .esc-luz { opacity: 0; }
 .sitio #app { transition: opacity .3s; } .viajando #app { opacity: 0; pointer-events: none; }
 #franjas { position: fixed; inset: 0; z-index: 60; overflow: hidden; pointer-events: none; visibility: hidden; } #franjas.ve { visibility: visible; pointer-events: auto; }
-#franjas i { position: absolute; top: -5%; height: 110%; left: -60vw; width: calc(440vw + 180vh); transform: translateX(-100%) skewX(-34deg);
-  background: linear-gradient(90deg, transparent 0 25%, var(--azul) 25% 29%, #000 29% 30%, #fff 30% 33%, #000 33% 34%, var(--naranja) 34% 38%, #000 38% 62%, var(--azul) 62% 66%, #000 66% 67%, #fff 67% 70%, #000 70% 71%, var(--naranja) 71% 75%, transparent 75%); }
+#franjas i { position: absolute; top: -5%; height: 110%; left: 50vw; width: calc(440vw + 220vh); transform: translateX(-100%) skewX(-34deg);
+  background: linear-gradient(90deg, transparent 0 22%, var(--azul) 22% 26%, #000 26% 27%, #fff 27% 30%, #000 30% 31%, var(--naranja) 31% 35%, #000 35% 65%, var(--azul) 65% 69%, #000 69% 70%, #fff 70% 73%, #000 73% 74%, var(--naranja) 74% 78%, transparent 78%); }
 
 /* ---- encabezado (celular y tableta) ---- */
 .cab { position: sticky; top: 0; z-index: 12; display: grid; grid-template-columns: 58px 1fr 58px; align-items: stretch; height: calc(60px + env(safe-area-inset-top, 0px)); padding-top: env(safe-area-inset-top, 0px); background: rgba(5, 5, 6, .94); }
@@ -168,7 +168,7 @@ body.fijo { overflow: hidden; }
   .ini .ri::before { inset: 0 0 0 -60vh; transform: skewX(var(--incl)); transform-origin: 100% 0; background: linear-gradient(90deg, #050506 calc(100% - 112px), #000 0 calc(100% - 104px), var(--naranja) 0 calc(100% - 74px), #000 0 calc(100% - 66px), #fff 0 calc(100% - 40px), #000 0 calc(100% - 32px), var(--azul) 0); }
   .ini .ri-in { padding: 6vh 0 5vh 4vw; gap: 4vh; justify-content: space-between; } .ini .ri nav { margin: 0; } .ini .ri-e img { display: none; }
   .ini .ri-e span { display: block; color: var(--naranja); font-size: clamp(42px, 4.7vw, 84px); line-height: .86; } .ini .ri-e small { display: block; color: #fff; font-size: .3em; letter-spacing: .26em; margin-top: .5em; font-stretch: 110%; }
-  .ini .ri .ops b { font-size: clamp(22px, 2.12vw, 40px); } .ini .ri .ops a { padding: 1vh 0; grid-template-columns: 34px minmax(0, 1fr); } .ini .ri .ops .f3 { width: 28px; height: 24px; } .ini .ri .ops small { font-size: 14.5px; }
+  .ini .ri .ops b { font-size: clamp(22px, 2.12vw, 40px); } .ini .ri .ops a { padding: 1vh 0; grid-template-columns: 34px minmax(0, 1fr); } .ini .ri .ops .f3 { width: 28px; height: 24px; opacity: 1; filter: none; } .ini .ri .ops small { font-size: 14.5px; }
   .ini .cp { margin-left: 0; } .ini .por { min-height: 100vh; padding: 0 0 34px; align-items: flex-end; } .ini .cu { max-width: none; padding: 60px max(4vw, calc(50vw - 660px)) 80px; z-index: 15; } .ini .pie { z-index: 15; padding-inline: max(4vw, calc(50vw - 660px)); }
   .mrc { width: 60vw; margin: 0; padding: 0 4vw 0 0; justify-content: flex-start; mask-image: linear-gradient(90deg, #000 88%, transparent); } .mrc a { flex-basis: 250px; padding: 13px 16px 14px; }
   #escena[data-punto="dron"] .esc-cam { transform: translate(19vw, -3vh) scale(1.35); } [data-punto="dron"] .esc-luz { background: linear-gradient(180deg, rgba(5, 5, 6, .3), transparent 20%, transparent 62%, rgba(5, 5, 6, .86)); }

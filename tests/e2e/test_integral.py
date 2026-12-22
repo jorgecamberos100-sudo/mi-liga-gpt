@@ -36,7 +36,7 @@ async def main():
     await signout(pg)
     await signup(pg, "beto@eq.com", ["team"])
     await pg.fill("form[data-pf=team] input[name=nm]", "Los Halcones"); await pg.click("text=Crear equipo"); await pg.wait_for_selector("text=Agregar jugador")
-    await pg.goto(B + "#/cuenta"); await pg.wait_for_selector("text=Vincular con una liga"); await pg.fill("input[name=code]", code); await pg.click("text=Pedir vinculación"); await toast(pg, "Solicitud enviada")
+    await pg.goto(B + "#/cuenta"); await pg.wait_for_selector("text=Vincular con la liga"); await pg.fill("input[name=code]", code); await pg.click("text=Pedir vinculación"); await toast(pg, "Solicitud enviada")
     await signout(pg)
     await liga(pg); await tab(pg, "Equipos"); await pg.click("text=Aprobar"); await toast(pg, "vinculado con Pro"); await pg.wait_for_selector("text=1 de 1 equipos con Pro")
     check("2. la invitación vincula al equipo con la liga", await pg.locator(".cl-row:has-text('Los Halcones')").count() >= 1)

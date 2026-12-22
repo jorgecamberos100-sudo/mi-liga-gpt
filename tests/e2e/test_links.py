@@ -17,7 +17,7 @@ async def main():
     # Beto (delegado) crea su equipo y pide vincularse
     await signup(pg, "beto@eq.com", ["team"])
     await pg.fill("form[data-pf=team] input[name=nm]", "Los Halcones"); await pg.click("text=Crear equipo"); await pg.wait_for_selector("text=Agregar jugador")
-    await pg.goto(B + "#/cuenta"); await pg.wait_for_selector("text=Vincular con una liga")
+    await pg.goto(B + "#/cuenta"); await pg.wait_for_selector("text=Vincular con la liga")
     await pg.fill("input[name=code]", "AAAA-BBBB-CCCC"); await pg.click("text=Pedir vinculación")
     await pg.wait_for_selector("text=no es válido"); check("código inválido da mensaje claro", True)
     await pg.fill("input[name=code]", code.lower()); await pg.click("text=Pedir vinculación"); await toast(pg, "Solicitud enviada a Liga Reforma")
