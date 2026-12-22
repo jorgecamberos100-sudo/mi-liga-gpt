@@ -548,10 +548,10 @@ function viewOrgInicio() {
     <p class="muted">Panel del organizador · Torneo ${esc(S.tournament.name)}</p></div></section>
   <h3 class="section-title display">Te falta hoy</h3>
   <div class="card card-flat list">
-    ${cap.length ? row("/org/partidos", "clipboard", `Capturar ${cap.length} resultado(s)`, `${cap[0].round} ya se jugó`, String(cap.length)) : ""}
-    ${pendingPlayers.length ? row("/org/jugadores", "users", `Aprobar ${pendingPlayers.length} jugador(es)`, "Esperan tu revisión uno por uno", String(pendingPlayers.length)) : ""}
-    ${openObj.length ? row("/org/sanciones", "alert", `Resolver ${openObj.length} objeción(es)`, openObj.map((o) => (teamById(o.teamId) || {}).name).join(", "), String(openObj.length)) : ""}
-    ${debt.length ? row("/org/cobros", "money", `${debt.length} equipo(s) con saldo`, "Recordatorio listo para WhatsApp", money(debt.reduce((s, t) => s + t.balance, 0))) : ""}
+    ${cap.length ? row("/org/partidos", "clipboard", `Capturar ${cap.length} ${cap.length===1?"resultado":"resultados"}`, `${cap[0].round} ya se jugó`, String(cap.length)) : ""}
+    ${pendingPlayers.length ? row("/org/jugadores", "users", `Aprobar ${pendingPlayers.length} ${pendingPlayers.length===1?"jugador":"jugadores"}`, "Esperan tu revisión uno por uno", String(pendingPlayers.length)) : ""}
+    ${openObj.length ? row("/org/sanciones", "alert", `Resolver ${openObj.length} ${openObj.length===1?"objeción":"objeciones"}`, openObj.map((o) => (teamById(o.teamId) || {}).name).join(", "), String(openObj.length)) : ""}
+    ${debt.length ? row("/org/cobros", "money", `${debt.length} ${debt.length===1?"equipo":"equipos"} con saldo`, "Recordatorio listo para WhatsApp", money(debt.reduce((s, t) => s + t.balance, 0))) : ""}
     ${!cap.length && !pendingPlayers.length && !openObj.length && !debt.length ? `<div class="list-row">${icon("check")}<span class="list-main"><span class="list-title">Nada pendiente</span><span class="list-sub">Todo al día. A jugar.</span></span></div>` : ""}
   </div>
   <div class="kpi-grid">
