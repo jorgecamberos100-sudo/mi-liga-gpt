@@ -5,6 +5,7 @@
 import { APP_NAME, APP_TAGLINE, SMS_AUTH_ENABLED } from "../config.js";
 import { createDemoState } from "./data.js";
 import { computeStandings, computeScorers, roundRobin, validateResult, isCrossCategory } from "../league/categories.js";
+import { mountHero3D, unmountHero3D } from "./hero3d.js";
 
 const LS_STATE = "miliga-fase1-estado-v1";
 const LS_SESSION = "miliga-fase1-sesion-v1";
@@ -252,7 +253,9 @@ function viewEntrada() {
   const next = nextMatches(2);
   const body = `
   <section class="hero">
-    <div class="hero-badge">${leagueLogo("lg")}</div>
+    <div class="hero-3d" data-hero-3d role="img" aria-label="Escudo de ${esc(APP_NAME)} en tres dimensiones">
+      <div class="hero-3d-fallback">${leagueLogo("lg")}</div>
+    </div>
     <h2 class="display hero-title">${esc(APP_NAME)}</h2>
     <p class="hero-tag">${esc(APP_TAGLINE)}</p>
     <div class="hero-actions">
@@ -1211,6 +1214,10 @@ function render() {
   $app.innerHTML = html;
   document.title = APP_NAME + " · " + S.league.name;
   window.scrollTo(0, 0);
+  // Pieza 3D premium solo en la portada; en pantallas de trabajo no va.
+  const stage3d = $app.querySelector("[data-hero-3d]");
+  if (stage3d) mountHero3D(stage3d, S.league.colors);
+  else unmountHero3D();
 }
 function go(hash) { if (location.hash === "#" + hash) render(); else location.hash = "#" + hash; }
 

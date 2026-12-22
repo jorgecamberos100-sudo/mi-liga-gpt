@@ -31,6 +31,27 @@ entorno y Taste traía auditorías de seguridad mixtas: no se instaló nada.
   nombre/colores recolorea, tema claro manual, crear liga en 4 pasos, registro
   de menor pide tutor). Primera carga local medida: ~0.5 s.
 
+## Pieza 3D premium (solo portada)
+
+- **Three.js** (herramienta 3D de la lista de George) solo en la portada/entrada,
+  donde vende. Nada de 3D en pantallas de trabajo (tabla, capturar, plantel).
+- Escudo de liga verde/dorado con balón facetado y laurel fino, procedural
+  (`app/fase1/hero3d.js`), luz suave de estudio, sin neón, rotación sutil que
+  responde al arrastre con el dedo y respeta «reducir movimiento» del celular.
+  Claro y oscuro con el mismo sistema; colores desde la marca de la liga.
+- Carga diferida: Three.js se importa desde CDN (jsDelivr, versión fija
+  0.160.0) después de pintar la portada, para no frenar la primera carga
+  (medida local con Playwright: portada útil en ~0.53 s oscuro / ~0.58 s claro,
+  360×800, sin scroll lateral, botón principal de 52px).
+- Respaldo: el escudo SVG se ve mientras carga y si WebGL, el CDN o la señal
+  fallan, la portada queda completa igual. Límite honesto: la primera visita
+  necesita señal para bajar Three.js del CDN; después el service worker lo
+  guarda en caché y el 3D abre sin señal. Sin señal en la primera visita se
+  ve el escudo SVG, no una pantalla rota.
+- **img2threejs y Scroll World no se usaron**: img2threejs cuesta 80–180 mil
+  tokens por reconstrucción y Scroll World exige generar video con costo;
+  la pieza procedural con Three.js da el acabado premium sin ese gasto.
+
 ## Estándar base de apps (George, 2026-12-21)
 
 - Cumplido: Google un toque como principal (demo en Fase 1), sesión persistente,
