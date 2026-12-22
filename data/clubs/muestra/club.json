@@ -13,12 +13,12 @@
  ],
  "theme": {
   "colors": {
-   "bg": "#05070f",
-   "panel": "#0c1122",
-   "raise": "#141b36",
-   "line": "#26315a",
+   "bg": "#050506",
+   "panel": "#0e0e11",
+   "raise": "#18181d",
+   "line": "#2c2c34",
    "text": "#ffffff",
-   "muted": "#a9b4d6",
+   "muted": "#b6b6c0",
    "primary": "#ff7800",
    "primarySoft": "#ff9a45",
    "onPrimary": "#0a0a0a"

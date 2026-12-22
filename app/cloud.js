@@ -27,12 +27,12 @@ const ERR = {
   "Escribe el nombre de la liga": "Escribe el nombre de la liga.",
   "Escribe el nombre del equipo": "Escribe el nombre del equipo.",
   "Elige el formato": "Elige el formato del equipo.",
-  "máximo de equipos": "Tu plan ya llegó al máximo de equipos.",
-  "límite de jugadores": "Tu plan llegó al límite de jugadores.",
+  "máximo de equipos": "Ya no se pueden agregar más equipos.",
+  "límite de jugadores": "El plantel ya está completo; no se pueden agregar más jugadores.",
   "Escribe el nombre del jugador": "Escribe el nombre del jugador.",
   "Sin permiso": "No tienes permiso para hacer esto.",
   "row-level security": "Esa función no está incluida en el plan de tu equipo o no tienes permiso.",
-  "Tu plan no incluye": "Esa función no está incluida en el plan de tu equipo.",
+  "Tu plan no incluye": "Esa función todavía no está activada. Pídela a la liga.",
   "ya tiene resultado": "Ese partido ya tiene resultado: es historial y no se borra.",
   "Escribe el rival": "Escribe el nombre del rival.",
   "Fecha no válida": "Revisa la fecha y la hora.",
@@ -46,7 +46,7 @@ const ERR = {
   "Torneo no encontrado": "No se encontró ese torneo.",
   "Equipo no encontrado": "No se encontró ese equipo.",
   "El torneo ya terminó": "El torneo ya terminó. Reábrelo para hacer cambios.",
-  "límite de torneos": "Tu plan llegó al límite de torneos activos.",
+  "límite de torneos": "Ya se llegó al máximo de torneos activos.",
   "inscrito en este torneo": "Ese jugador ya está inscrito en este torneo. Si es un error, habla con la liga.",
   "ya está inscrito en": "Ese jugador ya está inscrito en otro equipo de este torneo. Primero hay que darlo de baja.",
   "ya está inscrito": "Ese equipo ya está inscrito en el torneo.",
@@ -98,7 +98,7 @@ const ERR = {
   "Escribe el concepto": "Escribe el concepto.",
   "Elige el equipo que pagó": "Elige el equipo que pagó.",
   "Ese cargo ya existe": "Ese cargo ya existe para el equipo.",
-  "límite de administradores": "Tu plan llegó al límite de administradores.",
+  "límite de administradores": "Ya se llegó al máximo de administradores.",
 };
 
 // Al volver de Google se regresa a la misma sección de la app.

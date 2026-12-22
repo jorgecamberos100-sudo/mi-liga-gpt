@@ -16,7 +16,9 @@ import { renderPublic } from "./public.js";
 import { renderEntrenamiento } from "./views/entrenamiento.js";
 import { mountChat } from "./chatbot.js";
 import { renderSitio } from "./reforma/sitio.js";
-import { sembrar } from "./reforma/semilla.js";
+import { sembrar, miPanel } from "./reforma/semilla.js";
+import { esApp } from "./reforma/modo.js";
+import { quitar } from "./reforma/escena.js";
 
 // Orden de la barra inferior. Finanzas va al final: lo primero es el juego.
 const VIEWS = {
@@ -44,8 +46,7 @@ function parse() {
 }
 
 function installHint() {
-  const standalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
-  if (standalone || store("install:closed")) return "";
+  if (esApp() || store("install:closed")) return "";
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
   const txt = ios ? "Instálala en tu iPhone: toca Compartir y luego «Agregar a inicio»." : "Instálala en tu celular para abrirla como app.";
   return `<div class="install"><span>${txt}</span>${ios ? "" : `<button type="button" class="btn" id="install-go"${installEvt ? "" : " hidden"}>Instalar</button>`}<button type="button" class="x sm" id="install-x" aria-label="Cerrar aviso">${icon.close}</button></div>`;
@@ -76,16 +77,17 @@ async function getCtx(clubId, teamId) {
 
 async function route() {
   let { club, team, view } = parse();
-  document.body.classList.remove("sitio", "con-entrada", "fijo");
+  document.body.classList.remove("sitio", "fijo");
+  document.body.classList.toggle("modo-app", esApp()); document.body.classList.toggle("modo-web", !esApp());
   try {
     await sembrar();
     // Página de la liga: es lo primero que ve la gente. Los equipos y paneles siguen en sus rutas de siempre.
     if (!club || club === "w") {
       current = null;
       await renderSitio(app, location.hash.replace(/^#\/?/, "").split("/"));
-      window.scrollTo(0, 0);
       return;
     }
+    quitar();
     // Mi cuenta y panel de liga: rutas propias, fuera de los equipos.
     if (club === "mi-entrenamiento") {
       current = null;
@@ -146,6 +148,8 @@ window.addEventListener("hashchange", () => { document.getElementById("sheet").h
 // Al volver de entrar con Google, regresa a la sección donde estaba.
 const back = restoreRoute();
 if (back && back.back && !location.hash) history.replaceState(null, "", location.pathname + location.search + back.back);
+// La app instalada abre en el panel de quien ya entró.
+if (esApp() && !location.hash && miPanel()) history.replaceState(null, "", location.pathname + location.search + miPanel());
 route();
 
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).catch(() => {});

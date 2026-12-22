@@ -1,6 +1,7 @@
 // Sección Ajustes: administradores con permisos por función, y bitácora de cambios.
 import { esc } from "../util.js";
 import { api } from "../cloud.js";
+import { FUNCIONES } from "../config.js";
 import { FEATURES, can as hasFeature } from "../plans.js";
 import { card, chip, row, btn, empty, dtime, toast, copyText, waLink, appURL, shrinkImage } from "../ui.js";
 import * as sheet from "../sheet.js";
@@ -38,15 +39,15 @@ export async function render(ctx) {
   if (mine) [admins, invites] = await Promise.all([api.leagueAdmins(ctx.id), api.adminInvites(ctx.id)]);
   if (ctx.can("audit")) log = await api.auditView(ctx.id, auditN);
   S = { ctx, admins };
-  const info = card("Tu liga", `<div class="cl-who"><b>${esc(ctx.l.name)}</b><span>${esc(ROLE[ctx.l?.me?.role] || "")}</span></div><p class="hint">Plan: ${esc(ctx.ent ? ctx.ent.name : "—")}</p>
+  const info = card("Tu liga", `<div class="cl-who"><b>${esc(ctx.l.name)}</b><span>${esc(ROLE[ctx.l?.me?.role] || "")}</span></div>${!FUNCIONES.planes ? "" : `<p class="hint">Plan: ${esc(ctx.ent ? ctx.ent.name : "—")}</p>
     <ul class="feat">${["public_page"].map((f) => `<li><span>${esc(FEATURES[f])}</span><span class="chip ${hasFeature(ctx.ent, f) ? "ok" : "due"}">${hasFeature(ctx.ent, f) ? "En tu plan" : "No incluido"}</span></li>`).join("")}</ul>
-    <p class="hint">Reglamento y precios llegan en una etapa posterior.</p>`);
+    <p class="hint">Reglamento y precios llegan en una etapa posterior.</p>`}`);
   let brandCard = "";
   if (ctx.can("settings")) {
     const b = await api.leagueBrand(ctx.id);
-    brandCard = card("Marca de la liga", `<p>Los colores y el logo se usan en las credenciales y en la página pública.</p>
+    brandCard = card("Escudo y colores de la liga", `<p>Los colores y el logo se usan en las credenciales y en la página pública.</p>
       <form data-lf="brand" class="fld"><div class="crest-prev">${b.logo ? `<img src="${esc(b.logo)}" alt="Logo actual" width="56" height="56">` : ""}<label>Logo<input type="file" name="logo" accept="image/*"></label></div>
-      <label>Color principal<input type="color" name="color" value="${esc(b.color)}"></label><button class="btn" type="submit">Guardar marca</button></form>`);
+      <label>Color principal<input type="color" name="color" value="${esc(b.color)}"></label><button class="btn" type="submit">Guardar escudo y colores</button></form>`);
   }
   let pubCard = "", privCard = "";
   if (ctx.can("settings")) {
@@ -61,7 +62,7 @@ export async function render(ctx) {
   }
   if (ctx.can("settings") && hasFeature(ctx.ent, "public_page")) {
     const ps = await api.publicState(ctx.id), ts = (await api.tournaments(ctx.id)).filter((t) => ["published", "paused", "finished"].includes(t.status));
-    const link = appURL() + "#/p/" + ctx.id, snip = (t) => `<iframe src="${appURL()}#/embed/${ctx.id}/${t.id}/tabla" title="${esc(ctx.l.name + " - " + t.name)}" width="100%" height="520" style="border:0" loading="lazy" referrerpolicy="no-referrer"></iframe>`;
+    const link = appURL(), snip = (t) => `<iframe src="${appURL()}#/embed/${ctx.id}/${t.id}/tabla" title="${esc(ctx.l.name + " - " + t.name)}" width="100%" height="520" style="border:0" loading="lazy" referrerpolicy="no-referrer"></iframe>`;
     const NAMES = { off: "No mostrar nombres (recomendado)", initials: "Solo nombre e inicial del apellido", full: "Nombre completo" };
     pubCard = card("Página pública", `<p>Cualquiera con el enlace puede ver la tabla, el calendario y, si lo permites, el goleo. Solo se muestran torneos publicados. Nunca aparecen fotos, documentos, fechas de nacimiento, contactos, notas, finanzas ni motivos de sanciones.</p>
       <form data-lf="pub" class="fld"><label class="opt"><input type="checkbox" name="enabled"${ps.enabled ? " checked" : ""}><span>Página pública activa</span></label>
@@ -71,7 +72,7 @@ export async function render(ctx) {
       <label>Zona horaria de la liga<select name="tz">${TZS.map((z) => `<option${z === ps.tz ? " selected" : ""}>${z}</option>`).join("")}</select></label>
       <label class="opt"><input type="checkbox" name="chat"${ps.chat ? " checked" : ""}><span>Asistente de preguntas en la página</span></label>
       <label>Preguntas al asistente por día (máximo)<input name="daily" type="number" min="0" max="5000" value="${ps.chat_daily}"></label>
-      <p class="hint">Las respuestas por reglas no cuestan. El tope aplica al servicio con modelo de lenguaje, si tu liga lo configura${ps.chat ? "; hoy lleva " + (await api.chatUsage(ctx.id)) + " pregunta(s) contadas" : ""}.</p><button class="btn" type="submit">Guardar</button></form>`
+      <p class="hint">El asistente contesta con lo que la liga ya publicó${ps.chat ? "; hoy lleva " + (await api.chatUsage(ctx.id)) + " pregunta(s) contadas" : ""}.</p><button class="btn" type="submit">Guardar</button></form>`
       + (ps.enabled ? `<h3>Enlace</h3><div class="cl-row static"><span><b class="code" style="font-size:14px">${esc(link)}</b></span><span class="acts">${btn("Copiar", `data-la="copy" data-v="${esc(link)}"`, "ghost")}<a class="btn sm ghost" href="${esc(waLink("Tabla y calendario de " + ctx.l.name + ": " + link))}" target="_blank" rel="noopener">WhatsApp</a></span></div>
         <h3>Para tu sitio web</h3>${ts.length ? ts.map((t) => `<p class="hint">${esc(t.name)}</p><textarea readonly rows="3" class="snip" aria-label="Código para ${esc(t.name)}">${esc(snip(t))}</textarea>${btn("Copiar código", `data-la="copy" data-v="${esc(snip(t))}"`, "ghost")}`).join("") : `<p class="hint">Publica un torneo para obtener su código.</p>`}
         <p class="hint">Cambia «tabla» por «calendario» o «goleo» en el código para mostrar otra parte.</p>` : ""));

@@ -1,5 +1,6 @@
 // Sección Equipos del panel de liga: contrato, invitaciones, solicitudes y equipos vinculados.
 import { esc } from "../util.js";
+import { FUNCIONES } from "../config.js";
 import { api, mode } from "../cloud.js";
 import { card, chip, row, btn, empty, dshort, toast, copyText, waLink, appURL } from "../ui.js";
 
@@ -11,7 +12,7 @@ export async function render(ctx) {
   const c = contract || { pro_slots: 0, used: 0, valid: false, status: "none" };
   const left = Math.max(0, c.pro_slots - c.used);
 
-  const contractCard = card("Contrato con la plataforma", `
+  const contractCard = !FUNCIONES.planes ? "" : card("Contrato con la plataforma", `
     <div class="cl-who"><b>${c.valid ? c.used + " de " + c.pro_slots + " equipos con Pro" : "Sin contrato vigente"}</b><span>${c.valid ? left + " disponibles" : ""}</span></div>
     <p class="hint">${c.valid ? "Los equipos vinculados reciben Pro mientras el contrato siga vigente" + (c.ends_at ? " (hasta " + esc(dshort(c.ends_at)) + ")" : "") + ". Si se desvinculan o el contrato termina, solo pierden el Pro que venía de la liga."
       : "Tus equipos pueden vincularse, pero no recibirán Pro hasta que el contrato esté activo."}</p>
@@ -31,8 +32,8 @@ export async function render(ctx) {
 
   const pendCard = pend.length ? card("Solicitudes por revisar", pend.map((x) => row(x.team_name, "Pidió vincularse el " + dshort(x.requested_at), btn("Aprobar", `data-la="approve" data-id="${esc(x.id)}"`) + btn("Rechazar", `data-la="reject" data-id="${esc(x.id)}"`, "ghost"))).join("")) : "";
 
-  const okCard = card("Equipos vinculados", ok.length ? ok.map((x) => row(x.team_name, x.pro ? "Con Pro de la liga" : "Sin Pro de la liga",
-      (x.pro ? chip("Pro", "ok") : "") + btn(x.pro ? "Quitar Pro" : "Dar Pro", `data-la="pro" data-id="${esc(x.id)}" data-v="${x.pro ? 0 : 1}"`, "ghost") + btn("Desvincular", `data-la="unlink" data-id="${esc(x.id)}"`, "ghost"))).join("")
+  const okCard = card("Equipos vinculados", ok.length ? ok.map((x) => row(x.team_name, FUNCIONES.planes ? (x.pro ? "Con Pro de la liga" : "Sin Pro de la liga") : "Vinculado",
+      (!FUNCIONES.planes ? "" : (x.pro ? chip("Pro", "ok") : "") + btn(x.pro ? "Quitar Pro" : "Dar Pro", `data-la="pro" data-id="${esc(x.id)}" data-v="${x.pro ? 0 : 1}"`, "ghost")) + btn("Desvincular", `data-la="unlink" data-id="${esc(x.id)}"`, "ghost"))).join("")
     : empty("Todavía no hay equipos vinculados."))
     + (old.length ? `<details class="cl-list"><summary>Historial (${old.length})</summary>${old.map((x) => `<p>${esc(x.team_name)} — ${esc((ST[x.status] || [])[1] || x.status)}${x.decided_at ? ", " + esc(dshort(x.decided_at)) : ""}</p>`).join("")}</details>` : "");
 
@@ -45,12 +46,12 @@ export const actions = {
   async revoke(ctx, el) { await api.revokeInvite(ctx.id, el.dataset.v); toast("Código revocado"); done(ctx); },
   async approve(ctx, el) {
     const r = await api.decideLink(ctx.id, el.dataset.id, true);
-    toast(r.pro ? "Equipo vinculado con Pro" : "Equipo vinculado. No recibió Pro: no hay cupo o contrato vigente."); done(ctx);
+    toast(!FUNCIONES.planes ? "Equipo vinculado" : r.pro ? "Equipo vinculado con Pro" : "Equipo vinculado. No recibió Pro: no hay cupo o contrato vigente."); done(ctx);
   },
   async reject(ctx, el) { await api.decideLink(ctx.id, el.dataset.id, false); toast("Solicitud rechazada"); done(ctx); },
   async pro(ctx, el) { await api.setTeamPro(ctx.id, el.dataset.id, el.dataset.v === "1"); toast(el.dataset.v === "1" ? "Pro asignado" : "Pro retirado"); done(ctx); },
   async unlink(ctx, el) {
-    if (!confirm("¿Desvincular este equipo? Conserva su plantel y su historial; solo pierde el Pro que venía de la liga.")) return;
+    if (!confirm("¿Desvincular este equipo? Conserva su plantel y su historial" + (FUNCIONES.planes ? "; solo pierde el Pro que venía de la liga." : "."))) return;
     await api.unlinkTeam(el.dataset.id); toast("Equipo desvinculado"); done(ctx);
   },
 };

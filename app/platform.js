@@ -3,12 +3,12 @@
 //   #/liga/<liga>/<sección>   -> Panel del organizador de liga
 // Los equipos siguen en #/<club>/<equipo>/<vista>; nada de eso cambia.
 import { esc, icon } from "./util.js";
-import { FUNCIONES } from "./config.js";
 import { applyTheme } from "./theme.js";
 import { on, init, api, friendly, mode } from "./cloud.js";
 import { openAuth, googleBtn } from "./cloudui.js";
 import { loadClubs } from "./data.js";
 import { TEMA } from "./reforma/sitio.js";
+import { FUNCIONES } from "./config.js";
 import { FEATURES, featOn, can, priceLine, limitsLine } from "./plans.js";
 import { card, chip, toast, dshort } from "./ui.js";
 import { consentFields, consentFrom } from "./consent.js";
@@ -41,7 +41,7 @@ const SECTIONS = {
   jugadores: { label: "Jugadores", f: ["registration", "credentials"], txt: "Padrón de jugadores de la liga, registro por delegado, enlace o en oficina, y credenciales para imprimir." },
   sanciones: { label: "Sanciones", f: ["sanctions"], txt: "Sanciones con motivo, fechas y evidencia; objeciones, actas (también por foto) e incidencias con su resolución." },
   finanzas: { label: "Finanzas", f: ["league_finance"], txt: "Conceptos de cobro configurables y qué debe y ha pagado cada equipo. Son registros administrativos, no cobros dentro de la app." },
-  ajustes: { label: "Ajustes", f: ["public_page"], txt: "Reglamento, precios, marca de la liga, página pública y administradores con permisos." },
+  ajustes: { label: "Ajustes", f: ["public_page"], txt: "Reglamento, cuotas, escudo y colores de la liga, página pública y administradores con permisos." },
 };
 const ROLE_NAME = { owner: "Superadministrador", admin: "Administrador" };
 
@@ -58,7 +58,7 @@ export async function renderPlatform(app, [kind, id, sec]) {
   if (kind === "registro") { await registro(app, id); wire(app); return; }
   const user = await api.user();
   if (!user) {
-    app.innerHTML = shell("Mi cuenta", "", card("Entra para organizar", `<p>Con tu cuenta administras tus equipos y tus ligas desde un solo lugar.</p>${googleBtn()}<button type="button" class="link" data-cl="auth-in">Entrar con correo</button>`));
+    app.innerHTML = shell("Mi cuenta", "", card("Entra para organizar", `<p>Con tu cuenta administras tu equipo o la liga desde un solo lugar.</p>${googleBtn()}<button type="button" class="link" data-cl="auth-in">Entrar con correo</button>`));
   } else if (kind === "liga") {
     await league(app, user, id, SECTIONS[sec] ? sec : "inicio");
   } else {
@@ -71,10 +71,10 @@ export async function renderPlatform(app, [kind, id, sec]) {
 async function hub(app, user) {
   const acc = (await api.account()) || { roles: [] };
   const roles = acc.roles || [];
-  const demoNote = mode === "demo" ? `<p class="hint">Modo de prueba: todo se guarda solo en este navegador.</p>` : "";
+  const demoNote = mode === "demo" ? `<p class="hint">Lo que cambies se guarda solo en este navegador.</p>` : "";
   const out = `<div class="row-acts"><button type="button" class="btn ghost" data-cl="out">Salir</button></div>`;
   if (!roles.length) {
-    app.innerHTML = shell("Mi cuenta", user.email, card("¿Qué vas a organizar?", `<p>Puedes elegir los dos. Después puedes cambiarlo.</p>
+    app.innerHTML = shell("Mi cuenta", user.email, card("¿Qué vas a organizar?", `${FUNCIONES.planes ? "<p>Puedes elegir los dos. Después puedes cambiarlo.</p>" : ""}
       <form data-pf="roles" class="fld">${roleChoices(roles)}<button class="btn" type="submit">Continuar</button><p class="msg" role="alert" hidden></p></form>${demoNote}`) + out);
     return;
   }
@@ -84,14 +84,14 @@ async function hub(app, user) {
   parts.push(await plansCard());
   parts.push(card("¿Te invitaron a administrar una liga?", `<form data-pf="adminjoin" class="fld"><label>Código de administrador<input name="code" placeholder="XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" required></label>
     <button class="btn ghost" type="submit">Entrar a la liga</button><p class="msg" role="alert" hidden></p><p class="hint">La liga te da el código y define qué puedes hacer. Cada código sirve una sola vez.</p></form>`));
-  const missing = Object.keys(ROLES).filter((r) => !roles.includes(r));
+  const missing = Object.keys(ROLES).filter((r) => !roles.includes(r) && (FUNCIONES.planes || r !== "league"));
   parts.push(card("Lo que organizas", `<p>${roles.map((r) => ROLES[r][0]).join(" y ")}.</p>
     ${missing.length ? `<div class="row-acts">${missing.map((r) => `<button type="button" class="btn ghost" data-cl="add-role" data-r="${r}">Agregar: ${esc(ROLES[r][0].toLowerCase())}</button>`).join("")}</div>` : ""}`));
   app.innerHTML = shell("Mi cuenta", user.email, parts.join("") + demoNote + out);
 }
 
 function roleChoices(sel) {
-  return `<div class="pick">${Object.entries(ROLES).map(([k, [t, d]]) => `<label class="pick-o"><input type="checkbox" name="role" value="${k}"${sel.includes(k) ? " checked" : ""}><span><b>${esc(t)}</b><small>${esc(d)}</small></span></label>`).join("")}</div>`;
+  return `<div class="pick">${Object.entries(ROLES).filter(([k]) => FUNCIONES.planes || k !== "league").map(([k, [t, d]]) => `<label class="pick-o"><input type="checkbox" name="role" value="${k}"${sel.includes(k) ? " checked" : ""}><span><b>${esc(t)}</b><small>${esc(d)}</small></span></label>`).join("")}</div>`;
 }
 
 async function teamsCard() {
@@ -105,13 +105,13 @@ async function teamsCard() {
   const LST = { pending: ["due", "Esperando a la liga"], approved: ["ok", "Vinculado"] };
   const rows = mine.map((m, i) => {
     const e = ents[i], act = links[i].filter((x) => ["pending", "approved"].includes(x.status));
-    const why = e && e.source === "league" ? " · Pro de la liga" : "";
-    return `<a class="cl-row" href="#/${esc(m.club_id)}/${esc(m.team_id)}/inicio"><span><b>${esc(name(m.club_id))}</b><small>${esc(m.team_id)}${esc(why)}</small></span><span class="chip ok">${esc(e ? e.name : "")}</span></a>`
-      + act.map((x) => `<div class="cl-row static sub"><span><b>${esc(x.league_name || x.league_id)}</b><small>${x.status === "approved" && x.pro ? "Pro cubierto por la liga" : ""}</small></span><span class="acts">${chip(LST[x.status][1], LST[x.status][0])}${x.status === "approved" ? `<button type="button" class="btn sm" data-cl="regleague" data-c="${esc(m.club_id)}" data-t="${esc(m.team_id)}">Registrar jugadores</button>` : ""}<button type="button" class="btn sm ghost" data-cl="unlink" data-id="${esc(x.id)}">${x.status === "pending" ? "Cancelar" : "Dejar la liga"}</button></span></div>`).join("");
+    const why = FUNCIONES.planes && e && e.source === "league" ? " · Pro de la liga" : "";
+    return `<a class="cl-row" href="#/${esc(m.club_id)}/${esc(m.team_id)}/inicio"><span><b>${esc(name(m.club_id))}</b><small>${esc(m.team_id)}${esc(why)}</small></span>${FUNCIONES.planes ? `<span class="chip ok">${esc(e ? e.name : "")}</span>` : ""}</a>`
+      + act.map((x) => `<div class="cl-row static sub"><span><b>${esc(x.league_name || x.league_id)}</b><small>${FUNCIONES.planes && x.status === "approved" && x.pro ? "Pro cubierto por la liga" : ""}</small></span><span class="acts">${chip(LST[x.status][1], LST[x.status][0])}${x.status === "approved" ? `<button type="button" class="btn sm" data-cl="regleague" data-c="${esc(m.club_id)}" data-t="${esc(m.team_id)}">Registrar jugadores</button>` : ""}<button type="button" class="btn sm ghost" data-cl="unlink" data-id="${esc(x.id)}">${x.status === "pending" ? "Cancelar" : "Dejar la liga"}</button></span></div>`).join("");
   }).join("");
   const linkForm = mine.length ? `<form data-pf="link" class="fld"><label>Vincular con una liga<input name="code" placeholder="Código de la liga" autocomplete="off" autocapitalize="characters" required></label>
     ${mine.length > 1 ? `<label>Equipo<select name="team">${mine.map((m) => `<option value="${esc(m.club_id)}/${esc(m.team_id)}">${esc(name(m.club_id))}</option>`).join("")}</select></label>` : `<input type="hidden" name="team" value="${esc(mine[0].club_id)}/${esc(mine[0].team_id)}">`}
-    <button class="btn ghost" type="submit">Pedir vinculación</button><p class="msg" role="alert" hidden></p><p class="hint">Tu liga te da el código. Al vincularte, la liga puede darte Pro sin costo mientras su contrato siga vigente.</p></form>` : "";
+    <button class="btn ghost" type="submit">Pedir vinculación</button><p class="msg" role="alert" hidden></p><p class="hint">Tu liga te da el código.${FUNCIONES.planes ? " Al vincularte, la liga puede darte Pro sin costo mientras su contrato siga vigente." : ""}</p></form>` : "";
   const form = `<form data-pf="team" class="fld"><label>${mine.length ? "Crear otro equipo" : "Crea tu equipo"}<input name="nm" placeholder="Nombre del equipo" maxlength="60" required></label>
     <div class="pickgrid fmts">${[5, 6, 7, 8, 9, 11].map((n) => `<label class="opt"><input type="radio" name="fmt" value="${n}"${n === 7 ? " checked" : ""}><span>Fútbol ${n}</span></label>`).join("")}</div>
     <button class="btn" type="submit">Crear equipo</button><p class="msg" role="alert" hidden></p></form>`;
@@ -121,6 +121,7 @@ async function teamsCard() {
 async function leaguesCard() {
   const mine = await api.myLeagues();
   const rows = mine.map((l) => `<a class="cl-row" href="#/liga/${esc(l.id)}/inicio"><span><b>${esc(l.name)}</b></span><span class="chip ok">${esc(ROLE_NAME[l.role] || l.role)}</span></a>`).join("");
+  if (!FUNCIONES.planes) return rows ? card("Mi liga", rows) : "";
   return card("Mis ligas", `${rows}<form data-pf="league" class="fld"><label>${mine.length ? "Crear otra liga" : "Crea tu liga"}<input name="nm" placeholder="Nombre de la liga" maxlength="80" required></label><button class="btn" type="submit">Crear liga</button><p class="msg" role="alert" hidden></p></form>`);
 }
 
@@ -132,6 +133,7 @@ function planRow(p, currentId) {
 }
 
 async function plansCard(current = {}) {
+  if (!FUNCIONES.planes) return "";
   let plans = [];
   try { plans = await api.plans(); } catch { return ""; }
   if (!Array.isArray(plans) || !plans.length) return "";
@@ -176,12 +178,12 @@ async function league(app, user, id, sec) {
   if (MODULES[sec]) {
     try { body = await MODULES[sec].render(curLeague); } catch (e) { console.error(e); body = card(S.label, `<p class="hint">${esc(friendly(e))}</p>`); }
   } else if (sec === "inicio") {
-    body = card("Tu liga", `<div class="cl-who"><b>${esc(l.name)}</b><span>${esc(ROLE_NAME[l.me?.role] || "")}</span></div><p class="hint">Plan: ${esc(ent ? ent.name : "—")}${ent ? ` · ${esc(priceLine(ent))}` : ""}</p>`)
+    body = card("Tu liga", `<div class="cl-who"><b>${esc(l.name)}</b><span>${esc(ROLE_NAME[l.me?.role] || "")}</span></div>${FUNCIONES.planes ? `<p class="hint">Plan: ${esc(ent ? ent.name : "—")}${ent ? ` · ${esc(priceLine(ent))}` : ""}</p>` : ""}`)
       + (await plansCard({ league: ent ? ent.id : null }))
       + card("Cómo se arma", `<ol class="steps">${Object.entries(SECTIONS).filter(([k]) => k !== "inicio").map(([k, s]) => `<li><a href="#/liga/${esc(id)}/${k}"><b>${esc(s.label)}</b></a><small>${esc(s.txt)}</small></li>`).join("")}</ol>`);
   } else {
     body = card(S.label, `<p>${esc(S.txt)}</p><p class="hint">Esta sección se construye en las siguientes etapas.</p>
-      <ul class="feat">${S.f.map((f) => `<li><span>${esc(FEATURES[f])}</span><span class="chip ${can(ent, f) ? "ok" : "due"}">${can(ent, f) ? "En tu plan" : "No incluido"}</span></li>`).join("")}</ul>`);
+      <ul class="feat">${S.f.map((f) => `<li><span>${esc(FEATURES[f])}</span>${FUNCIONES.planes ? `<span class="chip ${can(ent, f) ? "ok" : "due"}">${can(ent, f) ? "En tu plan" : "No incluido"}</span>` : ""}</li>`).join("")}</ul>`);
     if (sec === "ajustes") body += card("Administradores", `<div class="cl-row static"><span><b>${esc(user.email)}</b><small>${esc(ROLE_NAME[l.me?.role] || "")}</small></span></div><p class="hint">Invitar administradores con permisos y revocarlos llega en la siguiente etapa.</p>`);
   }
   const tabs = Object.entries(SECTIONS);
@@ -206,7 +208,7 @@ function wire(app) {
       if (a === "google") return await api.signInGoogle();
       if (a === "out") { await api.signOut(); return window.__reload(); }
       if (a === "regleague") return await delegate.open(t.dataset.c, t.dataset.t);
-      if (a === "unlink") { if (!confirm("¿Salir de esta liga? Tu equipo conserva todo; solo pierde el Pro que venía de la liga.")) return; await api.unlinkTeam(t.dataset.id); toast("Saliste de la liga"); return window.__reload(); }
+      if (a === "unlink") { if (!confirm("¿Salir de esta liga? Tu equipo conserva todo" + (FUNCIONES.planes ? "; solo pierde el Pro que venía de la liga." : "."))) return; await api.unlinkTeam(t.dataset.id); toast("Saliste de la liga"); return window.__reload(); }
       if (a === "add-role") { const acc = (await api.account()) || { roles: [] }; await api.setRoles([...new Set([...(acc.roles || []), t.dataset.r])]); return window.__reload(); }
     } catch (err) { toast(friendly(err), true); }
   };

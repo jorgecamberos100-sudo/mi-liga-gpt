@@ -47,3 +47,10 @@ export async function entrarComo(rol) {
   const L = await archivo(), r = a.ruta(L.id);
   if (location.hash === r) return window.__reload(); location.hash = r; window.__limpia && window.__limpia();
 }
+
+// Si ya entró en este aparato, la ruta de su panel (la app instalada abre directo ahí).
+export function miPanel() {
+  if (mode !== "demo") return "";
+  const d = leer(), a = Object.values(ACCESOS).find((x) => x.id === d.session);
+  return a ? a.ruta((d.leagues || [{}])[0].id) : "";
+}

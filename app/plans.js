@@ -81,7 +81,8 @@ export function limitsLine(p) {
 }
 
 // ent = resultado de api.entitlement(); null = sin plan cargado (se comporta como gratis).
-export const can = (ent, feature) => !!ent && (ent.features || []).includes(feature);
+// Con los planes apagados no se anuncia ni se bloquea nada por plan (la base de datos sigue aplicando sus límites).
+export const can = (ent, feature) => !FUNCIONES.planes || !!ent && (ent.features || []).includes(feature);
 
 // Límite numérico; null o ausente = sin límite.
 export function within(ent, key, count) {
