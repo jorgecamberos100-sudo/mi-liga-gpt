@@ -824,7 +824,7 @@ function viewCobros() {
   <div class="card card-flat list">${S.teams.map((t) => `
     <div class="list-row">${shieldSVG(t, "sm")}
       <span class="list-main"><span class="list-title">${esc(t.name)}</span>
-      <span class="list-sub">Pagado ${pesos((t.fee || 0) - t.balance)} de ${pesos(t.fee || 0)}</span></span>
+      <span class="list-sub">${pesos((t.fee || 0) - t.balance)} de ${pesos(t.fee || 0)}</span></span>
       ${t.balance > 0 ? `<span class="badge warn">Debe ${pesos(t.balance)}</span>` : `<span class="badge ok">Al corriente</span>`}
     </div>
     ${t.balance > 0 ? `<div class="row pad-row">
