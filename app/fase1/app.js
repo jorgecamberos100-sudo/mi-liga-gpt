@@ -203,7 +203,7 @@ function accesoBtn(cls) {
 }
 function siteHead(over) {
   const route = currentRoute();
-  return `<header class="site-head ${over ? "over" : ""}">
+  return `<header class="site-head ${over ? "over" : ""}" style="--acento:${esc(S.league.colors.accent)}">
     <a class="site-brand" href="#/" aria-label="${esc(S.league.name)}, portada">${leagueLogo("sm")}<strong>${esc(S.league.name)}</strong></a>
     <nav class="site-nav" aria-label="Secciones">${SITIO.map(([h, l]) => `<a class="${route === h ? "active" : ""}" href="#${h}">${l}</a>`).join("")}</nav>
     ${accesoBtn("site-enter")}

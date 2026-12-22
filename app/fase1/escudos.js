@@ -122,7 +122,7 @@ export async function pinturaDeLiga(L) {
   const i = L.logoData ? await cargar(L.logoData) : await deSvg(escudoLiga(L).replace('width="100" height="120"', 'width="750" height="900"')), k = Math.min(N / i.width, N / i.height), w = i.width * k, h = i.height * k; x.drawImage(i, (N - w) / 2, (N - h) / 2, w, h);
   const d = x.getImageData(0, 0, N, N), a = d.data; let r = 7; const az = () => ((r = (r * 16807) % 2147483647) - 1) / 2147483646;
   const G = 60, man = new Float32Array((G + 2) * (G + 2)).map(az), suaveR = (px, py) => { const u = px / N * G, v = py / N * G, m = u | 0, n = v | 0, s = u - m, t = v - n; return (man[n * (G + 2) + m] * (1 - s) + man[n * (G + 2) + m + 1] * s) * (1 - t) + (man[(n + 1) * (G + 2) + m] * (1 - s) + man[(n + 1) * (G + 2) + m + 1] * s) * t; };
-  for (let y = 0; y < N; y++) for (let q = 0; q < N; q++) { const j = (y * N + q) * 4; if (!a[j + 3]) continue; const f = az(), g = suaveR(q, y), hoja = f < .10 + .20 * g ? .30 : f < .34 ? .72 : .93, l = .74 + .30 * az() + .12 * (g - .5); a[j] = a[j] * l * 1.02 + 6; a[j + 1] = a[j + 1] * l + 9; a[j + 2] = a[j + 2] * l * .90 + 2; a[j + 3] *= hoja; }
+  for (let y = 0; y < N; y++) for (let q = 0; q < N; q++) { const j = (y * N + q) * 4; if (!a[j + 3]) continue; const f = az(), g = suaveR(q, y), hoja = f < .05 + .10 * g ? .62 : .95, l = .90 + .16 * az() + .14 * (g - .5); a[j] = a[j] * l * 1.02 + 6; a[j + 1] = a[j + 1] * l + 9; a[j + 2] = a[j + 2] * l * .90 + 2; a[j + 3] *= hoja; }
   x.putImageData(d, 0, 0); return c;
 }
 
