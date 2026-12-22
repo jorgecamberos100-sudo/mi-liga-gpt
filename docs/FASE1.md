@@ -33,15 +33,13 @@ entorno y Taste traía auditorías de seguridad mixtas: no se instaló nada.
 
 ## Entrada de la cancha
 
-- Las dos tomas y la bajada de cámara se calculan con un trazador de rayos propio
-  (`tools/cancha/`): hojas de pasto, balón, portería, red y árboles con luz, sombras y
-  desenfoque reales. El celular solo muestra el resultado, así que no se calienta ni se traba.
-- `app/fase1/entrada.js` pone encima, en su lugar exacto en cada cuadro, el logo de la
-  liga pintado en el círculo central y el escudo con el nombre en el cielo.
+- Dos fotos reales con licencia libre (crédito en `img/CREDITOS.md`): cancha de noche desde
+  arriba y balón a ras del pasto. Se cambian en `app/fase1/tomas.js` o, por liga, en `league.entrada`.
+- `app/fase1/entrada.js` acomoda la foto a la pantalla, pone el logo de la liga en el círculo
+  central y su escudo con el nombre en el cielo, y hace el paso de una toma a la otra.
 - `app/fase1/relieve.js` convierte el escudo de cada liga en una pieza con volumen.
   Trabaja en un hilo aparte y guarda el resultado en el celular.
-- En pantalla ancha, con «reducir movimiento», con ahorro de datos o si el video no está
-  listo, la toma cambia con un fundido.
+- Con «reducir movimiento» la toma cambia sin viaje.
 - Origen y licencia de las imágenes: `img/CREDITOS.md`.
 
 ## Estándar base de apps (George, 2026-12-21)

@@ -108,7 +108,7 @@ const listos = new Map(), VER = "r1";
 export const relieveListo = (L) => listos.get(firmaDe(L));
 export async function relieveDeLiga(L) {
   const f = firmaDe(L); if (listos.has(f)) return listos.get(f);
-  if (L.id === "ejemplo" || (!L.logoData && f === EJEMPLO)) { const r = { escudo: "img/escudo-ejemplo.webp", cielo: "img/cielo-ejemplo.webp" }; listos.set(f, r); return r; }
+  if (L.id === "ejemplo" || (!L.logoData && f === EJEMPLO)) { const r = { escudo: "img/escudo-ejemplo.webp", cielo: "" }; listos.set(f, r); return r; }
   let caja = null; const dir = (k) => "./_escudo/" + VER + "/" + k + "/" + encodeURIComponent(f).slice(-900);
   try { caja = await caches.open("mi-liga-escudos"); const a = await caja.match(dir("escudo")), b = await caja.match(dir("cielo")); if (a && b) { const r = { escudo: URL.createObjectURL(await a.blob()), cielo: URL.createObjectURL(await b.blob()) }; listos.set(f, r); return r; } } catch (e) { caja = null; }
   const h = await hacer(L); if (caja) { caja.put(dir("escudo"), new Response(h.escudo)).catch(() => {}); caja.put(dir("cielo"), new Response(h.cielo)).catch(() => {}); }

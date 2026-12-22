@@ -9,6 +9,8 @@
 <meta name="apple-mobile-web-app-title" content="Mi Liga">
 <title>Mi Liga</title>
 <meta name="description" content="Mi Liga: la página pública y el control de tu liga de fútbol amateur en un solo lugar. Tabla, calendario, goleo, resultados y cobros desde el celular.">
+<link rel="preconnect" href="https://images.unsplash.com" crossorigin><link rel="preconnect" href="https://images.pexels.com" crossorigin>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;600;700&family=Saira+Extra+Condensed:wght@700;800&display=swap">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -27,13 +29,11 @@
 </script>
 </head>
 <body>
-<div id="escena" data-toma="aerea" hidden><div class="set">
-  <picture><source media="(min-aspect-ratio: 105/100)" srcset="img/aerea-ancha.webp"><img class="fija fija-aerea" src="img/aerea.webp" alt=""></picture>
-  <picture><source media="(min-aspect-ratio: 105/100)" srcset="img/tierra-ancha.webp"><img class="fija fija-tierra" src="img/tierra.webp" alt=""></picture>
-  <video class="bajada" muted playsinline disablepictureinpicture aria-hidden="true"></video>
-  <canvas class="pintura" width="900" height="900" aria-hidden="true"></canvas>
-  <img class="cielo" alt="" aria-hidden="true">
-</div></div>
+<div id="escena" data-toma="aerea" hidden>
+  <div class="toma aerea"><img crossorigin="anonymous" src="https://images.unsplash.com/photo-1517747614396-d21a78b850e8?auto=format&amp;fit=max&amp;q=80&amp;w=1600" alt=""><canvas class="pintura" width="900" height="900" aria-hidden="true"></canvas></div>
+  <div class="toma pasto"><img crossorigin="anonymous" src="https://images.pexels.com/photos/16826134/pexels-photo-16826134.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=1600" alt=""></div>
+  <div class="cielo" aria-hidden="true"><img alt=""><b></b><span></span></div>
+</div>
 <div id="app"><main class="content" aria-label="Cargando la liga"></main></div>
 <div id="sheet-root"></div>
 <div id="toast-root" aria-live="polite"></div>

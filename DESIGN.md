@@ -36,5 +36,5 @@ La hoja es `styles/app.css`. Si algo cambia allí, se corrige aquí.
 
 ## Movimiento
 
-La bajada de cámara al entrar es el único movimiento grande. Lo demás son
+La entrada usa dos fotos reales de noche (`app/fase1/tomas.js`): aérea y a ras del pasto. El paso de una a otra es el único movimiento grande. Lo demás son
 transiciones cortas. Con «reducir movimiento» la toma cambia sin viaje de cámara.

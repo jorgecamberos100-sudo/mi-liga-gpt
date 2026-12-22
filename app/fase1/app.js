@@ -273,9 +273,10 @@ const iniciales = (n) => esc(String(n).split(" ").map((w) => w[0]).slice(0, 2).j
 /* ---------- portada: la cancha desde arriba ---------- */
 function viewEntrada() {
   const L = S.league;
-  const body = `<div class="portada-txt">
-    <h1 class="display">${esc(L.name)}</h1>
-    <p>Torneo ${esc(S.tournament.name)}, fútbol ${S.tournament.format}. ${esc(L.days)} en ${esc(L.venue)}.</p>
+  const body = `<div class="portada-txt" style="--acento:${esc(L.colors.accent)}">
+    <h1>${esc(L.name)}</h1>
+    <div class="kick">Torneo ${esc(S.tournament.name)}</div>
+    <p>Fútbol ${S.tournament.format}. ${esc(L.days)} en ${esc(L.venue)}.</p>
     <a class="btn btn-luz btn-block" href="#/liga">Entrar a la liga</a>
     <a class="portada-link" href="#/entrar">Soy encargado o jugador</a>
   </div>`;
