@@ -45,23 +45,26 @@ export async function torneo(id) {
   let d = null;
   if (on) { await init(); d = await api.publicTournament(L.id, f ? SEMBRADO + id : id).catch(() => null); }
   if (!d || d.error) return f ? cerrar(T) : null;
-  const nom = new Map(d.teams.map((x) => [x.id, x.name])), previo = (l, v) => T.partidos.find((p) => p.local === l && p.visita === v) || {};
+  const nom = new Map(d.teams.map((x) => [x.id, x.name])), deArchivo = T.partidos, previo = (l, v, j) => deArchivo.find((p) => p.local === l && p.visita === v && (!j || p.jornada === j)) || {};
   const equipo = new Map(T.equipos.map((e) => [e.nombre, e]));
   T.nombre = d.tournament.name; T.formato = d.tournament.format || "league"; if (d.tournament.season) T.temporada = d.tournament.season; T.raw = d;
   T.equipos = d.teams.filter((x) => x.status !== "withdrawn").map((x) => equipo.get(x.name) || { id: slug(x.name), nombre: x.name });
-  T.partidos = d.matches.map((m) => { const l = nom.get(m.home_id) || "", v = nom.get(m.away_id) || "", p = previo(l, v);
-    return { id: m.id, local: l, visita: v, fecha: m.starts_at, sede: m.venue, jornada: m.round || (m.stage === "knockout" ? p.jornada || "Eliminatoria" : ""), llave: m.ko_slot, estado: m.status, gl: m.status === "played" ? m.home_goals : null, gv: m.status === "played" ? m.away_goals : null, pl: m.home_pens, pv: m.away_pens, global: p.global || null }; });
-  const capt = d.matches.some((m) => m.status === "played" && m.stage !== "knockout");
-  if (capt && !hasGroups(d.tournament)) T.tabla = { completa: true, filas: standings(d.tournament, d.teams, d.matches, d.events, d.adjust || []).map((r) => ({ equipo: r.name, pj: r.pj, g: r.g, e: r.e, p: r.p, gf: r.gf, gc: r.gc, dg: r.dg, pts: r.pts })) };
+  T.partidos = d.matches.map((m) => { const l = nom.get(m.home_id) || "", v = nom.get(m.away_id) || "", p = previo(l, v, m.round);
+    return { id: m.id, local: l, visita: v, fecha: m.starts_at, sede: m.venue, jornada: m.round || (m.stage === "knockout" ? p.jornada || "Eliminatoria" : ""), llave: m.ko_slot, ko: m.stage === "knockout", estado: m.status, gl: m.status === "played" ? m.home_goals : null, gv: m.status === "played" ? m.away_goals : null, pl: m.home_pens, pv: m.away_pens, global: p.global || null, cuando: m.starts_at ? null : p.cuando || null, pub: p.pub || null }; }).concat(deArchivo.filter((p) => p.aparte));
+  const regular = d.matches.filter((m) => m.stage !== "knockout"), capt = regular.some((m) => m.status === "played");
+  if (capt && !hasGroups(d.tournament)) T.tabla = { completa: true, filas: standings(d.tournament, d.teams, regular, d.events, d.adjust || []).map((r) => ({ equipo: r.name, pj: r.pj, g: r.g, e: r.e, p: r.p, gf: r.gf, gc: r.gc, dg: r.dg, pts: r.pts })) };
   if (d.scorers && d.events.some((e) => e.kind === "goal")) T.goleo = scorers(d.teams, d.matches, d.events).map((s) => ({ jugador: s.player, equipo: s.team, goles: s.goals }));
   return cerrar(T);
 }
 
+// Para ordenar: la fecha del partido o, si la liga no la publicó, la del aviso donde salió (esa no se muestra como fecha del partido).
+export const cuando = (p) => { const f = p.fecha || p.pub; return f ? new Date(f).toISOString() : "9999"; };
+
 function cerrar(T) {
-  T.partidos.sort((a, b) => String(a.fecha || "9999").localeCompare(String(b.fecha || "9999")));
-  T.eliminatoria = hasKO({ format: T.formato });
+  T.partidos.sort((a, b) => cuando(a).localeCompare(cuando(b)));
+  T.eliminatoria = hasKO({ format: T.formato }) || T.partidos.some((p) => p.llave != null);
   return T;
 }
 
 export const jugado = (p) => p.estado === "played";
-export const paso = (p) => !jugado(p) && p.fecha && new Date(p.fecha).getTime() < Date.now() - 2 * 3600e3;
+export const paso = (p) => !jugado(p) && (p.fecha || p.pub) && new Date(p.fecha || p.pub).getTime() < Date.now() - 2 * 3600e3;

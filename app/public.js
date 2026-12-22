@@ -19,7 +19,7 @@ export function tablaHTML(t, d) {
   const fmt = t.format || "league";
   if (fmt === "knockout") return llavesHTML(d);
   if (hasGroups(t)) { const gt = groupTables(t, d.teams, d.matches, d.events, d.adjust || []); return gt.length ? gt.map((g) => `<h3>Grupo ${esc(g.group)}</h3>` + tableHTML(g.rows, { advance: fmt === "groups_knockout" ? t.advance : 0, adj: false })).join("") : `<p class="hint">Los grupos todavía no están definidos.</p>`; }
-  return tableHTML(standings(t, d.teams, d.matches, d.events, d.adjust || []), { adj: false });
+  return tableHTML(standings(t, d.teams, d.matches.filter((m) => (m.stage || "league") === "league"), d.events, d.adjust || []), { adj: false });
 }
 
 export function llavesHTML(d) { const name = new Map(d.teams.map((x) => [x.id, x.name])); return bracketHTML(d.matches, (id) => name.get(id) || "—"); }

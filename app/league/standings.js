@@ -11,10 +11,11 @@ export const TIEBREAKERS = {
 };
 export const FAIR = { yellow: 1, red: 3 };   // puntos de indisciplina: menos es mejor
 
-const blank = (t) => ({ id: t.id, name: t.name, withdrawn: t.status === "withdrawn", pj: 0, g: 0, e: 0, p: 0, gf: 0, gc: 0, dg: 0, pts: 0, fair: 0 });
+// Un equipo puede traer saldo inicial (t.base): lo que ya llevaba en la tabla cuando la liga empezó a usar la app. Lo nuevo se suma encima.
+const blank = (t, b = {}) => ({ id: t.id, name: t.name, withdrawn: t.status === "withdrawn", pj: b.pj || 0, g: b.g || 0, e: b.e || 0, p: b.p || 0, gf: b.gf || 0, gc: b.gc || 0, dg: 0, pts: b.pts || 0, fair: 0 });
 
 function tally(teams, matches, events, rules, only) {
-  const R = new Map(teams.filter((t) => !only || only.has(t.id)).map((t) => [t.id, blank(t)]));
+  const R = new Map(teams.filter((t) => !only || only.has(t.id)).map((t) => [t.id, blank(t, only ? {} : t.base || {})]));
   for (const m of matches) {
     if (m.status !== "played" || !R.has(m.home_id) || !R.has(m.away_id)) continue;
     const h = R.get(m.home_id), a = R.get(m.away_id), hg = +m.home_goals, ag = +m.away_goals;

@@ -8,7 +8,7 @@ import { esc, icon, norm } from "../util.js";
 import { applyTheme } from "../theme.js";
 import { mode } from "../cloud.js";
 import { mountChat } from "../chatbot.js";
-import { archivo, torneos, torneo, jugado, paso, slug } from "./datos.js";
+import { archivo, torneos, torneo, jugado, paso, slug, cuando } from "./datos.js";
 import { entrarComo } from "./semilla.js";
 import * as entrada from "./entrada.js";
 
@@ -42,21 +42,22 @@ const mas = (href, txt = "Más info") => `<a class="mas" href="${href}">${txt}</
 const vacio = (t) => `<p class="vacio">${esc(t)}</p>`;
 const fuente = (T) => (T.fuente ? `<p class="fte">${esc(T.fuente)}</p>` : "");
 
-function fila(T, p) {
+const liga = (T, n, cls, dentro) => (T.equipos.some((x) => x.nombre === n) ? `<a class="${cls}" href="${rutaEq(T.id, n)}">${dentro}</a>` : `<span class="${cls}">${dentro}</span>`);
+function fila(T, p, cat) {
   const g = jugado(p) ? (p.gl > p.gv || (p.gl === p.gv && p.pl > p.pv) ? 1 : p.gl < p.gv || (p.gl === p.gv && p.pv > p.pl) ? 2 : 0) : 0, est = { postponed: "Pospuesto", canceled: "Cancelado" }[p.estado];
   const centro = jugado(p) ? `<b class="mc">${p.gl}-${p.gv}</b>${p.pl != null ? `<small>(${p.pl}-${p.pv} pen.)</small>` : ""}` : paso(p) ? `<b class="mc pd">Por confirmar</b>` : `<b class="mc">${esc(est || hora(p.fecha) || "vs")}</b>`;
-  return `<li class="pt"><a class="eq l${g === 1 ? " g" : ""}" href="${rutaEq(T.id, p.local)}">${escudo(T, p.local)}<span>${esc(p.local)}</span></a>
-    <span class="ct">${centro}<small>${esc(dia(p.fecha))}</small>${p.sede ? `<small>${esc(p.sede)}</small>` : ""}${p.global && !jugado(p) ? `<small class="gb">Global ${esc(p.global)}</small>` : ""}</span>
-    <a class="eq v${g === 2 ? " g" : ""}" href="${rutaEq(T.id, p.visita)}"><span>${esc(p.visita)}</span>${escudo(T, p.visita)}</a></li>`;
+  return `<li class="pt">${liga(T, p.local, "eq l" + (g === 1 ? " g" : ""), `${escudo(T, p.local)}<span>${esc(p.local)}</span>`)}
+    <span class="ct">${cat ? `<small class="cat">${esc(T.nombre)}</small>` : ""}${centro}${p.fecha || p.cuando ? `<small>${esc(p.fecha ? dia(p.fecha) : p.cuando)}</small>` : ""}${p.sede ? `<small>${esc(p.sede)}</small>` : ""}${p.global && !jugado(p) ? `<small class="gb">Global de ida ${esc(p.global)}</small>` : ""}</span>
+    ${liga(T, p.visita, "eq v" + (g === 2 ? " g" : ""), `<span>${esc(p.visita)}</span>${escudo(T, p.visita)}`)}</li>`;
 }
-const lista = (T, ps, nada) => (ps.length ? `<ul class="pts">${ps.map((p) => fila(p.T || T, p)).join("")}</ul>` : vacio(nada));
+const lista = (T, ps, nada) => (ps.length ? `<ul class="pts">${ps.map((p) => fila(p.T || T, p, !!p.T)).join("")}</ul>` : vacio(nada));
 
 function tabla(T, corta) {
   const t = T.tabla; if (!t || !t.filas.length) return "";
-  const todo = !corta && t.filas.some((f) => f.pj != null), n = (v) => (v == null ? "" : v), dg = (v) => (v == null ? "" : (v > 0 ? "+" : "") + v), conDG = t.filas.some((f) => f.dg != null);
+  const todo = !corta && t.filas.some((f) => f.pj != null), n = (v) => (v == null ? "" : v), dg = (v) => (v == null ? "" : (v > 0 ? "+" : "") + v), conDG = t.filas.some((f) => f.dg != null), cruces = T.partidos.filter((p) => p.llave != null), pasa = (n, i) => (cruces.length ? cruces.some((p) => p.local === n || p.visita === n) : i < 8);
   const cab = todo ? ["PJ", "G", "E", "P", "GF", "GC", "DG", "PTS"] : conDG ? ["PTS", "DG"] : ["PTS"];
   const val = (f) => (todo ? [f.pj, f.g, f.e, f.p, f.gf, f.gc, dg(f.dg), f.pts] : conDG ? [f.pts, dg(f.dg)] : [f.pts]);
-  return `${t.titulo ? `<p class="sub">${esc(t.titulo)}</p>` : ""}<div class="tb-w"><table class="tb"><thead><tr><th class="n">Equipos</th>${cab.map((c) => `<th>${c}</th>`).join("")}</tr></thead><tbody>${t.filas.map((f, i) => `<tr class="${i < 8 ? "z1" : "z2"}"><td class="n"><a href="${rutaEq(T.id, f.equipo)}"><i>${String(f.lugar || i + 1).padStart(2, "0")}</i>${escudo(T, f.equipo)}<span>${esc(f.equipo)}</span></a></td>${val(f).map((v, k) => `<td${cab[k] === "PTS" ? ' class="p"' : ""}>${esc(n(v))}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+  return `${t.titulo ? `<p class="sub">${esc(t.titulo)}</p>` : ""}<div class="tb-w"><table class="tb"><thead><tr><th class="n">Equipos</th>${cab.map((c) => `<th>${c}</th>`).join("")}</tr></thead><tbody>${(corta ? t.filas.slice(0, 8) : t.filas).map((f, i) => `<tr class="${pasa(f.equipo, i) ? "z1" : "z2"}"><td class="n"><a href="${rutaEq(T.id, f.equipo)}"><i>${String(f.lugar || i + 1).padStart(2, "0")}</i>${escudo(T, f.equipo)}<span>${esc(f.equipo)}</span></a></td>${val(f).map((v, k) => `<td${cab[k] === "PTS" ? ' class="p"' : ""}>${esc(n(v))}</td>`).join("")}</tr>`).join("")}</tbody></table></div>${t.nota && !corta ? `<p class="sub">${esc(t.nota)}</p>` : ""}`;
 }
 function goleo(T, max) {
   const g = max ? T.goleo.slice(0, max) : T.goleo; if (!g.length) return "";
@@ -84,9 +85,9 @@ function marco(L, TS, cuerpo, { T = null, sec = "", titulo = "" } = {}) {
 
 // ---------- pantallas ----------
 function vInicio(L, TS, todos) {
-  const ps = todos.flatMap((T) => T.partidos.map((p) => ({ ...p, T }))), ult = ps.filter((p) => jugado(p) || paso(p)).sort((a, b) => String(b.fecha).localeCompare(String(a.fecha))).slice(0, 8), prox = ps.filter((p) => !jugado(p) && !paso(p) && p.estado !== "canceled").sort((a, b) => String(a.fecha || "9").localeCompare(String(b.fecha || "9"))).slice(0, 8);
+  const ps = todos.flatMap((T) => T.partidos.map((p) => ({ ...p, T }))), ult = ps.filter(jugado).sort((a, b) => cuando(b).localeCompare(cuando(a))).slice(0, 8), prox = ps.filter((p) => !jugado(p) && !paso(p) && p.estado !== "canceled").sort((a, b) => cuando(a).localeCompare(cuando(b))).slice(0, 8);
   return `<div class="car" tabindex="0" aria-label="Torneos en juego">${todos.map((T, i) => `<a class="sl s${i % 3}" href="${ruta(T.id)}"><small>${esc(T.temporada || L.temporada)}</small><b>${esc(T.nombre)}</b><span>${esc(T.fase || "Ver torneo")}</span></a>`).join("")}</div><div class="car-p" aria-hidden="true">${todos.map((_, i) => `<i${i ? "" : ' class="on"'}></i>`).join("")}</div>
-    <div class="cols">${tarjeta("Resultados", `<div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="true" data-tb="u">Últimos</button><button type="button" role="tab" aria-selected="false" data-tb="p">Próximos</button></div><div data-pn="u">${lista(null, ult, "Todavía no hay partidos jugados.")}</div><div data-pn="p" hidden>${lista(null, prox, "Todavía no están cargados los próximos partidos.")}</div>`)}
+    <div class="cols">${tarjeta("Resultados", `<div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="true" data-tb="u">Últimos</button><button type="button" role="tab" aria-selected="false" data-tb="p">Próximos</button></div><div data-pn="u">${lista(null, ult, "Todavía no hay partidos jugados.")}</div><div data-pn="p" hidden>${lista(null, prox, L.calendario || "Todavía no están cargados los próximos partidos.")}</div>`)}
     ${tarjeta("Torneos", `<div class="bns">${todos.map((T) => `<a class="bn" href="${ruta(T.id)}"><b>${esc(T.nombre)}</b><span>${esc([Math.max(T.total, T.equipos.length) ? Math.max(T.total, T.equipos.length) + " equipos" : "", T.fase].filter(Boolean).join(" · "))}</span></a>`).join("")}</div>`)}
     ${tarjeta("Tu lugar en la liga", `<div class="lug"><p>Encargados, administradores de equipo y jugadores entran desde aquí a su panel.</p><a class="btn" href="#/w/entrar">Entrar a mi panel</a></div>`)}</div><div id="pub-chat"></div>`;
 }
@@ -106,9 +107,10 @@ function vLiga(T) {
   const ll = llaves(T), tb = tabla(T, false);
   return (ll ? tarjeta(T.fase || "Eliminatoria", ll + fuente(T), { h: "h1" }) : "") + (tb || !ll ? tarjeta("Tabla general", (tb || vacio("Todavía no está cargada la tabla de este torneo.")) + fuente(T), { h: ll ? "h2" : "h1" }) : "");
 }
+const esLiguilla = (p) => p.llave != null || p.ronda != null || p.ko;
 function vResultados(T) {
   const js = [...new Set(T.partidos.map((p) => p.jornada).filter(Boolean))], op = (v) => `<option value="${esc(v)}">${esc(v)}</option>`, eq = T.equipos.map((e) => e.nombre).sort((a, b) => a.localeCompare(b, "es"));
-  return `<form class="fil" data-fil>${tarjeta("Grupos", `<div class="fl"><label>Fase<select name="fase"><option value="">${T.eliminatoria ? "Eliminatoria" : "Fase regular"}</option></select></label><label>Jornada<select name="j"><option value="">Todas</option>${js.map(op).join("")}</select></label></div>`)}
+  return `<form class="fil" data-fil>${tarjeta("Grupos", `<div class="fl"><label>Fase<select name="fase"><option value="">Todas</option>${T.partidos.some((p) => !esLiguilla(p)) ? '<option value="r">Fase regular</option>' : ""}${T.partidos.some(esLiguilla) ? '<option value="l">Liguilla</option>' : ""}</select></label><label>Jornada<select name="j"><option value="">Todas</option>${js.map(op).join("")}</select></label></div>`)}
     <details class="tj av"><summary class="tj-h"><h2>Avanzado</h2></summary><div class="fl"><label>Estado<select name="e"><option value="">Cualquiera</option><option value="j">Jugado</option><option value="p">Pendiente</option></select></label><label>Equipo<select name="q"><option value="">Todos</option>${eq.map(op).join("")}</select></label></div></details></form>
     ${tarjeta("Resultados", `<div data-res>${lista(T, T.partidos, "Todavía no están cargados los partidos de este torneo.")}</div>${fuente(T)}`, { h: "h1" })}`;
 }
@@ -122,7 +124,7 @@ function vEquipo(T, e, sub) {
   let c;
   if (S === "calendario") c = tarjeta("Calendario", lista(T, ps, "Todavía no están cargados los partidos de este equipo."));
   else if (S === "plantilla") c = tarjeta("Plantilla", (e.jugadores || []).length ? `<ul class="plt">${e.jugadores.map((j) => `<li><i>${esc(j.numero || "")}</i>${esc(j.nombre)}</li>`).join("")}</ul>` : vacio("El equipo todavía no registra a sus jugadores."));
-  else c = `<div class="cols">${tarjeta("Último partido", u ? `<div class="up"><p><span>${esc([T.fase || T.nombre].join(""))}</span><b>${esc(u.sede || "")}</b><span>${esc(largo(u.fecha))}</span></p>${[["local", "gl"], ["visita", "gv"]].map(([k, g]) => `<div>${escudo(T, u[k])}<b>${esc(u[k])}</b>${jugado(u) ? `<strong>${u[g]}</strong>` : ""}</div>`).join("")}${jugado(u) ? "" : `<small>Resultado por confirmar${u.global ? ` · Global de ida ${esc(u.global)}` : ""}</small>`}</div>` : vacio("Todavía no hay partidos jugados."))}
+  else c = `<div class="cols">${tarjeta("Último partido", u ? `<div class="up"><p><span>${esc(u.jornada || T.fase || T.nombre)}</span><b>${esc(u.sede || "")}</b><span>${esc(u.fecha ? largo(u.fecha) : u.cuando || "")}</span></p>${[["local", "gl"], ["visita", "gv"]].map(([k, g]) => `<div>${escudo(T, u[k])}<b>${esc(u[k])}</b>${jugado(u) ? `<strong>${u[g]}</strong>` : ""}</div>`).join("")}${jugado(u) ? "" : `<small>Resultado por confirmar${u.global ? ` · Global de ida ${esc(u.global)}` : ""}</small>`}</div>` : vacio("Todavía no hay partidos jugados."))}
     ${tf >= 0 && T.tabla ? tarjeta("En la tabla", `<div class="lugar"><b>${T.tabla.filas[tf].lugar || tf + 1}º</b><span>lugar con ${T.tabla.filas[tf].pts} puntos</span></div>`, { der: mas(ruta(T.id, "liga"), "Ver tabla") }) : ""}
     ${prox.length ? tarjeta("Próximos partidos", lista(T, prox, "")) : ""}
     ${gs.length ? tarjeta("Goleadores", goleo({ goleo: gs })) : ""}
@@ -144,7 +146,7 @@ export async function renderSitio(app, partes) {
   const TS = await torneos();
   if (!sec) {
     document.body.classList.add("con-entrada"); const Ts = await Promise.all(TS.map((t) => torneo(t.id))), T = Ts.find((x) => x && x.partidos.length) || Ts[0];
-    app.innerHTML = entrada.render(L, { titulo: T ? T.fase || T.nombre : L.nombre, sub: T ? [T.nombre, T.partidos.some((p) => p.global && !jugado(p)) ? "Marcador global de la ida" : T.temporada].filter(Boolean).join(" · ") : "", partidos: T ? T.partidos.map((p) => ({ ...p, marcador: jugado(p) ? `${p.gl} - ${p.gv}` : p.global || "vs" })) : [] });
+    app.innerHTML = entrada.render(L, { titulo: T ? T.fase || T.nombre : L.nombre, sub: T ? [T.nombre, T.partidos.some((p) => p.global && !jugado(p)) ? "Marcador global de la ida" : T.temporada].filter(Boolean).join(" · ") : "", partidos: T ? (T.partidos.some((p) => p.llave != null) ? T.partidos.filter((p) => p.llave != null) : T.partidos).map((p) => ({ ...p, marcador: jugado(p) ? `${p.gl} - ${p.gv}` : p.global || "vs" })) : [] });
     entrada.bind(app); return;
   }
   let html, T = null;
@@ -174,6 +176,6 @@ function eventos(app, L, T) {
     if (e.target.closest(".cj a") && abierto) { abierto = null; document.body.classList.remove("fijo"); }
   };
   const bus = W.querySelector("[data-bus]"); if (bus) bus.oninput = () => { const q = norm(bus.value.trim()); W.querySelectorAll(".ec").forEach((x) => { x.hidden = !!q && !x.dataset.n.includes(q); }); };
-  const fil = W.querySelector("[data-fil]"); if (fil) fil.onchange = () => { const f = new FormData(fil), j = f.get("j"), es = f.get("e"), q = f.get("q"); W.querySelector("[data-res]").innerHTML = lista(T, T.partidos.filter((p) => (!j || p.jornada === j) && (!es || (es === "j") === jugado(p)) && (!q || p.local === q || p.visita === q)), "No hay partidos con esos filtros."); };
+  const fil = W.querySelector("[data-fil]"); if (fil) fil.onchange = () => { const f = new FormData(fil), j = f.get("j"), es = f.get("e"), q = f.get("q"), fa = f.get("fase"); W.querySelector("[data-res]").innerHTML = lista(T, T.partidos.filter((p) => (!fa || (fa === "l") === !!esLiguilla(p)) && (!j || p.jornada === j) && (!es || (es === "j") === jugado(p)) && (!q || p.local === q || p.visita === q)), "No hay partidos con esos filtros."); };
   const car = W.querySelector(".car"); if (car) car.onscroll = () => { const n = Math.round(car.scrollLeft / (car.scrollWidth / car.children.length)); W.querySelectorAll(".car-p i").forEach((x, i) => x.classList.toggle("on", i === n)); };
 }

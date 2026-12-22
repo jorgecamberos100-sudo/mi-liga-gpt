@@ -105,7 +105,7 @@ body.con-entrada { overflow: hidden; background: #050505; }
 .tb tr.z1 td.n { box-shadow: inset 4px 0 0 var(--azul); }
 .tb tr.z2 td.n { box-shadow: inset 4px 0 0 #39436b; }
 .tb td.n a { display: flex; align-items: center; gap: 10px; color: #fff; text-decoration: none; font: 600 16.5px/1.1 var(--cond); }
-.tb td.n i { font: 700 15px var(--cond); font-style: normal; color: var(--muted); min-width: 20px; display: inline-block; }
+.tb td.n > a > i, .tb td.n > i { font: 700 15px var(--cond); font-style: normal; color: var(--muted); min-width: 20px; display: inline-block; }
 .tb .p { font: 800 21px/1 var(--display); }
 .tb .eqc { color: var(--muted); font-size: 14px; }
 
@@ -201,3 +201,5 @@ button.tk { touch-action: none; }
 .tk-nm { font-size: 3cqw; top: 8cqw; left: -3.2cqw; right: -3.2cqw; }
 .tk-plus { font-size: 5cqw; top: 1.1cqw; }
 .tk.empty .tk-pos { top: 6.8cqw; font-size: 2.5cqw; }
+
+.pt .cat { color: var(--nar, #ff9a45); font-weight: 700; }

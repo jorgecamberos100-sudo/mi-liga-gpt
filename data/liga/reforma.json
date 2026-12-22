@@ -1,5 +1,5 @@
 {
- "version": "2026-12-22-c",
+ "version": "2026-12-22-f",
  "id": "liga-reforma-tijuana",
  "nombre": "Liga Reforma Tijuana",
  "lema": "La pasión nos une, la Reforma nos representa",
@@ -10,24 +10,189 @@
  "color": "#0018d6",
  "torneos": [
   {
-   "id": "primera", "nombre": "1ra Fuerza", "formato": "knockout", "fase": "Cuartos de final, vuelta",
-   "fuente": "Publicado por la liga el 17 de diciembre de 2026",
-   "equipos": ["Deportivo Corona", "Club Nacional", "Dep. MAV", "Farmacias D.L.A.", "Real Libertad", "Sinpot", "Barrio F.C.", "Tonaya"],
+   "id": "primera",
+   "nombre": "1ra Fuerza",
+   "formato": "league",
+   "fase": "Cuartos de final, vuelta",
+   "fuente": "Publicado por la liga: tabla y goleo del 8 de diciembre, ida del 15 y vuelta del 17 de diciembre de 2026",
+   "equipos": [
+    "Deportivo Corona",
+    "Club Nacional",
+    "Deportivo MAV",
+    "Farmacia D.L.A.",
+    "Real Libertad",
+    "Sinpot",
+    "Barrio F.C.",
+    "Deportivo Tonaya"
+   ],
    "partidos": [
-    { "llave": 2, "local": "Real Libertad", "visita": "Farmacias D.L.A.", "fecha": "2026-12-18T20:00:00-08:00", "sede": "Campo Reforma", "jornada": "Cuartos", "global": "3 - 1" },
-    { "llave": 4, "local": "Sinpot", "visita": "Dep. MAV", "fecha": "2026-12-20T15:00:00-08:00", "sede": "Campo Reforma", "jornada": "Cuartos", "global": "2 - 2" },
-    { "llave": 1, "local": "Deportivo Corona", "visita": "Tonaya", "fecha": "2026-12-20T16:10:00-08:00", "sede": "Campo Reforma", "jornada": "Cuartos", "global": "5 - 1" },
-    { "llave": 3, "local": "Club Nacional", "visita": "Barrio F.C.", "fecha": "2026-12-20T18:30:00-08:00", "sede": "Campo Reforma", "jornada": "Cuartos", "global": "4 - 0" }
+    { "jornada": "Jornada 19", "local": "Pegaso", "visita": "Farmacia D.L.A.", "gl": 2, "gv": 1, "pub": "2026-12-08T12:00:00-08:00", "aparte": true },
+    { "jornada": "Jornada 19", "local": "Halcones", "visita": "Club Nacional", "gl": 2, "gv": 1, "pub": "2026-12-08T12:00:00-08:00", "aparte": true },
+    { "jornada": "Jornada 19", "local": "Deportivo Tonaya", "visita": "Barrio F.C.", "gl": 1, "gv": 0, "pub": "2026-12-08T12:00:00-08:00", "aparte": true },
+    { "jornada": "Jornada 19", "local": "Deportivo Corona", "visita": "Cañoneros F.C.", "gl": 10, "gv": 1, "pub": "2026-12-08T12:00:00-08:00", "aparte": true },
+    { "jornada": "Jornada 19", "local": "Farmacia D.L.A.", "visita": "Fieras F.C.", "gl": 4, "gv": 1, "pub": "2026-12-08T12:00:00-08:00", "aparte": true },
+    { "jornada": "Jornada 19", "local": "Real Libertad", "visita": "Artesanías", "gl": 9, "gv": 1, "pub": "2026-12-08T12:00:00-08:00", "aparte": true },
+    { "jornada": "Jornada 19", "local": "Atlético Villa", "visita": "Barrio F.C.", "gl": 0, "gv": 0, "pub": "2026-12-08T12:00:00-08:00", "aparte": true },
+    { "jornada": "Jornada 19", "local": "Electro F.C.", "visita": "Deportivo Tonaya", "gl": 4, "gv": 2, "pub": "2026-12-08T12:00:00-08:00", "aparte": true },
+    { "jornada": "Jornada 19", "local": "Deportivo Corona", "visita": "Deportivo MAV", "gl": 2, "gv": 3, "pub": "2026-12-08T12:00:00-08:00", "aparte": true },
+    { "jornada": "Jornada 19", "local": "Sinpot", "visita": "R.B.F.C.", "gl": 0, "gv": 3, "pub": "2026-12-08T12:00:00-08:00", "aparte": true },
+    { "jornada": "Cuartos, ida", "local": "Deportivo Tonaya", "visita": "Deportivo Corona", "gl": 1, "gv": 5, "fecha": "2026-12-13T08:00:00-08:00", "sede": "Campo Reforma", "ronda": 1 },
+    { "jornada": "Cuartos, ida", "local": "Real Libertad", "visita": "Farmacia D.L.A.", "gl": 3, "gv": 1, "fecha": "2026-12-13T09:10:00-08:00", "sede": "Campo Reforma", "ronda": 1 },
+    { "jornada": "Cuartos, ida", "local": "Barrio F.C.", "visita": "Club Nacional", "gl": 0, "gv": 4, "fecha": "2026-12-13T16:10:00-08:00", "sede": "Campo Reforma", "ronda": 1 },
+    { "jornada": "Cuartos, ida", "local": "Sinpot", "visita": "Deportivo MAV", "gl": 2, "gv": 2, "fecha": "2026-12-14T21:00:00-08:00", "sede": "Campo Reforma", "ronda": 1 },
+    { "jornada": "Cuartos, vuelta", "local": "Real Libertad", "visita": "Farmacia D.L.A.", "fecha": "2026-12-18T20:00:00-08:00", "sede": "Campo Reforma", "llave": 2, "global": "3 - 1", "ronda": 2 },
+    { "jornada": "Cuartos, vuelta", "local": "Sinpot", "visita": "Deportivo MAV", "fecha": "2026-12-20T15:00:00-08:00", "sede": "Campo Reforma", "llave": 4, "global": "2 - 2", "ronda": 2 },
+    { "jornada": "Cuartos, vuelta", "local": "Deportivo Corona", "visita": "Deportivo Tonaya", "fecha": "2026-12-20T16:10:00-08:00", "sede": "Campo Reforma", "llave": 1, "global": "5 - 1", "ronda": 2 },
+    { "jornada": "Cuartos, vuelta", "local": "Club Nacional", "visita": "Barrio F.C.", "fecha": "2026-12-20T18:30:00-08:00", "sede": "Campo Reforma", "llave": 3, "global": "4 - 0", "ronda": 2 }
+   ],
+   "tabla": {
+    "titulo": "Tabla final de la fase regular, jornada 19",
+    "filas": [
+     { "equipo": "Deportivo Corona", "pj": 21, "g": 16, "e": 1, "p": 4, "gf": 82, "gc": 23, "dg": 59, "pts": 49 },
+     { "equipo": "Club Nacional", "pj": 21, "g": 15, "e": 1, "p": 5, "gf": 59, "gc": 45, "dg": 14, "pts": 46 },
+     { "equipo": "Deportivo MAV", "pj": 21, "g": 13, "e": 2, "p": 6, "gf": 58, "gc": 28, "dg": 30, "pts": 41 },
+     { "equipo": "Farmacia D.L.A.", "pj": 20, "g": 13, "e": 2, "p": 5, "gf": 48, "gc": 29, "dg": 19, "pts": 41 },
+     { "equipo": "Real Libertad", "pj": 19, "g": 10, "e": 3, "p": 6, "gf": 42, "gc": 31, "dg": 11, "pts": 33 },
+     { "equipo": "Sinpot", "pj": 21, "g": 5, "e": 4, "p": 11, "gf": 27, "gc": 45, "dg": -18, "pts": 19 },
+     { "equipo": "Barrio F.C.", "pj": 20, "g": 4, "e": 6, "p": 10, "gf": 27, "gc": 39, "dg": -12, "pts": 18 },
+     { "equipo": "Deportivo Tonaya", "pj": 21, "g": 5, "e": 1, "p": 15, "gf": 26, "gc": 43, "dg": -17, "pts": 16 }
+    ]
+   },
+   "goleo": [
+    { "jugador": "Carlos Villaman", "equipo": "Real Libertad", "goles": 21 },
+    { "jugador": "Enrique Chavira", "equipo": "Club Nacional", "goles": 15 },
+    { "jugador": "Daniel García", "equipo": "Deportivo MAV", "goles": 14 }
    ]
   },
   {
-   "id": "intermedia", "nombre": "Intermedia", "total": 16, "formato": "league", "fase": "Tabla de la jornada 12",
-   "fuente": "Publicado por la liga el 22 de octubre de 2026",
-   "equipos": ["Cañoneros F.C.", "Deportivo Blue", "Bandidos F.C.", "Electro F.C.", "R.B.F.C."],
-   "tabla": { "titulo": "Primeros 5 lugares, jornada 12", "filas": [
-     { "equipo": "Cañoneros F.C.", "pts": 26 }, { "equipo": "Deportivo Blue", "pts": 25 }, { "equipo": "Bandidos F.C.", "pts": 24 }, { "equipo": "Electro F.C.", "pts": 22 }, { "equipo": "R.B.F.C.", "pts": 22 } ] },
-   "partidos": []
+   "id": "intermedia",
+   "nombre": "Intermedia",
+   "formato": "league",
+   "fase": "Cuartos de final, vuelta",
+   "fuente": "Publicado por la liga: tabla y goleo del 8 de diciembre, ida del 16 y vuelta del 17 de diciembre de 2026",
+   "equipos": [
+    "Cañoneros F.C.",
+    "Bandidos F.C.",
+    "Electro F.C.",
+    "Oasis F.C.",
+    "Barcel F.C.",
+    "R.B.F.C.",
+    "Italia",
+    "Deportivo Blue",
+    "Artesanías",
+    "Diablos",
+    "Fieras F.C.",
+    "Pingüinos",
+    "Inter",
+    "Coyotes"
+   ],
+   "tabla": {
+    "titulo": "Tabla final de la fase regular, jornada 19",
+    "filas": [
+     { "equipo": "Cañoneros F.C.", "pj": 21, "g": 15, "e": 2, "p": 4, "gf": 60, "gc": 28, "dg": 32, "pts": 47 },
+     { "equipo": "Bandidos F.C.", "pj": 21, "g": 13, "e": 4, "p": 4, "gf": 56, "gc": 25, "dg": 31, "pts": 43 },
+     { "equipo": "Electro F.C.", "pj": 21, "g": 13, "e": 3, "p": 5, "gf": 63, "gc": 38, "dg": 25, "pts": 42 },
+     { "equipo": "Oasis F.C.", "pj": 21, "g": 13, "e": 2, "p": 6, "gf": 76, "gc": 30, "dg": 46, "pts": 41 },
+     { "equipo": "Barcel F.C.", "pj": 21, "g": 13, "e": 2, "p": 6, "gf": 69, "gc": 37, "dg": 32, "pts": 41 },
+     { "equipo": "R.B.F.C.", "pj": 21, "g": 12, "e": 3, "p": 6, "gf": 42, "gc": 27, "dg": 15, "pts": 39 },
+     { "equipo": "Italia", "pj": 21, "g": 9, "e": 4, "p": 8, "gf": 37, "gc": 32, "dg": 5, "pts": 31 },
+     { "equipo": "Deportivo Blue", "pj": 21, "g": 10, "e": 1, "p": 10, "gf": 50, "gc": 49, "dg": 1, "pts": 31 },
+     { "equipo": "Artesanías", "pj": 21, "g": 8, "e": 5, "p": 8, "gf": 41, "gc": 46, "dg": -5, "pts": 29 },
+     { "equipo": "Diablos", "pj": 21, "g": 6, "e": 3, "p": 12, "gf": 25, "gc": 59, "dg": -34, "pts": 21 },
+     { "equipo": "Fieras F.C.", "pj": 17, "g": 5, "e": 4, "p": 8, "gf": 24, "gc": 34, "dg": -10, "pts": 19 },
+     { "equipo": "Pingüinos", "pj": 20, "g": 5, "e": 1, "p": 14, "gf": 30, "gc": 63, "dg": -33, "pts": 16 },
+     { "equipo": "Inter", "pj": 19, "g": 4, "e": 3, "p": 12, "gf": 18, "gc": 45, "dg": -27, "pts": 15 },
+     { "equipo": "Coyotes", "pj": 21, "g": 3, "e": 2, "p": 16, "gf": 25, "gc": 68, "dg": -43, "pts": 11 }
+    ]
+   },
+   "partidos": [
+    { "jornada": "Cuartos, ida", "local": "Electro F.C.", "visita": "R.B.F.C.", "gl": 0, "gv": 1, "fecha": "2026-12-12T20:00:00-08:00", "sede": "Campo Reforma", "ronda": 1 },
+    { "jornada": "Cuartos, ida", "local": "Oasis F.C.", "visita": "Barcel F.C.", "gl": 1, "gv": 2, "fecha": "2026-12-12T21:00:00-08:00", "sede": "Campo Reforma", "ronda": 1 },
+    { "jornada": "Cuartos, ida", "local": "Cañoneros F.C.", "visita": "Diablos", "gl": 3, "gv": 0, "fecha": "2026-12-13T15:00:00-08:00", "sede": "Campo Reforma", "ronda": 1 },
+    { "jornada": "Cuartos, ida", "local": "Bandidos F.C.", "visita": "Italia", "gl": 1, "gv": 0, "fecha": "2026-12-13T19:40:00-08:00", "sede": "Campo Reforma", "ronda": 1 },
+    { "jornada": "Consolación, J1", "local": "Fieras F.C.", "visita": "Coyotes", "gl": 3, "gv": 2, "cuando": "12 al 14 de diciembre", "pub": "2026-12-14T22:00:00-08:00", "sede": "Campo Reforma", "ronda": 3 },
+    { "jornada": "Consolación, J1", "local": "Pingüinos", "visita": "Inter", "gl": 0, "gv": 5, "cuando": "12 al 14 de diciembre", "pub": "2026-12-14T22:00:00-08:00", "sede": "Campo Reforma", "ronda": 3 },
+    { "jornada": "Consolación, J2", "local": "Coyotes", "visita": "Pingüinos", "fecha": "2026-12-18T21:00:00-08:00", "sede": "Campo Reforma", "ronda": 4 },
+    { "jornada": "Consolación, J2", "local": "Inter", "visita": "Fieras F.C.", "fecha": "2026-12-19T21:00:00-08:00", "sede": "Campo Reforma", "ronda": 4 },
+    { "jornada": "Cuartos, vuelta", "local": "Cañoneros F.C.", "visita": "Diablos", "cuando": "18 al 20 de diciembre", "pub": "2026-12-20T22:00:00-08:00", "sede": "Campo Reforma", "llave": 1, "global": "3 - 0", "ronda": 2 },
+    { "jornada": "Cuartos, vuelta", "local": "Bandidos F.C.", "visita": "Italia", "cuando": "18 al 20 de diciembre", "pub": "2026-12-20T22:00:00-08:00", "sede": "Campo Reforma", "llave": 2, "global": "1 - 0", "ronda": 2 },
+    { "jornada": "Cuartos, vuelta", "local": "Electro F.C.", "visita": "R.B.F.C.", "cuando": "18 al 20 de diciembre", "pub": "2026-12-20T22:00:00-08:00", "sede": "Campo Reforma", "llave": 3, "global": "0 - 1", "ronda": 2 },
+    { "jornada": "Cuartos, vuelta", "local": "Oasis F.C.", "visita": "Barcel F.C.", "cuando": "18 al 20 de diciembre", "pub": "2026-12-20T22:00:00-08:00", "sede": "Campo Reforma", "llave": 4, "global": "1 - 2", "ronda": 2 }
+   ],
+   "goleo": [
+    { "jugador": "Adán García", "equipo": "Barcel F.C.", "goles": 28 },
+    { "jugador": "Luis Chaidez", "equipo": "Electro F.C.", "goles": 26 },
+    { "jugador": "Édgar Amparo", "equipo": "Cañoneros F.C.", "goles": 20 }
+   ]
   },
-  { "id": "segunda", "nombre": "2da Fuerza", "formato": "league", "fase": "Liguilla y copa de consolación", "fuente": "Publicado por la liga el 17 de diciembre de 2026", "equipos": [], "partidos": [] }
- ]
+  {
+   "id": "segunda",
+   "nombre": "2da Fuerza",
+   "formato": "league",
+   "fase": "Cuartos de final, vuelta",
+   "fuente": "Publicado por la liga: tabla y goleo del 8 de diciembre, ida del 16 y vuelta del 17 de diciembre de 2026",
+   "equipos": [
+    "Deportivo Maldonado",
+    "Pegaso",
+    "Halcones",
+    "Atlético Villa",
+    "Botafogo",
+    "Arquis Team",
+    "Unión",
+    "MAV Retro",
+    "Paris",
+    "Inter Murua",
+    "Manchester",
+    "Club Libertad",
+    "Serval",
+    "Jauría",
+    "Élite XI",
+    "Pollones",
+    "Deportivo Obrera",
+    "Olimpo"
+   ],
+   "partidos": [
+    { "jornada": "Cuartos, ida", "local": "Deportivo Maldonado", "visita": "Paris", "gl": 3, "gv": 1, "cuando": "12 al 14 de diciembre", "pub": "2026-12-14T22:00:00-08:00", "sede": "Campo Reforma", "ronda": 1 },
+    { "jornada": "Cuartos, ida", "local": "Pegaso", "visita": "MAV Retro", "gl": 1, "gv": 1, "cuando": "12 al 14 de diciembre", "pub": "2026-12-14T22:00:00-08:00", "sede": "Campo Reforma", "ronda": 1 },
+    { "jornada": "Cuartos, ida", "local": "Halcones", "visita": "Unión", "gl": 2, "gv": 0, "cuando": "12 al 14 de diciembre", "pub": "2026-12-14T22:00:00-08:00", "sede": "Campo Reforma", "ronda": 1 },
+    { "jornada": "Cuartos, ida", "local": "Botafogo", "visita": "Arquis Team", "gl": 2, "gv": 3, "cuando": "12 al 14 de diciembre", "pub": "2026-12-14T22:00:00-08:00", "sede": "Campo Reforma", "ronda": 1 },
+    { "jornada": "Consolación", "local": "Club Libertad", "visita": "Élite XI", "fecha": "2026-12-20T11:30:00-08:00", "sede": "Campo Reforma", "ronda": 3 },
+    { "jornada": "Consolación", "local": "Pollones", "visita": "Inter Murua", "fecha": "2026-12-20T12:40:00-08:00", "sede": "Campo Reforma", "ronda": 3 },
+    { "jornada": "Cuartos, vuelta", "local": "Pegaso", "visita": "MAV Retro", "fecha": "2026-12-18T19:00:00-08:00", "sede": "Campo Reforma", "llave": 2, "global": "1 - 1", "ronda": 2 },
+    { "jornada": "Cuartos, vuelta", "local": "Deportivo Maldonado", "visita": "Paris", "fecha": "2026-12-19T19:00:00-08:00", "sede": "Campo Reforma", "llave": 1, "global": "3 - 1", "ronda": 2 },
+    { "jornada": "Cuartos, vuelta", "local": "Halcones", "visita": "Unión", "fecha": "2026-12-19T20:00:00-08:00", "sede": "Campo Reforma", "llave": 3, "global": "2 - 0", "ronda": 2 },
+    { "jornada": "Cuartos, vuelta", "local": "Botafogo", "visita": "Arquis Team", "fecha": "2026-12-20T09:10:00-08:00", "sede": "Campo Reforma", "llave": 4, "global": "2 - 3", "ronda": 2 }
+   ],
+   "tabla": {
+    "titulo": "Tabla final de la fase regular, jornada 19",
+    "filas": [
+     { "equipo": "Deportivo Maldonado", "pj": 21, "g": 15, "e": 2, "p": 4, "gf": 79, "gc": 28, "dg": 51, "pts": 47 },
+     { "equipo": "Pegaso", "pj": 21, "g": 14, "e": 3, "p": 4, "gf": 44, "gc": 24, "dg": 20, "pts": 45 },
+     { "equipo": "Halcones", "pj": 21, "g": 13, "e": 5, "p": 3, "gf": 54, "gc": 17, "dg": 37, "pts": 44 },
+     { "equipo": "Atlético Villa", "pj": 20, "g": 12, "e": 4, "p": 4, "gf": 51, "gc": 12, "dg": 39, "pts": 40 },
+     { "equipo": "Botafogo", "pj": 21, "g": 12, "e": 4, "p": 5, "gf": 45, "gc": 33, "dg": 12, "pts": 40 },
+     { "equipo": "Arquis Team", "pj": 21, "g": 12, "e": 4, "p": 5, "gf": 50, "gc": 42, "dg": 8, "pts": 40 },
+     { "equipo": "Unión", "pj": 21, "g": 11, "e": 3, "p": 7, "gf": 52, "gc": 40, "dg": 12, "pts": 36 },
+     { "equipo": "MAV Retro", "pj": 21, "g": 11, "e": 2, "p": 8, "gf": 58, "gc": 49, "dg": 9, "pts": 35 },
+     { "equipo": "Paris", "pj": 21, "g": 9, "e": 6, "p": 6, "gf": 48, "gc": 32, "dg": 16, "pts": 33 },
+     { "equipo": "Inter Murua", "pj": 21, "g": 6, "e": 7, "p": 8, "gf": 34, "gc": 58, "dg": -24, "pts": 25 },
+     { "equipo": "Manchester", "pj": 19, "g": 7, "e": 3, "p": 9, "gf": 41, "gc": 52, "dg": -11, "pts": 24 },
+     { "equipo": "Club Libertad", "pj": 20, "g": 6, "e": 4, "p": 10, "gf": 34, "gc": 32, "dg": 2, "pts": 22 },
+     { "equipo": "Serval", "pj": 19, "g": 5, "e": 4, "p": 10, "gf": 39, "gc": 37, "dg": 2, "pts": 19 },
+     { "equipo": "Jauría", "pj": 21, "g": 4, "e": 4, "p": 13, "gf": 35, "gc": 60, "dg": -25, "pts": 16 },
+     { "equipo": "Élite XI", "pj": 21, "g": 3, "e": 1, "p": 17, "gf": 17, "gc": 80, "dg": -63, "pts": 10 },
+     { "equipo": "Pollones", "pj": 19, "g": 2, "e": 2, "p": 15, "gf": 25, "gc": 76, "dg": -51, "pts": 8 },
+     { "equipo": "Deportivo Obrera", "pj": 9, "g": 2, "e": 1, "p": 6, "gf": 11, "gc": 48, "dg": -37, "pts": 7 },
+     { "equipo": "Olimpo", "pj": 20, "g": 1, "e": 3, "p": 16, "gf": 17, "gc": 55, "dg": -38, "pts": 6 }
+    ],
+    "nota": "Atlético Villa no cumplió los 21 juegos y no juega liguilla. Su lugar se recorrió y entró el noveno."
+   },
+   "goleo": [
+    { "jugador": "Ángel Valdez", "equipo": "MAV Retro", "goles": 28 },
+    { "jugador": "Iván Chairez", "equipo": "Deportivo Maldonado", "goles": 26 },
+    { "jugador": "Ricardo López", "equipo": "Halcones", "goles": 22 }
+   ]
+  }
+ ],
+ "calendario": "Semifinales: ida del 8 al 11 de enero, vuelta del 15 al 18. Final: domingo 24 de enero de 2027."
 }

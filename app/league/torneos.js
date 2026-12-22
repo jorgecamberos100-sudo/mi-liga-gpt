@@ -89,7 +89,7 @@ function calendario(t, d, may, closed) {
     if (fmt === "league" && !d.matches.length) b.push(btn("Generar calendario", 'data-la="gen"', "ghost"));
     if (hasGroups(t) && !d.matches.some((m) => m.stage === "group")) b.push(btn("Generar partidos de grupos", 'data-la="gen"', "ghost"));
     if (hasKO(t) && !d.matches.some((m) => m.stage === "knockout") && (fmt === "knockout" || groupsDone(d.matches))) b.push(btn("Armar eliminatoria", 'data-la="genko"', "ghost"));
-    const nx = nextRound(d.matches); if (nx.length) b.push(btn("Armar " + roundName(nx.length), 'data-la="nextko"'));
+    const nx = hasKO(t) ? nextRound(d.matches) : []; if (nx.length) b.push(btn("Armar " + roundName(nx.length), 'data-la="nextko"'));
   }
   const tools = b.length ? `<div class="row-acts">${b.join("")}</div>` : "";
   const hintGroups = hasGroups(t) && act.some((x) => !x.group_label) ? `<p class="hint">Antes de generar los partidos de grupos, asigna un grupo a cada equipo (pestaña Equipos).</p>` : "";
@@ -159,6 +159,7 @@ function matchSheet(m) {
   sheet.open(m ? "Editar partido" : "Agregar partido", S.t.name, `<form data-tform="match" class="fld"><input type="hidden" name="id" value="${esc(x.id || "")}">
     <div class="two"><label>Local${sel2("home", x.home_id)}</label><label>Visitante${sel2("away", x.away_id)}</label></div>
     <div class="two"><label>Jornada<input name="round" maxlength="20" value="${esc(x.round || "")}" placeholder="J1"></label><label>Cancha<input name="venue" maxlength="40" value="${esc(x.venue || "")}"></label></div>
+    ${!m && (S.t.format || "league") === "league" ? `<p class="hint">Para liguilla escribe en Jornada: Semifinal, Final o Consolación. Esos partidos no cuentan para la tabla.</p>` : ""}
     <label>Fecha y hora<input name="starts_at" type="datetime-local" value="${local(x.starts_at)}"></label>
     <label>Estado<select name="status">${[["scheduled", "Programado"], ["postponed", "Pospuesto"], ["canceled", "Cancelado"]].map(([v, l]) => `<option value="${v}"${v === (x.status || "scheduled") ? " selected" : ""}>${l}</option>`).join("")}</select></label>
     <label>Nota (incidencias, motivo)<input name="notes" maxlength="500" value="${esc(x.notes || "")}"></label>
@@ -172,7 +173,7 @@ function resultSheet(m) {
   const evs = S.events.filter((e) => e.match_id === m.id);
   sheet.open(m.status === "played" ? "Corregir resultado" : "Capturar resultado", `${tname(m.home_id)} vs ${tname(m.away_id)}`, `<form data-tform="result" class="fld"><input type="hidden" name="id" value="${esc(m.id)}">
     <div class="two"><label>${esc(tname(m.home_id))}<input name="hg" type="number" min="0" max="99" required value="${m.home_goals ?? ""}"></label><label>${esc(tname(m.away_id))}<input name="ag" type="number" min="0" max="99" required value="${m.away_goals ?? ""}"></label></div>
-    ${m.stage === "knockout" ? `<div class="two"><label>Penales ${esc(tname(m.home_id))}<input name="hp" type="number" min="0" max="99" value="${m.home_pens ?? ""}"></label><label>Penales ${esc(tname(m.away_id))}<input name="ap" type="number" min="0" max="99" value="${m.away_pens ?? ""}"></label></div><p class="hint">Eliminatoria: si empatan, escribe los penales (no pueden quedar iguales).</p>` : ""}
+    ${m.stage === "knockout" ? `<div class="two"><label>Penales ${esc(tname(m.home_id))}<input name="hp" type="number" min="0" max="99" value="${m.home_pens ?? ""}"></label><label>Penales ${esc(tname(m.away_id))}<input name="ap" type="number" min="0" max="99" value="${m.away_pens ?? ""}"></label></div><p class="hint">${(S.t.format || "league") === "league" ? "Si se definió en penales, escríbelos. Si es la ida, déjalos en blanco." : "Eliminatoria: si empatan, escribe los penales (no pueden quedar iguales)."}</p>` : ""}
     <h3>Goles y tarjetas</h3><div id="evs">${evs.map((e) => evRow(m, e)).join("")}</div>
     <button type="button" class="btn sm ghost" data-tj="evadd" data-id="${esc(m.id)}">+ Agregar gol o tarjeta</button>
     <label>Nota<input name="notes" maxlength="500" value="${esc(m.notes || "")}"></label>

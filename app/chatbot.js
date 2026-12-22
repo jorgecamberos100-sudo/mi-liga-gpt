@@ -25,7 +25,7 @@ export function view(d) {
   const name = new Map(teams.map((x) => [x.id, x.name]));
   // En grupos, la posición es dentro de su grupo; en eliminación directa no hay tabla.
   const rows = hasGroups(t) ? groupTables(t, teams, matches, events, adjust).flatMap((g) => g.rows.map((r) => ({ ...r, name: r.name, grp: g.group })))
-    : t.format === "knockout" ? [] : standings(t, teams, matches, events, adjust);
+    : t.format === "knockout" ? [] : standings(t, teams, matches.filter((m) => (m.stage || "league") === "league"), events, adjust);
   const played = matches.filter((m) => m.status === "played").sort((a, b) => (b.starts_at || "").localeCompare(a.starts_at || ""));
   const next = matches.filter((m) => m.status === "scheduled").sort((a, b) => (a.starts_at || "9999").localeCompare(b.starts_at || "9999"));
   return { t, name, rows, played, next, sc: d && d.scorers ? scorers(teams, matches, events) : null };
