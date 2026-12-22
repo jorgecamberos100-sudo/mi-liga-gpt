@@ -15,6 +15,8 @@ import { renderPlatform } from "./platform.js";
 import { renderPublic } from "./public.js";
 import { renderEntrenamiento } from "./views/entrenamiento.js";
 import { mountChat } from "./chatbot.js";
+import { renderSitio } from "./reforma/sitio.js";
+import { sembrar } from "./reforma/semilla.js";
 
 // Orden de la barra inferior. Finanzas va al final: lo primero es el juego.
 const VIEWS = {
@@ -31,6 +33,7 @@ const cache = {};
 let installEvt = null;
 let current = null;
 window.__ctx = () => current;
+window.__limpia = () => Object.keys(cache).forEach((k) => delete cache[k]);
 window.__reload = () => { Object.keys(cache).forEach((k) => delete cache[k]); return route(); };
 
 window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvt = e; const b = document.getElementById("install-go"); if (b) b.hidden = false; });
@@ -73,7 +76,16 @@ async function getCtx(clubId, teamId) {
 
 async function route() {
   let { club, team, view } = parse();
+  document.body.classList.remove("sitio", "con-entrada", "fijo");
   try {
+    await sembrar();
+    // Página de la liga: es lo primero que ve la gente. Los equipos y paneles siguen en sus rutas de siempre.
+    if (!club || club === "w") {
+      current = null;
+      await renderSitio(app, location.hash.replace(/^#\/?/, "").split("/"));
+      window.scrollTo(0, 0);
+      return;
+    }
     // Mi cuenta y panel de liga: rutas propias, fuera de los equipos.
     if (club === "mi-entrenamiento") {
       current = null;
@@ -110,7 +122,7 @@ async function route() {
         <img class="top-cr" src="${esc(ctx.crest)}" alt="Escudo de ${esc(ctx.club.name)}">
         <div class="top-t"><h1>${esc(ctx.club.name)}</h1>
         <p>${esc(ctx.team.name)} · ${esc(ctx.team.competition || "")}</p></div>
-        ${on ? `<a class="top-acc" href="#/cuenta" aria-label="Mi cuenta">${icon.cuenta}</a>` : ""}
+        <span class="top-ac"><a class="top-acc liga" href="#/w/inicio" aria-label="Página de la liga"><img src="img/marca/escudo-borde.png" alt=""></a>${on ? `<a class="top-acc" href="#/cuenta" aria-label="Mi cuenta">${icon.cuenta}</a>` : ""}</span>
       </header>
       ${view === "inicio" ? installHint() : ""}
       <div id="view" class="view">${V.render(ctx)}</div>

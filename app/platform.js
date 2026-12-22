@@ -3,11 +3,13 @@
 //   #/liga/<liga>/<sección>   -> Panel del organizador de liga
 // Los equipos siguen en #/<club>/<equipo>/<vista>; nada de eso cambia.
 import { esc, icon } from "./util.js";
+import { FUNCIONES } from "./config.js";
 import { applyTheme } from "./theme.js";
 import { on, init, api, friendly, mode } from "./cloud.js";
 import { openAuth, googleBtn } from "./cloudui.js";
 import { loadClubs } from "./data.js";
-import { FEATURES, can, priceLine, limitsLine } from "./plans.js";
+import { TEMA } from "./reforma/sitio.js";
+import { FEATURES, featOn, can, priceLine, limitsLine } from "./plans.js";
 import { card, chip, toast, dshort } from "./ui.js";
 import { consentFields, consentFrom } from "./consent.js";
 import * as equipos from "./league/equipos.js";
@@ -24,12 +26,12 @@ const MODULES = { equipos, torneos, jugadores, sanciones, finanzas, ajustes };
 const THEME = {
   name: "Mi cuenta",
   theme: {
-    colors: { bg: "#0e1110", panel: "#151a18", raise: "#1c2321", line: "#2a3330", text: "#ffffff", muted: "#a0aaa6", primary: "#1f9d61", primarySoft: "#3fd18a", onPrimary: "#ffffff" },
-    card: "recta", pattern: "liso",
+    colors: TEMA,
+    card: "recta", pattern: "franjas",
   },
 };
 const ROLES = {
-  team: ["Organizador de equipo", "Plantel, asistencia, alineación, partidos, calificaciones y finanzas de tu equipo."],
+  team: ["Organizador de equipo", FUNCIONES.asistencia ? "Plantel, asistencia, alineación, partidos, calificaciones y finanzas de tu equipo." : "Plantel, alineación, partidos, calificaciones y finanzas de tu equipo."],
   league: ["Organizador de liga", "Torneos, roles, tablas, sanciones, credenciales y la página de tu liga."],
 };
 const SECTIONS = {
@@ -124,7 +126,7 @@ async function leaguesCard() {
 
 // ---------- Planes y precios ----------
 function planRow(p, currentId) {
-  const feats = (p.features || []).map((f) => FEATURES[f] || f).join(" · ");
+  const feats = (p.features || []).filter(featOn).map((f) => FEATURES[f] || f).join(" · ");
   const lim = limitsLine(p);
   return `<div class="cl-row static"><span><b>${esc(p.name)}</b><small>${esc(priceLine(p))}</small>${lim ? `<small>${esc(lim)}</small>` : ""}<small>${esc(feats)}</small></span>${currentId === p.id ? `<span class="chip ok">Tu plan</span>` : ""}</div>`;
 }
@@ -160,7 +162,7 @@ async function registro(app, code) {
 let curLeague = null;
 async function league(app, user, id, sec) {
   const [l, ent] = await Promise.all([api.league(id), api.entitlement("league", id).catch(() => null)]);
-  const acc = `<a class="top-acc" href="#/cuenta" aria-label="Mi cuenta">${icon.cuenta}</a>`;
+  const acc = `<span class="top-ac"><a class="top-acc liga" href="#/w/inicio" aria-label="Página de la liga"><img src="img/marca/escudo-borde.png" alt=""></a><a class="top-acc" href="#/cuenta" aria-label="Mi cuenta">${icon.cuenta}</a></span>`;
   if (!l) {
     app.innerHTML = shell("Liga", "", card("Sin acceso", `<p>Esta liga no existe o tu cuenta no es administradora.</p><div class="row-acts"><a class="btn" href="#/cuenta">Ir a Mi cuenta</a></div>`), acc);
     return;

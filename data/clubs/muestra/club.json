@@ -1,0 +1,36 @@
+{
+ "id": "muestra",
+ "name": "Equipo de muestra",
+ "shortName": "Muestra",
+ "crest": "escudo.svg",
+ "watermark": "escudo.svg",
+ "contact": "el administrador",
+ "teams": [
+  {
+   "id": "principal",
+   "name": "Primer equipo"
+  }
+ ],
+ "theme": {
+  "colors": {
+   "bg": "#05070f",
+   "panel": "#0c1122",
+   "raise": "#141b36",
+   "line": "#26315a",
+   "text": "#ffffff",
+   "muted": "#a9b4d6",
+   "primary": "#ff7800",
+   "primarySoft": "#ff9a45",
+   "onPrimary": "#0a0a0a"
+  },
+  "card": "escudo",
+  "pattern": "franjas"
+ },
+ "rating": {
+  "weights": {
+   "atributos": 0.5,
+   "forma": 0.4,
+   "compromiso": 0.1
+  }
+ }
+}

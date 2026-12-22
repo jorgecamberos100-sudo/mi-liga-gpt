@@ -65,7 +65,7 @@ export function sheet(ctx, id) {
     <div class="sp-h"><div><h3>${esc(p.name)}</h3><p>${r.number ? "#" + esc(r.number) + " · " : ""}${esc(ctx.team.name)}${r.status === "congelado" ? " · Congelado" : ""}${r.note ? " · " + esc(r.note) : ""}</p></div>
     <button type="button" class="x" data-close="1" aria-label="Cerrar">${icon.close}</button></div>
     <div class="sp-card">${card(p, r, ctx, { tag: "div" })}</div>
-    <div class="stats">${stat(R.played, "Partidos")}${stat(R.goals, "Goles")}${stat(R.assists, "Asistencias")}${stat(R.mvps, "Mejor del partido")}</div>
+    <div class="stats">${stat(R.played, "Partidos")}${stat(R.goals, "Goles")}${stat(R.assists, "Pases de gol")}${stat(R.mvps, "Mejor del partido")}</div>
     <div class="stats three">${stat(R.forma, "Forma")}${stat(R.compromiso, "Compromiso")}${stat(R.media, "Media")}</div>
     <div class="blk"><span class="lbl">Posiciones</span><div class="chips">${pos}</div></div>
     <div class="blk"><span class="lbl">Atributos</span><ul class="attr">${bars}</ul>

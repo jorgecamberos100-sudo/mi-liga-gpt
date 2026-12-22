@@ -1,7 +1,14 @@
 // Conexión a la base de datos (Supabase). Mientras esté vacío, la app funciona como antes, sin cuentas.
 //   url: "https://xxxx.supabase.co"   key: la clave pública "anon" (es segura aquí; NUNCA la "service_role")
 //   url: "demo"  -> modo de prueba: cuentas y votos se guardan solo en este navegador.
-export const CLOUD = { url: "", key: "" };
+// Versión de presentación de la Liga Reforma: "demo". Al conectar la base real se cambia por la url y la clave pública.
+export const CLOUD = { url: "demo", key: "" };
+
+// Liga dueña de esta página (sus datos publicados están en data/liga/reforma.json).
+export const LIGA = { id: "liga-reforma-tijuana", archivo: "reforma.json" };
+
+// Funciones que esta liga no usa. El código se conserva; con false no se ve en ninguna pantalla.
+export const FUNCIONES = { asistencia: false };
 
 // Lectura automática de actas (opcional). Déjalo vacío para capturar a mano o leer en el celular.
 //   server: dirección de tu servicio de lectura (ver docs/ACTAS.md). No es un secreto: la autenticación va con la sesión de cada usuario.

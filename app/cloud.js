@@ -15,14 +15,14 @@ export async function init() {
 export const api = new Proxy({}, { get: (_, k) => (...a) => B[k](...a) });
 
 const ERR = {
-  "members_one_claim": "Ese nombre ya lo tiene otra cuenta. Si eres tú, pídele a Metra que lo libere.",
+  "members_one_claim": "Ese nombre ya lo tiene otra cuenta. Si eres tú, pídele al administrador que lo libere.",
   "Invalid login credentials": "Correo o contraseña incorrectos.",
   "confirmar_correo": "Te enviamos un correo para confirmar tu cuenta. Ábrelo, toca el enlace y vuelve a entrar con tu correo y contraseña.",
   "Email not confirmed": "Tu correo aún no está confirmado. Busca el correo de confirmación (revisa también spam) y toca el enlace.",
   "User already registered": "Ese correo ya tiene cuenta. Toca «Ya tengo cuenta».",
   "Password should be at least": "La contraseña debe tener al menos 6 caracteres.",
   "Unable to validate email": "Escribe un correo válido.",
-  "provider is not enabled": "La entrada con Google todavía no está activada. Avísale a Metra.",
+  "provider is not enabled": "La entrada con Google todavía no está activada. Avísale al administrador.",
   "payments_amount": "Escribe una cantidad mayor a cero.",
   "Escribe el nombre de la liga": "Escribe el nombre de la liga.",
   "Escribe el nombre del equipo": "Escribe el nombre del equipo.",

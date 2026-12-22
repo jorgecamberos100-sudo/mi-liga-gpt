@@ -1,6 +1,14 @@
 {
  "clubs": [
   {
+   "id": "muestra",
+   "name": "Equipo de muestra",
+   "teams": [
+    "principal"
+   ],
+   "demo": true
+  },
+  {
    "id": "ejemplo",
    "name": "Club Ejemplo",
    "teams": [

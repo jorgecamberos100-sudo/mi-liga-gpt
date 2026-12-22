@@ -13,6 +13,7 @@ export const FORMS = {
   "4-2-3-1": { f: 11, s: [S("DC", DC, 50, 9), S("EI", EXT, 15, 27), S("MCO", MCO, 50, 30), S("ED", EXT, 85, 27), S("MCD", MCD, 33, 50), S("MCD", MCD, 67, 50), S("LI", LAT, 11, 68), S("DFC", DFC, 35, 72), S("DFC", DFC, 65, 72), S("LD", LAT, 89, 68), S("POR", POR, 50, 89)] },
   "3-5-2": { f: 11, s: [S("DC", DC, 36, 10), S("DC", DC, 64, 10), S("MC", MC, 31, 38), S("MC", MC, 69, 38), S("LI", LAT, 10, 52), S("MCD", MCD, 50, 53), S("LD", LAT, 90, 52), S("DFC", DFC, 25, 72), S("DFC", DFC, 50, 72), S("DFC", DFC, 75, 72), S("POR", POR, 50, 90)] },
   "5-3-2": { f: 11, s: [S("DC", DC, 36, 10), S("DC", DC, 64, 10), S("MCO", MCO, 28, 33), S("MCO", MCO, 72, 33), S("MCD", MCD, 50, 47), S("LI", LAT, 9, 60), S("DFC", DFC, 29, 72), S("DFC", DFC, 50, 72), S("DFC", DFC, 71, 72), S("LD", LAT, 91, 60), S("POR", POR, 50, 90)] },
+  "5-4-1": { f: 11, s: [S("DC", DC, 50, 10), S("MI", EXT, 12, 33), S("MC", MC, 35, 40), S("MC", MC, 65, 40), S("MD", EXT, 88, 33), S("LI", LAT, 9, 60), S("DFC", DFC, 29, 72), S("DFC", DFC, 50, 72), S("DFC", DFC, 71, 72), S("LD", LAT, 91, 60), S("POR", POR, 50, 89)] },
   "2-3-1": { f: 7, s: [S("DC", DC, 50, 13), S("MI", MI, 15, 38), S("MC", MC7, 50, 43), S("MD", MD, 85, 38), S("DFC", DFC, 30, 70), S("DFC", DFC, 70, 70), S("POR", POR, 50, 89)] },
   "3-2-1": { f: 7, s: [S("DC", DC, 50, 13), S("MI", MI, 31, 41), S("MD", MD, 69, 41), S("LI", LD3, 14, 66), S("DFC", DFC, 50, 70), S("LD", LD3, 86, 66), S("POR", POR, 50, 89)] },
   "3-1-2": { f: 7, s: [S("DC", DC, 34, 13), S("DC", DC, 66, 13), S("MC", MC7, 50, 40), S("LI", LD3, 14, 66), S("DFC", DFC, 50, 70), S("LD", LD3, 86, 66), S("POR", POR, 50, 89)] },
@@ -35,21 +36,26 @@ function load(ctx) {
   let st = store(ctx.key + ":lineup");
   if (!st || !FORMS[st.form] || FORMS[st.form].f !== (ctx.team.format || 11)) st = { form: forms[0], slots: [] };
   st.slots = FORMS[st.form].s.map((_, i) => st.slots[i] || null);
+  // Posiciones movidas con el dedo: null = la de la formación.
+  if (!Array.isArray(st.pos) || st.pos.length !== st.slots.length) st.pos = st.slots.map(() => null);
   return { st, forms };
 }
+// Con cuentas activas la arma el administrador del equipo y los demás la ven. Sin cuentas, cada quien la arma en su celular (como siempre).
+const canEdit = (ctx) => !ctx.live || !!ctx.live.admin;
 const att = (ctx) => { const n = nextMatch(ctx.team); const A = n && attendanceOf(n, ctx.live); return A ? { va: new Set(A.va), no: new Set(A.no) } : null; };
 const rank = (A, id) => (!A ? 1 : A.va.has(id) ? 0 : A.no.has(id) ? 2 : 1);
 const active = (ctx) => { const A = att(ctx); return ctx.team.roster.filter((r) => r.status !== "congelado" && ctx.playersById[r.player]).sort((a, b) => rank(A, a.player) - rank(A, b.player)); };
 const conf = (A, id) => !A || A.va.has(id);
 const tag = (A, id) => (!A ? "" : A.va.has(id) ? '<span class="chip ok">Va</span>' : A.no.has(id) ? '<span class="chip na">No va</span>' : "");
 
-function token(ctx, pid, slot, i) {
-  const style = `left:${slot.x}%;top:${slot.y}%`;
+function token(ctx, pid, slot, i, pos) {
+  const at = pos || slot, ed = canEdit(ctx), T = ed ? "button type=\"button\"" : "div", Z = ed ? "button" : "div";
+  const style = `left:${at.x}%;top:${at.y}%`;
   const p = pid ? ctx.playersById[pid] : null;
-  if (!pid || !p) return `<button type="button" class="tk empty" data-slot="${i}" style="${style}" aria-label="Elegir ${esc(slot.c)}"><span class="tk-sh"></span><span class="tk-plus">+</span><span class="tk-pos">${esc(slot.c)}</span></button>`;
+  if (!pid || !p) return `<${T} class="tk empty" data-slot="${i}" style="${style}"${ed ? ` aria-label="Elegir ${esc(slot.c)}"` : ""}><span class="tk-sh"></span>${ed ? '<span class="tk-plus">+</span>' : ""}<span class="tk-pos">${esc(slot.c)}</span></${Z}>`;
   const r = ctx.team.roster.find((x) => x.player === pid) || {};
-  return `<button type="button" class="tk" data-slot="${i}" style="${style}" aria-label="${esc(slot.c)}: ${esc(p.name)}"><span class="tk-sh"></span>
-    <span class="tk-no">${esc(r.number || "–")}</span><span class="tk-pos">${esc(slot.c)}</span><span class="tk-nm">${esc(p.name)}</span></button>`;
+  return `<${T} class="tk" data-slot="${i}" style="${style}"${ed ? ` aria-label="${esc(slot.c)}: ${esc(p.name)}"` : ""}><span class="tk-sh"></span>
+    <span class="tk-no">${esc(r.number || "–")}</span><span class="tk-pos">${esc(slot.c)}</span><span class="tk-nm">${esc(p.name)}</span></${Z}>`;
 }
 
 function benchHtml(ctx, bench) {
@@ -63,15 +69,16 @@ function benchHtml(ctx, bench) {
 }
 
 function refHtml(ctx) {
-  const A = att(ctx); if (!A || !ctx.team.finance || !ctx.team.finance.arbitraje) return "";
-  const yes = active(ctx).filter((r) => conf(A, r.player));
+  const A = att(ctx); if (!ctx.team.finance || !ctx.team.finance.arbitraje) return "";
+  // Sin confirmaciones de asistencia se reparte entre los que están en la cancha.
+  const enCancha = new Set(load(ctx).st.slots.filter(Boolean)), yes = active(ctx).filter((r) => (A ? conf(A, r.player) : enCancha.has(r.player))), quien = A ? "confirmados" : "alineados";
   const pay = yes.filter((r) => r.arbitraje !== false);
   if (!pay.length) return "";
   const items = ctx.team.finance.arbitraje.items.filter((i) => /rbitro|ripleta/.test(i.t));
-  return `<div class="arb"><span class="lbl">Arbitraje entre los confirmados</span>
-    <p class="hint">${yes.length} confirmados, pagan ${pay.length} (el portero becado no paga).</p>
+  return `<div class="arb"><span class="lbl">Arbitraje entre los ${quien}</span>
+    <p class="hint">${yes.length} ${quien}, pagan ${pay.length} (el portero becado no paga).</p>
     <ul>${items.map((i) => `<li><span>${esc(i.t)} ${money(i.m)}</span><b>${money(Math.ceil(i.m / pay.length))} c/u</b></li>`).join("")}</ul>
-    <p class="hint">Si alguien sin credencial juega, suma $20 de permiso. Cambia si se confirman más o menos jugadores.</p></div>`;
+    <p class="hint">Si alguien sin credencial juega, suma $20 de permiso. Cambia si ${A ? "se confirman" : "juegan"} más o menos jugadores.</p></div>`;
 }
 
 function view(ctx) {
@@ -82,15 +89,15 @@ function view(ctx) {
   const filled = st.slots.filter(Boolean).length;
   return `<section class="s"><h2>Alineación <small>${filled} de ${F.s.length}</small></h2>
     ${(() => { const n = nextMatch(ctx.team); return n ? `<p class="next">${esc((n.jornada ? n.jornada + " · " : "") + versus(n, ctx.club.name) + " · " + whenText(n.date))}</p>` : ""; })()}
-    <div class="forms" role="group" aria-label="Formación">${forms.map((k) => `<button type="button" class="fm${k === st.form ? " on" : ""}" data-form="${k}" aria-pressed="${k === st.form}">${k}</button>`).join("")}</div>
+    <div class="forms" role="group" aria-label="Formación">${(canEdit(ctx) ? forms : [st.form]).map((k) => `<button type="button"${canEdit(ctx) ? "" : " disabled"} class="fm${k === st.form ? " on" : ""}" data-form="${k}" aria-pressed="${k === st.form}">${k}</button>`).join("")}</div>
     <div class="pitch">
       <svg class="lines" viewBox="0 0 100 135" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="0" width="100" height="135"/><line x1="0" y1="67.5" x2="100" y2="67.5"/><circle cx="50" cy="67.5" r="11"/><rect x="22" y="0" width="56" height="20"/><rect x="36" y="0" width="28" height="7"/><rect x="22" y="115" width="56" height="20"/><rect x="36" y="128" width="28" height="7"/></svg>
       <img class="pitch-wm" src="${esc(ctx.crest)}" alt="">
-      ${F.s.map((slot, i) => token(ctx, st.slots[i], slot, i)).join("")}
+      ${F.s.map((slot, i) => token(ctx, st.slots[i], slot, i, st.pos[i])).join("")}
     </div>
     ${benchHtml(ctx, bench)}
     ${refHtml(ctx)}
-    <div class="row-acts"><span class="hint">Se guarda solo en este celular.</span>${filled ? '<button type="button" class="btn ghost" data-clear="1">Vaciar cancha</button>' : ""}</div></section>`;
+    <div class="row-acts"><span class="hint">${!canEdit(ctx) ? (filled ? "La arma el administrador de tu equipo." : "El administrador de tu equipo todavía no arma la alineación.") : "Toca una posición para elegir jugador o arrástrala para moverla. Se guarda solo en este celular."}</span>${canEdit(ctx) && st.pos.some(Boolean) ? '<button type="button" class="btn ghost" data-resetpos="1">Restablecer posiciones</button>' : ""}${canEdit(ctx) && filled ? '<button type="button" class="btn ghost" data-clear="1">Vaciar cancha</button>' : ""}</div></section>`;
 }
 
 function picker(ctx, i) {
@@ -124,9 +131,23 @@ export function bind(root, ctx) {
   const close = () => { host.hidden = true; host.innerHTML = ""; };
   const redraw = () => { root.querySelector("#lineup").innerHTML = view(ctx); };
   const save = (fn) => { const { st } = load(ctx); fn(st); store(ctx.key + ":lineup", st); redraw(); };
+  if (!canEdit(ctx)) return;
+  // Mover una posición con el dedo: hasta que no se desliza unos píxeles, cuenta como toque normal.
+  let drag = null, moved = false;
+  const at = (e) => { const r = drag.pitch.getBoundingClientRect(), c = (v) => Math.max(4, Math.min(96, v)); return { x: c(((e.clientX - r.left) / r.width) * 100), y: c(((e.clientY - r.top) / r.height) * 100) }; };
+  root.addEventListener("pointerdown", (e) => { const t = e.target.closest(".tk"); moved = false; if (t) drag = { t, pitch: t.closest(".pitch"), i: +t.dataset.slot, x: e.clientX, y: e.clientY }; });
+  root.addEventListener("pointermove", (e) => {
+    if (!drag) return;
+    if (!moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 6) { moved = true; drag.t.classList.add("dragging"); try { drag.t.setPointerCapture(e.pointerId); } catch (err) { /* sin captura */ } }
+    if (moved) { const p = at(e); drag.t.style.left = p.x + "%"; drag.t.style.top = p.y + "%"; }
+  });
+  root.addEventListener("pointerup", (e) => { if (!drag) return; const d = drag, p = moved && at(e); drag = null; if (p) { save((st) => { st.pos[d.i] = p; }); setTimeout(() => { moved = false; }, 0); } });
+  root.addEventListener("pointercancel", () => { if (drag) { drag = null; moved = false; redraw(); } });
   root.addEventListener("click", (e) => {
+    if (moved) { moved = false; return; }
     const t = e.target.closest("button"); if (!t) return;
-    if (t.dataset.form) save((st) => { if (st.form !== t.dataset.form) { const old = st.slots; st.form = t.dataset.form; st.slots = FORMS[st.form].s.map((_, i) => old[i] || null); } });
+    if (t.dataset.form) save((st) => { if (st.form !== t.dataset.form) { const old = st.slots; st.form = t.dataset.form; st.slots = FORMS[st.form].s.map((_, i) => old[i] || null); st.pos = st.slots.map(() => null); } });
+    else if (t.dataset.resetpos) save((st) => { st.pos = st.pos.map(() => null); });
     else if (t.dataset.slot != null) { cur = +t.dataset.slot; host.innerHTML = picker(ctx, cur); host.hidden = false; host.querySelector(".x").focus(); }
     else if (t.dataset.clear) save((st) => { st.slots = st.slots.map(() => null); });
   });

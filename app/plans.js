@@ -5,6 +5,7 @@
 // Liga + Equipos $1,499/mes, Enterprise desde $4,999/mes (por cotización). Anual = mensual x 12.
 
 import { money } from "./util.js";
+import { FUNCIONES } from "./config.js";
 
 export const FEATURES = {
   // equipo
@@ -31,6 +32,9 @@ export const FEATURES = {
   actas: "Actas desde foto",
   team_pro_grant: "Pro para los equipos de la liga",
 };
+
+// Funciones que la liga apagó en config.js: no se anuncian en los planes.
+export const featOn = (f) => FUNCIONES.asistencia || (f !== "attendance" && f !== "share_capture");
 
 export const DEFAULTS = [
   { id: "team-free", audience: "team", name: "Equipo Gratis", tier: 0, is_default: true,

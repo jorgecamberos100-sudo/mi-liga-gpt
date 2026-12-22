@@ -1,5 +1,6 @@
 // Pantallas de cuenta: entrar, elegir nombre, aprobar, perfil, asistencia, resultados y votos.
 import { esc } from "./util.js";
+import { FUNCIONES } from "./config.js";
 import { api, friendly } from "./cloud.js";
 import { open, close, say, guard, reload } from "./sheet.js";
 import * as teamadmin from "./teamadmin.js";
@@ -23,9 +24,9 @@ export const googleBtn = () => `<button type="button" class="gbtn" data-cl="goog
 function accountCard(ctx) {
   const L = ctx.live;
   if (L.error) return `<section class="s cl-card"><h2>Tu cuenta</h2><p class="hint">No se pudo conectar con el servidor. Revisa tu conexión.</p></section>`;
-  if (!L.user) return `<section class="s cl-card"><h2>Entra al equipo</h2><p>Un toque con tu cuenta de Google. Con ella confirmas asistencia, mandas tu comprobante de pago y subes tu foto.</p>
+  if (!L.user) return `<section class="s cl-card"><h2>Entra al equipo</h2><p>Un toque con tu cuenta de Google. Con ella ${FUNCIONES.asistencia ? "confirmas asistencia, " : ""}mandas tu comprobante de pago y subes tu foto.</p>
     ${googleBtn()}<button type="button" class="link" data-cl="auth-in">Entrar con correo</button></section>`;
-  if (!L.member) return `<section class="s cl-card"><h2>Elige tu nombre</h2><p>Dinos quién eres en ${esc(ctx.team.name)}. Metra aprobará tu solicitud.</p>
+  if (!L.member) return `<section class="s cl-card"><h2>Elige tu nombre</h2><p>Dinos quién eres en ${esc(ctx.team.name)}. El administrador aprobará tu solicitud.</p>
     <div class="row-acts"><button type="button" class="btn" data-cl="join">Elegir mi nombre</button><button type="button" class="btn ghost" data-cl="out">Salir</button></div></section>`;
   if (L.member.status === "pending") return `<section class="s cl-card"><h2>Solicitud enviada</h2><p>Esperando que el administrador apruebe a <b>${esc(L.member.display_name)}</b>. Vuelve a abrir la app en un rato.</p>
     <div class="row-acts"><button type="button" class="btn ghost" data-cl="out">Salir</button></div></section>`;
@@ -38,7 +39,7 @@ function accountCard(ctx) {
 
 function availCard(ctx) {
   const L = ctx.live, nx = nextMatch(ctx.team);
-  if (!L.approved || !nx) return "";
+  if (!FUNCIONES.asistencia || !L.approved || !nx) return "";
   const rows = L.avail.filter((a) => a.match_id === nx.id), mine = rows.find((a) => a.user_id === L.member.user_id);
   const by = (k) => rows.filter((a) => a.answer === k);
   const names = (k) => by(k).map((a) => nameOf(ctx, a.player_id)).join(", ");
@@ -264,7 +265,7 @@ function resultSheet(ctx, mid) {
   const m = ctx.team.matches.find((x) => x.id === mid), rows = active(ctx);
   open("Resultado", versus(m, ctx.club.name) + " · " + whenText(m.date), `<form data-form="result" data-m="${esc(mid)}" class="fld">
     <div class="score"><label>${esc(ctx.club.name)}<input name="sf" type="number" min="0" max="99" inputmode="numeric" required></label><label>${esc(m.rival)}<input name="sa" type="number" min="0" max="99" inputmode="numeric" required></label></div>
-    <span class="lbl">Quiénes jugaron (marca) y sus goles / asistencias</span>
+    <span class="lbl">Quiénes jugaron (marca) y sus goles / pases de gol</span>
     ${rows.map((r) => `<div class="pl"><label class="opt"><input type="checkbox" name="pl" value="${esc(r.player)}"><span>${esc(nameOf(ctx, r.player))}</span></label><input name="g_${esc(r.player)}" type="number" min="0" max="20" placeholder="G" aria-label="Goles"><input name="a_${esc(r.player)}" type="number" min="0" max="20" placeholder="A" aria-label="Asistencias"></div>`).join("")}
     <button class="btn" type="submit">Guardar resultado</button></form>`);
 }

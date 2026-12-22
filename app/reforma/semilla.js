@@ -1,0 +1,47 @@
+// Solo en la versión de presentación (modo demo): deja en este navegador la liga con sus torneos ya cargados
+// y tres accesos de prueba, para entrar como encargado de la liga, administrador de equipo o jugador.
+import { mode, init } from "../cloud.js";
+import { archivo, slug, SEMBRADO } from "./datos.js";
+
+const K = "demo-db", EQ = { club_id: "muestra", team_id: "principal" };
+export const ACCESOS = {
+  liga: { id: "sr-u-liga", email: "encargado de la liga", ruta: (l) => `#/liga/${l}/inicio` },
+  admin: { id: "sr-u-admin", email: "administrador de equipo", ruta: () => "#/muestra/principal/inicio" },
+  jugador: { id: "sr-u-jugador", email: "jugador", ruta: () => "#/muestra/principal/inicio" },
+};
+const leer = () => { try { return JSON.parse(localStorage.getItem(K)) || {}; } catch (e) { return {}; } };
+const guardar = (d) => { try { localStorage.setItem(K, JSON.stringify(d)); } catch (e) { /* sin almacenamiento */ } };
+
+export async function sembrar() {
+  if (mode !== "demo") return;
+  const L = await archivo(), d = leer();
+  if (d.semilla === L.version) return;
+  const no = (k, f) => { d[k] = (d[k] || []).filter((x) => !f(x)); }, sr = (v) => String(v || "").startsWith(SEMBRADO), ya = new Date().toISOString();
+  no("users", (x) => sr(x.id)); no("accounts", (x) => sr(x.user_id)); no("members", (x) => sr(x.user_id)); no("ladmins", (x) => x.league_id === L.id && sr(x.user_id));
+  no("subs", (x) => x.subject_id === L.id); no("tourn", (x) => sr(x.id)); no("ttems", (x) => sr(x.tournament_id));
+  const viejos = new Set((d.lmatches || []).filter((m) => sr(m.tournament_id)).map((m) => m.id)); no("mevents", (x) => viejos.has(x.match_id)); no("lmatches", (x) => viejos.has(x.id));
+  Object.values(ACCESOS).forEach((a) => d.users.push({ id: a.id, email: a.email, pw: null }));
+  d.accounts.push({ user_id: ACCESOS.liga.id, roles: ["league"] }, { user_id: ACCESOS.admin.id, roles: ["team"] }, { user_id: ACCESOS.jugador.id, roles: ["team"] });
+  d.members.push({ ...EQ, user_id: ACCESOS.admin.id, player_id: "p1", display_name: "Andrés", role: "admin", status: "approved", created_at: ya }, { ...EQ, user_id: ACCESOS.jugador.id, player_id: "p7", display_name: "Gabo", role: "player", status: "approved", created_at: ya });
+  d.leagues = (d.leagues || []); let lg = d.leagues.find((x) => x.id === L.id);
+  if (!lg) { lg = { id: L.id, owner: ACCESOS.liga.id, created_at: ya, settings: {} }; d.leagues.push(lg); }
+  lg.name = L.nombre; lg.settings = { public: { enabled: true, names: "full", details: true, chat: true, chat_daily: 100, tz: "America/Tijuana" }, brand: { color: L.color, logo: new URL("../../img/marca/escudo.png", import.meta.url).href }, ...lg.settings };
+  d.ladmins.push({ league_id: L.id, user_id: ACCESOS.liga.id, role: "owner", perms: ["*"], status: "active" });
+  d.subs.push({ subject_type: "league", subject_id: L.id, plan_id: "league-plus", status: "active", source: "own", ends_at: null });
+  // En la base el último creado sale primero: se cargan al revés para conservar el orden de la liga.
+  L.torneos.slice().reverse().forEach((t) => {
+    const tid = SEMBRADO + t.id, eid = (n) => tid + "-" + slug(n), ko = t.formato === "knockout";
+    d.tourn.push({ id: tid, league_id: L.id, status: "published", created_at: ya, updated_at: ya, name: t.nombre, season: L.temporada, category: null, modality: t.modalidad || 11, day: null, shift: null, fee: null, fee_note: null, rules: null, pts_win: 3, pts_draw: 1, pts_loss: 0, tiebreakers: ["dg", "gf", "h2h", "fairplay"], format: t.formato || "league", groups: 0, advance: 2 });
+    (t.equipos || []).forEach((e) => { const n = e.nombre || e; d.ttems.push({ id: eid(n), tournament_id: tid, league_id: L.id, name: n, link_id: null, contact: null, status: "active", created_at: ya }); });
+    (t.partidos || []).forEach((p, i) => { const f = p.gl != null; d.lmatches.push({ id: tid + "-m" + i, tournament_id: tid, league_id: L.id, round: p.jornada || null, starts_at: p.fecha || null, venue: p.sede || null, home_id: eid(p.local), away_id: eid(p.visita), status: f ? "played" : p.estado || "scheduled", home_goals: f ? p.gl : null, away_goals: f ? p.gv : null, home_pens: p.pl ?? null, away_pens: p.pv ?? null, notes: p.global ? "Global antes de la vuelta: " + p.global : null, stage: ko ? "knockout" : "league", group_label: null, ko_round: ko ? p.ronda || 1 : null, ko_slot: ko ? p.llave : null, updated_at: ya }); });
+  });
+  d.semilla = L.version; guardar(d);
+}
+
+// Entra con un acceso de prueba y va a su pantalla.
+export async function entrarComo(rol) {
+  const a = ACCESOS[rol]; if (mode !== "demo" || !a) return;
+  await init(); await sembrar(); const d = leer(); d.session = a.id; guardar(d);
+  const L = await archivo(), r = a.ruta(L.id);
+  if (location.hash === r) return window.__reload(); location.hash = r; window.__limpia && window.__limpia();
+}

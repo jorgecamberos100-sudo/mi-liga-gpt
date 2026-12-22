@@ -1,0 +1,33 @@
+{
+ "version": "2026-12-22-a",
+ "id": "liga-reforma-tijuana",
+ "nombre": "Liga Reforma Tijuana",
+ "lema": "La pasión nos une, la Reforma nos representa",
+ "temporada": "Clausura 2026",
+ "sede": "Campo Reforma",
+ "mapa": "https://maps.app.goo.gl/EGWLb3m3EqYhN1Qs7",
+ "facebook": "https://www.facebook.com/people/Tijuana-Liga-Reforma/100092198312758/",
+ "color": "#0018d6",
+ "torneos": [
+  {
+   "id": "primera", "nombre": "1ra Fuerza", "formato": "knockout", "fase": "Cuartos de final, vuelta",
+   "fuente": "Publicado por la liga el 17 de diciembre de 2026",
+   "equipos": ["Deportivo Corona", "Club Nacional", "Dep. MAV", "Farmacias D.L.A.", "Real Libertad", "Sinpot", "Barrio F.C.", "Tonaya"],
+   "partidos": [
+    { "llave": 2, "local": "Real Libertad", "visita": "Farmacias D.L.A.", "fecha": "2026-12-18T20:00:00-08:00", "sede": "Campo Reforma", "jornada": "Cuartos", "global": "3 - 1" },
+    { "llave": 4, "local": "Sinpot", "visita": "Dep. MAV", "fecha": "2026-12-20T15:00:00-08:00", "sede": "Campo Reforma", "jornada": "Cuartos", "global": "2 - 2" },
+    { "llave": 1, "local": "Deportivo Corona", "visita": "Tonaya", "fecha": "2026-12-20T16:10:00-08:00", "sede": "Campo Reforma", "jornada": "Cuartos", "global": "5 - 1" },
+    { "llave": 3, "local": "Club Nacional", "visita": "Barrio F.C.", "fecha": "2026-12-20T18:30:00-08:00", "sede": "Campo Reforma", "jornada": "Cuartos", "global": "4 - 0" }
+   ]
+  },
+  {
+   "id": "intermedia", "nombre": "Intermedia", "formato": "league", "fase": "Tabla de la jornada 12",
+   "fuente": "Publicado por la liga el 22 de octubre de 2026",
+   "equipos": ["Cañoneros F.C.", "Deportivo Blue", "Bandidos F.C.", "Electro F.C.", "R.B.F.C."],
+   "tabla": { "titulo": "Primeros 5 lugares, jornada 12", "filas": [
+     { "equipo": "Cañoneros F.C.", "pts": 26 }, { "equipo": "Deportivo Blue", "pts": 25 }, { "equipo": "Bandidos F.C.", "pts": 24 }, { "equipo": "Electro F.C.", "pts": 22 }, { "equipo": "R.B.F.C.", "pts": 22 } ] },
+   "partidos": []
+  },
+  { "id": "segunda", "nombre": "2da Fuerza", "formato": "league", "fase": "Liguilla y copa de consolación", "fuente": "Publicado por la liga el 17 de diciembre de 2026", "equipos": [], "partidos": [] }
+ ]
+}

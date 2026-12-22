@@ -1,3 +1,5 @@
+import { FUNCIONES } from "./config.js";
+
 // Ayudas para partidos: próximo, último y textos de fecha.
 export function sorted(team) {
   return (team.matches || []).slice().sort((a, b) => new Date(a.date) - new Date(b.date));
@@ -38,6 +40,7 @@ export function result(m) {
 
 // Asistencia del partido: de la app (cuentas) o, si no hay, de la encuesta del grupo guardada en el archivo.
 export function attendanceOf(m, live) {
+  if (!FUNCIONES.asistencia) return null;
   const out = { va: [], no: [], duda: [], source: null };
   const rows = live && live.approved ? (live.avail || []).filter((a) => a.match_id === m.id) : [];
   if (rows.length) { rows.forEach((a) => out[a.answer] && out[a.answer].push(a.player_id)); out.source = "app"; return out; }

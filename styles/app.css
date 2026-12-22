@@ -1,4 +1,4 @@
-/* Layout: encabezado tipo hoja de uniforme (escudo, CLUB DIABLOS, subtítulo rojo, patrón tonal del ícono), franja roja de puño, cifras, y secciones con títulos espaciados. Paleta del manual: #0B0B0B, #B30D17, #FFFFFF. */
+/* Layout: encabezado tipo hoja de uniforme (escudo, nombre, subtítulo rojo, patrón tonal del ícono), franja roja de puño, cifras, y secciones con títulos espaciados. Paleta del manual: #0B0B0B, #B30D17, #FFFFFF. */
 :root {
   --ink: #0b0b0b;
   --panel: #131313;
