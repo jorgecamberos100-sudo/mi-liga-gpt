@@ -15,7 +15,7 @@ export function render(L, proximos) {
   const filas = proximos.partidos.slice(0, 4).map((p) => `<li><span>${esc(p.local)}</span><b>${esc(p.marcador)}</b><span>${esc(p.visita)}</span></li>`).join("");
   return `<div class="ent" data-parada="0">
     <div class="ent-cam" aria-hidden="true"><div class="ent-3d"><div class="ent-piso"><img src="${IMG("cancha-con-escudo.jpg")}" alt="" decoding="async"></div></div>
-      <div class="ent-pasto"><i></i><img src="${IMG("2-balon-en-el-pasto.jpg")}" alt="" decoding="async"></div>
+      <div class="ent-pasto"><i></i><img src="${IMG("3-balon-cerca.jpg")}" alt="" decoding="async"></div>
       <video class="ent-v" muted playsinline preload="none"></video><video class="ent-v" muted playsinline preload="none"></video></div>
     <div class="ent-som" aria-hidden="true"></div>
     <a class="ent-salta" href="#/w/inicio">Ir a la página</a>

@@ -7,6 +7,9 @@ export const CLOUD = { url: "demo", key: "" };
 // Liga dueña de esta página (sus datos publicados están en data/liga/reforma.json).
 export const LIGA = { id: "liga-reforma-tijuana", archivo: "reforma.json" };
 
+// Zona horaria de la cancha: en ella se muestran y se capturan las fechas y horas.
+export const ZONA = "America/Tijuana";
+
 // Funciones que esta liga no usa. El código se conserva; con false no se ve en ninguna pantalla.
 export const FUNCIONES = { asistencia: false };
 

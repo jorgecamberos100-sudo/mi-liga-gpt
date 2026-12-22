@@ -1,6 +1,7 @@
 // Reportes para imprimir o guardar como PDF (desde el diálogo de impresión del navegador: «Guardar como PDF»).
 // Las funciones que arman el HTML son puras y se prueban en tests/unit/test_printout.mjs. Nunca llevan fechas de nacimiento, documentos ni contactos.
 import { esc } from "../util.js";
+import { enZona } from "../hora.js";
 import { standings, scorers } from "./standings.js";
 import { hasGroups, hasKO, groupTables } from "./bracket.js";
 import { tableHTML, bracketHTML, score } from "./views.js";
@@ -8,7 +9,7 @@ import { balances, cash } from "./report.js";
 
 const money = (n) => "$" + (+n || 0).toLocaleString("es-MX", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 const fdate = (v) => { if (!v) return "Sin fecha"; const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(v); const d = m ? new Date(+m[1], +m[2] - 1, +m[3]) : new Date(v);
-  return d.toLocaleString("es-MX", m ? { weekday: "short", day: "numeric", month: "short" } : { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }); };
+  return d.toLocaleString("es-MX", m ? { weekday: "short", day: "numeric", month: "short" } : enZona(v, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })); };
 
 export function standingsReport(t, d) {
   const fmt = t.format || "league", name = (id) => (d.teams.find((x) => x.id === id) || {}).name || "—";
@@ -47,7 +48,7 @@ export function rosterSheet(team, players, regs) {
 }
 
 export function docHTML({ league, title, sub, body, logo }) {
-  const now = new Date().toLocaleString("es-MX", { day: "numeric", month: "long", year: "numeric", hour: "numeric", minute: "2-digit" });
+  const now = new Date().toLocaleString("es-MX", enZona("", { day: "numeric", month: "long", year: "numeric", hour: "numeric", minute: "2-digit" }));
   return `<article class="rep"><header class="rep-h">${logo ? `<img src="${esc(logo)}" alt="">` : ""}<div><small>${esc(league)}</small><h1>${esc(title)}</h1>${sub ? `<p>${esc(sub)}</p>` : ""}</div></header>${body}<footer class="rep-f">Generado el ${esc(now)}</footer></article>`;
 }
 

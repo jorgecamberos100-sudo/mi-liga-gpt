@@ -7,10 +7,10 @@ import { POS } from "./views/plantel.js";
 import { sorted, versus, whenText } from "./matches.js";
 import { dominant, themeFrom } from "./color.js";
 import { toast } from "./ui.js";
+import { aCampo, deCampo } from "./hora.js";
 
 const FORMATS = [[5, "Fútbol 5"], [6, "Fútbol 6"], [7, "Fútbol 7"], [8, "Fútbol 8"], [9, "Fútbol 9"], [11, "Fútbol 11"]];
-const pad = (n) => String(n).padStart(2, "0");
-const toInput = (iso) => { const d = new Date(iso); return isNaN(d) ? "" : `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const toInput = aCampo;
 const nameOf = (ctx, id) => (ctx.playersById[id] || {}).name || id;
 const isAdminDb = (ctx) => !!(ctx.live && ctx.live.admin && ctx.team.db);
 const c_t = (ctx) => [ctx.clubId, ctx.team.id];
@@ -157,7 +157,7 @@ export function handle(ctx, a, el) {
   if (a === "ta-cal") return calSheet(ctx), true;
   if (a === "ta-match") return matchSheet(ctx, el.dataset && el.dataset.m), true;
   if (a === "submit-ta-match") return guard(async () => {
-    const f = new FormData(el), d = new Date(f.get("date")); if (isNaN(d)) throw new Error("Fecha no válida");
+    const f = new FormData(el), d = deCampo(f.get("date")); if (!d || isNaN(d)) throw new Error("Fecha no válida");
     await api.saveMatch(c, t, { id: el.dataset.m || undefined, rival: (f.get("rival") || "").trim(), date: d.toISOString(), jornada: (f.get("jornada") || "").trim(), venue: (f.get("venue") || "").trim(), home: f.get("home") !== "0" });
     toast("Partido guardado"); await fresh(calSheet);
   }), true;

@@ -1,4 +1,5 @@
 // Utilidades compartidas por todas las vistas.
+import { enZona } from "./hora.js";
 
 export function esc(s) {
   return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -17,8 +18,8 @@ export const norm = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, 
 export function fecha(iso) {
   try {
     const d = new Date(iso);
-    return d.toLocaleDateString("es-MX", { day: "numeric", month: "long", year: "numeric" }) + ", " +
-      d.toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit" });
+    return d.toLocaleDateString("es-MX", enZona(iso, { day: "numeric", month: "long", year: "numeric" })) + ", " +
+      d.toLocaleTimeString("es-MX", enZona(iso, { hour: "numeric", minute: "2-digit" }));
   } catch (e) { return iso; }
 }
 

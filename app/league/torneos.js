@@ -13,6 +13,7 @@ import { tableHTML, bracketHTML, score } from "./views.js";
 import { printDoc, standingsReport, scheduleReport, scorersReport } from "./printout.js";
 import { toCSV } from "./report.js";
 import { saveFile } from "../ui.js";
+import { aCampo, deCampo } from "../hora.js";
 
 const ST = { draft: ["due", "Borrador"], published: ["ok", "Publicado"], paused: ["due", "En pausa"], finished: ["na", "Terminado"] };
 const TABS = [["tabla", "Tabla"], ["calendario", "Calendario"], ["equipos", "Equipos"], ["goleo", "Goleo"], ["reglas", "Reglas"]];
@@ -20,8 +21,8 @@ const FMT = [5, 6, 7, 8, 9, 11];
 const DEFAULT_TB = ["dg", "gf", "h2h", "fairplay"];
 let sel = null, tab = "tabla", S = null, who = null, inLeague = null;   // torneo elegido, pestaña, y datos de la última pantalla (para las hojas)
 
-const local = (iso) => { if (!iso) return ""; const d = new Date(iso), p = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
-const iso = (v) => (v ? new Date(v).toISOString() : null);
+const local = aCampo;
+const iso = (v) => (v ? deCampo(v).toISOString() : null);
 const tname = (id) => { const t = S && S.teams.find((x) => x.id === id); return t ? t.name : "—"; };
 
 export async function render(ctx) {
@@ -303,13 +304,13 @@ export function wireSheets(getCtx) {
         const pen = (k) => (fd.get(k) === null || fd.get(k) === "" ? null : +fd.get(k));
         await api.recordResult(ctx.id, fd.get("id"), +fd.get("hg"), +fd.get("ag"), rows, fd.get("notes").trim(), pen("hp"), pen("ap"));
       } else if (k === "ko") {
-        const start = fd.get("start") ? new Date(fd.get("start")).toISOString() : null; let pairs;
+        const start = fd.get("start") ? deCampo(fd.get("start")).toISOString() : null; let pairs;
         if (fd.get("next")) pairs = nextRound(S.matches);
         else if (S.t.format === "groups_knockout") pairs = firstRound(qualifiers(groupTables(S.t, S.teams, S.matches, S.events, S.adjust || []), S.t.advance).map((x) => x.id));
         else { let ids = S.teams.filter((x) => x.status === "active").map((x) => x.id); if (fd.get("shuffle")) ids = ids.sort(() => Math.random() - 0.5); pairs = firstRound(ids); }
         await api.leagueCreateMatches(ctx.id, sel, pairs.map((p) => ({ ...p, stage: "knockout", round: roundName(pairs.length), starts_at: start }))); tab = "calendario";
       } else if (k === "gen") {
-        const act = S.teams.filter((x) => x.status === "active"), start = fd.get("start") ? new Date(fd.get("start")) : null, gap = +fd.get("gap") || 7;
+        const act = S.teams.filter((x) => x.status === "active"), start = fd.get("start") ? deCampo(fd.get("start")) : null, gap = +fd.get("gap") || 7;
         if (hasGroups(S.t) && act.some((x) => !x.group_label)) throw new Error("Asigna un grupo a cada equipo antes de generar los partidos.");
         const base = hasGroups(S.t) ? groupFixtures(act, +fd.get("v")) : roundRobin(act.map((x) => x.id), +fd.get("v"));
         const ms = base.map((m) => ({ ...m, starts_at: start ? new Date(start.getTime() + (+m.round.slice(1) - 1) * gap * 864e5).toISOString() : null }));

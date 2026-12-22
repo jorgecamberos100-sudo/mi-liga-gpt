@@ -1,5 +1,6 @@
 // Piezas visuales compartidas por Mi cuenta y el panel de liga.
 import { esc } from "./util.js";
+import { enZona } from "./hora.js";
 
 export const card = (h, body, cls = "") => `<section class="s cl-card ${cls}">${h ? `<h2>${esc(h)}</h2>` : ""}${body}</section>`;
 export const chip = (txt, kind = "ok") => `<span class="chip ${kind}">${esc(txt)}</span>`;
@@ -7,8 +8,8 @@ export const row = (title, sub, right = "") => `<div class="cl-row static"><span
 export const btn = (label, attrs = "", cls = "") => `<button type="button" class="btn sm ${cls}" ${attrs}>${esc(label)}</button>`;
 export const empty = (t) => `<p class="hint">${esc(t)}</p>`;
 
-export const dshort = (d) => { if (!d) return ""; try { const x = new Date(d); return isNaN(x.getTime()) ? "" : x.toLocaleDateString("es-MX", { day: "numeric", month: "short", year: "numeric" }); } catch (e) { return ""; } };
-export const dtime = (d) => { if (!d) return ""; try { const x = new Date(d); return isNaN(x.getTime()) ? "" : x.toLocaleString("es-MX", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }); } catch (e) { return ""; } };
+export const dshort = (d) => { if (!d) return ""; try { const x = new Date(d); return isNaN(x.getTime()) ? "" : x.toLocaleDateString("es-MX", enZona(d, { day: "numeric", month: "short", year: "numeric" })); } catch (e) { return ""; } };
+export const dtime = (d) => { if (!d) return ""; try { const x = new Date(d); return isNaN(x.getTime()) ? "" : x.toLocaleString("es-MX", enZona(d, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })); } catch (e) { return ""; } };
 
 let timer;
 export function toast(msg, bad = false) {

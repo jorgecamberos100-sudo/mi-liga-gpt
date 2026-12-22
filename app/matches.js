@@ -1,4 +1,5 @@
 import { FUNCIONES } from "./config.js";
+import { enZona, diaDe } from "./hora.js";
 
 // Ayudas para partidos: próximo, último y textos de fecha.
 export function sorted(team) {
@@ -16,15 +17,13 @@ export function lastPlayed(team) {
 
 export function whenText(iso) {
   const d = new Date(iso);
-  const day = d.toLocaleDateString("es-MX", { weekday: "long", day: "numeric", month: "long" });
-  const time = d.toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit" });
+  const day = d.toLocaleDateString("es-MX", enZona(iso, { weekday: "long", day: "numeric", month: "long" }));
+  const time = d.toLocaleTimeString("es-MX", enZona(iso, { hour: "numeric", minute: "2-digit" }));
   return day.charAt(0).toUpperCase() + day.slice(1) + " · " + time;
 }
 
 export function daysLeft(iso) {
-  const a = new Date(); a.setHours(0, 0, 0, 0);
-  const b = new Date(iso); b.setHours(0, 0, 0, 0);
-  const n = Math.round((b - a) / 86400e3);
+  const n = diaDe(iso) - diaDe(Date.now());
   return n <= 0 ? "Hoy" : n === 1 ? "Mañana" : `En ${n} días`;
 }
 
