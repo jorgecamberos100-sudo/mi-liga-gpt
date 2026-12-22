@@ -297,6 +297,7 @@ function puertas() {
     ${p("delegado", "shield", "Encargado de equipo", "Tu plantel, quién va a jugar y tu cuenta")}
     ${p("jugador", "user", "Jugador", "Confirma si vas y enseña tu credencial")}</div>`;
 }
+const pestanas = (cual, hayUltimos, hayProximos) => `<div class="pestanas" role="group" aria-label="Partidos">${[["ultimos", "Últimos", hayUltimos], ["proximos", "Próximos", hayProximos]].map(([v, t, hay]) => `<button class="${cual === v ? "active" : ""}" data-action="resumen" data-v="${v}" aria-pressed="${cual === v}" ${hay ? "" : "disabled"}>${t}</button>`).join("")}</div>`;
 /* Resumen del torneo: última y próxima jornada, tabla corta, goleadores y sancionados. */
 function viewPublicaInicio() {
   const rows = standings(), gol = scorersList(), L = S.league, T = S.tournament;
@@ -305,13 +306,12 @@ function viewPublicaInicio() {
   const ref = (cual === "ultimos" ? jugadas : vienen)[0], juegos = ref ? S.matches.filter((m) => m.round === ref.round && (cual === "ultimos") === (m.status === "played")).sort((x, y) => cuando(x).localeCompare(cuando(y))) : [];
   const castigos = S.sanctions.filter((s) => s.kind === "suspension" && s.status === "active" && playerById(s.playerId));
   const sec = (t, link, txt, inner, cls = "") => `<section class="bloque ${cls}"><div class="bloque-top"><h3>${t}</h3>${link ? `<a href="#${link}">${txt}</a>` : ""}</div>${inner}</section>`;
-  const pest = (v, t, hay) => `<button class="${cual === v ? "active" : ""}" data-action="resumen" data-v="${v}" aria-pressed="${cual === v}" ${hay ? "" : "disabled"}>${t}</button>`;
   const body = `<section class="cancha"><h1 class="sr-only">${esc(L.name)}</h1></section>
   <div class="hoja">
   ${submenu("/liga")}
   <header class="torneo-top"><p>Torneo</p><h2>${esc(T.name)}</h2><span>Fútbol ${T.format}<i></i>${S.teams.length} equipos<i></i>${ref ? `${esc(jornada(ref.round))} de ${rondas.length}` : esc(L.days)}</span></header>
   <div class="resumen">
-    ${juegos.length ? sec(esc(jornada(ref.round)), "/liga/calendario", "Todos los resultados", `<div class="pestanas" role="group" aria-label="Partidos">${pest("ultimos", "Últimos", jugadas.length)}${pest("proximos", "Próximos", vienen.length)}</div><div class="caja">${juegos.map((m) => fixtureCard(m, { corto: true, limpio: true })).join("")}</div>`, "b-jornada")
+    ${juegos.length ? sec(esc(jornada(ref.round)), "/liga/calendario", "Todos los resultados", `${pestanas(cual, jugadas.length, vienen.length)}<div class="caja">${juegos.map((m) => fixtureCard(m, { corto: true, limpio: true })).join("")}</div>`, "b-jornada")
       : sec("Partidos", "", "", emptyState("Sin partidos todavía", "Cuando la liga publique la primera jornada, aparece aquí."), "b-jornada")}
     ${rows.length ? sec("Tabla", "/liga/tabla", "Tabla completa", `<div class="caja tb"><div class="tb-f tb-h"><span></span><span>Equipo</span><span>PTS</span><span>J</span><span>DG</span></div>${rows.slice(0, 5).map((r) => `<a class="tb-f ${r.pos === 1 ? "primero" : ""}" href="#/liga/tabla"><b>${r.pos}</b><span class="tb-eq">${shieldSVG(teamById(r.id), "sm")}<span>${esc(r.name)}</span></span><strong>${r.pts}</strong><span>${r.pj}</span><span>${r.dg > 0 ? "+" + r.dg : r.dg}</span></a>`).join("")}</div>`, "b-tabla") : ""}
     ${gol.length ? sec("Goleadores", "/liga/goleo", "Lista completa", `<div class="caja">${gol.slice(0, 5).map(filaGol).join("")}</div>`, "b-goleo") : ""}
@@ -342,7 +342,9 @@ function viewCalendario() {
   let list = S.matches.slice().sort((a, b) => cuando(a).localeCompare(cuando(b)));
   if (ui.calTeam) list = list.filter((m) => m.homeId === ui.calTeam || m.awayId === ui.calTeam);
   if (ui.calRound) list = list.filter((m) => m.round === ui.calRound);
-  const body = `<div class="filtros">
+  const rondas = rondasEnOrden(list), hayU = rondas.some((g) => g.jugada), hayP = rondas.some((g) => !g.jugada);
+  const cual = ui.resumen === "proximos" && hayP || !hayU ? "proximos" : "ultimos";
+  const body = `${hayU && hayP ? pestanas(cual, hayU, hayP) : ""}<div class="filtros">
     <label class="field"><span class="label">Equipo</span>
       <select class="select" data-change="cal-team"><option value="">Todos</option>
       ${S.teams.map((t) => `<option value="${t.id}" ${ui.calTeam === t.id ? "selected" : ""}>${esc(t.name)}</option>`).join("")}</select></label>
@@ -350,7 +352,7 @@ function viewCalendario() {
       <select class="select" data-change="cal-round"><option value="">Todas</option>
       ${rounds.map((r) => `<option value="${esc(r)}" ${ui.calRound === r ? "selected" : ""}>${esc(jornada(r))}</option>`).join("")}</select></label>
   </div>
-  ${list.length ? rondasEnOrden(list).map((g) => `<section class="sec"><div class="section-head"><h2 class="display">${esc(jornada(g.r))}</h2><span>${esc(fmtDateShort(g.ms[0].dateISO))}</span></div>${fixtureList(g.ms, true)}</section>`).join("") : emptyState("Sin partidos con ese filtro", "Prueba con otro equipo u otra jornada.")}
+  ${list.length ? rondas.filter((g) => g.jugada === (cual === "ultimos")).map((g) => `<section class="sec"><div class="section-head"><h2 class="display">${esc(jornada(g.r))}</h2><span>${esc(fmtDateShort(g.ms[0].dateISO))}</span></div>${fixtureList(g.ms, true)}</section>`).join("") : emptyState("Sin partidos con ese filtro", "Prueba con otro equipo u otra jornada.")}
   ${shareBtn("Compartir calendario", `Calendario de ${S.league.name}`, "/liga/calendario", "btn btn-wa btn-block")}`;
   return layout("public", "Resultados", body, { sub: `Torneo ${S.tournament.name}` });
 }
