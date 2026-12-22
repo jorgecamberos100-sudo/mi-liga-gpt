@@ -30,7 +30,7 @@ const dia = (iso) => (iso ? new Date(iso).toLocaleDateString("es-MX", { day: "2-
 const hora = (iso) => (/T/.test(iso || "") ? new Date(iso).toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit", timeZone: "America/Tijuana" }) : "");
 const largo = (iso) => (iso ? new Date(iso).toLocaleDateString("es-MX", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "America/Tijuana" }) : "");
 const iniciales = (n) => { const w = String(n).replace(/\b(f\.?c\.?|dep\.?|deportivo|club)\b\.?/gi, " ").replace(/[^\p{L}\p{N}. ]/gu, "").trim().split(/\s+/).filter(Boolean); return ((w.length > 1 ? w[0][0] + w[1][0] : (w[0] || n).replace(/\./g, "").slice(0, 2)) || "").toUpperCase(); };
-const PAL = [["#0018d6", "#fff"], ["#ff7800", "#0a0a0a"], ["#f3f5fb", "#0018d6"], ["#10183a", "#ff9a45"]];
+const PAL = [["#0018d6", "#fff"], ["#ff7800", "#0a0a0a"], ["#f3f5fb", "#0018d6"], ["#2c3a72", "#fff"]];
 // Escudo del equipo; si la liga aún no lo sube, un parche con sus iniciales.
 function escudo(T, nombre, cls = "") {
   const e = T && T.equipos.find((x) => x.nombre === nombre); if (e && e.escudo) return `<img class="es ${cls}" src="${esc(e.escudo)}" alt="" loading="lazy">`;
@@ -86,8 +86,8 @@ function marco(L, TS, cuerpo, { T = null, sec = "", titulo = "" } = {}) {
 function vInicio(L, TS, todos) {
   const ps = todos.flatMap((T) => T.partidos.map((p) => ({ ...p, T }))), ult = ps.filter((p) => jugado(p) || paso(p)).sort((a, b) => String(b.fecha).localeCompare(String(a.fecha))).slice(0, 8), prox = ps.filter((p) => !jugado(p) && !paso(p) && p.estado !== "canceled").sort((a, b) => String(a.fecha || "9").localeCompare(String(b.fecha || "9"))).slice(0, 8);
   return `<div class="car" tabindex="0" aria-label="Torneos en juego">${todos.map((T, i) => `<a class="sl s${i % 3}" href="${ruta(T.id)}"><small>${esc(T.temporada || L.temporada)}</small><b>${esc(T.nombre)}</b><span>${esc(T.fase || "Ver torneo")}</span></a>`).join("")}</div><div class="car-p" aria-hidden="true">${todos.map((_, i) => `<i${i ? "" : ' class="on"'}></i>`).join("")}</div>
-    <div class="cols">${tarjeta("Resultados", `<div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="true" data-tb="u">Últimos</button><button type="button" role="tab" aria-selected="false" data-tb="p">Próximos</button></div><div data-pn="u">${lista(null, ult, "Todavía no hay partidos jugados.")}</div><div data-pn="p" hidden>${lista(null, prox, "La liga todavía no publica los próximos partidos.")}</div>`)}
-    ${tarjeta("Torneos", `<div class="bns">${todos.map((T) => `<a class="bn" href="${ruta(T.id)}"><b>${esc(T.nombre)}</b><span>${esc(T.equipos.length ? T.equipos.length + " equipos" : T.fase)}</span></a>`).join("")}</div>`)}
+    <div class="cols">${tarjeta("Resultados", `<div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="true" data-tb="u">Últimos</button><button type="button" role="tab" aria-selected="false" data-tb="p">Próximos</button></div><div data-pn="u">${lista(null, ult, "Todavía no hay partidos jugados.")}</div><div data-pn="p" hidden>${lista(null, prox, "Todavía no están cargados los próximos partidos.")}</div>`)}
+    ${tarjeta("Torneos", `<div class="bns">${todos.map((T) => `<a class="bn" href="${ruta(T.id)}"><b>${esc(T.nombre)}</b><span>${esc([Math.max(T.total, T.equipos.length) ? Math.max(T.total, T.equipos.length) + " equipos" : "", T.fase].filter(Boolean).join(" · "))}</span></a>`).join("")}</div>`)}
     ${tarjeta("Tu lugar en la liga", `<div class="lug"><p>Encargados, administradores de equipo y jugadores entran desde aquí a su panel.</p><a class="btn" href="#/w/entrar">Entrar a mi panel</a></div>`)}</div><div id="pub-chat"></div>`;
 }
 const vTorneos = (L, todos) => tarjeta("Torneos", `<div class="bns">${todos.map((T) => `<a class="bn" href="${ruta(T.id)}"><b>${esc(T.nombre)}</b><span>${esc([T.temporada, T.fase].filter(Boolean).join(" · "))}</span></a>`).join("")}</div>`, { h: "h1" });
@@ -96,23 +96,23 @@ function vResumen(T) {
   const tb = tabla(T, true), ll = llaves(T), js = [...new Set(T.partidos.map((p) => p.jornada).filter(Boolean))], act = [...js].reverse().find((j) => T.partidos.some((p) => p.jornada === j && (jugado(p) || paso(p)))) || js[0];
   return `<h1 class="tt">Resumen de la competición</h1><div class="cols">
     ${ll ? tarjeta(T.fase || "Eliminatoria", ll + fuente(T), { der: mas(ruta(T.id, "liga")) }) : ""}
-    ${tb || !ll ? tarjeta("Tabla general", (tb || vacio("La liga todavía no publica la tabla de este torneo.")) + (ll ? "" : fuente(T)), { der: tb ? mas(ruta(T.id, "liga")) : "" }) : ""}
-    ${tarjeta(act && !/^j?\d/i.test(act) ? act : "Jornada", js.length ? `<div data-jr>${jornada(T, act)}</div>${js.length > 1 ? `<div class="jns" role="group" aria-label="Jornadas">${js.map((j) => `<button type="button" data-jn="${esc(j)}" aria-pressed="${j === act}">${esc(/^j\d+$/i.test(j) ? j.slice(1).padStart(2, "0") : j)}</button>`).join("")}</div>` : ""}` : vacio("La liga todavía no publica los partidos de este torneo."), { der: js.length ? mas(ruta(T.id, "resultados")) : "" })}
-    ${tarjeta("Goleadores", goleo(T, 8) || vacio("La liga todavía no publica el goleo de este torneo."), { der: T.goleo.length ? mas(ruta(T.id, "goleo")) : "" })}
-    ${tarjeta("Sancionados", sanc(T, 8) || vacio("Sin sanciones publicadas."), { der: T.sancionados.length ? `<small>${Math.min(8, T.sancionados.length)} de ${T.sancionados.length}</small>` : "" })}</div>`;
+    ${tb || !ll ? tarjeta("Tabla general", (tb || vacio("Todavía no está cargada la tabla de este torneo.")) + (ll ? "" : fuente(T)), { der: tb ? mas(ruta(T.id, "liga")) : "" }) : ""}
+    ${tarjeta(act && !/^j?\d/i.test(act) ? act : "Jornada", js.length ? `<div data-jr>${jornada(T, act)}</div>${js.length > 1 ? `<div class="jns" role="group" aria-label="Jornadas">${js.map((j) => `<button type="button" data-jn="${esc(j)}" aria-pressed="${j === act}">${esc(/^j\d+$/i.test(j) ? j.slice(1).padStart(2, "0") : j)}</button>`).join("")}</div>` : ""}` : vacio("Todavía no están cargados los partidos de este torneo."), { der: js.length ? mas(ruta(T.id, "resultados")) : "" })}
+    ${tarjeta("Goleadores", goleo(T, 8) || vacio("Todavía no está cargado el goleo de este torneo."), { der: T.goleo.length ? mas(ruta(T.id, "goleo")) : "" })}
+    ${tarjeta("Sancionados", sanc(T, 8) || vacio("Todavía no hay sanciones cargadas."), { der: T.sancionados.length ? `<small>${Math.min(8, T.sancionados.length)} de ${T.sancionados.length}</small>` : "" })}</div>`;
 }
 const jornada = (T, j) => lista(T, T.partidos.filter((p) => p.jornada === j), "Sin partidos en esta jornada.");
 function vLiga(T) {
   const ll = llaves(T), tb = tabla(T, false);
-  return (ll ? tarjeta(T.fase || "Eliminatoria", ll + fuente(T), { h: "h1" }) : "") + (tb || !ll ? tarjeta("Tabla general", (tb || vacio("La liga todavía no publica la tabla de este torneo.")) + fuente(T), { h: ll ? "h2" : "h1" }) : "");
+  return (ll ? tarjeta(T.fase || "Eliminatoria", ll + fuente(T), { h: "h1" }) : "") + (tb || !ll ? tarjeta("Tabla general", (tb || vacio("Todavía no está cargada la tabla de este torneo.")) + fuente(T), { h: ll ? "h2" : "h1" }) : "");
 }
 function vResultados(T) {
   const js = [...new Set(T.partidos.map((p) => p.jornada).filter(Boolean))], op = (v) => `<option value="${esc(v)}">${esc(v)}</option>`, eq = T.equipos.map((e) => e.nombre).sort((a, b) => a.localeCompare(b, "es"));
   return `<form class="fil" data-fil>${tarjeta("Grupos", `<div class="fl"><label>Fase<select name="fase"><option value="">${T.eliminatoria ? "Eliminatoria" : "Fase regular"}</option></select></label><label>Jornada<select name="j"><option value="">Todas</option>${js.map(op).join("")}</select></label></div>`)}
     <details class="tj av"><summary class="tj-h"><h2>Avanzado</h2></summary><div class="fl"><label>Estado<select name="e"><option value="">Cualquiera</option><option value="j">Jugado</option><option value="p">Pendiente</option></select></label><label>Equipo<select name="q"><option value="">Todos</option>${eq.map(op).join("")}</select></label></div></details></form>
-    ${tarjeta("Resultados", `<div data-res>${lista(T, T.partidos, "La liga todavía no publica los partidos de este torneo.")}</div>${fuente(T)}`, { h: "h1" })}`;
+    ${tarjeta("Resultados", `<div data-res>${lista(T, T.partidos, "Todavía no están cargados los partidos de este torneo.")}</div>${fuente(T)}`, { h: "h1" })}`;
 }
-const vEquipos = (T) => `<section class="tj"><header class="tj-h"><h1>Equipos</h1>${T.equipos.length ? `<label class="bus"><input type="search" placeholder="Buscar" aria-label="Buscar equipo" data-bus>${I.lupa}</label>` : ""}</header>${T.equipos.length ? "" : vacio("La liga todavía no publica los equipos de este torneo.")}</section>
+const vEquipos = (T) => `<section class="tj"><header class="tj-h"><h1>Equipos</h1>${T.equipos.length ? `<label class="bus"><input type="search" placeholder="Buscar" aria-label="Buscar equipo" data-bus>${I.lupa}</label>` : ""}</header>${T.equipos.length ? "" : vacio("Todavía no están cargados los equipos de este torneo.")}</section>
   <div class="eqs">${T.equipos.map((e) => `<a class="ec" data-n="${esc(norm(e.nombre))}" href="${rutaEq(T.id, e.nombre)}">${escudo(T, e.nombre, "xl")}<b>${esc(e.nombre)}</b><small>Tijuana</small></a>`).join("")}</div>`;
 
 function vEquipo(T, e, sub) {
@@ -120,7 +120,7 @@ function vEquipo(T, e, sub) {
   const tabs = { resumen: "Resumen", plantilla: "Plantilla", calendario: "Calendario" }, S = tabs[sub] ? sub : "resumen", tf = T.tabla && T.tabla.filas.findIndex((f) => f.equipo === e.nombre), gs = T.goleo.filter((g) => g.equipo === e.nombre);
   const cab = `<div class="ce">${escudo(T, e.nombre, "xl")}<h1>${esc(e.nombre)}</h1><p>${esc(T.nombre)} · ${esc(T.temporada)}</p></div><nav class="ctabs" aria-label="Secciones del equipo">${Object.entries(tabs).map(([k, v]) => `<a href="${rutaEq(T.id, e.nombre, k)}"${k === S ? ' aria-current="page"' : ""}>${v}</a>`).join("")}</nav>`;
   let c;
-  if (S === "calendario") c = tarjeta("Calendario", lista(T, ps, "La liga todavía no publica partidos de este equipo."));
+  if (S === "calendario") c = tarjeta("Calendario", lista(T, ps, "Todavía no están cargados los partidos de este equipo."));
   else if (S === "plantilla") c = tarjeta("Plantilla", (e.jugadores || []).length ? `<ul class="plt">${e.jugadores.map((j) => `<li><i>${esc(j.numero || "")}</i>${esc(j.nombre)}</li>`).join("")}</ul>` : vacio("El equipo todavía no registra a sus jugadores."));
   else c = `<div class="cols">${tarjeta("Último partido", u ? `<div class="up"><p><span>${esc([T.fase || T.nombre].join(""))}</span><b>${esc(u.sede || "")}</b><span>${esc(largo(u.fecha))}</span></p>${[["local", "gl"], ["visita", "gv"]].map(([k, g]) => `<div>${escudo(T, u[k])}<b>${esc(u[k])}</b>${jugado(u) ? `<strong>${u[g]}</strong>` : ""}</div>`).join("")}${jugado(u) ? "" : `<small>Resultado por confirmar${u.global ? ` · Global de ida ${esc(u.global)}` : ""}</small>`}</div>` : vacio("Todavía no hay partidos jugados."))}
     ${tf >= 0 && T.tabla ? tarjeta("En la tabla", `<div class="lugar"><b>${T.tabla.filas[tf].lugar || tf + 1}º</b><span>lugar con ${T.tabla.filas[tf].pts} puntos</span></div>`, { der: mas(ruta(T.id, "liga"), "Ver tabla") }) : ""}
@@ -144,7 +144,7 @@ export async function renderSitio(app, partes) {
   const TS = await torneos();
   if (!sec) {
     document.body.classList.add("con-entrada"); const Ts = await Promise.all(TS.map((t) => torneo(t.id))), T = Ts.find((x) => x && x.partidos.length) || Ts[0];
-    app.innerHTML = entrada.render(L, { titulo: T ? T.fase || T.nombre : L.nombre, sub: T ? [T.nombre, T.temporada].filter(Boolean).join(" · ") : "", partidos: T ? T.partidos.map((p) => ({ ...p, marcador: jugado(p) ? `${p.gl} - ${p.gv}` : p.global || "vs" })) : [] });
+    app.innerHTML = entrada.render(L, { titulo: T ? T.fase || T.nombre : L.nombre, sub: T ? [T.nombre, T.partidos.some((p) => p.global && !jugado(p)) ? "Marcador global de la ida" : T.temporada].filter(Boolean).join(" · ") : "", partidos: T ? T.partidos.map((p) => ({ ...p, marcador: jugado(p) ? `${p.gl} - ${p.gv}` : p.global || "vs" })) : [] });
     entrada.bind(app); return;
   }
   let html, T = null;
@@ -152,7 +152,7 @@ export async function renderSitio(app, partes) {
     T = await torneo(decodeURIComponent(a || ""));
     if (!T) html = marco(L, TS, tarjeta("Torneo no disponible", vacio("Este torneo no está publicado."), { h: "h1" }));
     else if (b === "equipo") { const e = T.equipos.find((x) => slug(x.nombre) === decodeURIComponent(c || "")); if (e) { const v = vEquipo(T, e, dd); html = marco(L, TS, v.cab + `<div class="in">${v.c}</div>`, { T, sec: "equipos", titulo: e.nombre }); } else html = marco(L, TS, tarjeta("Equipo no disponible", vacio("Este equipo no está en el torneo."), { h: "h1" }), { T }); }
-    else { const s = SEC[b] ? b : "resumen", v = { resumen: vResumen, liga: vLiga, resultados: vResultados, equipos: vEquipos, goleo: (t) => tarjeta("Goleadores", goleo(t) || vacio("La liga todavía no publica el goleo de este torneo."), { h: "h1" }), sancionados: (t) => tarjeta("Jugadores sancionados", sanc(t) || vacio("Sin sanciones publicadas."), { h: "h1" }) }[s]; html = marco(L, TS, v(T), { T, sec: s, titulo: SEC[s] }); }
+    else { const s = SEC[b] ? b : "resumen", v = { resumen: vResumen, liga: vLiga, resultados: vResultados, equipos: vEquipos, goleo: (t) => tarjeta("Goleadores", goleo(t) || vacio("Todavía no está cargado el goleo de este torneo."), { h: "h1" }), sancionados: (t) => tarjeta("Jugadores sancionados", sanc(t) || vacio("Todavía no hay sanciones cargadas."), { h: "h1" }) }[s]; html = marco(L, TS, v(T), { T, sec: s, titulo: SEC[s] }); }
   } else if (sec === "entrar") html = marco(L, TS, vEntrar(), { sec });
   else { const Ts = (await Promise.all(TS.map((t) => torneo(t.id)))).filter(Boolean); html = marco(L, TS, sec === "torneos" ? vTorneos(L, Ts) : vInicio(L, TS, Ts), { sec: sec === "torneos" ? sec : "inicio" }); T = null;
     app.innerHTML = html; const pc = document.getElementById("pub-chat"), x = Ts.find((t) => t.raw); if (pc && x) mountChat(pc, L.id, x.raw); }

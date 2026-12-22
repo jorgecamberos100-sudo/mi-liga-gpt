@@ -1,5 +1,5 @@
 {
- "version": "2026-12-22-a",
+ "version": "2026-12-22-b",
  "id": "liga-reforma-tijuana",
  "nombre": "Liga Reforma Tijuana",
  "lema": "La pasión nos une, la Reforma nos representa",
@@ -21,7 +21,7 @@
    ]
   },
   {
-   "id": "intermedia", "nombre": "Intermedia", "formato": "league", "fase": "Tabla de la jornada 12",
+   "id": "intermedia", "nombre": "Intermedia", "total": 16, "formato": "league", "fase": "Tabla de la jornada 12",
    "fuente": "Publicado por la liga el 22 de octubre de 2026",
    "equipos": ["Cañoneros F.C.", "Deportivo Blue", "Bandidos F.C.", "Electro F.C.", "R.B.F.C."],
    "tabla": { "titulo": "Primeros 5 lugares, jornada 12", "filas": [

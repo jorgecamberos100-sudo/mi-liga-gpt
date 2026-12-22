@@ -21,7 +21,7 @@ const base = (t) => ({
   id: t.id, nombre: t.nombre, temporada: t.temporada || "", formato: t.formato || "league", fase: t.fase || "", fuente: t.fuente || "",
   equipos: (t.equipos || []).map((e) => (typeof e === "string" ? { id: slug(e), nombre: e } : { id: slug(e.nombre), ...e })),
   partidos: (t.partidos || []).map((p, i) => ({ id: t.id + "-" + i, ...p, gl: p.gl ?? null, gv: p.gv ?? null, estado: p.gl != null ? "played" : p.estado || "scheduled" })),
-  tabla: t.tabla || null, goleo: t.goleo || [], sancionados: t.sancionados || [], raw: null,
+  total: t.total || 0, tabla: t.tabla || null, goleo: t.goleo || [], sancionados: t.sancionados || [], raw: null,
 });
 
 // Lista corta para menús: torneos del archivo y los que la liga haya creado y publicado en su panel.

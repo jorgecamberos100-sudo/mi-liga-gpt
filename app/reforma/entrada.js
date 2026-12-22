@@ -9,7 +9,7 @@ const VID = (f) => new URL("../../video-entrada/" + f, import.meta.url).href;
 const TRAMOS = [{ video: VID("dron-al-balon.mp4"), ms: 5200 }, { video: VID("balon-al-cielo.mp4"), ms: 2600 }];
 const CENTRO = [0.5, 0.5]; // círculo central en la foto aérea (0 a 1)
 const calmado = matchMedia("(prefers-reduced-motion: reduce)");
-const suave = (t) => t * t * t * (t * (t * 6 - 15) + 10), lerp = (a, b, t) => a + (b - a) * t, lim = (t) => Math.max(0, Math.min(1, t));
+const suave = (t) => (1 - Math.cos(Math.PI * t)) / 2, lerp = (a, b, t) => a + (b - a) * t, lim = (t) => Math.max(0, Math.min(1, t));
 
 export function render(L, proximos) {
   const filas = proximos.partidos.slice(0, 4).map((p) => `<li><span>${esc(p.local)}</span><b>${esc(p.marcador)}</b><span>${esc(p.visita)}</span></li>`).join("");
