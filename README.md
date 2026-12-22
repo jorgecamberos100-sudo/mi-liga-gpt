@@ -1,42 +1,52 @@
-# App de equipos
+# Mi Liga
 
-App web instalable para administrar equipos de fútbol amateur: cuentas, plantel con tarjetas y alineaciones.
-Pensada para varios clubes y varios equipos por club.
+La página pública y el control de tu liga de fútbol amateur, en un solo lugar.
+App web instalable (PWA), JavaScript simple sin compilación ni frameworks.
 
-## Estructura
+## Fase 1 (esta rama)
 
-- `index.html`, `app/`, `styles/`: la app. No necesita compilarse.
-- `app/data.js`: la única parte que sabe de dónde vienen los datos. Hoy lee archivos JSON; para pasar a base de datos solo se cambia este archivo.
-- `data/clubs.json`: lista de clubes.
-- `data/clubs/<club>/club.json`: marca del club (nombre, escudo, colores, contacto). Cambiar estos valores personaliza toda la app.
-- `data/clubs/<club>/players.json`: jugadores del club. Un jugador puede estar en varios equipos. `attrs` lleva vel, tir, pas, reg, def, fis (0 a 99); `photo` el nombre de una imagen en la carpeta del club.
-- `data/clubs/<club>/teams/<equipo>.json`: plantel con dorsales, finanzas, preguntas y respuestas, y formato (11 o 7).
-- `sw.js` y `manifest.webmanifest`: instalación en el celular. El service worker siempre pide la versión más nueva y solo usa la copia guardada sin conexión.
+- Portada del producto, página pública de la liga sin cuenta (inicio, calendario,
+  tabla, goleo, información y ficha del partido) y paneles por papel:
+  organizador, delegado y jugador. Cada quien ve solo lo suyo.
+- Liga de ejemplo «Liga La Central» en modo de prueba local: todo se guarda en
+  el navegador y funciona sin señal después de la primera visita.
+- Categorías versátiles: una liga puede mezclar categorías (A, B, C…), revolver
+  partidos entre categorías y repartir los puntos a mano con motivo e historial.
+  Tabla por categoría y tabla general.
+- Claro y oscuro: sigue el modo del celular y trae opción manual
+  Automático / Claro / Oscuro. El color de cada liga sale de su logo y recolorea
+  toda la app al instante.
+- Compartir por WhatsApp (resultado, jornada, tabla, invitación, registro y
+  cobro) con enlace exacto de cada pantalla, sin servicio de pago.
+- Sin planes, precios ni cobros de la app en esta fase. Sin registro obligatorio
+  antes del valor: la página pública se ve sin cuenta.
 
-## Rutas
+## Cómo abrirla
 
-`#/<club>/<equipo>/<vista>`, con vista `cuentas`, `plantel` o `alineacion`.
+Sirve la carpeta con cualquier servidor estático, por ejemplo:
 
-## Secciones
+```sh
+python3 -m http.server 8765
+```
 
-Inicio, Partidos, Plantel, Alineación y Finanzas (Finanzas solo aparece si el equipo tiene `finance`).
+y abre `http://localhost:8765/`. En GitHub Pages se publica igual, sin build.
 
-## Estética por club (`club.json` -> `theme`)
+## Estructura de la Fase 1
 
-- `colors`: bg, panel, raise, line, text, muted, primary, primarySoft, onPrimary
-- `fonts`: display, cond, body (cualquier fuente de Google Fonts)
-- `card`: `escudo`, `redonda` o `recta`
-- `pattern`: `franjas`, `diagonal` o `liso`
+- `index.html`, `manifest.webmanifest`, `sw.js`, `icons/`: entrada e instalable.
+- `app/config.js`: nombre del producto en un solo lugar y banderas
+  (SMS preparado pero apagado, notificaciones apagadas, nube vacía = prueba local).
+- `app/fase1/app.js`: pantallas y navegación por papel.
+- `app/fase1/data.js`: liga de ejemplo determinista, fechas desde hoy.
+- `app/league/categories.js`: motor puro de tabla/goleo/categorías y reparto de puntos.
+- `styles/fonts.css`: Archivo variable en base64 (licencia OFL), sin CDN.
+- `styles/app.css` + `DESIGN.md`: sistema de diseño claro/oscuro y color de liga.
+- `tests/unit/test_categories.mjs`: pruebas del motor de categorías (`node`).
 
-Ver `data/clubs/ejemplo` (datos ficticios) para un club con otra estética.
+El motor anterior (base de datos, nube, planes, consentimiento y cálculos de
+liga) se conserva intacto para la Fase 2, donde se conectará la base real,
+la entrada con Google de verdad y la publicación definitiva. Los permisos se
+validarán en la base de datos, nunca solo escondiendo botones.
 
-## Calificación (`app/rating.js`)
-
-Votos de compañeros, nunca del administrador ni de uno mismo:
-- `evaluations` del equipo: atributos 1 a 10 (inicio y mitad de temporada).
-- `matches[].ratings`: calificación 1 a 10 por partido; `matches[].mvp`: voto al mejor del partido.
-- Media = 50% atributos + 40% forma (últimos 5 partidos) + 10% compromiso, escala 40 a 99. Pesos ajustables en `club.json` -> `rating.weights`.
-- Mínimo 3 votos; con 5 o más se quitan el más alto y el más bajo.
-
-## Cuentas y datos en vivo
-Ver `supabase/LEEME.md` (entrar con Google y pagos con comprobante). Con `app/config.js` vacío la app funciona sin cuentas. `app/cloud.js` tiene dos motores (Supabase y demo) con la misma interfaz; `app/live.js` mezcla resultados, votos y fotos con los archivos del equipo; `app/cloudui.js` tiene las pantallas.
+Ver `docs/FASE1.md` para el reporte de entrega, herramientas aplicadas y
+límites honestos de esta fase.

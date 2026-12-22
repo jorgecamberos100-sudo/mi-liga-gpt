@@ -1,20 +1,41 @@
-// Siempre pide la versión más nueva a internet; la copia guardada solo se usa sin conexión.
-const CACHE = "app-v4";
+// Mi Liga — service worker: red primero, copia guardada sin señal.
+// Así la app abre en la cancha aunque no haya datos, después de la primera visita.
+const CACHE = "mi-liga-fase1-v1";
+const CORE = [
+  "./",
+  "index.html",
+  "manifest.webmanifest",
+  "styles/fonts.css",
+  "styles/app.css",
+  "app/config.js",
+  "app/fase1/app.js",
+  "app/fase1/data.js",
+  "app/league/categories.js",
+  "icons/icon-192.png",
+  "icons/icon-512.png",
+];
 
-self.addEventListener("install", () => self.skipWaiting());
+self.addEventListener("install", (e) => {
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting()));
+});
+
 self.addEventListener("activate", (e) => {
-  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
+  );
 });
 
 self.addEventListener("fetch", (e) => {
-  const req = e.request;
-  if (req.method !== "GET" || new URL(req.url).origin !== location.origin) return;
+  if (e.request.method !== "GET") return;
   e.respondWith(
-    fetch(req, { cache: "no-store" })
+    fetch(e.request)
       .then((res) => {
-        if (res.ok) { const copy = res.clone(); const key = new URL(req.url); key.searchParams.delete("t"); caches.open(CACHE).then((c) => c.put(key.href, copy)); }
+        const copy = res.clone();
+        caches.open(CACHE).then((c) => c.put(e.request, copy));
         return res;
       })
-      .catch(() => { const key = new URL(req.url); key.searchParams.delete("t"); return caches.match(key.href).then((r) => r || caches.match("./")); })
+      .catch(() => caches.match(e.request, { ignoreSearch: true }).then((hit) => hit || caches.match("index.html")))
   );
 });
