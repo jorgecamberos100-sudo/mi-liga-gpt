@@ -1,6 +1,0 @@
-<!doctype html><meta charset=utf-8><title>esc</title><link rel=stylesheet href=../styles/fonts.css><style>body{margin:0;display:flex;flex-wrap:wrap;background:linear-gradient(#7fc0ec,#d5e9f3);font:14px Archivo}img,canvas{width:360px}</style><script type=module>
-import {relieveDeLiga,pinturaDeLiga} from "../app/fase1/escudos.js";
-const c=document.createElement("canvas");c.width=c.height=500;const x=c.getContext("2d");x.fillStyle="#1b2f8f";x.beginPath();x.arc(250,250,230,0,7);x.fill();x.fillStyle="#fff";x.beginPath();x.arc(250,250,190,0,7);x.fill();x.fillStyle="#d32020";x.font="900 190px Archivo,Arial";x.textAlign="center";x.fillText("LR",250,320);
-const A=[{name:"Liga del Valle",logoText:"LV",colors:{primary:"#8c1420",accent:"#d8d8d8"}},{name:"Liga Municipal Playas de Rosarito",logoText:"MPR",colors:{primary:"#12336b",accent:"#e0a020"}},{name:"Los Reyes",logoText:"LR",colors:{primary:"#1b2f8f",accent:"#d32020"},logoData:c.toDataURL()}];
-for(const L of A){const t=performance.now();const r=await relieveDeLiga(L);const i=new Image();i.src=r.cielo;document.body.append(i);console.log(performance.now()-t);const p=document.createElement("div");p.textContent=Math.round(performance.now()-t)+" ms";document.body.append(p)}
-document.body.append(await pinturaDeLiga(A[1]));</script>
