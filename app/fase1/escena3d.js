@@ -7,7 +7,7 @@
 import * as THREE from "../../vendor/three.module.min.js";
 
 /* ---------- medidas de la cancha (metros) ---------- */
-const W = 32, L = 58, R = 6.2, CREST = 9.4;
+const W = 32, L = 58, R = 6.2, CREST = 10.4;
 const GOAL_W = 6, GOAL_H = 2.1, BALL_R = 0.11;
 const BALL = new THREE.Vector3(-1.9, BALL_R - 0.004, -8.4);
 const SUN = new THREE.Vector3(-0.62, 0.52, -0.42).normalize();
@@ -78,8 +78,8 @@ uniform sampler2D uNoise; uniform vec3 uSun; uniform float uTime; uniform float 
 #define SKYC vec3(.40,.55,.80)
 #define BOUNCE vec3(.075,.11,.035)
 vec3 tone(vec3 c){ c*=.92; c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14); return pow(clamp(c,0.,1.),vec3(.4545)); }
-float coc(float d){ return uDof*clamp(max((1.15-d)/.95, .16*smoothstep(9.,42.,d)),0.,1.); }
-vec3 haze(vec3 c,float d){ return mix(c,uHaze,1.-exp(-max(d-26.,0.)*.0052)); }
+float coc(float d){ return uDof*clamp(max((1.15-d)/.95, max(.10*smoothstep(8.,24.,d),.50*smoothstep(30.,46.,d))),0.,1.); }
+vec3 haze(vec3 c,float d){ return mix(c,uHaze,(1.-exp(-max(d-34.,0.)*.0040))/(1.+max(cameraPosition.y-2.,0.)*.25)); }
 float cloudShade(vec2 p){ float n=texture2D(uNoise,p/210.+vec2(uTime*.0011,uTime*.0006)).r; return mix(.58,1.,smoothstep(.36,.52,n)); }
 `;
 
@@ -118,11 +118,11 @@ float shadowAt(vec3 p){
 `;
 
 const PITCH = /* glsl */`
-uniform sampler2D uCrest; uniform float uCrestOn;
+uniform sampler2D uCrest; uniform float uCrestOn; uniform vec2 uCrestRot;
 float seg(float a,float w,float f){ return 1.-smoothstep(w-f*.6,w+f*.6,abs(a)); }
 float box(vec2 p,vec2 c,vec2 h,float w,float f){ vec2 d=abs(p-c)-h; float o=max(d.x,d.y); return seg(o,w,f); }
 float lines(vec2 p,float f){
-  float w=.062, m=0.;
+  float w=.055, m=0.;
   m=max(m,box(p,vec2(0.),HALF,w,f));
   float inside=step(max(abs(p.x)-HALF.x,abs(p.y)-HALF.y),0.);
   m=max(m,seg(p.y,w,f)*inside);
@@ -143,10 +143,13 @@ vec3 turf(vec2 p,float f,out float paint){
   vec2 o=abs(p)-HALF; float out_=max(o.x,o.y);
   float field=1.-smoothstep(1.4,2.2,out_+(c.r-.5)*.5);
   float band=sin(p.y*3.14159/4.8333); band=smoothstep(-.16,.16,band+(c.g-.5)*.16);
-  vec3 lo=vec3(.066,.150,.022), hi=vec3(.116,.225,.040);
+  vec3 lo=vec3(.058,.122,.024), hi=vec3(.104,.190,.041);
   vec3 g=mix(lo,hi,mix(.45,band,field*.92));
-  g*=mix(.78,1.20,a.r)*mix(.84,1.16,b.g)*mix(.80,1.2,c.b)*mix(.62,1.38,d.a)*mix(.8,1.2,d.b);
-  g=mix(g,vec3(.205,.205,.062)*mix(.7,1.2,d.b),smoothstep(.56,.86,b.r)*.34+smoothstep(.62,.9,a.g)*.22);
+  vec4 e=texture2D(uNoise,mat2(.8,.6,-.6,.8)*p/37.7+.53), k=texture2D(uNoise,mat2(.6,-.8,.8,.6)*p/9.1);
+  float pass=smoothstep(.0,.35,abs(fract(p.y/.8055)-.5)); /* huella de la podadora */
+  g*=mix(.86,1.12,a.r)*mix(.90,1.10,e.g)*mix(.86,1.13,k.b)*mix(.80,1.2,c.b)*mix(.55,1.45,d.a)*mix(.74,1.26,d.b)*mix(.955,1.,pass);
+  g.r*=mix(.90,1.14,e.r);
+  g=mix(g,vec3(.205,.205,.062)*mix(.7,1.2,d.b),smoothstep(.55,1.,e.r*.5+k.r*.3+c.b*.2)*.42*mix(.4,1.,d.b));
   float wear=exp(-dot(vec2(p.x/3.,(abs(p.y)-HALF.y+1.1)/1.7),vec2(p.x/3.,(abs(p.y)-HALF.y+1.1)/1.7)))*.95;
   wear=smoothstep(.34,.95,wear+(b.b-.5)*.5+(c.r-.5)*.5)*.72;
   vec3 dirt=vec3(.255,.185,.105)*mix(.75,1.2,d.b)*mix(.8,1.15,c.b);
@@ -158,14 +161,14 @@ vec3 turf(vec2 p,float f,out float paint){
   rough=mix(rough,vec3(.335,.27,.185)*mix(.82,1.12,c.b)*mix(.86,1.1,d.a),path*.92);
   g=mix(rough,g,field);
   paint=lines(p,f)*mix(.72,.97,smoothstep(.2,.65,d.a+c.b*.4));
-  g=mix(g,vec3(.70,.73,.68),paint*.9);
+  g=mix(g,vec3(.66,.69,.63)*mix(.80,1.1,d.a),paint*.86);
   if(uCrestOn>.5){
-    vec2 uv=vec2(p.x,-p.y)/${CREST.toFixed(1)}+.5;
+    vec2 uv=vec2(p.x*uCrestRot.x+p.y*uCrestRot.y,-(p.y*uCrestRot.x-p.x*uCrestRot.y))/${CREST.toFixed(1)}+.5;
     vec2 gx=dFdx(uv), gy=dFdy(uv);
     if(uv.x>0.&&uv.x<1.&&uv.y>0.&&uv.y<1.){
       vec4 t=textureGrad(uCrest,uv,gx,gy); float al=t.a*mix(.84,1.,smoothstep(.12,.5,d.a));
-      vec3 col=pow(t.rgb/max(t.a,.001),vec3(2.2))*.80*mix(.82,1.12,d.a)*mix(.9,1.08,c.b);
-      g=mix(g,col,al*.96); paint=max(paint,al);
+      vec3 col=pow(t.rgb/max(t.a,.001),vec3(2.2))*.72*mix(.62,1.24,d.a)*mix(.78,1.16,d.b)*mix(.86,1.1,c.b)+.012;
+      g=mix(g,col,al*mix(.80,.96,c.b)); paint=max(paint,al);
     }
   }
   return g;
@@ -174,20 +177,20 @@ vec3 turf(vec2 p,float f,out float paint){
 
 const GROUND_VS = /* glsl */`varying vec3 vP; varying float vD; void main(){ vec4 w=modelMatrix*vec4(position,1.); vP=w.xyz; vec4 v=viewMatrix*w; vD=-v.z; gl_Position=projectionMatrix*v; }`;
 const GROUND_FS = COMMON + SHADOW + PITCH + /* glsl */`
-uniform float uBlades; uniform vec3 uTree[14];
+uniform float uBlades; uniform vec3 uTree[16];
 varying vec3 vP; varying float vD;
 void main(){
   float f=length(fwidth(vP.xz)); float paint; vec3 a=turf(vP.xz,f,paint);
   float d=length(vP-cameraPosition); vec3 V=(cameraPosition-vP)/d;
   float s=shadowAt(vP)*cloudShade(vP.xz);
-  for(int i=0;i<14;i++){ vec3 T=uTree[i]; vec3 c=vec3(T.x,T.z*1.15,T.y)-vP; float t=dot(c,uSun); float q=length(c-uSun*t)/T.z; q+=(texture2D(uNoise,vP.xz/3.1).b-.5)*.55; s*=mix(1.,smoothstep(.72,1.02,q),.72*step(0.,t)); }
+  for(int i=0;i<16;i++){ vec3 T=uTree[i]; vec3 c=vec3(T.x,T.z*1.15,T.y)-vP; float t=dot(c,uSun); float q=length(c-uSun*t)/T.z; q+=(texture2D(uNoise,vP.xz/3.1).b-.5)*.55; s*=mix(1.,smoothstep(.72,1.02,q),.72*step(0.,t)); }
   float ao=1.; float bd=length(vP.xz-uBall.xz); ao=mix(.30,1.,smoothstep(.02,.17,bd));
   /* a ras de suelo se ven las puntas encendidas a contraluz */
   float graze=pow(1.-clamp(V.y,0.,1.),5.); float back=pow(max(dot(-V,uSun),0.),2.);
   vec4 n1=texture2D(uNoise,vP.xz/2.3), n2=texture2D(uNoise,vP.xz/.61);
-  float tuft=mix(1.,mix(.52,1.42,n1.b*.5+n2.a*.5),graze*.9);
+  float tuft=mix(1.,mix(.52,1.42,n1.b*.5+n2.a*.5),graze*.9); float close=1.-smoothstep(1.5,7.,d); vec4 n3=texture2D(uNoise,vP.xz/.19); tuft*=mix(1.,mix(.45,1.5,n3.b*.4+n3.a*.6),close);
   vec3 col=a*(SUNC*uSun.y*s*(1.+graze*.55)+SKYC*.78*ao)*tuft;
-  col+=a*vec3(1.5,1.7,.5)*back*graze*s*1.5*(1.-paint);
+  col+=a*vec3(1.4,1.6,.6)*back*graze*s*1.1*(1.-paint);
   float near=1.-smoothstep(5.,12.,d); col*=mix(1.,.52,near*uBlades);
   gl_FragColor=vec4(tone(haze(col,d)),coc(d));
 }`;
@@ -210,7 +213,7 @@ void main(){
   float paint; 
   vec4 b=texture2D(uNoise,root.xz/17.3+.37), c=texture2D(uNoise,root.xz/2.7);
   float band=smoothstep(-.16,.16,sin(root.z*3.14159/4.8333));
-  vec3 g=mix(vec3(.070,.165,.020),vec3(.118,.245,.036),band*.6+.2);
+  vec3 g=mix(vec3(.050,.116,.021),vec3(.082,.166,.034),band*.6+.2);
   g*=mix(.80,1.22,b.g)*mix(.72,1.3,c.b)*mix(.70,1.34,aB.z);
   g=mix(g,vec3(.27,.255,.085),step(.93,aB.w)*.75+smoothstep(.6,.9,b.r)*.18);
   float lam=max(dot(N,uSun),0.), tr=max(dot(-N,uSun),0.);
@@ -218,7 +221,7 @@ void main(){
   float ao=mix(.16,1.,smoothstep(0.,.85,h)); float bd=length(root.xz-uBall.xz); ao*=mix(.42,1.,smoothstep(.05,.2,bd));
   vec3 H=normalize(V+uSun); float sp=pow(max(dot(N,H),0.),26.)*.20*h;
   vec3 col=g*(SUNC*(lam*.80+.24)*sh*ao+SKYC*.80*ao+BOUNCE);
-  col+=g*vec3(1.9,1.85,.55)*tr*SUNC*.34*sh*mix(.35,1.,h);
+  col+=g*vec3(1.55,1.7,.62)*tr*SUNC*.30*sh*mix(.35,1.,h);
   col+=SUNC*sp*sh*.5;
   vC=tone(haze(col,r)); vCoc=coc(r);
   gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
@@ -236,9 +239,9 @@ function bladeGeometry(count, spread) {
   const ox = BALL.x + 0.17, oz = BALL.z + 1.75, r0 = 0.34, r1 = 17;
   for (let i = 0; i < count; i++) {
     const r = r0 * Math.pow(r1 / r0, Math.pow(rand(), 0.94)), th = (rand() * 2 - 1) * spread;
-    const lod = Math.max(1, r / 2.1);
+    const lod = Math.max(1, r / 2.1), edge = (1 - ss(spread * 0.72, spread, Math.abs(th))) * (1 - ss(r1 * 0.6, r1, r));
     a[i * 4] = ox + Math.sin(th) * r; a[i * 4 + 1] = oz - Math.cos(th) * r; a[i * 4 + 2] = rand() * 6.283;
-    a[i * 4 + 3] = (0.026 + rand() * 0.026) * (rand() > 0.96 ? 1.35 : 1);
+    a[i * 4 + 3] = (0.019 + rand() * 0.021) * (rand() > 0.965 ? 1.4 : 1) * (0.05 + 0.95 * edge);
     b[i * 4] = (0.0012 + rand() * 0.0013) * lod; b[i * 4 + 1] = (rand() - 0.3) * 1.1; b[i * 4 + 2] = rand(); b[i * 4 + 3] = rand();
   }
   g.setAttribute("aA", new THREE.InstancedBufferAttribute(a, 4)); g.setAttribute("aB", new THREE.InstancedBufferAttribute(b, 4));
@@ -300,7 +303,7 @@ void main(){
   if(uUseMap>.5&&abs(N.z)>.5){ vec4 t=texture2D(uMap,vUv); a=mix(a,pow(t.rgb/max(t.a,.001),vec3(2.2)),t.a); }
   a*=mix(.86,1.06,texture2D(uNoise,vP.xy*.7+vP.z*.3).b);
   vec3 V=normalize(cameraPosition-vP),H=normalize(V+uSun); float cl=cloudShade(vP.xz);
-  vec3 col=a*(SUNC*max(dot(N,uSun),0.)*.72*cl+mix(BOUNCE*3.2,SKYC*1.02,N.y*.5+.5));
+  vec3 col=a*(SUNC*max(dot(N,uSun),0.)*.72*cl+mix(vec3(.34,.38,.26),vec3(.66,.74,.86),N.y*.5+.5));
   col*=mix(.55,1.,smoothstep(0.,.35,vP.y)); col+=SUNC*pow(max(dot(N,H),0.),60.)*.16*cl;
   gl_FragColor=vec4(tone(haze(col,vD)),coc(vD));
 }`;
@@ -309,7 +312,7 @@ void main(){
 const NET_FS = COMMON + /* glsl */`
 varying vec3 vP; varying vec2 vUv; varying float vD; 
 float th(float u){ float f=fwidth(u), d=abs(fract(u)-.5); float w=.055; float s=1.-smoothstep(w,w+f,.5-d); return mix(s,w*2.6,clamp(f*1.3-.25,0.,1.)); }
-void main(){ vec2 c=vUv/.13; float a=max(th(c.x+c.y),th(c.x-c.y)); a*=.86;
+void main(){ vec2 c=vUv/.13; float a=max(th(c.x+c.y),th(c.x-c.y)); a*=.55;
   vec3 col=vec3(.80)*(SUNC*.36*cloudShade(vP.xz)+SKYC*.9); gl_FragColor=vec4(tone(haze(col,vD)),a); }`;
 const NET_VS = /* glsl */`varying vec3 vP; varying vec2 vUv; varying float vD; uniform float uTime; uniform sampler2D uNoise;
 void main(){ vUv=uv; vec4 w=modelMatrix*vec4(position,1.); float n=texture2D(uNoise,uv*.11+vec2(uTime*.02,0.)).r-.5; w.z+=n*.22*color2(uv); vP=w.xyz; vec4 v=viewMatrix*w; vD=length(v.xyz); gl_Position=projectionMatrix*v; }`
@@ -318,10 +321,10 @@ void main(){ vUv=uv; vec4 w=modelMatrix*vec4(position,1.); float n=texture2D(uNo
 /* ---------- árboles ---------- */
 const TREE_VS = /* glsl */`attribute vec3 aO; attribute vec4 aQ; attribute vec3 aN; varying vec2 vUv; varying vec3 vN; varying float vD; varying float vV; varying vec3 vP;
 uniform float uTime; vec3 rot(vec4 q,vec3 v){ return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v); }
-void main(){ vUv=uv; vN=aN; vV=fract(aO.x*7.13+aO.z*3.7); float s=.85+vV*.7; vec3 p=aO+rot(aQ,position*s); p.x+=sin(uTime*.9+aO.x+aO.y)*.03; vP=p; vec4 v=viewMatrix*vec4(p,1.); vD=length(v.xyz); gl_Position=projectionMatrix*v; }`;
+void main(){ vUv=uv; vN=aN; vV=fract(aO.x*7.13+aO.z*3.7); float s=.42+vV*.34; vec3 p=aO+rot(aQ,position*s); p.x+=sin(uTime*.9+aO.x+aO.y)*.03; vP=p; vec4 v=viewMatrix*vec4(p,1.); vD=length(v.xyz); gl_Position=projectionMatrix*v; }`;
 const TREE_FS = COMMON + /* glsl */`uniform sampler2D uLeaf; varying vec2 vUv; varying vec3 vN; varying float vD; varying float vV; varying vec3 vP;
-void main(){ vec4 t=texture2D(uLeaf,vUv); if(t.a<.42) discard; float v=t.r/t.a;
-  vec3 a=mix(vec3(.040,.085,.022),vec3(.115,.155,.040),vV*.6+.1)*mix(.55,1.35,v);
+void main(){ vec4 t=texture2D(uLeaf,vUv); if(t.a<.5) discard; float v=t.r/t.a;
+  vec3 a=mix(vec3(.026,.056,.018),vec3(.070,.104,.032),vV*.7+.05)*mix(.45,1.45,v);
   float l=dot(vN,uSun); vec3 col=a*(SUNC*(max(l,0.)*.95+.05)+SKYC*mix(.25,.95,vN.y*.5+.5)); col+=a*vec3(1.4,1.5,.4)*max(-l,0.)*.35;
   gl_FragColor=vec4(tone(haze(col,vD)),coc(vD)); }`;
 
@@ -336,10 +339,10 @@ void main(){
   float sd=max(dot(d,uSun),0.); c+=vec3(1.,.82,.52)*(pow(sd,7.)*.24+pow(sd,60.)*.4);
   c=mix(c,vec3(.86,.86,.84),exp(-y*17.)*.55);
   /* cúmulos: base plana, copa iluminada */
-  vec2 p=d.xz/(y+.11)*.052+vec2(uTime*.00075,uTime*.0003);
-  float n=fb(p), ns=fb(p+uSun.xz*.016);
-  float keep=1.-.62*smoothstep(.86,.985,dot(d,uClear));
-  float cov=smoothstep(.505,.70,n*keep+.03*(1.-keep)), dens=smoothstep(.52,.86,n);
+  vec2 p=d.xz/(y+.16)*.105+vec2(uTime*.00075,uTime*.0003);
+  float n=fb(p), ns=fb(p+normalize(uSun.xz)*.012);
+  float keep=1.-.62*smoothstep(.90,.99,dot(d,uClear));
+  float cov=smoothstep(.49,.63,n-.20*(1.-keep)/.62), dens=smoothstep(.52,.82,n);
   float lit=clamp(.80+(n-ns)*4.2-dens*.30,0.,1.25);
   vec3 cc=mix(vec3(.50,.565,.67),vec3(1.05,1.02,.97),lit); cc+=vec3(.5,.38,.2)*pow(sd,5.)*.6;
   float wisps=smoothstep(.42,.9,texture2D(uNoise,p*vec2(.55,1.9)+.21).g)*.20;
@@ -426,13 +429,14 @@ export function crearEscena(host, opt) {
   camera.rotation.order = "YXZ";
   const noise = noiseTexture(512, aniso);
   const rand = rng(5);
-  const trees = Array.from({ length: 14 }, (_, i) => {
-    const back = i < 8; const r = 2.0 + rand() * 1.5;
-    return back ? new THREE.Vector3(-25 + i * 7.1 + rand() * 3, -(L / 2) - 11.5 - rand() * 6, r) : new THREE.Vector3((i % 2 ? 1 : -1) * (27.5 + rand() * 6), -20 + (i - 8) * 10 + rand() * 5, r);
+  const trees = Array.from({ length: 16 }, (_, i) => {
+    const back = i < 10; const r = (2.1 + rand() * 1.5) * (i > 3 && i < 8 ? 0.8 : 1);
+    if (i > 13) return new THREE.Vector3(i === 14 ? -11 : 12.2, L / 2 + (i === 14 ? 13 : 9.8), 2.5);
+    return back ? new THREE.Vector3(-29 + i * 6.3 + rand() * 2.4, -(L / 2) - 15 - rand() * 7, r) : new THREE.Vector3((i % 2 ? 1 : -1) * (27.5 + rand() * 6), -14 + (i - 10) * 10 + rand() * 5, r);
   });
   const U = {
     uNoise: { value: noise }, uSun: { value: SUN }, uTime: { value: 0 }, uDof: { value: 0 }, uHaze: { value: new THREE.Vector3(0.66, 0.76, 0.86) },
-    uCrest: { value: canvasTexture(opt.crest, aniso) }, uCrestOn: { value: 1 }, uBall: { value: BALL }, uBallY: { value: BALL.y }, uBlades: { value: 0 }, uGrow: { value: 0 },
+    uCrest: { value: canvasTexture(opt.crest, aniso) }, uCrestOn: { value: 1 }, uCrestRot: { value: new THREE.Vector2(1, 0) }, uBall: { value: BALL }, uBallY: { value: BALL.y }, uBlades: { value: 0 }, uGrow: { value: 0 },
     uTree: { value: trees },
   };
   const mat = (vs, fs, extra = {}, props = {}) => new THREE.ShaderMaterial({ vertexShader: vs, fragmentShader: fs, uniforms: { ...U, ...extra }, ...props });
@@ -466,8 +470,8 @@ export function crearEscena(host, opt) {
     for (let i = 0; i < 6; i++) parts.push([box(0.12, 0.42, 0.62, sx * 21.18, 11.02 + (i % 2) * 0.56, z - 0.8 + Math.floor(i / 2) * 0.8), [0.92, 0.92, 0.86]]);
   }
   /* gradas y bancas a los costados */
-  for (let r = 0; r < 4; r++) for (const z of [-7, 7]) parts.push([box(0.55, 0.12, 11, 20.2 + r * 0.7, 0.45 + r * 0.38, z), [0.52, 0.54, 0.55]], [box(0.08, 0.4 + r * 0.38, 11, 20.45 + r * 0.7, (0.4 + r * 0.38) / 2, z), [0.18, 0.2, 0.21]]);
-  for (const z of [-7.5, 7.5]) parts.push([box(0.5, 0.08, 5, -19.2, 0.46, z), [0.55, 0.57, 0.58]], [box(1.5, 0.07, 5.6, -19.5, 2.15, z), lin(opt.colors.primary)], [box(0.07, 2.1, 5.6, -20.2, 1.05, z), [0.4, 0.43, 0.45]]);
+  for (let r = 0; r < 4; r++) for (const z of [-7, 7]) parts.push([box(0.55, 0.12, 11, 20.2 + r * 0.7, 0.45 + r * 0.38, z), [0.30, 0.31, 0.31]], [box(0.08, 0.4 + r * 0.38, 11, 20.45 + r * 0.7, (0.4 + r * 0.38) / 2, z), [0.18, 0.2, 0.21]]);
+  for (const z of [-7.5, 7.5]) parts.push([box(0.5, 0.08, 5, -19.2, 0.46, z), [0.55, 0.57, 0.58]], [box(1.5, 0.07, 5.6, -19.5, 2.15, z), lin(opt.colors.primary).map((v) => v * 0.5 + 0.01)], [box(0.07, 2.1, 5.6, -20.2, 1.05, z), [0.4, 0.43, 0.45]]);
   const solid = new THREE.Mesh(merge(parts), mat(SOLID_VS, SOLID_FS, { uMap: { value: null }, uUseMap: { value: 0 } })); scene.add(solid);
   const bp = [], prim = lin(opt.colors.primary).map((v) => v * 0.55 + 0.004);
   for (const s of [-1, 1]) for (let i = -2; i <= 2; i++) bp.push([box(5.9, 0.86, 0.1, i * 6, 0.47, s * (L / 2 + 3)), prim]);
@@ -478,12 +482,12 @@ export function crearEscena(host, opt) {
 
   /* árboles */
   {
-    const per = 170, n = trees.length * per, g = new THREE.InstancedBufferGeometry(), base = new THREE.PlaneGeometry(1, 1);
+    const per = 620, n = trees.length * per, g = new THREE.InstancedBufferGeometry(), base = new THREE.PlaneGeometry(1, 1);
     g.setAttribute("position", base.attributes.position); g.setAttribute("uv", base.attributes.uv); g.setIndex(base.index);
     const o = new Float32Array(n * 3), qn = new Float32Array(n * 4), nn = new Float32Array(n * 3), v = new THREE.Vector3(), qt = new THREE.Quaternion(), e = new THREE.Euler();
     trees.forEach((t, k) => { for (let i = 0; i < per; i++) {
-      const j = k * per + i; v.set(rand() * 2 - 1, rand() * 2 - 1, rand() * 2 - 1).normalize(); const lump = 0.78 + 0.28 * Math.sin(v.x * 4 + k) * Math.cos(v.z * 5 + k * 2);
-      const rr = t.z * (0.72 + rand() * 0.3) * lump; o[j * 3] = t.x + v.x * rr; o[j * 3 + 1] = t.z * 1.2 + v.y * rr * 1.02 + 0.3; o[j * 3 + 2] = t.y + v.z * rr;
+      const j = k * per + i; v.set(rand() * 2 - 1, rand() * 2 - 1, rand() * 2 - 1).normalize(); const lump = 0.80 + 0.20 * Math.sin(v.x * 4 + k) * Math.cos(v.z * 5 + k * 2);
+      const rr = t.z * (0.45 + 0.55 * Math.sqrt(rand())) * lump; o[j * 3] = t.x + v.x * rr; o[j * 3 + 1] = t.z * 1.2 + v.y * rr * 1.02 + 0.3; o[j * 3 + 2] = t.y + v.z * rr;
       nn[j * 3] = v.x; nn[j * 3 + 1] = v.y; nn[j * 3 + 2] = v.z;
       e.set(rand() * 6.28, rand() * 6.28, rand() * 6.28); qt.setFromEuler(e); qn[j * 4] = qt.x; qn[j * 4 + 1] = qt.y; qn[j * 4 + 2] = qt.z; qn[j * 4 + 3] = qt.w; } });
     g.setAttribute("aO", new THREE.InstancedBufferAttribute(o, 3)); g.setAttribute("aQ", new THREE.InstancedBufferAttribute(qn, 4)); g.setAttribute("aN", new THREE.InstancedBufferAttribute(nn, 3)); g.instanceCount = n;
@@ -502,7 +506,7 @@ export function crearEscena(host, opt) {
   function buildGrass() {
     if (grass) { scene.remove(grass); grass.geometry.dispose(); }
     const wide = camera.aspect > 0.8; const n = Math.round((q >= 2 ? 74000 : q >= 1.5 ? 52000 : 34000) * (wide ? 1.45 : 1));
-    grass = new THREE.Mesh(bladeGeometry(n, wide ? 0.78 : 0.42), grassMat); grass.frustumCulled = false; scene.add(grass);
+    grass = new THREE.Mesh(bladeGeometry(n, wide ? 0.92 : 0.56), grassMat); grass.frustumCulled = false; scene.add(grass);
   }
 
   /* lente */
@@ -520,19 +524,19 @@ export function crearEscena(host, opt) {
     // aérea: la cancha cabe a lo ancho en el celular; acostada en computadora
     const tan = Math.tan(A.fov / 2 * DEG), tilt = 11 * DEG;
     const H = land ? Math.max((L + 5) / (2 * tan * asp), (W + 8) / (2 * tan)) : Math.max((W + 2.6) / (2 * tan * asp), (L * 0.72) / (2 * tan));
-    A.yaw = land ? -Math.PI / 2 : 0; A.pitch = -Math.PI / 2 + tilt;
+    A.yaw = land ? -Math.PI / 2 : 0; U.uCrestRot.value.set(land ? 0 : 1, land ? 1 : 0); A.pitch = -Math.PI / 2 + tilt;
     const shift = land ? 0.02 : opt.aerialShift ?? 0.055; // sube el centro para dejar lugar al texto
     const back = Math.tan(tilt) * H + shift * 2 * tan * H;
     A.pos.set(land ? -back : 0, H, land ? 0 : back);
     // al ras: balón a la izquierda, portería a la derecha, según el ancho de pantalla
     G.fov = land ? 40 : 50; const tv = Math.tan(G.fov / 2 * DEG), th = tv * asp;
-    const bx = land ? -0.46 : -0.44, gx = land ? 0.40 : 0.36, dist = land ? 1.55 : 1.62, hC = land ? 0.27 : 0.285;
+    const bx = land ? -0.46 : -0.44, gx = land ? 0.40 : 0.31, dist = land ? 1.55 : 1.62, hC = land ? 0.27 : 0.285;
     const ab = Math.atan(bx * th), ag = Math.atan(gx * th); let cx = BALL.x + 0.3; const cz = BALL.z + dist;
     for (let i = 0; i < 24; i++) { const wb = Math.atan2(BALL.x - cx, dist), wg = Math.atan2(0 - cx, cz + L / 2); cx += ((ag - ab) - (wg - wb)) * dist * 0.8; }
     const wg = Math.atan2(-cx, cz + L / 2); G.yaw = -(wg - ag);
     G.pos.set(cx, hC, cz); G.pitch = (land ? 6.2 : 7.6) * DEG;
     // escudo arriba y detrás de la portería
-    const D = 120, up = land ? 0.40 : 0.40, sx = land ? 0.40 : 0.0, size = land ? 0.62 : Math.min(0.62, 0.86 * asp);
+    const D = 120, up = land ? 0.44 : 0.40, sx = land ? 0.40 : 0.0, size = land ? 0.45 : Math.min(0.62, 0.86 * asp);
     const e = new THREE.Euler(G.pitch, G.yaw, 0, "YXZ"), dir = new THREE.Vector3(sx * th, up * tv, -1).applyEuler(e);
     lock.position.copy(G.pos).addScaledVector(dir, D); lock.quaternion.setFromEuler(e); lock.scale.setScalar(size * 2 * tv * D);
     sky.material.uniforms.uClear.value.copy(dir).normalize();
@@ -552,8 +556,8 @@ export function crearEscena(host, opt) {
   let t = opt.start || 0, need = true, par = { x: 0, y: 0, tx: 0, ty: 0 };
   function place(time) {
     const e = t, low = ss(0.3, 1, e), y = A.pos.y * Math.pow(G.pos.y / A.pos.y, e);
-    const k = ss(0.04, 0.96, e); const sway = reduced ? 0 : 1;
-    camera.position.set(mix(A.pos.x, G.pos.x, k), y, mix(A.pos.z * (1 - ss(0, 0.62, e)), G.pos.z + 3.2 * (1 - ss(0.6, 1, e)), k));
+    const k = ss(0.02, 0.60, e); const sway = reduced ? 0 : 1;
+    camera.position.set(mix(A.pos.x, G.pos.x, k), y, mix(A.pos.z * (1 - ss(0, 0.6, e)), G.pos.z + 1.7 * (1 - ss(0.62, 1, e)), k));
     camera.rotation.set(mix(A.pitch, G.pitch, ss(0.42, 1, e)), mix(A.yaw, G.yaw, ss(0.08, 0.86, e)), 0);
     if (sway) {
       const a = 1 - low; camera.position.x += Math.sin(time * 0.17) * 0.9 * a + Math.sin(time * 0.4) * 0.004 * low; camera.position.z += Math.cos(time * 0.13) * 0.7 * a;
@@ -561,7 +565,7 @@ export function crearEscena(host, opt) {
     }
     camera.position.x += par.x * mix(2.2, 0.05, low); camera.position.y += -par.y * mix(0, 0.03, low); camera.rotation.y -= par.x * mix(0.004, 0.02, low); camera.rotation.x -= par.y * mix(0.006, 0.012, low);
     camera.fov = mix(A.fov, G.fov, ss(0.25, 0.95, e)); camera.updateProjectionMatrix();
-    U.uGrow.value = ss(9, 2.2, y) || 0; U.uGrow.value = 1 - ss(2.2, 9, y); U.uBlades.value = U.uGrow.value; grass.visible = U.uGrow.value > 0.01;
+    U.uGrow.value = ss(0.76, 0.96, e); U.uBlades.value = U.uGrow.value; grass.visible = U.uGrow.value > 0.01;
     U.uDof.value = ss(0.72, 1, e); lockMat.uniforms.uA.value = ss(0.66, 0.96, e); lock.visible = lockMat.uniforms.uA.value > 0.01;
   }
   function draw(time) {
