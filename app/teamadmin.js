@@ -4,7 +4,7 @@ import { esc } from "./util.js";
 import { api } from "./cloud.js";
 import { open, close, say, guard, reload } from "./sheet.js";
 import { POS } from "./views/plantel.js";
-import { sorted, versus, whenText } from "./matches.js";
+import { sorted, versus, goles, whenText } from "./matches.js";
 import { dominant, themeFrom } from "./color.js";
 import { toast } from "./ui.js";
 import { aCampo, deCampo } from "./hora.js";
@@ -95,7 +95,7 @@ function calSheet(ctx) {
   const ms = sorted(ctx.team);
   open("Calendario", ms.length + " partidos", `<div class="row-acts"><button type="button" class="btn" data-cl="ta-match">Agregar partido</button></div>
     ${ms.map((m) => { const done = !!m.score;
-      return `<div class="cl-row static"><span><b>${esc(versus(m, ctx.club.name))}</b><small>${esc((m.jornada ? m.jornada + " · " : "") + whenText(m.date))}${m.venue ? " · " + esc(m.venue) : ""}${done ? " · resultado " + m.score.for + "-" + m.score.against : ""}</small></span>
+      return `<div class="cl-row static"><span><b>${esc(versus(m, ctx.club.name))}</b><small>${esc((m.jornada ? m.jornada + " · " : "") + whenText(m.date))}${m.venue ? " · " + esc(m.venue) : ""}${done ? " · resultado " + goles(m).join("-") : ""}</small></span>
         <span class="acts"><button type="button" class="btn sm ghost" data-cl="ta-match" data-m="${esc(m.id)}">Editar</button>${done ? "" : `<button type="button" class="btn sm ghost" data-cl="ta-mdel" data-m="${esc(m.id)}">Quitar</button>`}</span></div>`; }).join("") || '<p class="hint">Aún no hay partidos.</p>'}
     <p class="hint">Los partidos con resultado no se pueden quitar: son historial.</p>`);
 }

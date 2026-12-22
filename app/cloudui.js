@@ -264,8 +264,9 @@ function regSheet(ctx, k) {
 
 function resultSheet(ctx, mid) {
   const m = ctx.team.matches.find((x) => x.id === mid), rows = active(ctx);
+  const campo = (n, k) => `<label>${esc(n)}<input name="${k}" type="number" min="0" max="99" inputmode="numeric" required></label>`, sf = campo(ctx.club.name, "sf"), sa = campo(m.rival, "sa");
   open("Resultado", versus(m, ctx.club.name) + " · " + whenText(m.date), `<form data-form="result" data-m="${esc(mid)}" class="fld">
-    <div class="score"><label>${esc(ctx.club.name)}<input name="sf" type="number" min="0" max="99" inputmode="numeric" required></label><label>${esc(m.rival)}<input name="sa" type="number" min="0" max="99" inputmode="numeric" required></label></div>
+    <div class="score">${m.home === false ? sa + sf : sf + sa}</div>
     <span class="lbl">Quiénes jugaron (marca) y sus goles / pases de gol</span>
     ${rows.map((r) => `<div class="pl"><label class="opt"><input type="checkbox" name="pl" value="${esc(r.player)}"><span>${esc(nameOf(ctx, r.player))}</span></label><input name="g_${esc(r.player)}" type="number" min="0" max="20" placeholder="G" aria-label="Goles"><input name="a_${esc(r.player)}" type="number" min="0" max="20" placeholder="A" aria-label="Asistencias"></div>`).join("")}
     <button class="btn" type="submit">Guardar resultado</button></form>`);

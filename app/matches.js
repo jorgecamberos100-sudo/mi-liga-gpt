@@ -31,10 +31,13 @@ export function versus(m, clubName) {
   return m.home === false ? `${m.rival} vs ${clubName}` : m.home === true ? `${clubName} vs ${m.rival}` : `vs ${m.rival}`;
 }
 
+// Goles en el mismo orden que los nombres de versus(): de visita, primero el rival.
+export const goles = (m) => (m.home === false ? [m.score.against, m.score.for] : [m.score.for, m.score.against]);
+
 export function result(m) {
   if (!m.score) return null;
   const { for: f, against: a } = m.score;
-  return { text: `${f} - ${a}`, kind: f > a ? "win" : f < a ? "loss" : "draw", label: f > a ? "Ganamos" : f < a ? "Perdimos" : "Empate" };
+  return { text: goles(m).join(" - "), kind: f > a ? "win" : f < a ? "loss" : "draw", label: f > a ? "Ganamos" : f < a ? "Perdimos" : "Empate" };
 }
 
 // Asistencia del partido: de la app (cuentas) o, si no hay, de la encuesta del grupo guardada en el archivo.
