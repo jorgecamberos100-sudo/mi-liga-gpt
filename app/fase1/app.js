@@ -16,6 +16,7 @@ const $app = document.getElementById("app");
 /* ---------- utilidades ---------- */
 export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const money = (n) => "$" + Number(n || 0).toLocaleString("es-MX", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " MXN";
+const pesos = (n) => "$" + Number(n || 0).toLocaleString("es-MX", { maximumFractionDigits: 2 }); // corto, para etiquetas
 const uid = (p) => p + "-" + Math.random().toString(36).slice(2, 9);
 function fmtDate(iso) {
   if (!iso) return "";
@@ -244,11 +245,16 @@ function fixtureCard(m, opts = {}) {
     <span class="fixture-team">${shieldSVG(h)}<span>${esc(h.name)}</span></span>
     <span class="fx-mid">${played ? `<span class="score"><b>${m.homeGoals}</b><i></i><b>${m.awayGoals}</b></span><small>Final</small>` : `<span class="fx-hora">${hora12(m.time)}</span><small>${esc(fmtDateShort(m.dateISO))}</small>`}</span>
     <span class="fixture-team">${shieldSVG(a)}<span>${esc(a.name)}</span></span>
-    <span class="fixture-meta">${esc(jornada(m.round))} · ${esc(m.venue)}${played ? ` · ${esc(fmtDateShort(m.dateISO))}` : ""}${cross ? ` · <em>Categoría ${esc(h.category)} contra ${esc(a.category)}${m.pointsOverride ? `, puntos ${m.pointsOverride.home}–${m.pointsOverride.away}` : ""}</em>` : ""}</span>
+    <span class="fixture-meta">${opts.corto ? "" : `${esc(jornada(m.round))} · `}${esc(m.venue)}${played && !opts.corto ? ` · ${esc(fmtDateShort(m.dateISO))}` : ""}${cross ? ` · <em>Categoría ${esc(h.category)} contra ${esc(a.category)}${m.pointsOverride ? `, puntos ${m.pointsOverride.home}–${m.pointsOverride.away}` : ""}</em>` : ""}</span>
     ${opts.note ? `<span class="hint">${esc(opts.note)}</span>` : ""}
   </a>`;
 }
-const fixtureList = (arr) => `<div class="fixtures">${arr.map((m) => fixtureCard(m)).join("")}</div>`;
+const fixtureList = (arr, corto = false) => `<div class="fixtures">${arr.map((m) => fixtureCard(m, { corto })).join("")}</div>`;
+/* Primero lo que viene, luego lo que falta capturar y al final lo jugado, de lo más nuevo a lo más viejo. */
+function rondasEnOrden(list) {
+  const g = [...new Set(list.map((m) => m.round))].map((r) => { const ms = list.filter((m) => m.round === r); return { r, ms, jugada: ms.every((m) => m.status === "played" || m.dateISO < new Date().toISOString().slice(0, 10)), k: cuando(ms[0]) }; });
+  return [...g.filter((x) => !x.jugada).sort((a, b) => a.k.localeCompare(b.k)), ...g.filter((x) => x.jugada).sort((a, b) => b.k.localeCompare(a.k))];
+}
 function emptyState(title, text, actionHtml = "") {
   return `<div class="empty">${marcaMiLiga(44)}<h2 class="display">${esc(title)}</h2><p>${esc(text)}</p>${actionHtml}</div>`;
 }
@@ -341,7 +347,6 @@ function viewCalendario() {
   let list = S.matches.slice().sort((a, b) => cuando(a).localeCompare(cuando(b)));
   if (ui.calTeam) list = list.filter((m) => m.homeId === ui.calTeam || m.awayId === ui.calTeam);
   if (ui.calRound) list = list.filter((m) => m.round === ui.calRound);
-  const grupos = [...new Set(list.map((m) => m.round))];
   const body = `<div class="filtros">
     <label class="field"><span class="label">Equipo</span>
       <select class="select" data-change="cal-team"><option value="">Todos</option>
@@ -350,7 +355,7 @@ function viewCalendario() {
       <select class="select" data-change="cal-round"><option value="">Todas</option>
       ${rounds.map((r) => `<option value="${esc(r)}" ${ui.calRound === r ? "selected" : ""}>${esc(jornada(r))}</option>`).join("")}</select></label>
   </div>
-  ${list.length ? grupos.map((g) => { const ms = list.filter((m) => m.round === g); return `<section class="sec"><div class="section-head"><h2 class="display">${esc(jornada(g))}</h2><span>${esc(fmtDate(ms[0].dateISO))}</span></div>${fixtureList(ms)}</section>`; }).join("") : emptyState("Sin partidos con ese filtro", "Prueba con otro equipo u otra jornada.")}
+  ${list.length ? rondasEnOrden(list).map((g) => `<section class="sec"><div class="section-head"><h2 class="display">${esc(jornada(g.r))}</h2><span>${esc(fmtDateShort(g.ms[0].dateISO))}</span></div>${fixtureList(g.ms, true)}</section>`).join("") : emptyState("Sin partidos con ese filtro", "Prueba con otro equipo u otra jornada.")}
   ${shareBtn("Compartir calendario", `Calendario de ${S.league.name}`, "/liga/calendario", "btn btn-wa btn-block")}`;
   return layout("public", "Calendario", body, { sub: `Torneo ${S.tournament.name}` });
 }
@@ -533,13 +538,13 @@ function viewOrgInicio() {
   const body = `
   <section class="league-head">${leagueLogo("lg")}<div>
     <h2 class="display league-name">${esc(S.league.name)}</h2>
-    <p class="muted">Panel del organizador · Torneo ${esc(S.tournament.name)}</p></div></section>
+    <p class="muted">Torneo ${esc(S.tournament.name)}</p></div></section>
   <h3 class="section-title display">Te falta hoy</h3>
   <div class="card card-flat list">
-    ${cap.length ? row("/org/partidos", "clipboard", `Capturar ${cap.length} ${cap.length===1?"resultado":"resultados"}`, `${cap[0].round} ya se jugó`, String(cap.length)) : ""}
-    ${pendingPlayers.length ? row("/org/jugadores", "users", `Aprobar ${pendingPlayers.length} ${pendingPlayers.length===1?"jugador":"jugadores"}`, "Esperan tu revisión uno por uno", String(pendingPlayers.length)) : ""}
+    ${cap.length ? row("/org/partidos", "clipboard", `Capturar ${cap.length} ${cap.length===1?"resultado":"resultados"}`, `La ${jornada(cap[0].round).toLowerCase()} ya se jugó`, String(cap.length)) : ""}
+    ${pendingPlayers.length ? row("/org/jugadores", "users", `Aprobar ${pendingPlayers.length} ${pendingPlayers.length===1?"jugador":"jugadores"}`, "Esperan tu revisión", String(pendingPlayers.length)) : ""}
     ${openObj.length ? row("/org/sanciones", "alert", `Resolver ${openObj.length} ${openObj.length===1?"objeción":"objeciones"}`, openObj.map((o) => (teamById(o.teamId) || {}).name).join(", "), String(openObj.length)) : ""}
-    ${debt.length ? row("/org/cobros", "money", `${debt.length} ${debt.length===1?"equipo":"equipos"} con saldo`, "Recordatorio listo para WhatsApp", money(debt.reduce((s, t) => s + t.balance, 0))) : ""}
+    ${debt.length ? row("/org/cobros", "money", `${debt.length} ${debt.length===1?"equipo":"equipos"} con saldo`, "Mándales recordatorio", pesos(debt.reduce((s, t) => s + t.balance, 0))) : ""}
     ${!cap.length && !pendingPlayers.length && !openObj.length && !debt.length ? `<div class="list-row">${icon("check")}<span class="list-main"><span class="list-title">Nada pendiente</span><span class="list-sub">Todo al día. A jugar.</span></span></div>` : ""}
   </div>
   <div class="kpi-grid">
@@ -549,28 +554,23 @@ function viewOrgInicio() {
     <a class="kpi card" href="#/org/sanciones"><span class="kpi-num display">${susp.length}</span><span class="kpi-label">Suspensiones vigentes</span></a>
   </div>
   <div class="section-head mt"><h3 class="section-title display">Próxima jornada</h3>
-  ${shareBtn("Compartir jornada", `Próxima jornada de ${S.league.name}`, "/liga", "btn btn-wa btn-sm")}</div>
+  ${shareBtn("Compartir", `Próxima jornada de ${S.league.name}`, "/liga", "btn btn-wa btn-sm")}</div>
   ${next.length ? next.map((m) => fixtureCard(m)).join("") : emptyState("Sin partidos próximos", "Genera el calendario desde Partidos → Torneo.", `<a class="btn btn-primary" href="#/org/torneo">Ir al torneo</a>`)}`;
   return layout("org", "Panel de la liga", body, { sub: S.league.name });
 }
 function viewOrgPartidos() {
   const cap = pendingCapture();
-  const rounds = [...new Set(S.matches.map((m) => m.round))];
   const body = `
-  <div class="row wrap-gap">
-    <a class="btn btn-primary grow" href="#/org/torneo">${icon("trophy")}Torneo y calendario</a>
-    ${shareBtn("Compartir jornada", `Jornada de ${S.league.name}`, "/liga/calendario", "btn btn-wa grow")}
+  <div class="dos-botones">
+    <a class="btn btn-primary grow" href="#/org/torneo">${icon("trophy")}Torneo</a>
+    ${shareBtn("Compartir", `Jornada de ${S.league.name}`, "/liga/calendario", "btn btn-wa grow")}
   </div>
   ${cap.length ? `<h3 class="section-title display mt">Por capturar</h3>
-    ${cap.map((m) => `<div class="card"><div class="fixture-meta"><span>${esc(m.round)} · ${esc(fmtDateShort(m.dateISO))} · ${esc(m.time)}</span><span>${esc(m.venue)}</span></div>
-      <div class="fixture-teams"><span class="fixture-team">${shieldSVG(teamById(m.homeId))}<span>${esc(teamById(m.homeId).name)}</span></span>
-      <span class="fixture-vs">vs</span>
-      <span class="fixture-team">${shieldSVG(teamById(m.awayId))}<span>${esc(teamById(m.awayId).name)}</span></span></div>
+    ${cap.map((m) => `<div class="card con-accion">${fixtureCard(m)}
       <a class="btn btn-primary btn-block" href="#/org/capturar/${m.id}">Capturar resultado</a></div>`).join("")}` : ""}
-  ${rounds.map((r) => `<h3 class="section-title display mt">${esc(r)}</h3>
-    ${S.matches.filter((m) => m.round === r).map((m) => `
-      <div class="card">${fixtureCard(m)}
-      <a class="btn ${m.status === "played" ? "btn-ghost" : "btn-primary"} btn-block" href="#/org/capturar/${m.id}">${m.status === "played" ? "Corregir resultado" : "Capturar resultado"}</a></div>`).join("")}`).join("")}
+  ${rondasEnOrden(S.matches).map((g) => ({ ...g, ms: g.ms.filter((m) => !cap.includes(m)) })).filter((g) => g.ms.length).map((g) => `<div class="section-head mt"><h3 class="section-title display">${esc(jornada(g.r))}</h3><span>${esc(fmtDateShort(g.ms[0].dateISO))}</span></div>
+    ${g.ms.map((m) => `<div class="card con-accion">${fixtureCard(m, { corto: true })}
+      <a class="btn btn-ghost btn-block btn-sm" href="#/org/capturar/${m.id}">${m.status === "played" ? "Corregir resultado" : "Capturar resultado"}</a></div>`).join("")}`).join("")}
   ${!S.matches.length ? emptyState("Todavía no hay calendario", "Agrega equipos y genera el calendario en Torneo.", `<a class="btn btn-primary" href="#/org/torneo">Ir al torneo</a>`) : ""}`;
   return layout("org", "Partidos", body, { sub: S.league.name });
 }
@@ -593,11 +593,11 @@ function viewCapturar(id) {
     <p class="hint">Toca + Gol en quien anotó. Van ${goalsOf(t.id)} de ${t.id === h.id ? draft.home : draft.away}.</p>
     <div class="chip-grid">${squad(t).map((p) => {
       const n = draft.events.filter((e) => e.kind === "goal" && e.playerId === p.id).length;
-      return `<span class="chip ${n ? "active" : ""}">#${p.number} ${esc(p.name.split(" ")[0])}${n ? ` ×${n}` : ""}
+      return `<span class="chip gol ${n ? "active" : ""}"><b>${p.number}</b><span>${esc(p.name.split(" ")[0])}</span>${n ? `<em>${n}</em>` : ""}
         <button class="chip-btn" data-action="draft-goal" data-team="${t.id}" data-player="${p.id}" aria-label="Gol de ${esc(p.name)}">+ Gol</button></span>`;
     }).join("")}</div></div>`;
   const body = `
-  <p class="muted center">${esc(m.round)} · ${esc(fmtDate(m.dateISO))} · ${esc(m.time)} · ${esc(m.venue)}${cross ? ` · <span class="badge gold">Entre categorías ${esc(h.category)} y ${esc(a.category)}</span>` : ""}</p>
+  <p class="muted center">${esc(jornada(m.round))} · ${esc(fmtDate(m.dateISO))}<br>${esc(m.venue)}${cross ? ` · Categoría ${esc(h.category)} contra ${esc(a.category)}` : ""}</p>
   <section class="card capture-card">
     ${[["home", h], ["away", a]].map(([side, t]) => `
     <div class="capture-team">${shieldSVG(t, "lg")}
@@ -701,11 +701,10 @@ function viewTorneo() {
 function viewOrgEquipos() {
   const body = `
   ${S.teams.length ? `<div class="card card-flat list">${S.teams.map((t) => `
-    <div class="list-row">${shieldSVG(t)}
+    <a class="list-row pending-row" href="#/org/equipo/${t.id}">${shieldSVG(t)}
       <span class="list-main"><span class="list-title">${esc(t.name)}</span>
-      <span class="list-sub">Categoría ${esc(t.category || "—")} · Delegado: ${esc(t.delegate || "—")} · ${S.players.filter((p) => p.teamId === t.id && p.status === "approved").length} jugadores</span></span>
-      ${t.balance > 0 ? `<span class="badge warn">Debe ${money(t.balance)}</span>` : `<span class="badge ok">Al corriente</span>`}
-      <a class="btn btn-ghost btn-sm" href="#/org/equipo/${t.id}">Abrir</a></div>`).join("")}</div>`
+      <span class="list-sub">Categoría ${esc(t.category || "—")}, ${S.players.filter((p) => p.teamId === t.id && p.status === "approved").length} jugadores<br>Encargado: ${esc(t.delegate || "sin asignar")}</span></span>
+      ${t.balance > 0 ? `<span class="badge warn">Debe ${pesos(t.balance)}</span>` : `<span class="badge ok">Pagado</span>`}${icon("chev", 18)}</a>`).join("")}</div>`
     : emptyState("Todavía no hay equipos", "Agrega el primero y mándale su enlace por WhatsApp.")}
   <section class="card"><h3 class="section-title display">Agregar equipo</h3>
     <form data-form="equipo">
@@ -826,7 +825,7 @@ function viewCobros() {
     <div class="list-row">${shieldSVG(t, "sm")}
       <span class="list-main"><span class="list-title">${esc(t.name)}</span>
       <span class="list-sub">Cuota ${money(t.fee || 0)} · Pagado ${money((t.fee || 0) - t.balance)}</span></span>
-      ${t.balance > 0 ? `<span class="badge warn">Debe ${money(t.balance)}</span>` : `<span class="badge ok">Al corriente</span>`}
+      ${t.balance > 0 ? `<span class="badge warn">Debe ${pesos(t.balance)}</span>` : `<span class="badge ok">Al corriente</span>`}
     </div>
     ${t.balance > 0 ? `<div class="row pad-row">
       ${shareBtn("Recordatorio por WhatsApp", `Hola ${t.delegate || ""}, ${t.name} tiene un saldo de ${money(t.balance)} en ${S.league.name}.`, "/liga/info", "btn btn-wa btn-sm grow")}
@@ -956,7 +955,7 @@ function viewDelegado() {
   ${next ? `<h3 class="section-title display">Próximo partido</h3>${fixtureCard(next)}
     <div class="kpi-grid">
       <a class="kpi card" href="#/delegado/asistencia"><span class="kpi-num display">${att.yes.length} de ${att.players.length}</span><span class="kpi-label">Confirmados que van</span></a>
-      <a class="kpi card" href="#/delegado/cuentas"><span class="kpi-num display">${money(t.balance)}</span><span class="kpi-label">Saldo del equipo</span></a>
+      <a class="kpi card" href="#/delegado/cuentas"><span class="kpi-num display dinero">${pesos(t.balance)}</span><span class="kpi-label">Saldo del equipo</span></a>
     </div>
     ${shareBtn("Avisar por WhatsApp", `${t.name}: próximo partido ${fmtDateShort(next.dateISO)} ${next.time} en ${next.venue}. Confirmen si van.`, "/delegado/asistencia", "btn btn-wa btn-block")}`
     : emptyState("Sin próximo partido", "Cuando haya calendario, aquí verás tu siguiente juego.")}
@@ -1058,8 +1057,8 @@ function viewDelegadoCuentas() {
   const t = myTeam(); if (!t) return viewEntrar(new URLSearchParams());
   const pays = S.payments.filter((p) => p.teamId === t.id);
   const body = `<div class="kpi-grid">
-    <div class="kpi card"><span class="kpi-num display">${money(t.fee || 0)}</span><span class="kpi-label">Cuota del torneo</span></div>
-    <div class="kpi card"><span class="kpi-num display">${money(t.balance)}</span><span class="kpi-label">Saldo por pagar</span></div>
+    <div class="kpi card"><span class="kpi-num display dinero">${pesos(t.fee || 0)}</span><span class="kpi-label">Cuota del torneo</span></div>
+    <div class="kpi card"><span class="kpi-num display dinero">${pesos(t.balance)}</span><span class="kpi-label">Saldo por pagar</span></div>
   </div>
   <div class="card card-flat list">${pays.length ? pays.map((p) => `
     <div class="list-row"><span class="list-main"><span class="list-title">${money(p.amount)}</span>
@@ -1208,6 +1207,7 @@ function render() {
   document.title = S.league.name + (path === "/" ? "" : " · " + APP_NAME);
   window.scrollTo(0, misma ? y : 0);
   cabeza();
+  const tab = $app.querySelector(".tab.active"); if (tab) tab.parentElement.scrollLeft = tab.offsetLeft - 40;
 }
 let ultimaRuta = null;
 function cabeza() { const h = $app.querySelector(".site-head"); if (h) h.classList.toggle("solida", scrollY > (h.closest(".banda") ? 70 : innerHeight * 0.55)); }
