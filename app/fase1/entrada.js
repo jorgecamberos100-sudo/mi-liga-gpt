@@ -30,7 +30,7 @@ function vestir(L) {
   const f = firmaDe(L) + JSON.stringify(L.entrada || 0); if (f === firma) return; firma = f; fotos = tomasDe(L); if (propia) fotos.pasto = propia;
   const buscar = propia === undefined; if (buscar) { propia = null; fotoPropia().then((p) => { propia = p; firma = ""; vestir(L); }); }
   for (const [caja, k] of [[aerea, "aerea"], [pasto, "pasto"]]) { const i = caja.querySelector("img"); if (k === "pasto" && buscar) continue; if (i.src !== fotos[k].src) i.src = fotos[k].src; }
-  host.style.setProperty("--acento", L.colors.accent); $(".cielo b").textContent = L.name; $(".cielo span").textContent = [L.days, L.venue].filter(Boolean).join(" · ");
+  $(".cielo b").textContent = L.name; $(".cielo span").textContent = [L.days, L.venue].filter(Boolean).join(" · ");
   pintura.classList.remove("lista"); pinturaDeLiga(L).then((c) => { if (f !== firma) return; const x = pintura.getContext("2d"); x.clearRect(0, 0, 900, 900); x.drawImage(c, 0, 0); pintura.classList.add("lista"); }).catch(() => {});
   relieveDeLiga(L).then((r) => { if (f === firma) $(".cielo img").src = r.escudo; }).catch(() => {});
   acomodar();

@@ -33,6 +33,6 @@
   "scope": "./",
   "short_name": "Mi Liga",
   "start_url": "./",
-  "theme_color": "#0b110d",
+  "theme_color": "#0b0b0b",
   "id": "./"
 }
