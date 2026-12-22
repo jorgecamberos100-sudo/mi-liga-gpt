@@ -58,7 +58,7 @@ function pendingVotes(ctx) {
       const done = L.mine.rating.some((x) => x.match === m.id);
       out.push({ kind: "rate", m, done });
     }
-    if (L.admin && !m.cloud && new Date(m.date) < new Date()) out.push({ kind: "result", m });
+    if (L.admin && !m.cloud && !m.score && new Date(m.date) < new Date()) out.push({ kind: "result", m });
   });
   return out;
 }

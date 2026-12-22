@@ -1,5 +1,5 @@
 // Siempre pide la versión más nueva a internet; la copia guardada solo se usa sin conexión.
-const CACHE = "reforma-v1";
+const CACHE = "reforma-v2";
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => {
@@ -8,6 +8,7 @@ self.addEventListener("activate", (e) => {
 
 self.addEventListener("fetch", (e) => {
   const req = e.request;
+  if (/\.mp4$/.test(new URL(req.url).pathname)) return; // los videos los maneja el navegador por partes
   if (req.method !== "GET" || new URL(req.url).origin !== location.origin) return;
   e.respondWith(
     fetch(req, { cache: "no-store" })

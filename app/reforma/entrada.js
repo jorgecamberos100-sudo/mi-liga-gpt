@@ -27,7 +27,7 @@ export function render(L, proximos) {
 
 export function bind(root) {
   const E = root.querySelector(".ent"), piso = E.querySelector(".ent-piso"), pasto = E.querySelector(".ent-pasto"), tresd = E.querySelector(".ent-3d"), vids = [...E.querySelectorAll("video")];
-  let parada = 0, anim = 0, corriendo = null, W, H, a, listo = [false, false];
+  let parada = 0, anim = 0, corriendo = null, W, H, a, listo = [false, false], viene = [false, false];
 
   // La foto aérea es el suelo. La cámara tiene posición (x, y, altura) y una inclinación (0 mira al piso, 90 al horizonte).
   function medir() { W = E.clientWidth; H = E.clientHeight; const w = Math.max(W, H * 0.5625) * (W > H ? 1 : 1.16), h = w / 0.5625; a = { w, h, P: H * 1.05 }; piso.style.cssText = `width:${w}px;height:${h}px`; tresd.style.perspective = a.P + "px"; }
@@ -52,18 +52,22 @@ export function bind(root) {
     const paso = (now) => { const t = lim((now - t0) / ms); f(t); if (t < 1) anim = requestAnimationFrame(paso); else llegar(n + 1); }; anim = requestAnimationFrame(paso);
   }
   function video(n) {
-    const v = vids[n]; v.currentTime = 0; v.classList.add("ve");
-    const fin = () => { v.onended = null; v.pause(); if (n === 0) camara(1); else cielo(1); llegar(n + 1); }; v.onended = fin;
-    corriendo = () => { try { v.currentTime = Math.max(0, v.duration - 0.05); } catch (e) { /* sin duración */ } fin(); };
-    v.play().then(() => { if (n) vids[0].classList.remove("ve"); }).catch(() => { v.classList.remove("ve"); fotos(n); });
+    const v = vids[n]; let vivo = true; if (v.readyState > 0) v.currentTime = 0;
+    // El primer video termina exactamente en la foto del balón: al llegar queda la foto, que tiene más detalle.
+    const fin = () => { if (!vivo) return; vivo = false; v.onended = null; v.pause(); if (n === 0) { camara(1); v.classList.remove("ve"); } else { vids[0].classList.remove("ve"); cielo(1); } llegar(n + 1); };
+    // Si el video no arranca (señal lenta, ahorro de energía), el recorrido se hace con las fotos.
+    const plan = () => { if (!vivo) return; vivo = false; clearTimeout(reloj); v.onended = null; v.pause(); v.classList.remove("ve"); fotos(n); };
+    const reloj = setTimeout(plan, listo[n] ? 2500 : 5000); v.onended = fin; corriendo = () => {};
+    v.play().then(() => { clearTimeout(reloj); if (!vivo) return; v.classList.add("ve"); corriendo = () => { try { v.currentTime = Math.max(0, v.duration - 0.05); } catch (e) { /* sin duración */ } fin(); }; }).catch(plan);
   }
   function avanzar() {
     if (corriendo) return corriendo(); // tocar durante el viaje lo adelanta
     if (parada > 1) return; E.classList.add("viaja"); E.dataset.parada = "v";
-    if (listo[parada] && !calmado.matches) video(parada); else fotos(parada);
+    const n = parada; if (calmado.matches) return fotos(n);
+    if (viene[n]) video(n); else fotos(n);
   }
   // ¿Ya existen los videos? Se revisa sin estorbar; en cuanto estén en la carpeta, se usan solos.
-  TRAMOS.forEach((t, i) => fetch(t.video, { method: "HEAD" }).then((r) => { if (r.ok && /video/.test(r.headers.get("content-type") || "")) { const v = vids[i]; v.oncanplay = () => { listo[i] = true; }; v.preload = "auto"; v.src = t.video; v.load(); } }).catch(() => {}));
+  TRAMOS.forEach((t, i) => fetch(t.video, { method: "HEAD" }).then((r) => { if (r.ok && /video/.test(r.headers.get("content-type") || "")) { const v = vids[i]; viene[i] = true; v.onerror = () => { viene[i] = false; }; v.oncanplay = () => { listo[i] = true; }; v.preload = "auto"; v.src = t.video; v.load(); } }).catch(() => {}));
 
   medir(); camara(0); pasto.style.opacity = 0;
   const re = () => { if (!E.isConnected) return removeEventListener("resize", re); medir(); if (parada === 0) camara(0); else if (parada === 1) camara(1); else { camara(1); cielo(1); } };

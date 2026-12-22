@@ -162,12 +162,12 @@ body.con-entrada { overflow: hidden; background: #050505; }
 /* ---- entrada: la cámara que avanza ---- */
 .ent { position: fixed; inset: 0; z-index: 40; overflow: hidden; background: #060606; color: #fff; user-select: none; -webkit-user-select: none; cursor: pointer; --ent-luz: 0; }
 .ent-cam, .ent-3d, .ent-som, .ent-v { position: absolute; inset: 0; width: 100%; height: 100%; }
-.ent-v { object-fit: cover; opacity: 0; } .ent-v.ve { opacity: 1; }
+.ent-v { object-fit: cover; opacity: 0; transition: opacity .28s linear; } .ent-v.ve { opacity: 1; }
 .ent-piso { position: absolute; left: 50%; top: 50%; transform-origin: 0 0; will-change: transform; }
 .ent-piso img { display: block; width: 100%; height: 100%; }
 .ent-3d { background: linear-gradient(#0a0808, #17120f 46%, #050805 52%); overflow: hidden; }
 .ent-pasto { position: absolute; inset: 0; will-change: transform, opacity; transform-origin: 50% 50%; }
-.ent-pasto img { width: 100%; height: 100%; object-fit: cover; object-position: 62% 50%; display: block; }
+.ent-pasto img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .ent-pasto i { position: absolute; left: 0; right: 0; bottom: calc(100% - 1px); height: 70%; background: linear-gradient(0deg, #0c0a0b, #060606 70%); }
 .ent-pasto::after { content: ""; position: absolute; inset: 0 0 auto; height: 34%; background: linear-gradient(#0c0a0b, rgba(12, 10, 11, .72) 35%, rgba(12, 10, 11, 0)); }
 .ent-som { background: linear-gradient(180deg, rgba(0, 0, 0, .62), transparent 24%, transparent 58%, rgba(0, 0, 0, .8)); pointer-events: none; transition: opacity .5s; }
