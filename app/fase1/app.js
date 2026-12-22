@@ -5,7 +5,7 @@
 import { APP_NAME, APP_TAGLINE, SMS_AUTH_ENABLED } from "../config.js";
 import { createDemoState } from "./data.js";
 import { computeStandings, computeScorers, roundRobin, validateResult, isCrossCategory } from "../league/categories.js";
-import { escudoEquipo, escudoLiga, relieveDeLiga, relieveListo, tono } from "./escudos.js";
+import { escudoEquipo, escudoLiga, relieveDeLiga, relieveListo, relieveDeEquipo, equipoListo, tono } from "./escudos.js";
 import { ponerToma } from "./entrada.js";
 
 const LS_STATE = "miliga-fase1-estado-v1";
@@ -79,12 +79,18 @@ function icon(name, size = 22) {
 
 /* ---------- escudos: dibujados en escudos.js ---------- */
 function shieldSVG(team, cls = "") {
-  return `<span class="shield ${cls}" role="img" aria-label="Escudo de ${esc(team.name)}">${escudoEquipo(team)}</span>`;
+  const r = equipoListo(team); return `<span class="shield ${cls}" role="img" aria-label="Escudo de ${esc(team.name)}"${r ? "" : ` data-eq="${esc(team.id)}"`}>${r ? `<img src="${r}" alt="">` : escudoEquipo(team)}</span>`;
 }
 const logoAdentro = (L) => { const r = relieveListo(L); return r ? `<img src="${r.escudo}" alt="">` : L.logoData ? `<img src="${L.logoData}" alt="">` : escudoLiga(L); };
 /* La pieza con relieve llega un momento después y toma el lugar del escudo plano. */
 let vistiendo = null;
 function vestirEscudo() { const L = S.league; if (relieveListo(L) || vistiendo === L) return; vistiendo = L; relieveDeLiga(L).then(() => { document.querySelectorAll(".logo-liga").forEach((e) => { e.innerHTML = logoAdentro(S.league); }); }).catch(() => {}).finally(() => { vistiendo = null; }); }
+let turnoEq = null;
+async function vestirEquipos() { // cambia los escudos planos por los de relieve conforme salen
+  if (turnoEq) return; turnoEq = true;
+  try { for (const id of new Set([...document.querySelectorAll("[data-eq]")].map((e) => e.dataset.eq))) { const t = S.teams.find((q) => q.id === id); if (!t) continue; const u = await relieveDeEquipo(t); document.querySelectorAll(`[data-eq="${CSS.escape(id)}"]`).forEach((e) => { e.innerHTML = `<img src="${u}" alt="">`; e.removeAttribute("data-eq"); }); } } catch (e) { /* se quedan los planos */ }
+  turnoEq = null;
+}
 function leagueLogo(cls = "") {
   const L = S.league;
   return `<span class="shield logo-liga ${cls}" role="img" aria-label="Escudo de ${esc(L.name)}">${logoAdentro(L)}</span>`;
@@ -1203,7 +1209,7 @@ function render() {
   // Al tocar algo dentro de la misma pantalla, la página no brinca hasta arriba.
   const misma = raw === ultimaRuta, y = scrollY; ultimaRuta = raw;
   const toma = path === "/" || path === "" ? 0 : path === "/liga" ? 1 : null;
-  vestirEscudo();
+  vestirEscudo(); setTimeout(vestirEquipos, 60);
   const viaje = ponerToma(toma, S.league);
   $app.className = "ruta-" + (seg[0] || "portada");
   $app.innerHTML = html;

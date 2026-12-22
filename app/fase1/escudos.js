@@ -1,6 +1,6 @@
 // Mi Liga — escudos dibujados con código. Cada equipo sale distinto por forma,
 // partición y emblema, con filo doble y un brillo suave de esmalte.
-import { FORMA, hojas, piezas, escudoEnRelieve, logoEnRelieve, letrasEnRelieve } from "./relieve.js";
+import { FORMA, hojas, balonPlano, piezas, escudoEnRelieve, logoEnRelieve, letrasEnRelieve, equipoEnRelieve } from "./relieve.js";
 let seq = 0;
 const FORMAS = {
   clasico: "M50 4C63 11 78 14 93 14v44c0 30-20 47-43 58C27 105 7 88 7 58V14c15 0 30-3 43-10z",
@@ -41,25 +41,28 @@ function base(forma, c1, c2, fondo, dentro) {
   const id = "e" + (seq++).toString(36), d = FORMAS[forma];
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 120" width="100" height="120" aria-hidden="true"><defs><clipPath id="${id}c"><path d="${d}"/></clipPath><linearGradient id="${id}g" x1="0" y1="0" x2=".9" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".34"/><stop offset=".42" stop-color="#fff" stop-opacity=".04"/><stop offset="1" stop-color="#000" stop-opacity=".30"/></linearGradient></defs><path d="${d}" fill="${c2}"/><g clip-path="url(#${id}c)"><g transform="translate(50 60) scale(.885 .895) translate(-50 -60)"><path d="${d}" fill="${c1}"/><g clip-path="url(#${id}c)">${fondo}</g>${dentro}</g></g><path d="${d}" fill="url(#${id}g)"/></svg>`;
 }
-export function escudoEquipo(t) {
+function ficha(t) { // forma, colores y emblema de un equipo
   let h = 0; for (const ch of String(t.id || t.name)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   const c1 = t.color || "#14532d"; let c2 = t.color2 || "#e8e4d8"; if (Math.abs(lum(c1) - lum(c2)) < 0.22) c2 = lum(c1) > 0.42 ? "#17191a" : "#f1ede2";
   const f = FICHA[t.id] || [Object.keys(FORMAS)[h % 6], ["liso", "pico", "palos", "banda"][(h >> 4) % 4]];
-  const sub = tono(c1, lum(c1) > 0.3 ? -0.22 : 0.16);
-  let d = EMBLEMAS[t.id];
-  if (!d) { const s = String(t.short || t.name || "?").slice(0, 3).toUpperCase(); d = `<text x="50" y="${s.length > 2 ? 70 : 74}" text-anchor="middle" font-family="Archivo,Arial,sans-serif" font-weight="900" font-size="${s.length > 2 ? 32 : 42}" fill="C">${s.replace(/[<&>]/g, "")}</text>`; }
-  return base(f[0], c1, c2, FONDO[f[1]](sub), d.replaceAll('"C"', `"${c2}"`).replaceAll('"K"', `"${tono(c1, -0.35)}"`));
+  const s = String(t.short || t.name || "?").slice(0, 3).toUpperCase().replace(/[<&>]/g, "");
+  const d = EMBLEMAS[t.id] || `<text x="50" y="${s.length > 2 ? 70 : 74}" text-anchor="middle" font-family="Archivo,Arial,sans-serif" font-weight="900" font-size="${s.length > 2 ? 32 : 42}" fill="C">${s}</text>`;
+  return { c1, c2, forma: f[0], fondo: f[1], sub: tono(c1, lum(c1) > 0.3 ? -0.22 : 0.16), d };
+}
+export function escudoEquipo(t) {
+  const f = ficha(t); return base(f.forma, f.c1, f.c2, FONDO[f.fondo](f.sub), f.d.replaceAll('"C"', `"${f.c2}"`).replaceAll('"K"', `"${tono(f.c1, -0.35)}"`));
 }
 /* Escudo plano de la liga sin logo propio: el mismo diseño que la pieza con relieve.
    Se ve un instante antes que ella y es el que se pinta en el pasto. */
 export function escudoLiga(L) {
   const c1 = L.colors.primary, o = tono(L.colors.accent, .12), w = "#f7f5ee", n = "#15181a", id = "l" + (seq++).toString(36), s = String(L.logoText || L.name || "ML").slice(0, 3).toUpperCase().replace(/[<&>]/g, ""), k = (e) => `translate(50 60) scale(${e}) translate(-50 -60)`;
+  const b = balonPlano(50, 64, 17);
   let rayos = ""; for (let i = 0; i < 24; i++) { const a = i * 15 * Math.PI / 180, b = a + .131; rayos += `M50 64L${(50 + 90 * Math.cos(a)).toFixed(1)} ${(64 + 90 * Math.sin(a)).toFixed(1)}L${(50 + 90 * Math.cos(b)).toFixed(1)} ${(64 + 90 * Math.sin(b)).toFixed(1)}z`; }
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 120" width="100" height="120" aria-hidden="true"><defs><clipPath id="${id}"><path d="${FORMA}" transform="${k(".828 .838")}"/></clipPath></defs>
   <path d="${FORMA}" fill="${o}"/><path d="${FORMA}" fill="${tono(c1, -.5)}" transform="${k(".895 .9")}"/><path d="${FORMA}" fill="${o}" transform="${k(".855 .863")}"/>
   <g clip-path="url(#${id})"><path d="M0 0h100v120H0z" fill="${c1}"/><path d="${rayos}" fill="${tono(c1, .14)}"/><path d="M0 0h100v32H0z" fill="${tono(c1, -.45)}"/><path d="M0 32.200h100" stroke="${o}" stroke-width="1.700"/></g>
   <g>${hojas().replaceAll('"#fff"', `"${o}"`)}</g><text x="51" y="28.300" text-anchor="middle" font-family="Archivo,Arial,sans-serif" font-weight="900" font-size="16.500" letter-spacing="2" fill="${o}">${s}</text>
-  <circle cx="50" cy="64" r="17" fill="${w}"/><g fill="${n}"><path d="M50 57.200l6.500 4.700-2.500 7.600h-8l-2.500-7.600z"/><path d="M44.800 47.800l5.200 3.400 5.200-3.400a17 17 0 0 0-10.400 0zM66.400 59.600l-4.900 3.800 1.900 5.900 3.100.3a17 17 0 0 0-.1-10zM33.600 59.600l4.900 3.800-1.900 5.900-3.100.3a17 17 0 0 1 .1-10zM60.300 77.500l-2.200-5.700-6 .1-2.100 5.500 2.900 3.300a17 17 0 0 0 7.400-3.200zM39.700 77.500z"/></g><g stroke="${n}" stroke-width=".9"><path d="M50 51v6.200M61.500 63.400l-5-1.500M38.500 63.400l5-1.500M56.500 72.500L54 69.500M43.500 74L46 69.500"/></g></svg>`;
+  <circle cx="50" cy="64" r="17" fill="${w}"/><path d="${b.gajos}" fill="${n}" stroke="${n}" stroke-width=".5" stroke-linejoin="round"/><path d="${b.costuras}" stroke="${n}" stroke-width=".9" fill="none"/></svg>`;
 }
 
 /* ---------- escudo con relieve ---------- */
@@ -69,7 +72,7 @@ const deSvg = (s) => cargar("data:image/svg+xml;charset=utf-8," + encodeURICompo
 const alfa = (x, W, H) => { const d = x.getImageData(0, 0, W, H).data, f = new Float32Array(W * H); for (let i = 0; i < f.length; i++) f[i] = d[i * 4 + 3] / 255; return f; };
 let obrero = null, turno = 0; const esperan = new Map();
 function calcular(d) {
-  const aqui = () => d.que === "escudo" ? escudoEnRelieve(d.mapas, d.letras, d.colores, d.W, d.H) : d.que === "logo" ? logoEnRelieve(d.rgba, d.W, d.H) : letrasEnRelieve(d.m, d.W, d.H);
+  const aqui = () => d.que === "equipo" ? equipoEnRelieve(d, d.W, d.H) : d.que === "escudo" ? escudoEnRelieve(d.mapas, d.letras, d.colores, d.W, d.H) : d.que === "logo" ? logoEnRelieve(d.rgba, d.W, d.H) : letrasEnRelieve(d.m, d.W, d.H);
   try {
     if (!obrero) { obrero = new Worker(new URL("./relieve.js", import.meta.url), { type: "module" }); obrero.onmessage = ({ data: r }) => { esperan.get(r.id)?.[0](r.o); esperan.delete(r.id); }; obrero.onerror = () => { obrero = false; for (const [, f] of esperan) f[1](); esperan.clear(); }; }
     const id = ++turno; return new Promise((ok, no) => { esperan.set(id, [ok, no]); obrero.postMessage({ ...d, id }); }).catch(aqui);
@@ -121,4 +124,20 @@ export async function pinturaDeLiga(L) {
   const G = 60, man = new Float32Array((G + 2) * (G + 2)).map(az), suaveR = (px, py) => { const u = px / N * G, v = py / N * G, m = u | 0, n = v | 0, s = u - m, t = v - n; return (man[n * (G + 2) + m] * (1 - s) + man[n * (G + 2) + m + 1] * s) * (1 - t) + (man[(n + 1) * (G + 2) + m] * (1 - s) + man[(n + 1) * (G + 2) + m + 1] * s) * t; };
   for (let y = 0; y < N; y++) for (let q = 0; q < N; q++) { const j = (y * N + q) * 4; if (!a[j + 3]) continue; const f = az(), g = suaveR(q, y), hoja = f < .10 + .20 * g ? .30 : f < .34 ? .72 : .93, l = .74 + .30 * az() + .12 * (g - .5); a[j] = a[j] * l * 1.02 + 6; a[j + 1] = a[j + 1] * l + 9; a[j + 2] = a[j + 2] * l * .90 + 2; a[j + 3] *= hoja; }
   x.putImageData(d, 0, 0); return c;
+}
+
+/* Escudos de equipo con relieve, uno por uno y sin estorbar a la página. */
+const equipos = new Map(), claveEq = (t) => ["q1", t.id, t.short, t.color, t.color2].join("|");
+export const equipoListo = (t) => equipos.get(claveEq(t));
+export async function relieveDeEquipo(t) {
+  const k = claveEq(t); if (equipos.has(k)) return equipos.get(k); let caja = null; const dir = "./_escudo/" + encodeURIComponent(k);
+  try { caja = await caches.open("mi-liga-escudos"); const a = await caja.match(dir); if (a) { equipos.set(k, URL.createObjectURL(await a.blob())); return equipos.get(k); } } catch (e) { caja = null; }
+  const W = 320, H = 384, c = lienzo(W, H), x = c.getContext("2d", { willReadFrequently: true }), f = ficha(t), forma = FORMAS[f.forma], esc = 'transform="translate(50 60) scale(.875 .885) translate(-50 -60)"', hoja = (d) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 120" width="${W}" height="${H}">${d}</svg>`;
+  const pinta = async (d) => { x.clearRect(0, 0, W, H); x.drawImage(await deSvg(hoja(d)), 0, 0, W, H); };
+  await pinta(`<path d="${forma}"/>`); const silueta = alfa(x, W, H); await pinta(`<path d="${forma}" ${esc}/>`); const interior = alfa(x, W, H);
+  await pinta(`<path d="M0 0h100v120H0z" fill="${f.c1}"/><g ${esc}>${FONDO[f.fondo](f.sub)}</g>`); const p = x.getImageData(0, 0, W, H).data, campo = new Float32Array(W * H * 3);
+  for (let y = 0; y < H; y++) for (let q = 0; q < W; q++) { const i = y * W + q, l = 1.28 - Math.hypot(q / W - .62, y / H - .30) * .95; for (let z = 0; z < 3; z++) campo[i * 3 + z] = Math.pow(p[i * 4 + z] / 255, 2.2) * l; }
+  await pinta(`<path d="M0 0h100v120H0z" fill="#000"/><g ${esc}>${f.d.replaceAll('"C"', '"#fff"').replaceAll('"K"', '"#000"').replace(/opacity="[^"]*"/g, "")}</g>`); const e = x.getImageData(0, 0, W, H).data, emblema = new Float32Array(W * H); for (let i = 0; i < emblema.length; i++) emblema[i] = e[i * 4] / 255;
+  const o = await calcular({ que: "equipo", silueta, interior, emblema, campo, metal: f.c2, W, H }); x.putImageData(new ImageData(o, W, H), 0, 0); const b = await aBlob(c); if (caja) caja.put(dir, new Response(b)).catch(() => {});
+  equipos.set(k, URL.createObjectURL(b)); return equipos.get(k);
 }

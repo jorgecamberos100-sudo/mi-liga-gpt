@@ -442,7 +442,7 @@ export function createDemoState(now = new Date()) {
       info:
         'Liga de ejemplo para conocer Mi Liga: tabla, calendario, goleadores ' +
         'y saldos con datos inventados. Los partidos entre categorías pueden ' +
-        'repartir puntos por acuerdo de los delegados.',
+        'repartir puntos por acuerdo entre los equipos.',
       privacy: { scorers: 'full', minors: false, showVenue: true },
     },
     tournament: {

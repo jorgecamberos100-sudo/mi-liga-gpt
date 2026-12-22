@@ -39,10 +39,22 @@ function pentagono(x, y, z) { // balón clásico de 32 gajos
     const zc = v[0], xc = n([zc[1], -zc[0], 0.001]), yc = [zc[1] * xc[2] - zc[2] * xc[1], zc[2] * xc[0] - zc[0] * xc[2], zc[0] * xc[1] - zc[1] * xc[0]];
     const punto = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
     // un pentágono al frente con una punta hacia arriba
-    const giro = -Math.PI / 2, cs = Math.cos(giro), sn = Math.sin(giro);
+    const giro = Math.PI / 2, cs = Math.cos(giro), sn = Math.sin(giro);
     caras = v.map((f, i) => { const px = punto(f, xc), py = punto(f, yc), pz = punto(f, zc); return [px * cs - py * sn, px * sn + py * cs, pz, i < 12 ? .9392 : .9149]; }); }
   let a = -1, b = -1, k = 0; for (let i = 0; i < 32; i++) { const f = caras[i], s = (x * f[0] + y * f[1] + z * f[2]) / f[3]; if (s > a) { b = a; a = s; k = i; } else if (s > b) b = s; }
   return [k < 12, a - b];
+}
+/* El mismo balón, plano, para el escudo pintado. Radio r centrado en x, y. */
+export function balonPlano(X, Y, r) {
+  pentagono(0, 0, 1); const P = caras.slice(0, 12).map((c) => c.slice(0, 3)), pt = (a) => `${(X + a[0] * r).toFixed(2)} ${(Y - a[1] * r).toFixed(2)}`; let gajos = "", costuras = "";
+  P.forEach((c, i) => {
+    const v = P.map((n, j) => [j, n, c[0] * n[0] + c[1] * n[1] + c[2] * n[2]]).filter((q) => q[2] > .3 && q[2] < .6).map(([j, n]) => { const a = c.map((k, q) => k * 2 / 3 + n[q] / 3), l = Math.hypot(...a), b = n.map((k, q) => k * 2 / 3 + c[q] / 3), m = Math.hypot(...b); return { j, a: a.map((k) => k / l), b: b.map((k) => k / m) }; });
+    v.forEach((q) => { if (q.j > i && q.a[2] > -.05 && q.b[2] > -.05) costuras += `M${pt(q.a)}L${pt(q.b)}`; });
+    if (c[2] < -.25) return; const t = v[0].a.map((k, q) => k - c[q]), u = [c[1] * t[2] - c[2] * t[1], c[2] * t[0] - c[0] * t[2], c[0] * t[1] - c[1] * t[0]];
+    const orden = v.map((q) => { const d = q.a.map((k, w) => k - c[w]); return [Math.atan2(d[0] * u[0] + d[1] * u[1] + d[2] * u[2], d[0] * t[0] + d[1] * t[1] + d[2] * t[2]), q.a]; }).sort((x, y) => x[0] - y[0]);
+    if (orden.every((q) => q[1][2] < 0)) return; gajos += `M${orden.map((q) => { const l = Math.hypot(q[1][0], q[1][1]); return pt(q[1][2] < 0 ? q[1].map((k) => k / l) : q[1]); }).join("L")}z`;
+  });
+  return { gajos, costuras };
 }
 const altBalon = (x, y, z) => { const [n, e] = pentagono(x, y, z); return [-.030 * Math.exp(-e * e / .00022) + .016 * (1 - Math.exp(-e * 14)), n, e]; };
 
@@ -121,6 +133,15 @@ export function escudoEnRelieve(mapas, letras, colores, W, H) {
     { m: letras, h: 6 * S, alto: 12 * S, bisel: 11 * S, tipo: "metal", c: oro },
   ] });
 }
+/* Escudo de equipo: canto y emblema de metal sobre esmalte. campo: color por punto. */
+export function equipoEnRelieve({ silueta, interior, emblema, campo, metal }, W, H) {
+  const S = W / 800, N = W * H, aro = new Float32Array(N), em = new Float32Array(N); for (let i = 0; i < N; i++) { aro[i] = Math.max(0, silueta[i] - interior[i]); em[i] = emblema[i] * interior[i]; }
+  const c = rgb(metal).map((v) => Math.min(1, v * 1.05 + .012));
+  return sombrear({ W, H, silueta, capas: [
+    { m: silueta, h: 0, alto: 6 * S, bisel: 6 * S, tipo: "metal", c }, { m: aro, h: 0, alto: 17 * S, bisel: 22 * S, redondo: true, tipo: "metal", c },
+    { m: interior, h: 3 * S, alto: 2 * S, bisel: 5 * S, tipo: "esmalte", c: campo }, { m: em, h: 5 * S, alto: 13 * S, bisel: 15 * S, redondo: true, tipo: "metal", c },
+  ] });
+}
 /* Logo subido por la liga: se respeta su dibujo y solo gana canto, brillo y sombra. */
 export function logoEnRelieve(rgba, W, H) {
   const N = W * H, a = new Float32Array(N), c = new Float32Array(N * 3); for (let i = 0; i < N; i++) { a[i] = rgba[i * 4 + 3] / 255; for (let q = 0; q < 3; q++) c[i * 3 + q] = Math.pow(rgba[i * 4 + q] / 255, 2.2) * .92; }
@@ -132,6 +153,6 @@ export function letrasEnRelieve(m, W, H) {
 }
 /* En un hilo aparte, para que la página no se trabe mientras se calcula. */
 if (typeof WorkerGlobalScope !== "undefined" && self instanceof WorkerGlobalScope) self.onmessage = ({ data: d }) => {
-  const o = d.que === "escudo" ? escudoEnRelieve(d.mapas, d.letras, d.colores, d.W, d.H) : d.que === "logo" ? logoEnRelieve(d.rgba, d.W, d.H) : letrasEnRelieve(d.m, d.W, d.H);
+  const o = d.que === "equipo" ? equipoEnRelieve(d, d.W, d.H) : d.que === "escudo" ? escudoEnRelieve(d.mapas, d.letras, d.colores, d.W, d.H) : d.que === "logo" ? logoEnRelieve(d.rgba, d.W, d.H) : letrasEnRelieve(d.m, d.W, d.H);
   self.postMessage({ id: d.id, o }, [o.buffer]);
 };
