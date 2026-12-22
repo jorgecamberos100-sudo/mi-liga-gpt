@@ -116,14 +116,15 @@ const matchById = (id) => S.matches.find((m) => m.id === id);
 const teamsMap = () => Object.fromEntries(S.teams.map((t) => [t.id, t]));
 const standings = (cat = null) => computeStandings({ teams: S.teams, matches: S.matches, tournament: S.tournament, categoryId: cat || null });
 const scorersList = () => computeScorers({ teams: S.teams, players: S.players, matches: S.matches });
+const cuando = (m) => m.dateISO + String(m.time).padStart(5, "0"); // 9:00 va antes que 10:30
 function nextMatches(n = 4) {
   const today = new Date().toISOString().slice(0, 10);
   return S.matches.filter((m) => m.status !== "played" && m.dateISO >= today)
-    .sort((a, b) => (a.dateISO + a.time).localeCompare(b.dateISO + b.time)).slice(0, n);
+    .sort((a, b) => cuando(a).localeCompare(cuando(b))).slice(0, n);
 }
 function lastResults(n = 4) {
   return S.matches.filter((m) => m.status === "played")
-    .sort((a, b) => (b.dateISO + b.time).localeCompare(a.dateISO + a.time)).slice(0, n);
+    .sort((a, b) => cuando(b).localeCompare(cuando(a))).slice(0, n);
 }
 function pendingCapture() { return S.matches.filter((m) => m.status !== "played" && m.dateISO < new Date().toISOString().slice(0, 10)); }
 function playerStats(pid) {
@@ -337,7 +338,7 @@ function viewEquipos() {
 }
 function viewCalendario() {
   const rounds = [...new Set(S.matches.map((m) => m.round))];
-  let list = S.matches.slice().sort((a, b) => (a.dateISO + a.time).localeCompare(b.dateISO + b.time));
+  let list = S.matches.slice().sort((a, b) => cuando(a).localeCompare(cuando(b)));
   if (ui.calTeam) list = list.filter((m) => m.homeId === ui.calTeam || m.awayId === ui.calTeam);
   if (ui.calRound) list = list.filter((m) => m.round === ui.calRound);
   const grupos = [...new Set(list.map((m) => m.round))];
@@ -935,7 +936,7 @@ function myTeam() { return session && teamById(session.teamId); }
 function teamNextMatch(teamId) {
   const today = new Date().toISOString().slice(0, 10);
   return S.matches.filter((m) => m.status !== "played" && m.dateISO >= today && (m.homeId === teamId || m.awayId === teamId))
-    .sort((a, b) => (a.dateISO + a.time).localeCompare(b.dateISO + b.time))[0];
+    .sort((a, b) => cuando(a).localeCompare(cuando(b)))[0];
 }
 function attendanceOf(match, teamId) {
   const players = S.players.filter((p) => p.teamId === teamId && p.status === "approved");
