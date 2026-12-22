@@ -6,4 +6,4 @@
 - Las dos fotos se cargan desde el servidor de su banco de imágenes. Antes de vender, copiarlas a esta carpeta y cambiar `src` en `app/fase1/tomas.js`.
 - Para usar la foto propia de una liga: `league.entrada`, con la forma que explica `app/fase1/tomas.js`.
 - Letra Saira Condensed y Saira Extra Condensed: Google Fonts, licencia OFL 1.1.
-- `pasto.webp`, escudos e iconos: hechos para este proyecto.
+- Escudos e iconos: hechos para este proyecto.

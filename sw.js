@@ -1,12 +1,12 @@
 // Mi Liga — service worker: red primero, copia guardada sin señal.
 // Así la app abre en la cancha aunque no haya datos, después de la primera visita.
 // Las fotos de la entrada llegan de su banco de imágenes y se guardan en la primera visita.
-const CACHE = "mi-liga-v15";
+const CACHE = "mi-liga-v16";
 const CORE = [
   "./", "index.html", "manifest.webmanifest", "styles/fonts.css", "styles/app.css",
   "app/config.js", "app/fase1/app.js", "app/fase1/data.js", "app/fase1/escudos.js", "app/fase1/entrada.js", "app/fase1/relieve.js", "app/fase1/tomas.js",
   "app/league/categories.js",
-  "img/pasto.webp", "img/escudo-ejemplo.webp", "icons/icon-192.png", "icons/icon-512.png",
+  "img/escudo-ejemplo.webp", "icons/icon-192.png", "icons/icon-512.png",
 ];
 
 self.addEventListener("install", (e) => {

@@ -891,8 +891,7 @@ function viewAjustes() {
       <button class="btn btn-ghost btn-block mt" type="submit">Agregar administrador</button>
       <p class="hint">Los permisos se validarán en la base de datos en la siguiente fase, no solo escondiendo botones.</p>
     </form></section>
-  <section class="card"><h3 class="section-title display">Tema</h3>${themeControl()}
-    <p class="hint">Automático sigue el modo claro u oscuro de tu celular.</p></section>
+  <section class="card"><h3 class="section-title display">Tema</h3>${themeControl()}</section>
   <section class="card"><h3 class="section-title display">Tu cuenta</h3>
     <p class="muted small">Tu sesión se queda abierta en este celular. Cierra sesión solo si prestas el teléfono.</p>
     <button class="btn btn-ghost btn-block" data-action="logout">Cerrar sesión</button>
