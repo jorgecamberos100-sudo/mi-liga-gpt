@@ -183,7 +183,7 @@ function navFor(ctx) {
 }
 const offlineSlot = () => `<div id="offline-slot">${navigator.onLine ? "" : `<div class="offline-bar">Sin señal. Estás viendo la copia guardada en tu celular.</div>`}</div>`;
 const previewBar = () => (ui.preview ? `<div class="offline-bar">Estás viendo como ${esc(ui.preview)}. <a href="#/org/mas" data-action="exit-preview">Volver al panel</a></div>` : "");
-const exampleTag = () => (S.example ? `<span class="example-tag">Liga de ejemplo</span>` : "");
+const exampleTag = () => (S.example ? `<span class="example-tag">Ejemplo</span>` : "");
 function accesoBtn(cls) {
   return session && PANEL[session.role] && !session.pending ? `<a class="${cls}" href="#${PANEL[session.role]}">Mi panel</a>` : `<a class="${cls}" href="#/entrar">Entrar</a>`;
 }
