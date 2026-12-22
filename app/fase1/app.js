@@ -364,7 +364,7 @@ function viewTabla() {
   ${rows.length ? filasTabla(rows, ui.tablaCat) : emptyState("Todavía no hay tabla", "Se arma sola con el primer resultado.")}
   ${cats.length && S.tournament.crossPoints === "manual" ? `<p class="hint">En los partidos entre categorías la liga reparte los puntos.</p>` : ""}
   ${shareBtn("Compartir tabla", `Tabla de ${S.league.name}`, "/liga/tabla", "btn btn-wa btn-block")}`;
-  return layout("public", "Tabla de posiciones", body, { sub: `Torneo ${S.tournament.name}` });
+  return layout("public", "Tabla", body, { sub: `Torneo ${S.tournament.name}` });
 }
 function viewGoleo() {
   const list = scorersList();
@@ -473,7 +473,7 @@ function viewCrear() {
       <label class="field grow"><span class="label">Color principal</span><input class="input color-input" name="primary" type="color" value="${esc(w.primary)}"></label>
       <label class="field grow"><span class="label">Color de acento</span><input class="input color-input" name="accent" type="color" value="${esc(w.accent)}"></label>
     </div>
-    <div class="wizard-preview" style="--league:${esc(w.primary)};--league-ink:${contrastInk(w.primary)};--gold:${esc(w.accent)}">
+    <div class="wizard-preview" style="--fuerte:${esc(viveza(w.accent) >= viveza(w.primary) * 0.6 ? w.accent : w.primary)};--fuerte-ink:${contrastInk(viveza(w.accent) >= viveza(w.primary) * 0.6 ? w.accent : w.primary)}">
       <strong class="display">${esc(w.name || "Tu liga")}</strong>
       <span class="btn btn-primary btn-sm">Botón principal</span><span class="badge gold">Acento</span>
     </div>
@@ -1204,7 +1204,7 @@ function render() {
   document.title = S.league.name + (path === "/" ? "" : " · " + APP_NAME);
   window.scrollTo(0, misma ? y : 0);
   cabeza();
-  const tab = $app.querySelector(".tab.active"); if (tab) tab.parentElement.scrollLeft = tab.offsetLeft - 40;
+  const tab = $app.querySelector(".tab.active"); if (tab) tab.parentElement.scrollLeft = tab.offsetLeft + tab.offsetWidth + 40 - tab.parentElement.clientWidth;
 }
 let ultimaRuta = null;
 function cabeza() { const h = $app.querySelector(".site-head"); if (h) h.classList.toggle("solida", scrollY > (h.closest(".banda") ? 70 : innerHeight * 0.55)); }
