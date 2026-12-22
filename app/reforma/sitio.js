@@ -33,7 +33,7 @@ const dia = (iso) => (iso ? new Date(iso).toLocaleDateString("es-MX", { day: "2-
 const hora = (iso) => (/T/.test(iso || "") ? new Date(iso).toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit", timeZone: "America/Tijuana" }) : "");
 const largo = (iso) => (iso ? new Date(iso).toLocaleDateString("es-MX", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "America/Tijuana" }) : "");
 const iniciales = (n) => { const w = String(n).replace(/\b(f\.?c\.?|dep\.?|deportivo|club)\b\.?/gi, " ").replace(/[^\p{L}\p{N}. ]/gu, "").trim().split(/\s+/).filter(Boolean); return ((w.length > 1 ? w[0][0] + w[1][0] : (w[0] || n).replace(/\./g, "").slice(0, 2)) || "").toUpperCase(); };
-const PAL = [["#0018d6", "#fff"], ["#ff7800", "#0a0a0a"], ["#f3f5fb", "#0018d6"], ["#17171c", "#ff7800"]];
+const PAL = [["#0018d6", "#fff"], ["#ff7800", "#0a0a0a"], ["#f3f5fb", "#0018d6"], ["#33333f", "#ffa04d"]];
 // Escudo del equipo; si la liga aún no lo sube, un parche con sus iniciales.
 function escudo(T, nombre, cls = "") {
   const e = T && T.equipos.find((x) => x.nombre === nombre); if (e && e.escudo) return `<img class="es ${cls}" src="${esc(e.escudo)}" alt="" loading="lazy">`;
@@ -53,7 +53,7 @@ function fila(T, p, cat) {
     <span class="ct">${cat ? `<small class="cat">${esc(T.nombre)}</small>` : ""}${centro}${p.fecha || p.cuando ? `<small>${esc(p.fecha ? dia(p.fecha) : p.cuando)}</small>` : ""}${p.sede ? `<small>${esc(p.sede)}</small>` : ""}${p.global && !jugado(p) ? `<small class="gb">Global de ida ${esc(p.global)}</small>` : ""}</span>
     ${liga(T, p.visita, "eq v" + (g === 2 ? " g" : ""), `<span>${esc(p.visita)}</span>${escudo(T, p.visita)}`)}</li>`;
 }
-const lista = (T, ps, nada) => (ps.length ? `<ul class="pts">${ps.map((p) => fila(p.T || T, p, !!p.T)).join("")}</ul>` : vacio(nada));
+const lista = (T, ps, nada) => (ps.length ? `<ul class="pts">${ps.map((p) => fila(p.T || T, p, !!p.T && !T)).join("")}</ul>` : vacio(nada));
 
 function tabla(T, corta) {
   const t = T.tabla; if (!t || !t.filas.length) return "";
@@ -120,7 +120,7 @@ const partidosDe = (todos) => ({
   prox: todos.flatMap((T) => T.partidos.map((p) => ({ ...p, T }))).filter((p) => !jugado(p) && !paso(p) && p.estado !== "canceled").sort((a, b) => cuando(a).localeCompare(cuando(b))).slice(0, 8),
 });
 const cResultados = (L, todos) => { const { ult, prox } = partidosDe(todos);
-  return tarjeta("Resultados", `<div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="true" data-tb="u">Últimos</button><button type="button" role="tab" aria-selected="false" data-tb="p">Próximos</button></div><div data-pn="u">${lista(null, ult, "Todavía no hay partidos jugados.")}</div><div data-pn="p" hidden>${lista(null, prox, L.calendario || "Todavía no están cargados los próximos partidos.")}</div>`, { cls: "ancha" }); };
+  return tarjeta("Resultados", `<div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="true" data-tb="u">Últimos</button><button type="button" role="tab" aria-selected="false" data-tb="p">Próximos</button></div><div data-pn="u">${lista(todos.length > 1 ? null : todos[0], ult, "Todavía no hay partidos jugados.")}</div><div data-pn="p" hidden>${lista(todos.length > 1 ? null : todos[0], prox, L.calendario || "Todavía no están cargados los próximos partidos.")}</div>`, { cls: "ancha" }); };
 const cTorneos = (todos) => `<div class="bns">${todos.map((T) => { const n = Math.max(T.total, T.equipos.length); return `<a class="bn" href="${ruta(T.id)}"><small>${esc(T.temporada)}</small><b>${esc(T.nombre)}</b><span>${esc([n ? n + " equipos" : "", T.fase].filter(Boolean).join(" · "))}</span></a>`; }).join("")}</div>`;
 
 // Lo primero que se ve: los marcadores de la liga sobre la cancha.
@@ -236,6 +236,7 @@ function eventos(app, L, T) {
   const W = app.firstElementChild, vl = W.querySelector(".vl"); let abierto = null, boton = null;
   const cerrar = () => { if (!abierto) return; abierto.inert = true; abierto.classList.remove("ab"); vl.hidden = true; boton.setAttribute("aria-expanded", "false"); document.body.classList.remove("fijo"); boton.focus({ preventScroll: true }); abierto = null; };
   const abrir = (k, b) => { abierto = W.querySelector(`[data-cj="${k}"]`); boton = b; abierto.inert = false; abierto.classList.add("ab"); vl.hidden = false; b.setAttribute("aria-expanded", "true"); document.body.classList.add("fijo"); const f = abierto.querySelector("a"); if (f) f.focus({ preventScroll: true }); };
+  if (W.classList.contains("ini")) { const f = () => { if (!W.isConnected) return removeEventListener("scroll", f); W.classList.toggle("baja", scrollY > innerHeight * 0.55); }; addEventListener("scroll", f, { passive: true }); }
   W.onkeydown = (e) => { if (e.key === "Escape") cerrar(); };
   W.onclick = async (e) => {
     const w = e.target.closest("[data-w]"), r = e.target.closest("[data-rol]"), tb = e.target.closest("[data-tb]"), jn = e.target.closest("[data-jn]");
