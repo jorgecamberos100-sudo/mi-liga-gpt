@@ -408,7 +408,7 @@ function viewPartido(id) {
     </div>
     <p class="center">${m.status === "played" ? `<span class="badge gold">Final</span>` : `<span class="badge">Por jugarse</span>`}
     ${isCrossCategory(m, teamsMap()) ? `<span class="badge">Entre categorías</span>` : ""}</p>
-    ${m.pointsOverride ? `<p class="hint center">Puntos repartidos por el organizador: ${esc(h.short)} ${m.pointsOverride.home} · ${esc(a.short)} ${m.pointsOverride.away}. Motivo: ${esc(m.pointsOverride.reason)}</p>` : ""}
+    ${m.pointsOverride ? `<p class="hint center">Puntos repartidos por la liga: ${esc(h.short)} ${m.pointsOverride.home} · ${esc(a.short)} ${m.pointsOverride.away}. Motivo: ${esc(m.pointsOverride.reason)}</p>` : ""}
   </section>
   ${goals.length ? `<section class="card"><h3 class="section-title display">Goles</h3>
     ${goals.map((e) => `<div class="list-row">${shieldSVG(teamById(e.teamId), "sm")}<span class="list-main"><span class="list-title">${esc(evName(e))}</span><span class="list-sub">${esc(teamById(e.teamId).name)}</span></span><strong>${e.minute ? e.minute + "'" : ""}</strong></div>`).join("")}</section>` : ""}
@@ -438,11 +438,11 @@ function viewEntrar(params) {
 }
 function viewInvitacion(role, teamId) {
   const t = teamById(teamId);
-  if (!t) return layout("entrada", "Invitación", emptyState("Ese enlace no es válido", "Pide a tu delegado u organizador que te lo mande de nuevo."));
+  if (!t) return layout("entrada", "Invitación", emptyState("Ese enlace no es válido", "Pide al encargado de tu equipo que te lo mande de nuevo."));
   const body = `<section class="card center-card">
     ${shieldSVG(t, "xl")}
     <h2 class="display">${esc(t.name)}</h2>
-    <p class="muted">Te invitaron como <strong>${role === "delegado" ? "delegado" : "jugador"}</strong> en ${esc(S.league.name)}. El enlace ya sabe tu papel.</p>
+    <p class="muted">Te invitaron como <strong>${role === "delegado" ? "encargado de equipo" : "jugador"}</strong> en ${esc(S.league.name)}. El enlace ya sabe tu papel.</p>
     <button class="btn btn-google btn-block" data-action="invite-google" data-role="${role}" data-team="${t.id}">${icon("google", 24)}Continuar con Google</button>
     <a class="btn btn-ghost btn-block" href="#/entrar?via=correo">Entrar con correo</a>
   </section>`;
@@ -453,7 +453,7 @@ function viewEspera() {
   const body = `<section class="card center-card">
     ${t ? shieldSVG(t, "xl") : leagueLogo("xl")}
     <h2 class="display">Esperando aprobación</h2>
-    <p class="muted">Tu solicitud para <strong>${esc(t ? t.name : S.league.name)}</strong> ya llegó. Cuando el organizador la apruebe, entras directo a tu papel.</p>
+    <p class="muted">Tu solicitud para <strong>${esc(t ? t.name : S.league.name)}</strong> ya llegó. Cuando la liga la apruebe, entras directo a tu papel.</p>
     <p><span class="badge warn">Estado: en revisión</span></p>
     ${S.example ? `<button class="btn btn-primary btn-block" data-action="demo-role" data-role="${session && session.role === "delegado" ? "delegado" : "jugador"}">En el ejemplo: entrar ya aprobado</button>` : ""}
     <a class="btn btn-ghost btn-block" href="#/liga">Ver la página pública mientras tanto</a>
@@ -517,10 +517,10 @@ function finishWizard() {
       tiebreakers: ["dg", "gf", "wins", "gc_low", "fairplay", "alpha"], crossPoints: "manual",
       categories: [{ id: "A", name: "Categoría A" }] },
     teams: [], players: [], matches: [], sanctions: [], objections: [], payments: [],
-    admins: [{ id: "admin-1", name: "Tú (organizador)", role: "super", perms: ["equipos", "torneos", "calendario", "resultados", "sanciones", "finanzas", "registro", "ajustes"] }],
+    admins: [{ id: "admin-1", name: "Tú (encargado de la liga)", role: "super", perms: ["equipos", "torneos", "calendario", "resultados", "sanciones", "finanzas", "registro", "ajustes"] }],
     audit: [],
   };
-  save(); setSession({ role: "org", name: "Organizador" }); wizard = { ...w, step: 4 };
+  save(); setSession({ role: "org", name: "Encargado de la liga" }); wizard = { ...w, step: 4 };
 }
 
 /* ---------- organizador ---------- */
@@ -593,7 +593,7 @@ function viewCapturar(id) {
     <p class="hint">Toca + Gol en quien anotó. Van ${goalsOf(t.id)} de ${t.id === h.id ? draft.home : draft.away}.</p>
     <div class="chip-grid">${squad(t).map((p) => {
       const n = draft.events.filter((e) => e.kind === "goal" && e.playerId === p.id).length;
-      return `<span class="chip gol ${n ? "active" : ""}"><b>${p.number}</b><span>${esc(p.name.split(" ")[0])}</span>${n ? `<em>${n}</em>` : ""}
+      return `<span class="chip gol ${n ? "active" : ""}"><b>${p.number}</b><span>${esc(p.name)}</span>${n ? `<em>${n}</em>` : ""}
         <button class="chip-btn" data-action="draft-goal" data-team="${t.id}" data-player="${p.id}" aria-label="Gol de ${esc(p.name)}">+ Gol</button></span>`;
     }).join("")}</div></div>`;
   const body = `
@@ -631,7 +631,7 @@ function viewCapturar(id) {
       <label class="field grow"><span class="label">Puntos ${esc(h.short)}</span><input class="input" type="number" min="0" max="99" value="${draft.ovHome}" data-input="ov-home"></label>
       <label class="field grow"><span class="label">Puntos ${esc(a.short)}</span><input class="input" type="number" min="0" max="99" value="${draft.ovAway}" data-input="ov-away"></label></div>
       <label class="field"><span class="label">Motivo del reparto (obligatorio)</span>
-      <input class="input" value="${esc(draft.ovReason)}" data-input="ov-reason" placeholder="Ej. Acuerdo de delegados"></label>` : ""}
+      <input class="input" value="${esc(draft.ovReason)}" data-input="ov-reason" placeholder="Ej. Acuerdo entre equipos"></label>` : ""}
   </section>` : ""}
   ${m.status === "played" ? `<section class="card"><p class="hint">Este partido ya se jugó: no se borra, se corrige y queda registrado el cambio.</p>
     <label class="field"><span class="label">Motivo de la corrección (obligatorio)</span>
@@ -677,7 +677,7 @@ function viewTorneo() {
   <section class="card"><h3 class="section-title display">Categorías</h3>
     ${(T.categories || []).map((c) => `<div class="list-row"><span class="badge gold">${esc(c.id)}</span>
       <span class="list-main"><span class="list-title">${esc(c.name)}</span>
-      <span class="list-sub">${S.teams.filter((t) => t.category === c.id).length} equipo(s)</span></span></div>`).join("")}
+      <span class="list-sub">${S.teams.filter((t) => t.category === c.id).length} equipos</span></span></div>`).join("")}
     <form data-form="categoria" class="row"><label class="field grow"><span class="label">Nueva categoría</span>
       <input class="input" name="name" required placeholder="Ej. Categoría C"></label>
       <button class="btn btn-ghost" type="submit">Agregar</button></form>
@@ -703,7 +703,7 @@ function viewOrgEquipos() {
   ${S.teams.length ? `<div class="card card-flat list">${S.teams.map((t) => `
     <a class="list-row pending-row" href="#/org/equipo/${t.id}">${shieldSVG(t)}
       <span class="list-main"><span class="list-title">${esc(t.name)}</span>
-      <span class="list-sub">Categoría ${esc(t.category || "—")}, ${S.players.filter((p) => p.teamId === t.id && p.status === "approved").length} jugadores<br>Encargado: ${esc(t.delegate || "sin asignar")}</span></span>
+      <span class="list-sub">${esc(t.delegate || "Sin encargado")}<br>${S.players.filter((p) => p.teamId === t.id && p.status === "approved").length} jugadores · Cat. ${esc(t.category || "—")}</span></span>
       ${t.balance > 0 ? `<span class="badge warn">Debe ${pesos(t.balance)}</span>` : `<span class="badge ok">Pagado</span>`}${icon("chev", 18)}</a>`).join("")}</div>`
     : emptyState("Todavía no hay equipos", "Agrega el primero y mándale su enlace por WhatsApp.")}
   <section class="card"><h3 class="section-title display">Agregar equipo</h3>
@@ -712,7 +712,7 @@ function viewOrgEquipos() {
       <div class="row wrap-gap">
         <label class="field grow"><span class="label">Categoría</span><select class="select" name="category">
           ${(S.tournament.categories || []).map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join("")}</select></label>
-        <label class="field grow"><span class="label">Delegado</span><input class="input" name="delegate" placeholder="Nombre"></label>
+        <label class="field grow"><span class="label">Encargado</span><input class="input" name="delegate" placeholder="Nombre"></label>
         <label class="field grow"><span class="label">Color</span><input class="input color-input" name="color" type="color" value="#14532d"></label>
       </div>
       <button class="btn btn-primary btn-block" type="submit">Agregar equipo</button>
@@ -725,10 +725,10 @@ function viewOrgEquipo(id) {
   const players = S.players.filter((p) => p.teamId === id);
   const body = `<section class="league-head">${shieldSVG(t, "xl")}<div>
     <h2 class="display league-name">${esc(t.name)}</h2>
-    <p class="muted">Categoría ${esc(t.category || "—")} · Delegado: ${esc(t.delegate || "—")} · Saldo: ${money(t.balance)}</p></div></section>
+    <p class="muted">Categoría ${esc(t.category || "—")} · Encargado: ${esc(t.delegate || "sin asignar")}<br>${t.balance > 0 ? "Debe " + pesos(t.balance) : "Sin adeudo"}</p></div></section>
   <div class="row wrap-gap">
-    ${shareBtn("Invitar delegado por WhatsApp", `Hola, eres el delegado de ${t.name} en ${S.league.name}. Entra aquí:`, "/invitacion/delegado/" + t.id, "btn btn-wa grow")}
-    ${shareBtn("Enlace de registro de jugadores", `Regístrate en ${t.name} (${S.league.name}):`, "/registro/" + t.id, "btn btn-ghost grow")}
+    ${shareBtn("Invitar al encargado", `Hola, eres el encargado de ${t.name} en ${S.league.name}. Entra aquí:`, "/invitacion/delegado/" + t.id, "btn btn-wa grow")}
+    ${shareBtn("Registrar jugadores", `Regístrate en ${t.name} (${S.league.name}):`, "/registro/" + t.id, "btn btn-ghost grow")}
   </div>
   <h3 class="section-title display mt">Jugadores</h3>
   <div class="card card-flat list">${players.length ? players.map((p) => `
@@ -754,7 +754,7 @@ function viewOrgJugadores() {
   <div class="card card-flat list">${list.slice(0, ui.jugadorLimit).map((p) => { const st = playerStats(p.id); return `
     <div class="list-row"><span class="avatar">${p.number}</span>
       <span class="list-main"><span class="list-title">${esc(p.name)}</span>
-      <span class="list-sub">${esc(teamById(p.teamId).name)} · ${st.goals} gol(es)</span></span>
+      <span class="list-sub">${esc(teamById(p.teamId).name)} · ${st.goals === 1 ? "1 gol" : st.goals + " goles"}</span></span>
       <a class="btn btn-ghost btn-sm" href="#/org/credencial/${p.id}">Credencial</a></div>`; }).join("") || `<p class="muted">Nadie con ese nombre.</p>`}</div>
   ${list.length > ui.jugadorLimit ? `<button class="btn btn-ghost btn-block" data-action="jugadores-mas">Ver más jugadores (${list.length - ui.jugadorLimit} restantes)</button>` : ""}`;
   return layout("org", "Jugadores", body, { sub: S.league.name });
@@ -782,7 +782,7 @@ function viewSanciones() {
   ${S.objections.length ? S.objections.map((o) => { const m = matchById(o.matchId); return `
     <section class="card"><div class="list-row">${shieldSVG(teamById(o.teamId), "sm")}
       <span class="list-main"><span class="list-title">${esc(teamById(o.teamId).name)}</span>
-      <span class="list-sub">${m ? `${esc(m.round)} · ${esc(teamById(m.homeId).name)} vs ${esc(teamById(m.awayId).name)}` : ""}</span></span>
+      <span class="list-sub">${m ? `${esc(jornada(m.round))} · ${esc(teamById(m.homeId).name)} vs ${esc(teamById(m.awayId).name)}` : ""}</span></span>
       <span class="badge ${o.status === "open" ? "warn" : "ok"}">${o.status === "open" ? "Abierta" : "Resuelta"}</span></div>
       <p>${esc(o.reason)}</p>
       ${o.response ? `<p class="muted">Respuesta: ${esc(o.response)}</p>` : ""}
@@ -791,12 +791,12 @@ function viewSanciones() {
         <label class="field"><span class="label">Resolución (obligatoria)</span>
         <textarea class="textarea" name="response" required placeholder="Qué se decidió y por qué"></textarea></label>
         <button class="btn btn-primary btn-block" type="submit">Resolver objeción</button></form>` : ""}
-    </section>`; }).join("") : emptyState("Sin objeciones", "Cuando un delegado presente una, aparecerá aquí.")}
+    </section>`; }).join("") : emptyState("Sin objeciones", "Cuando un equipo presente una, aparecerá aquí.")}
   <h3 class="section-title display mt">Sanciones</h3>
   ${S.sanctions.length ? `<div class="card card-flat list">${S.sanctions.map((s) => { const p = playerById(s.playerId); return `
     <div class="list-row"><span class="card-chip red"></span>
       <span class="list-main"><span class="list-title">${esc(p ? p.name : "")} · ${esc(teamById(s.teamId).name)}</span>
-      <span class="list-sub">${esc(s.kind)} · ${esc(s.reason)}${s.until ? " · hasta " + esc(fmtDateShort(s.until)) : ""}</span></span>
+      <span class="list-sub">${s.kind === "suspension" ? "" : "Amonestación. "}${esc(s.reason)}${s.until ? "<br>Hasta el " + esc(fmtDateShort(s.until)) : ""}</span></span>
       <span class="badge ${s.status === "active" ? "danger" : "ok"}">${s.status === "active" ? "Vigente" : "Cumplida"}</span>
       ${s.status === "active" ? `<button class="btn btn-ghost btn-sm" data-action="sancion-cumplida" data-v="${s.id}">Marcar cumplida</button>` : ""}</div>`; }).join("")}</div>`
     : emptyState("Sin sanciones", "Registra la primera abajo si hace falta.")}
@@ -824,7 +824,7 @@ function viewCobros() {
   <div class="card card-flat list">${S.teams.map((t) => `
     <div class="list-row">${shieldSVG(t, "sm")}
       <span class="list-main"><span class="list-title">${esc(t.name)}</span>
-      <span class="list-sub">Cuota ${money(t.fee || 0)} · Pagado ${money((t.fee || 0) - t.balance)}</span></span>
+      <span class="list-sub">Pagado ${pesos((t.fee || 0) - t.balance)} de ${pesos(t.fee || 0)}</span></span>
       ${t.balance > 0 ? `<span class="badge warn">Debe ${pesos(t.balance)}</span>` : `<span class="badge ok">Al corriente</span>`}
     </div>
     ${t.balance > 0 ? `<div class="row pad-row">
@@ -870,7 +870,7 @@ function viewAjustes() {
       <label class="switch-row"><span><strong>Hay menores en la liga</strong>
         <small class="muted">Si está activo, nunca se publican nombres.</small></span>
         <input type="checkbox" name="minors" ${L.privacy.minors ? "checked" : ""}></label>
-      <label class="field"><span class="label">WhatsApp del organizador (con lada, solo dígitos)</span>
+      <label class="field"><span class="label">WhatsApp de la liga (con lada)</span>
       <input class="input" name="whatsapp" value="${esc(L.whatsapp || "")}" inputmode="tel" placeholder="52664..."></label>
       <label class="field"><span class="label">Días y sede</span>
       <input class="input" name="days" value="${esc(L.days)}"></label>
@@ -903,7 +903,7 @@ function viewAjustes() {
     <details class="privacy-box"><summary>Aviso de privacidad</summary>
       <p class="small muted">Tus datos se usan solo para organizar la liga. Fotos, documentos, fechas de nacimiento,
       teléfonos, cobros y motivos de sanción nunca se publican. Si la liga tiene menores, no se publican nombres.
-      Puedes pedir que borren tus datos personales con el organizador.</p></details>
+      Puedes pedir que borren tus datos personales con la liga.</p></details>
   </section>`;
   return layout("org", "Ajustes", body, { sub: S.league.name, back: "/org/mas" });
 }
@@ -918,10 +918,10 @@ function viewOrgMas() {
     ${item("/liga", "ball", "Página pública", "Así la ve cualquiera, sin cuenta")}
   </div>
   <section class="card"><h3 class="section-title display">Ver como…</h3>
-    <p class="muted small">Solo tú, como organizador, puedes previsualizar cómo lo ven los demás.</p>
+    <p class="muted small">Mira la app como la ven los demás.</p>
     <div class="demo-grid">
       <button class="btn btn-ghost" data-action="preview" data-v="visitante">Visitante</button>
-      <button class="btn btn-ghost" data-action="preview" data-v="delegado">Delegado</button>
+      <button class="btn btn-ghost" data-action="preview" data-v="delegado">Encargado de equipo</button>
       <button class="btn btn-ghost" data-action="preview" data-v="jugador">Jugador</button>
     </div></section>
   <section class="card"><h3 class="section-title display">Tema</h3>${themeControl()}
@@ -981,7 +981,7 @@ function viewDelegadoPlantel() {
   <div class="card card-flat list">${players.map((p) => { const st = playerStats(p.id); return `
     <div class="list-row"><span class="avatar">${p.number}</span>
       <span class="list-main"><span class="list-title">${esc(p.name)}</span>
-      <span class="list-sub">${esc(p.position)} · ${st.goals} gol(es)</span></span>
+      <span class="list-sub">${esc(p.position)} · ${st.goals === 1 ? "1 gol" : st.goals + " goles"}</span></span>
       ${p.status === "pending" ? `<span class="badge warn">Por aprobar</span>` : `<span class="badge ok">Activo</span>`}</div>`; }).join("")}</div>`;
   return layout("delegado", "Plantel", body, { sub: t.name, back: "/delegado" });
 }
@@ -1027,7 +1027,7 @@ function viewDelegadoAsistencia() {
   <div class="attend-grid mt">
     ${col("Voy", att.yes, "yes")}${col("No voy", att.no, "no")}${col("Sin contestar", att.pending, "")}
   </div>
-  <p class="hint">Como delegado puedes marcar por otro jugador.</p>`;
+  <p class="hint">Como encargado puedes marcar por otro jugador.</p>`;
   return layout("delegado", "Asistencia", body, { sub: t.name, back: "/delegado" });
 }
 function viewDelegadoObjecion() {
@@ -1036,7 +1036,7 @@ function viewDelegadoObjecion() {
   const played = S.matches.filter((m) => m.status === "played" && (m.homeId === t.id || m.awayId === t.id));
   const body = `
   ${mine.map((o) => { const m = matchById(o.matchId); return `<section class="card">
-    <div class="list-row"><span class="list-main"><span class="list-title">${m ? `${esc(m.round)} · ${esc(teamById(m.homeId).name)} vs ${esc(teamById(m.awayId).name)}` : "Partido"}</span>
+    <div class="list-row"><span class="list-main"><span class="list-title">${m ? `${esc(jornada(m.round))} · ${esc(teamById(m.homeId).name)} vs ${esc(teamById(m.awayId).name)}` : "Partido"}</span>
     <span class="list-sub">${esc(o.reason)}</span></span>
     <span class="badge ${o.status === "open" ? "warn" : "ok"}">${o.status === "open" ? "En revisión" : "Resuelta"}</span></div>
     ${o.response ? `<p class="muted">Respuesta de la liga: ${esc(o.response)}</p>` : `<p class="hint">La liga todavía no responde.</p>`}
@@ -1044,7 +1044,7 @@ function viewDelegadoObjecion() {
   <section class="card"><h3 class="section-title display">Presentar objeción</h3>
     <form data-form="objecion">
       <label class="field"><span class="label">Partido</span><select class="select" name="matchId" required>
-        ${played.map((m) => `<option value="${m.id}">${esc(m.round)} · ${esc(teamById(m.homeId).name)} ${m.homeGoals}–${m.awayGoals} ${esc(teamById(m.awayId).name)}</option>`).join("")}
+        ${played.map((m) => `<option value="${m.id}">${esc(jornada(m.round))} · ${esc(teamById(m.homeId).name)} ${m.homeGoals}–${m.awayGoals} ${esc(teamById(m.awayId).name)}</option>`).join("")}
       </select></label>
       <label class="field"><span class="label">Motivo</span>
       <textarea class="textarea" name="reason" required placeholder="Qué pasó, con calma y datos"></textarea></label>
@@ -1080,13 +1080,13 @@ function viewJugador() {
   const body = `<section class="league-head">${shieldSVG(t, "lg")}<div>
     <h2 class="display league-name">${esc(p.name)}</h2>
     <p class="muted">${esc(t.name)} · #${p.number} · ${esc(p.position)}</p></div></section>
-  ${susp ? `<div class="offline-bar">Tienes una suspensión vigente${susp.until ? " hasta el " + esc(fmtDate(susp.until)) : ""}. Habla con tu delegado.</div>` : ""}
+  ${susp ? `<div class="offline-bar">Tienes una suspensión vigente${susp.until ? " hasta el " + esc(fmtDate(susp.until)) : ""}. Habla con el encargado de tu equipo.</div>` : ""}
   ${next ? `<h3 class="section-title display">Tu próximo partido</h3>${fixtureCard(next)}
     <div class="row">
       <button class="btn btn-big grow ${myAtt === "yes" ? "btn-primary" : "btn-ghost"}" data-action="attend" data-player="${p.id}" data-v="yes">${icon("check")}Voy</button>
       <button class="btn btn-big grow ${myAtt === "no" ? "btn-danger" : "btn-ghost"}" data-action="attend" data-player="${p.id}" data-v="no">${icon("x")}No voy</button>
     </div>
-    <p class="hint center">${myAtt === "yes" ? "Confirmaste que vas. Nos vemos en la cancha." : myAtt === "no" ? "Marcaste que no vas. Tu delegado ya lo sabe." : "Confirma para que tu delegado arme la alineación."}</p>`
+    <p class="hint center">${myAtt === "yes" ? "Confirmaste que vas. Nos vemos en la cancha." : myAtt === "no" ? "Marcaste que no vas. El encargado de tu equipo ya lo sabe." : "Confirma para que armen la alineación."}</p>`
     : emptyState("Sin próximo partido", "Cuando haya calendario, aquí confirmarás tu asistencia.")}
   <div class="kpi-grid">
     <div class="kpi card"><span class="kpi-num display">${st.goals}</span><span class="kpi-label">Tus goles</span></div>
@@ -1106,7 +1106,7 @@ function viewJugadorCredencial() {
 }
 function viewRegistro(teamId) {
   const t = teamById(teamId);
-  if (!t) return layout("entrada", "Registro", emptyState("Ese enlace no es válido", "Pide a tu delegado el enlace de tu equipo."));
+  if (!t) return layout("entrada", "Registro", emptyState("Ese enlace no es válido", "Pide al encargado el enlace de tu equipo."));
   const body = `<section class="card">
     <div class="center-card">${shieldSVG(t, "xl")}<h2 class="display">Regístrate en ${esc(t.name)}</h2>
     <p class="muted">${esc(S.league.name)} · Sin crear cuenta. Tu registro lo aprueba la liga.</p></div>
@@ -1126,7 +1126,7 @@ function viewRegistro(teamId) {
       <details class="privacy-box"><summary>Aviso de privacidad</summary>
         <p class="small muted">Tus datos se usan solo para organizar la liga: plantel, partidos y credencial.
         Tu foto, documento, fecha de nacimiento y teléfono nunca se publican. Si la liga tiene menores, no se publican nombres.
-        Puedes pedir que borren tus datos personales con el organizador.</p></details>
+        Puedes pedir que borren tus datos personales con la liga.</p></details>
       <label class="switch-row"><span>Acepto el aviso de privacidad</span><input type="checkbox" name="privacy" required></label>
       <button class="btn btn-primary btn-block" type="submit">Enviar mi registro</button>
     </form></section>`;
@@ -1135,7 +1135,7 @@ function viewRegistro(teamId) {
 function viewRegistroListo() {
   return layout("entrada", "Registro enviado", `<section class="card center-card">${icon("check", 40)}
     <h2 class="display">Ya quedó tu registro</h2>
-    <p class="muted">La liga lo revisa y tu delegado te avisa. Mientras tanto, mira la página pública sin cuenta.</p>
+    <p class="muted">La liga lo revisa y el encargado de tu equipo te avisa. Mientras tanto, mira la página pública sin cuenta.</p>
     <a class="btn btn-primary btn-block" href="#/liga">Ver la liga</a></section>`, { back: "/liga" });
 }
 
@@ -1226,10 +1226,10 @@ function go(hash) { if (location.hash === "#" + hash) render(); else location.ha
 function demoRole(role) {
   ui.preview = "";
   if (role === "public") { setSession(null); go("/liga"); }
-  else if (role === "org") { setSession({ role: "org", name: "Organizador" }); go("/org"); }
+  else if (role === "org") { setSession({ role: "org", name: "Encargado de la liga" }); go("/org"); }
   else if (role === "delegado") {
     const t = teamById("leones") || S.teams[0];
-    setSession({ role: "delegado", teamId: t.id, name: t.delegate || "Delegado" }); go("/delegado");
+    setSession({ role: "delegado", teamId: t.id, name: t.delegate || "Encargado de equipo" }); go("/delegado");
   } else if (role === "jugador") {
     const t = teamById("leones") || S.teams[0];
     const p = S.players.find((x) => x.teamId === t.id && x.status === "approved" && x.position === "Delantero")
@@ -1267,7 +1267,7 @@ document.addEventListener("click", (e) => {
   });
   else if (a === "undo-reject") { if (lastRejected) { S.players.push(lastRejected); lastRejected = null; save(); toast("Registro recuperado."); render(); } }
   else if (a === "logout") { setSession(null); ui.preview = ""; go("/"); }
-  else if (a === "login-google") { setSession({ role: "org", name: "Organizador" }); toast("Entrada de prueba como organizador."); go("/org"); }
+  else if (a === "login-google") { setSession({ role: "org", name: "Encargado de la liga" }); toast("Entraste de prueba como encargado de la liga."); go("/org"); }
   else if (a === "invite-google") {
     setSession({ role: el.dataset.role, teamId: el.dataset.team, pending: true });
     go("/espera");
@@ -1279,7 +1279,7 @@ document.addEventListener("click", (e) => {
     else if (v === "delegado") { const t = teamById("leones") || S.teams[0]; setSession({ role: "delegado", teamId: t.id, previewFrom: keep }); go("/delegado"); }
     else if (v === "jugador") { const t = teamById("leones") || S.teams[0]; const p = S.players.find((x) => x.teamId === t.id && x.status === "approved"); setSession({ role: "jugador", teamId: t.id, playerId: p.id, previewFrom: keep }); go("/jugador"); }
   }
-  else if (a === "exit-preview") { e.preventDefault(); ui.preview = ""; setSession({ role: "org", name: "Organizador" }); go("/org/mas"); }
+  else if (a === "exit-preview") { e.preventDefault(); ui.preview = ""; setSession({ role: "org", name: "Encargado de la liga" }); go("/org/mas"); }
   else if (a === "tabla-cat") { ui.tablaCat = v; render(); }
   else if (a === "tabla-row") { ui.expandedRow = ui.expandedRow === v ? "" : v; render(); }
   else if (a === "wizard-format") { wizard.format = +v; render(); }
@@ -1422,7 +1422,7 @@ document.addEventListener("submit", (e) => {
   e.preventDefault();
   const fd = new FormData(form);
   const kind = form.dataset.form;
-  if (kind === "login-email") { setSession({ role: "org", name: "Organizador" }); toast("Entrada de prueba como organizador."); go("/org"); }
+  if (kind === "login-email") { setSession({ role: "org", name: "Encargado de la liga" }); toast("Entraste de prueba como encargado de la liga."); go("/org"); }
   else if (kind === "wizard-1") { wizard.name = String(fd.get("name")).trim(); wizard.step = 2; render(); }
   else if (kind === "wizard-2") { wizard.primary = fd.get("primary"); wizard.accent = fd.get("accent"); wizard.step = 3; render(); }
   else if (kind === "wizard-3") { wizard.days = fd.get("days"); finishWizard(); render(); }
