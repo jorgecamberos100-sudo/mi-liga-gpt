@@ -7,7 +7,7 @@
 // Entre una sección y otra la cámara se queda abajo: en la página pasa una bandera con las franjas del escudo, que va destapando la sección nueva.
 //
 // El recorrido no depende de que el celular quiera reproducir video (ahorro de batería, de datos, "menos movimiento"):
-//   1. video/dron-balon.mp4 y video/balon-dron.mp4   704 x 1248, 60 cuadros por segundo, 1.1 s
+//   1. video/dron-balon.mp4 y video/balon-dron.mp4   880 x 1560, 60 cuadros por segundo, 1.1 s
 //   2. video/cuadros-a.bin y cuadros-b.bin           los mismos cuadros en fotos ligeras, que se dibujan uno tras otro
 //   3. si ni eso llegó (sin señal), la cámara se mueve sobre la foto de arriba y aparece la de abajo
 // El primer cuadro es dron.webp y el último es el recorte RECORTE de pasto.webp.
@@ -19,7 +19,7 @@
 import { esDia, alCambiar } from "./tema.js";
 const URLDE = (f) => new URL("../../" + f, import.meta.url).href, IMG = (f) => URLDE("img/entrada/" + (esDia() ? "dia/" : "") + f), VID = (f) => URLDE("video/" + (esDia() ? "dia/" : "") + f);
 const VIDEO = { baja: "dron-balon.mp4", sube: "balon-dron.mp4" }, CUADROS = { a: "cuadros-a.bin", b: "cuadros-b.bin" }, ULTIMO = 32, DURA = 1100;
-const TOMA = { w: 704, h: 1248, cx: 358.5, cy: 633 };                       // medidas del video y centro del círculo central
+const TOMA = { w: 704, h: 1248, cx: 358.5, cy: 633 };                       // las medidas con las que se acomoda la toma (el video trae 1.25 veces más puntos por lado) y el centro del círculo central
 const PASTO = { f: "pasto.webp", w: 1344, h: 2986, g: 1186, medio: 665 };    // la foto completa; g: el travesaño, medio: a la mitad entre la portería y el balón
 const RECORTE = { x: 30.05, y: 59.97, w: 1289.72 };                          // qué pedazo de esa foto es el último cuadro
 const JUEGO = { x: 107, y: 246.1, w: 505.3 };                                // el rectángulo de juego en la toma del dron, en las medidas del video
