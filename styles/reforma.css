@@ -58,7 +58,7 @@ body.compacta { --fw: 100vw; --alto: calc(var(--fw) * .5); } @media (min-aspect-
 .cab button, .cab-c { display: grid; place-items: center; background: none; border: 0; padding: 0; color: #fff; cursor: pointer; }
 .cab-m svg, .cab-c svg { width: 26px; height: 26px; } .cab-a { display: none; }
 .cab-e { display: flex; align-items: center; justify-content: center; gap: 10px; text-decoration: none; min-width: 0; }
-.cab-e img { height: 50px; width: auto; } .cab-e span { font-size: clamp(15px, 4.5vw, 18px); line-height: .95; color: var(--naranja); } .cab-e small { display: block; font-size: 10px; letter-spacing: .22em; color: #fff; margin-top: 3px; }
+.cab-e img { height: 50px; width: auto; } .cab-e span { font-size: clamp(15px, 4.5vw, 18px); line-height: .95; color: var(--naranja); } .cab-e small { display: block; font-size: 11px; letter-spacing: .22em; color: #fff; margin-top: 3px; }
 .tor { position: relative; z-index: 13; height: var(--tor); background: var(--azul); box-shadow: inset 0 -4px 0 rgba(0, 0, 0, .28); } .tor ul { list-style: none; margin: 0; padding: 0 6px; height: 100%; display: flex; overflow-x: auto; scrollbar-width: none; } .tor ul::-webkit-scrollbar { display: none; }
 .tor li { flex: 1 0 auto; position: relative; } .tor li > a { height: 100%; display: flex; align-items: center; justify-content: center; gap: 4px; padding: 0 clamp(8px, 2.6vw, 24px); text-decoration: none; font: italic 800 clamp(12.5px, 3.6vw, 16px)/1 var(--letra); font-stretch: 110%; text-transform: uppercase; white-space: nowrap; } .tor li > a svg, .tor-s { display: none; }
 .tor li > a[aria-current] { background: var(--naranja); color: #0a0a0a; clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%); }
@@ -350,3 +350,22 @@ button.tk { touch-action: none; }
   .modo-web.con-escena:not(.sitio) .top h1 { font-size: clamp(28px, 3vw, 46px); } .modo-web.con-escena:not(.sitio) .top p { font-size: 17px; margin-top: 8px; white-space: normal; } .modo-web.compacta .top-cr { width: 76px !important; height: 76px !important; }
   .modo-web.con-escena:not(.sitio) .top-ac { position: absolute; top: 10px; right: 0; }
 }
+
+/* ---- detalles finos que señaló la revisión de diseño: mismo dibujo, mejor al tacto y a la vista ---- */
+html { -webkit-tap-highlight-color: transparent; accent-color: var(--naranja); }
+::selection { background: var(--naranja); color: #050506; }
+/* al tocar, el botón contesta al instante (antes solo salía el destello gris del teléfono) */
+:where(.web, .ap, .view, .top, .tabbar) :is(a[href], button, summary):active { filter: brightness(1.28); }
+.btn:active, .web .cj-d a:active { transform: translateY(1px); }
+.btn:disabled { opacity: .7; filter: none; transform: none; }
+/* nombres que se tocan: más lugar para el dedo sin mover nada */
+.pt .eq { padding-block: 7px; margin-block: -7px; }
+.view .lnk { padding: 7px 5px; margin: -7px -5px; }
+.me-chg summary { padding-block: 9px; margin-block: -5px; }
+/* letra que en el teléfono quedaba diminuta */
+.cab-e small { letter-spacing: .16em; }
+.tk-pos { font-size: max(2.3cqw, 9.5px); } .tk.empty .tk-pos { font-size: max(2.5cqw, 9.5px); }
+.tk-nm { font-size: max(3cqw, 11px); }
+/* que ningún párrafo termine en una palabra suelta */
+:where(.web, .ap, .view) p { text-wrap: pretty; } :where(.web, .ap) :is(h1, h2, h3), body:not(.sitio) .s > h2 { text-wrap: balance; }
+.sts, .mrc, .tb-w, .seg-tabs, nav.jump { overscroll-behavior-x: contain; }
