@@ -36,7 +36,7 @@ export async function pintar(tipo, T) {
   const filas = tipo === "tabla" ? T.tabla.filas : T.goleo.slice(0, 10), n = filas.length;
   const [fondo, esc0, ...ims] = await Promise.all([imagen(U("../img/entrada/aerea.webp")), imagen(ESCUDO), ...[...new Set(filas.map((f) => f.equipo))].map(async (e) => { const u = escudoDe(T, e).foto; return [e, u ? await imagen(u) : null]; })]);
   if (document.fonts && document.fonts.load) await Promise.all([LETRA(900, 60, "expanded", "italic"), LETRA(900, 40, "", "italic"), LETRA(700, 30), LETRA(500, 26)].map((f) => document.fonts.load(f, "ÁÑ09").catch(() => 0)));
-  const alto = tipo === "tabla" ? (n <= 8 ? 88 : n <= 12 ? 70 : n <= 15 ? 62 : n <= 18 ? 52 : 47) : n <= 4 ? 150 : n <= 6 ? 118 : 86, ARR = 322, CAB = 46;
+  const alto = tipo === "tabla" ? (n <= 8 ? 88 : n <= 12 ? 70 : n <= 15 ? 62 : n <= 18 ? 52 : 47) : n <= 3 ? 198 : n <= 4 ? 158 : n <= 6 ? 118 : 86, ARR = 322, CAB = 46;
   const c = document.createElement("canvas"), x = c.getContext("2d"); x.font = LETRA(500, 24);
   const nota = tipo === "tabla" ? [T.tabla.nota || ""].filter(Boolean).flatMap((t) => parrafo(x, t, W - M * 2)) : [], hay = tipo === "tabla" && T.partidos.some((p) => p.llave != null), marca = hay ? ["En naranja, los que pasaron a la liguilla."] : [], pies = [...marca, ...nota];
   const PIE = 116 + pies.length * 32 + (pies.length ? 14 : 0), H = Math.max(W, ARR + CAB + alto * n + PIE); c.width = W; c.height = H; x.textBaseline = "middle";
@@ -62,10 +62,10 @@ export async function pintar(tipo, T) {
     const y = y0 + CAB + i * alto, m = y + alto / 2, pasa = tipo === "tabla" ? pasaLiguilla(T, f.equipo, i) : i === 0, s = Math.min(1, alto / 62);
     x.fillStyle = i % 2 ? "rgba(3,6,30,.62)" : "rgba(28,44,150,.5)"; x.fillRect(M - 20, y, R - M + 20, alto - 4); x.fillStyle = pasa ? nar : "rgba(255,255,255,.22)"; x.fillRect(M - 20, y, 8, alto - 4);
     x.fillStyle = "#fff"; x.textAlign = "center"; x.font = LETRA(900, 28 * s + (alto > 100 ? 14 : 0), "", "italic"); x.fillText(num(f.lugar || i + 1), M + 14, m);
-    const hE = Math.min(alto * .74, 84); parche(x, T, f.equipo, M + 38 + hE * .5, m - 1, hE, new Map(ims)); const xN = M + 38 + hE + 16; x.fillStyle = "#fff";
+    const hE = Math.min(alto * .74, alto > 160 ? 112 : 84); parche(x, T, f.equipo, M + 38 + hE * .5, m - 1, hE, new Map(ims)); const xN = M + 38 + hE + 16; x.fillStyle = "#fff";
     if (tipo === "tabla") cabe(x, f.equipo, xN, m, hastaN - xN, Math.round(31 * s + (alto > 80 ? 5 : 0)), (p) => LETRA(700, p));
-    else { const G = alto > 100 ? 42 : 32; cabe(x, f.jugador, xN, m - G * .46, hastaN - xN, G, (p) => LETRA(800, p)); x.fillStyle = "rgba(255,255,255,.76)"; cabe(x, f.equipo, xN, m + G * .56, hastaN - xN, G * .68, (p) => LETRA(500, p)); }
-    cols.forEach((k, q) => { const fuerte = q === cols.length - 1; x.textAlign = "center"; x.fillStyle = fuerte ? (tipo === "goleo" || pasa ? "#ffa04d" : "#fff") : "rgba(255,255,255,.88)"; x.font = fuerte ? LETRA(900, tipo === "goleo" ? (alto > 100 ? 72 : 46) : 36 * s + (alto > 80 ? 4 : 0), "", "italic") : LETRA(500, 28 * s); x.fillText(k[1](f), xs[q], m + 1); });
+    else { const G = alto > 160 ? 52 : alto > 100 ? 42 : 32; cabe(x, f.jugador, xN, m - G * .46, hastaN - xN, G, (p) => LETRA(800, p)); x.fillStyle = "rgba(255,255,255,.76)"; cabe(x, f.equipo, xN, m + G * .56, hastaN - xN, G * .68, (p) => LETRA(500, p)); }
+    cols.forEach((k, q) => { const fuerte = q === cols.length - 1; x.textAlign = "center"; x.fillStyle = fuerte ? (tipo === "goleo" || pasa ? "#ffa04d" : "#fff") : "rgba(255,255,255,.88)"; x.font = fuerte ? LETRA(900, tipo === "goleo" ? (alto > 160 ? 92 : alto > 100 ? 72 : 46) : 36 * s + (alto > 80 ? 4 : 0), "", "italic") : LETRA(500, 28 * s); x.fillText(k[1](f), xs[q], m + 1); });
   });
   // pie
   let y = y0 + CAB + alto * n + 26; x.textAlign = "left"; x.font = LETRA(500, 24); x.fillStyle = "rgba(255,255,255,.78)"; pies.forEach((p, i) => x.fillText(p, M - 20, y + i * 32));
