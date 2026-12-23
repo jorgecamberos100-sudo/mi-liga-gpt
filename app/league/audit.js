@@ -1,6 +1,6 @@
 // Textos legibles para la bitácora de la liga.
 const LABEL = {
-  "tournament.create": "Creó un torneo", "tournament.update": "Editó un torneo", "tournament.status": "Cambió el estado del torneo", "tournament.team_add": "Inscribió un equipo", "tournament.team_remove": "Quitó un equipo del torneo",
+  "tournament.create": "Creó un torneo", "tournament.update": "Editó un torneo", "tournament.status": "Cambió el estado del torneo", "tournament.rules": "Cambió las reglas del torneo", "tournament.team_add": "Inscribió un equipo", "tournament.team_remove": "Quitó un equipo del torneo",
   "match.create": "Programó un partido", "match.generate": "Generó el calendario", "match.reschedule": "Reprogramó un partido", "match.update": "Editó un partido", "match.delete": "Eliminó un partido",
   "result.record": "Capturó un resultado", "result.correct": "Corrigió un resultado", "result.clear": "Borró un resultado",
   "sanction.create": "Registró una sanción", "sanction.update": "Editó una sanción", "sanction.status": "Cambió el estado de una sanción",

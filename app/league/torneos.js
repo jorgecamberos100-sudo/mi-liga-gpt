@@ -8,6 +8,7 @@ import { card, chip, row, btn, empty, dtime, toast } from "../ui.js";
 import * as sheet from "../sheet.js";
 import * as jugo from "./jugaron.js";
 import { disputeFor } from "./sanciones.js";
+import * as reglasLiga from "./reglas.js";
 import { standings, scorers, roundRobin, TIEBREAKERS } from "./standings.js";
 import { FORMATS, GROUPS, hasGroups, hasKO, drawGroups, groupFixtures, groupTables, groupsDone, qualifiers, firstRound, nextRound, koRounds, roundName } from "./bracket.js";
 import { tableHTML, bracketHTML, score } from "./views.js";
@@ -50,14 +51,14 @@ export async function render(ctx) {
     <div class="cl-who"><b>${esc(t.name)}</b><span>${chip(ST[t.status][1], ST[t.status][0])}</span></div>
     <p class="hint">${esc([t.season, t.category, "Fútbol " + t.modality, t.day && t.day + (t.shift ? " " + t.shift : "")].filter(Boolean).join(" · "))}</p>
     ${may.t ? `<div class="row-acts">${btn(next[0], `data-la="status" data-v="${next[1]}"`, t.status === "published" ? "ghost" : "")}${t.status !== "finished" ? btn("Terminar", 'data-la="status" data-v="finished"', "ghost") + btn("Editar", 'data-la="edit"', "ghost") : ""}</div>` : ""}
-    <div class="row-acts">${btn("Imprimir / PDF", 'data-la="print"', "ghost")}${btn("Descargar para Excel", 'data-la="csvt"', "ghost")}</div>`);
+    <div class="row-acts">${btn("Imprimir / PDF", 'data-la="print"', "ghost")}<a class="btn sm ghost" href="#/w/t/${encodeURIComponent(t.ref || t.id.replace(/^sr-/, ""))}/resumen">Ver en la página</a>${btn("Descargar para Excel", 'data-la="csvt"', "ghost")}</div>`);
   const tabs = `<div class="seg-tabs" role="tablist">${TABS.map(([k, v]) => `<button type="button" role="tab" aria-selected="${k === tab}" data-la="tab" data-v="${k}">${v}</button>`).join("")}</div>`;
   let body = "";
   if (tab === "tabla") body = tabla(t, data);
   else if (tab === "calendario") body = calendario(t, data, may, closed);
   else if (tab === "equipos") body = equipos(t, data, may, closed, links);
   else if (tab === "goleo") body = goleo(data);
-  else body = reglas(t);
+  else body = reglasLiga.tarjeta(t, may.t && !closed) + reglas(t);
   // La imagen sale de los mismos datos que la página pública, así que hace falta que el torneo esté publicado.
   const fbk = ["tabla", "goleo"].includes(tab) && t.status !== "draft" ? card("", `<p>Comparte ${tab === "tabla" ? "la tabla" : "el goleo"} en Facebook: se arma la imagen con el escudo de la liga y tú le das publicar.</p><div class="row-acts">${btn("Compartir en Facebook", `data-la="fbk" data-v="${tab}"`)}</div>`) : "";
   return top + tabs + fbk + body;
@@ -242,6 +243,7 @@ export const actions = {
   async tab(ctx, el) { tab = el.dataset.v; done(ctx); },
   async new() { tournamentSheet(null); },
   async edit() { tournamentSheet(S.t); },
+  async conf(ctx) { reglasLiga.abrir(ctx, S.t); },
   async status(ctx, el) {
     if (el.dataset.v === "paused" && !confirm("¿Poner el torneo en pausa? Puedes reanudarlo cuando quieras.")) return;
     if (el.dataset.v === "finished" && !confirm("¿Terminar el torneo? Ya no se podrán cambiar partidos ni resultados (puedes reabrirlo después).")) return;

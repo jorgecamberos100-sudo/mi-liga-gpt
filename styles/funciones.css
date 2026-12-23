@@ -1,0 +1,19 @@
+/* Lo agregado por funciones. Usa los colores de la liga (styles/reforma.css y app/theme.js): sirve en la versión clara y en la oscura, en la página, la app y los paneles. */
+
+/* == reglas que ajusta la liga == */
+.rg { margin: 0; display: grid; } .rg > div { display: grid; grid-template-columns: minmax(96px, 34%) minmax(0, 1fr); gap: 4px 14px; padding: 11px 0; border-bottom: 1px solid var(--line); } .rg > div:last-child { border: 0; }
+.rg dt { font-weight: 750; } .rg dd { margin: 0; color: var(--tx2, var(--muted)); line-height: 1.45; }
+.rg-f fieldset { border: 0; margin: 0; padding: 16px 0 4px; border-top: 1px solid var(--line); display: grid; gap: 12px; } .rg-f legend { float: left; width: 100%; padding: 0; margin: 0 0 2px; font: italic 900 18px/1.1 var(--letra, var(--display)); font-stretch: 112%; text-transform: uppercase; } .rg-f legend + * { clear: both; }
+.rg-f .two { align-items: end; } #rg-ks { display: grid; gap: 8px; } .rg-k { grid-template-columns: minmax(0, 1fr) 120px !important; }
+.previa { display: inline-block; background: var(--naranja); color: #0a0a0a !important; padding: 3px 10px; text-shadow: none !important; }
+
+/* == 1. sancionados == */
+
+/* == 2. reglamento y documentos == */
+
+/* == 3. liguilla == */
+
+/* == 4. lo oficial en el panel del equipo == */
+
+/* == 5. solicitudes de inscripción == */
+

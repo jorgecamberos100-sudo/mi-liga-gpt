@@ -5,7 +5,7 @@ import { normName, docKey, docHint, parecidos, dudas, dudosa, pareja, SERIAS } f
 
 export const PERMISO_CANCHA = "gate";
 const REPETIDO = "Registro repetido: se unió con el otro";
-export const TABLAS = { lteams: "league_teams", tourn: "tournaments", ttems: "tournament_teams", lmatches: "league_matches", lplayers: "league_players", lregs: "player_registrations", mevents: "match_events", mplay: "match_players", sanc: "sanctions", disp: "disputes", chg: "league_charges", mov: "league_movements", pmer: "player_merges", rlk: "roster_links", tprof: "player_training_profiles", tplans: "player_training_plans" };
+export const TABLAS = { lteams: "league_teams", tourn: "tournaments", ttems: "tournament_teams", lmatches: "league_matches", lplayers: "league_players", lregs: "player_registrations", mevents: "match_events", mplay: "match_players", sanc: "sanctions", disp: "disputes", chg: "league_charges", mov: "league_movements", pmer: "player_merges", rlk: "roster_links", tprof: "player_training_profiles", tplans: "player_training_plans", ldocs: "league_docs", treq: "team_requests" };
 
 export function real({ sb, ok }) {
   const rpc = async (f, a) => ok(await sb.rpc(f, a));

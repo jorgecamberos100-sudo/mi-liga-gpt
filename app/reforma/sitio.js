@@ -127,7 +127,7 @@ function marco(L, TS, cuerpo, { sec = "", por = "", T = null, sub = {} } = {}) {
       <ul class="cj-t">${[["#/w/inicio", "Inicio"], ["#/w/torneos", "Todos los torneos"], ["#/w/info", "Información"], ["#/w/inscripciones", "Inscripciones"], ["#/w/patrocinios", "Patrocinadores"], ["#/w/entrar", "Entrar a mi panel"]].map(([h, t]) => `<li><a href="${h}"${h === "#/w/" + sec ? ' aria-current="page"' : ""}>${t}</a></li>`).join("")}</ul>${redes(L)}</nav></div>`;
 }
 // Sobre la foto: el nombre del torneo o de la página.
-const porTorneo = (T) => `<div class="por-t"><h1>${esc(T.nombre)}</h1><p>${esc(T.temporada)}</p>${T.fase ? `<p>${esc(T.fase)}</p>` : ""}</div>`;
+const porTorneo = (T) => `<div class="por-t"><h1>${esc(T.nombre)}</h1>${T.raw && T.raw.preview ? '<p class="previa">Solo tú lo ves: no está publicado</p>' : ""}<p>${esc(T.temporada)}</p>${T.fase ? `<p>${esc(T.fase)}</p>` : ""}</div>`;
 const porTitulo = (h, p) => `<div class="por-t"><h1${h.length > 13 ? ' class="lg"' : ""}>${esc(h)}</h1>${p ? `<p>${esc(p)}</p>` : ""}</div>`;
 
 // ---------- marco de la app instalada ----------
@@ -265,7 +265,7 @@ export async function renderSitio(app, partes) {
     else {
       const s = SEC[b] ? b : "resumen", v = { resumen: vResumen, liga: vLiga, resultados: vResultados, equipos: vEquipos, goleo: (t) => tarjeta("Goleadores", (goleo(t) || vacio("Todavía no está cargado el goleo de este torneo.")) + fbk("goleo", t.goleo.length)), sancionados: (t) => tarjeta("Jugadores sancionados", sanc(t) || vacio("Todavía no hay sanciones cargadas.")) }[s];
       const seg = ["liga", "goleo", "sancionados"].includes(s) ? `<nav class="sts" aria-label="Tablas">${[["liga", "Tabla"], ["goleo", "Goleo"], ["sancionados", "Sancionados"]].map(([k, n]) => `<a href="${ruta(T.id, k)}"${k === s ? ' aria-current="page"' : ""}>${n}</a>`).join("")}</nav>` : "";
-      clave = "t:" + s; pon((ap ? seg : "") + v(T), { sec: s, T, por: porTorneo(T) }, { sec: s, T, titulo: { resultados: "Partidos", liga: "Tabla", goleo: "Goleo" }[s] || SEC[s], sub: T.fase });
+      clave = "t:" + s; pon((ap ? seg : "") + v(T), { sec: s, T, por: porTorneo(T) }, { sec: s, T, titulo: { resultados: "Partidos", liga: "Tabla", goleo: "Goleo" }[s] || SEC[s], sub: T.raw && T.raw.preview ? "Solo tú lo ves" : T.fase });
     }
   } else if (sec === "entrar") pon(vEntrar(), { sec, por: porTitulo("Entrar", "Cada quien ve lo suyo: la liga, su equipo o su tarjeta.") }, { sec, titulo: "Mi panel", sub: L.nombre });
   else if (sec === "info") pon(vInfo(L, ap), { sec, por: porTitulo("Información", L.lema) }, { sec, titulo: "Información", sub: L.nombre, atras: "#/w/inicio" });

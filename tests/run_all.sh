@@ -9,8 +9,10 @@ run "Sin secretos" sh tests/check_secrets.sh
 run "Base de datos" python3 tests/db/test_db.py
 run "Base de datos sin planes" python3 tests/db/test_sin_planes.py
 run "Registro único e historial en la base" python3 tests/db/test_historial.py
+run "Lo agregado por funciones en la base" python3 tests/db/test_funciones.py
 run "Formaciones" node tests/unit/test_forms.mjs
 run "Posiciones y goleo" node tests/unit/test_standings.mjs
+run "Reglas de la liga" node tests/unit/test_conf.mjs
 run "Registro único" node tests/unit/test_personas.mjs
 run "Código de la credencial" node tests/unit/test_qr.mjs
 run "Saldos y CSV" node tests/unit/test_report.mjs

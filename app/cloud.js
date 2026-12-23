@@ -3,8 +3,11 @@
 //   demo     -> todo en este navegador, para probar y enseñar la app sin servidor
 import { CLOUD, FUNCIONES } from "./config.js";
 import { DEFAULTS, COMPLETO, defaultPlan } from "./plans.js";
+import { publica } from "./league/conf.js";
 import { real, prueba, piezas, nuevoCodigo } from "./registro-datos.js";
 import { docKey, docHint } from "./league/personas.js";
+// Lo que se agregó por funciones: cada archivo trae sus dos motores (base real y muestra).
+import * as fReglas from "./funciones/reglas.js";
 
 const DEMO = CLOUD.url === "demo" || /[?&]demo\b/.test(location.search);
 export const mode = DEMO ? "demo" : CLOUD.url && CLOUD.key ? "supabase" : "off";
@@ -45,6 +48,8 @@ const ERR = {
   "contrato vigente": "La liga no tiene un contrato vigente.",
   "ya no está pendiente": "Esa solicitud ya fue atendida.",
   "ya no está activa": "Esa vinculación ya no está activa.",
+  "Faltan datos de las amarillas": "En las amarillas faltó un dato: cada cuántas y cuántos partidos no juega.",
+  "Las altas de este torneo ya cerraron": "La liga ya cerró las altas de este torneo. Habla con ella si necesitas registrar a alguien.",
   "Datos no válidos": "Revisa los datos e inténtalo de nuevo.",
   "Torneo no encontrado": "No se encontró ese torneo.",
   "Equipo no encontrado": "No se encontró ese equipo.",
@@ -158,6 +163,9 @@ async function supa() {
   };
   return {
     ...real({ sb, ok }),
+    // por funciones (app/funciones)
+    ...fReglas.real({ sb, ok }),
+    // fin de lo agregado por funciones
     async user() { const { data } = await sb.auth.getSession(); const u = data.session && data.session.user; return u ? { id: u.id, email: u.email } : null; },
     async signUp(email, pw) {
       // Con «Confirm email» encendido en Supabase (recomendado) no hay sesión todavía: se avisa que revise su correo.
@@ -428,7 +436,7 @@ async function supa() {
 function demo() {
   const K = "demo-db";
   const load = () => { try { return JSON.parse(localStorage.getItem(K)) || {}; } catch (e) { return {}; } };
-  const db = () => Object.assign({ users: [], session: null, members: [], profiles: [], avail: [], results: [], attr: [], rating: [], mvp: [], pays: [], accounts: [], leagues: [], ladmins: [], subs: [], clubdocs: [], teamdocs: [], contracts: [], invites: [], lteams: [], attempts: [], audit: [], tourn: [], ttems: [], lmatches: [], mevents: [], ainv: [], sanc: [], disp: [], chg: [], mov: [], lplayers: [], lregs: [], rlk: [], rlinks: [], tprof: [], tplans: [], mplay: [], pdis: [], pmer: [] }, load());
+  const db = () => Object.assign({ users: [], session: null, members: [], profiles: [], avail: [], results: [], attr: [], rating: [], mvp: [], pays: [], accounts: [], leagues: [], ladmins: [], subs: [], clubdocs: [], teamdocs: [], contracts: [], invites: [], lteams: [], attempts: [], audit: [], tourn: [], ttems: [], lmatches: [], mevents: [], ainv: [], sanc: [], disp: [], chg: [], mov: [], lplayers: [], lregs: [], rlk: [], rlinks: [], tprof: [], tplans: [], mplay: [], pdis: [], pmer: [], ldocs: [], treq: [] }, load());
   const dataURL = (f) => new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(f); });
   const save = (d) => { try { localStorage.setItem(K, JSON.stringify(d)); } catch (e) { /* sin almacenamiento */ } };
   const cur = (d) => { const u = d.users.find((x) => x.id === d.session); if (!u) throw new Error("Inicia sesión primero"); return u; };
@@ -494,6 +502,7 @@ function demo() {
   const canActivate = (d, l, pl) => { const r = regRules(d, l); ensure(r.photo !== "required" || pl.photo_path, "Falta la foto del jugador"); ensure(r.doc !== "required" || pl.doc_norm, "Falta el documento del jugador"); };
   const regConflict = (d, t, pl) => d.lregs.find((x) => x.tournament_id === t.tournament_id && x.player_id === pl.id && ["pending", "active"].includes(x.status));
   const addReg = (d, l, t, pl, num, st, via, consent = null) => {
+    const cierre = ((d.tourn.find((x) => x.id === t.tournament_id) || {}).conf || {}).reg_close; ensure(via === "office" || !cierre || new Date().toLocaleDateString("en-CA", { timeZone: pubSettings(d, l).tz }) <= cierre, "Las altas de este torneo ya cerraron");
     const other = regConflict(d, t, pl); ensure(!other, via === "office" ? "Ese jugador ya está inscrito en " + (other && d.ttems.find((x) => x.id === other.team_id).name) : "Ese jugador ya está inscrito en este torneo");
     ensure(st !== "active" || num == null || !d.lregs.some((x) => x.team_id === t.id && x.number === num && x.status === "active"), "Ese número ya lo usa otro jugador del equipo");
     const r = { id: uuid(), league_id: l, player_id: pl.id, tournament_id: t.tournament_id, team_id: t.id, number: num, status: st, via, requested_by: d.session, decided_by: st === "active" ? d.session : null, decided_at: st === "active" ? new Date().toISOString() : null, note: null, consent, token: nuevoCodigo(), created_at: new Date().toISOString() };
@@ -577,6 +586,9 @@ function demo() {
     .sort((a, b) => String(a.decided_at).localeCompare(String(b.decided_at))).slice(0, c.pro_slots).map((x) => ({ ...x, plan: c.pro_plan || "team-pro" })));
   return {
     ...prueba({ db, save, ensure, isLeagueAdmin, log, uuid, approved, demoRate, regRules }),
+    // por funciones (app/funciones)
+    ...fReglas.prueba({ db, save, ensure, isLeagueAdmin, log }),
+    // fin de lo agregado por funciones
     async user() { const d = db(); const u = d.users.find((x) => x.id === d.session); return u ? { id: u.id, email: u.email } : null; },
     async signUp(email, pw) {
       const d = db(); ensure(/.+@.+\..+/.test(email), "Unable to validate email"); ensure(pw.length >= 6, "Password should be at least 6");
@@ -900,18 +912,18 @@ function demo() {
       if (!lg || !ps.enabled || !(e.features || []).includes("public_page")) return { error: "not_found" };
       const b = (lg.settings || {}).brand || {};
       return { league: { id: lg.id, name: lg.name, brand: { color: b.color || "#c8102e", logo: b.logo || null } }, chat: !!ps.chat, page: (lg.settings || {}).page || {}, privacy: (({ notice, contact } = {}) => (notice ? { notice, contact } : null))(pubPrivacy(d, l) || {}),
-        tournaments: d.tourn.filter((t) => t.league_id === l && ["published", "paused", "finished"].includes(t.status)).slice().reverse().map((t) => ({ id: t.id, name: t.name, season: t.season, category: t.category, modality: t.modality, status: t.status })) };
+        tournaments: d.tourn.filter((t) => t.league_id === l && ["published", "paused", "finished"].includes(t.status) && !(t.conf || {}).private).slice().reverse().map((t) => ({ id: t.id, name: t.name, season: t.season, category: t.category, modality: t.modality, status: t.status })) };
     },
     async publicTournament(l, tid) {
-      const d = db(), lg = d.leagues.find((x) => x.id === l), t = d.tourn.find((x) => x.id === tid && x.league_id === l && ["published", "paused", "finished"].includes(x.status)), e = lg && (await api.entitlement("league", l));
+      const d = db(), lg = d.leagues.find((x) => x.id === l), t = d.tourn.find((x) => x.id === tid && x.league_id === l && ((["published", "paused", "finished"].includes(x.status) && !(x.conf || {}).private) || isLeagueAdmin(d, l))), e = lg && (await api.entitlement("league", l));
       if (!t || !pubSettings(d, l).enabled || !(e.features || []).includes("public_page")) return { error: "not_found" };
       const ps = pubSettings(d, l), nm = ps.names, dt = ps.details, ms = d.lmatches.filter((m) => m.tournament_id === tid), ids = new Set(ms.map((m) => m.id)), by = {};
       d.sanc.filter((x) => x.tournament_id === tid && x.kind === "puntos" && x.status !== "revoked").forEach((x) => (by[x.team_id] = (by[x.team_id] || 0) + x.points));
-      return { tournament: { id: t.id, name: t.name, season: t.season, category: t.category, modality: t.modality, status: t.status, pts_win: t.pts_win, pts_draw: t.pts_draw, pts_loss: t.pts_loss, tiebreakers: t.tiebreakers, format: t.format || "league", groups: t.groups || 0, advance: t.advance ?? 2 },
+      return { tournament: { id: t.id, name: t.name, season: t.season, category: t.category, modality: t.modality, status: t.status, pts_win: t.pts_win, pts_draw: t.pts_draw, pts_loss: t.pts_loss, tiebreakers: t.tiebreakers, format: t.format || "league", groups: t.groups || 0, advance: t.advance ?? 2, conf: publica(t.conf, t.fee, t.fee_note) },
         teams: d.ttems.filter((x) => x.tournament_id === tid).map((x) => ({ id: x.id, name: x.name, status: x.status, group_label: x.group_label || null, base: x.base || null })).sort((a, b) => a.name.localeCompare(b.name, "es")),
         matches: ms.map((m) => ({ id: m.id, round: m.round, starts_at: dt || !m.starts_at ? m.starts_at : new Date(m.starts_at).toLocaleDateString("en-CA", { timeZone: ps.tz }), venue: dt ? m.venue : null, home_id: m.home_id, away_id: m.away_id, status: m.status, home_goals: m.home_goals, away_goals: m.away_goals, stage: m.stage || "league", group_label: m.group_label || null, ko_round: m.ko_round ?? null, ko_slot: m.ko_slot ?? null, home_pens: m.home_pens ?? null, away_pens: m.away_pens ?? null })),
         events: d.mevents.filter((x) => ids.has(x.match_id) && ["goal", "yellow", "red"].includes(x.kind)).map((x) => ({ match_id: x.match_id, team_id: x.team_id, kind: x.kind, n: x.n, pk: nm !== "off" && x.kind === "goal" && x.player_id ? hashId(x.player_id) : null, player: x.kind !== "goal" ? "" : nm === "full" ? x.player : nm === "initials" ? shortName(x.player) : "" })),
-        adjust: Object.entries(by).map(([team_id, points]) => ({ team_id, points })), scorers: nm !== "off", names: nm, details: dt };
+        adjust: Object.entries(by).map(([team_id, points]) => ({ team_id, points })), scorers: nm !== "off", names: nm, details: dt, preview: !["published", "paused", "finished"].includes(t.status) || !!(t.conf || {}).private };
     },
     // ----- actas desde foto (mismas reglas que las funciones SQL) -----
     async uploadActa(l, mid, blob) {
