@@ -36,6 +36,12 @@ for (const x of (Q.get("p") || "390x844:web:w/inicio").split(",")) {
     if (ms) setTimeout(() => { for (let i = 0; i < 9999; i++) { v.clearTimeout(i); v.cancelAnimationFrame(i); } d.querySelectorAll("video").forEach((n) => n.pause()); if (!/s/.test(mal)) d.getAnimations().forEach((n) => n.pause()); }, +ms);
   };
   const toca = Q.get("toca"); if (toca) setTimeout(() => { const n = f.contentDocument.querySelector(toca); if (n) n.click(); }, 4500); // &toca=selector: toca eso en cada pantalla (abrir el menú, elegir jugador…)
+  if (Q.get("acta")) setTimeout(async () => { // &acta=1 con la ruta de Torneos y rol=liga: sube una hoja de prueba y la llena con texto, para ver la revisión punto por punto. &acta=900 además baja
+    const d = f.contentDocument, v = f.contentWindow, q = async (x) => { for (let i = 0; i < 60; i++) { const n = d.querySelector(x); if (n) return n; await new Promise((ok) => setTimeout(ok, 120)); } };
+    (await q("[data-la=open]")).click(); (await q("[data-la=tab][data-v=calendario]")).click(); (await q("[data-la=acta]")).click(); const i = await q("#sheet [name=photo]"), c = d.createElement("canvas"), g = c.getContext("2d"); c.width = 900; c.height = 600;
+    g.fillStyle = "#f4efe2"; g.fillRect(0, 0, 900, 600); g.fillStyle = "#333"; g.font = "44px sans-serif"; g.fillText("Hoja de prueba", 60, 90); const b = await new Promise((ok) => c.toBlob(ok, "image/jpeg")), t = new v.DataTransfer(); t.items.add(new v.File([b], "a.jpg", { type: "image/jpeg" })); i.files = t.files;
+    i.form.requestSubmit(); (await q("#sheet [name=text]")).value = "Marcador: 2 - 1\nGol: Nombre Uno\nGol: Nombre Dos\nAmarilla: Nombre Tres"; d.querySelector("#sheet [data-kj=parse]").click(); d.querySelector("#sheet .sp").scrollTop = +Q.get("acta") > 1 ? +Q.get("acta") : 0;
+  }, 4500);
   if (op) setTimeout(tocar, /t/.test(mal) ? 0 : 5000);
   if (enfila) await new Promise((ok) => setTimeout(ok, 5400 + (luego ? 2600 : 0) + (+ms || 1500)));
 }

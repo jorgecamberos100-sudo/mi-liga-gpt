@@ -452,3 +452,4 @@ html.dia body.con-escena:not(.sitio) .view > .s[id]:not(.cl-card) { background: 
 .sp-h h3 { font-size: clamp(23px, 7vw, 32px); } .reg-acts .btn:last-child:nth-child(even) { grid-column: auto; }
 @media (min-width: 350px) and (max-width: 480px) { .tb.pos th, .tb.pos td:not(.n) { padding-inline: 3px; } .tb.pos tr > :last-child { padding-right: 9px; } }
 .aerea .bench > .lbl { justify-self: start; padding: 5px 10px; border-radius: 6px; background: var(--panel); color: var(--tx); }
+.ev:has(.rev) { padding: 10px; margin-bottom: 8px; border-radius: 10px; background: var(--panel); box-shadow: inset 4px 0 0 var(--naranja); } .ev:has(.rev input:checked) { box-shadow: inset 4px 0 0 var(--ok); }
