@@ -45,7 +45,9 @@ const SECTIONS = {
 };
 const ROLE_NAME = { owner: "Encargado de la liga", admin: "Administrador" };
 
-const shell = (title, sub, body, extra = "") => `<header class="top"><div class="top-t"><h1>${esc(title)}</h1>${sub ? `<p>${esc(sub)}</p>` : ""}</div>${extra}</header><div id="view" class="view">${body}</div>`;
+// En «Mi cuenta» no hay menú: el escudo es el camino de regreso a la página de la liga.
+const AL_INICIO = '<span class="top-ac"><a class="top-acc liga" href="#/w/inicio" aria-label="Página de la liga"><img src="img/marca/escudo-borde.webp" alt=""></a></span>';
+const shell = (title, sub, body, extra = AL_INICIO) => `<header class="top"><div class="top-t"><h1>${esc(title)}</h1>${sub ? `<p>${esc(sub)}</p>` : ""}</div>${extra}</header><div id="view" class="view">${body}</div>`;
 
 export async function renderPlatform(app, [kind, id, sec, parte]) {
   applyTheme(THEME);
