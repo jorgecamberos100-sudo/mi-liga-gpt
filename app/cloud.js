@@ -1,7 +1,7 @@
 // Cuentas y datos en vivo. Dos motores con la misma interfaz:
 //   supabase -> base de datos real (config.js con url y key)
 //   demo     -> todo en este navegador, para probar y enseñar la app sin servidor
-import { CLOUD } from "./config.js";
+import { CLOUD, FUNCIONES } from "./config.js";
 import { DEFAULTS, COMPLETO, defaultPlan } from "./plans.js";
 
 const DEMO = CLOUD.url === "demo" || /[?&]demo\b/.test(location.search);
