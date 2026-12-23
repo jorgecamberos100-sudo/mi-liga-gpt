@@ -9,9 +9,12 @@
 // El recorrido se arma con los guiones de la carpeta de edición; aquí llegan los dos sentidos ya hechos:
 //   video/dron-balon.mp4  y  video/balon-dron.mp4   (704 x 1248, 60 cuadros por segundo, 1.1 s)
 // Su cuadro de arriba es dron.webp y su cuadro de abajo es el recorte RECORTE de la foto del balón.
-const URLDE = (f) => new URL("../../" + f, import.meta.url).href, IMG = (f) => URLDE("img/entrada/" + f);
+// Una liga puede traer su propio recorrido, con su escudo pintado en la cancha ("recorrido": "propio"), o usar el común:
+// la misma cancha sin escudo, y el suyo se pone encima del círculo.
+import { LIGA, MARCA } from "../config.js";
+const PROPIO = MARCA.recorrido === "propio", URLDE = (f) => new URL("../../" + f, import.meta.url).href, IMG = (f) => (f === "dron.webp" && PROPIO ? LIGA.carpeta + "img/" : URLDE("img/entrada/")) + f;
 const FOTO = { balon: ["balon.webp", "balon-ancho.webp"], cielo: ["luces.webp", "luces-ancho.webp"] };
-const VIDEO = { baja: URLDE("video/dron-balon.mp4"), sube: URLDE("video/balon-dron.mp4") };
+const CV = PROPIO ? LIGA.carpeta + "video/" : URLDE("video/"), VIDEO = { baja: CV + "dron-balon.mp4", sube: CV + "balon-dron.mp4" };
 const SIGUE = { dron: "balon", balon: "cielo", cielo: "balon" };
 const TOMA = { w: 704, h: 1248, cx: 358.5, cy: 633 };                       // medidas del video y centro del círculo central
 const RECORTE = { x: 30.05, y: 59.97, w: 1289.72, ax: 0, ay: 1080, aw: 1344, ah: 840 }; // qué pedazo de la foto es el último cuadro (x, y, w) y cuál es la foto a lo ancho (a…)
@@ -25,7 +28,7 @@ const foto = (p) => IMG(FOTO[p][ancho.matches ? 1 : 0]);
 function montar() {
   if (caja) return;
   caja = document.createElement("div"); caja.id = "escena"; caja.setAttribute("aria-hidden", "true");
-  caja.innerHTML = `<img class="esc-foto" alt="" decoding="async"><div class="esc-toma"><img alt="" decoding="async" fetchpriority="high" width="${TOMA.w}" height="${TOMA.h}"><video data-v="baja" muted playsinline preload="none"></video><video data-v="sube" muted playsinline preload="none"></video></div><i class="esc-luz"></i>`;
+  caja.innerHTML = `<img class="esc-foto" alt="" decoding="async"><div class="esc-toma"><img alt="" decoding="async" fetchpriority="high" width="${TOMA.w}" height="${TOMA.h}">${PROPIO ? "" : `<img class="esc-liga" alt="" src="${LIGA.carpeta}img/escudo.webp">`}<video data-v="baja" muted playsinline preload="none"></video><video data-v="sube" muted playsinline preload="none"></video></div><i class="esc-luz"></i>`;
   franjas = document.createElement("div"); franjas.id = "franjas"; franjas.setAttribute("aria-hidden", "true"); franjas.innerHTML = "<i></i>";
   document.body.prepend(caja); document.body.append(franjas);
   ancho.addEventListener("change", () => { if (punto) poner(punto); }); addEventListener("resize", acomodar);

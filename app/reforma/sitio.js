@@ -13,10 +13,11 @@ import { archivo, torneos, torneo, jugado, paso, slug, cuando } from "./datos.js
 import { entrarComo, miPanel } from "./semilla.js";
 import { esApp } from "./modo.js";
 import * as escena from "./escena.js";
+import { MARCA, LIGA, ZONA } from "../config.js";
 
-export const TEMA = { bg: "#050506", panel: "#0e0e11", raise: "#18181d", line: "#2c2c34", text: "#ffffff", muted: "#b6b6c0", primary: "#ff7800", primarySoft: "#ff9a45", onPrimary: "#0a0a0a" };
+export const TEMA = { bg: "#050506", panel: "#0e0e11", raise: "#18181d", line: "#2c2c34", text: "#ffffff", muted: "#b6b6c0", primary: MARCA.colores.acento, primarySoft: MARCA.colores.acentoClaro, onPrimary: MARCA.colores.sobreAcento };
 const SEC = { resumen: "Resumen", liga: "Liga", resultados: "Resultados", goleo: "Goleo", equipos: "Equipos", sancionados: "Sancionados" };
-const MARCA = (f) => new URL("../../img/marca/" + f, import.meta.url).href;
+const IMG = (f) => LIGA.carpeta + "img/" + f;
 const I = {
   menu: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>',
   fb: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 8.5h2.6V5H14c-2.5 0-4 1.6-4 4v2H7.6v3.5H10V21h3.6v-6.5h2.6l.6-3.5h-3.2V9.300c0-.5.2-.8.4-.8z" fill="currentColor" stroke="none"/></svg>',
@@ -29,11 +30,11 @@ const ruta = (t, s = "resumen") => `#/w/t/${encodeURIComponent(t)}/${s}`;
 const rutaEq = (t, e, s = "resumen") => `#/w/t/${encodeURIComponent(t)}/equipo/${encodeURIComponent(slug(e))}/${s}`;
 
 // ---------- piezas ----------
-const dia = (iso) => (iso ? new Date(iso).toLocaleDateString("es-MX", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "America/Tijuana" }).replace(/\//g, ".") : "");
-const hora = (iso) => (/T/.test(iso || "") ? new Date(iso).toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit", timeZone: "America/Tijuana" }) : "");
-const largo = (iso) => (iso ? new Date(iso).toLocaleDateString("es-MX", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "America/Tijuana" }) : "");
+const dia = (iso) => (iso ? new Date(iso).toLocaleDateString("es-MX", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: ZONA }).replace(/\//g, ".") : "");
+const hora = (iso) => (/T/.test(iso || "") ? new Date(iso).toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit", timeZone: ZONA }) : "");
+const largo = (iso) => (iso ? new Date(iso).toLocaleDateString("es-MX", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: ZONA }) : "");
 const iniciales = (n) => { const w = String(n).replace(/\b(f\.?c\.?|dep\.?|deportivo|club)\b\.?/gi, " ").replace(/[^\p{L}\p{N}. ]/gu, "").trim().split(/\s+/).filter(Boolean); return ((w.length > 1 ? w[0][0] + w[1][0] : (w[0] || n).replace(/\./g, "").slice(0, 2)) || "").toUpperCase(); };
-const PAL = [["#0018d6", "#fff"], ["#ff7800", "#0a0a0a"], ["#f3f5fb", "#0018d6"], ["#33333f", "#ffa04d"]];
+const K = MARCA.colores, PAL = [[K.principal, K.sobrePrincipal], [K.acento, K.sobreAcento], ["#f3f5fb", K.principal], ["#33333f", K.acentoClaro]];
 // Escudo del equipo; si la liga aún no lo sube, un parche con sus iniciales.
 function escudo(T, nombre, cls = "") {
   const e = T && T.equipos.find((x) => x.nombre === nombre); if (e && e.escudo) return `<img class="es ${cls}" src="${esc(e.escudo)}" alt="" loading="lazy">`;
@@ -89,13 +90,13 @@ function opciones(TS, sec, sub = {}) {
 }
 // por: lo que va sobre la foto. cuerpo: las tarjetas de abajo.
 function marco(L, TS, cuerpo, { sec = "", por = "", cls = "", sub = {}, titulo = "" } = {}) {
-  const ini = sec === "inicio", esq = `<img src="${MARCA("escudo.webp")}" alt="${esc(L.nombre)}">`;
+  const ini = sec === "inicio", esq = `<img src="${IMG("escudo.webp")}" alt="${esc(L.nombre)}">`;
   return `<div class="web${ini ? " ini" : ""} ${cls}">
-    <header class="cab"><button type="button" data-w="menu" class="cab-m" aria-label="Abrir menú" aria-expanded="false">${I.menu}</button><a class="cab-e" href="#/w/inicio" aria-label="${esc(L.nombre)}, inicio"><img src="${MARCA("escudo.webp")}" alt=""><span>Liga Reforma<small>Tijuana</small></span></a><a class="cab-c" href="#/w/entrar" aria-label="Entrar a mi panel">${icon.cuenta}</a></header>
-    <aside class="ri"><div class="ri-in"><a class="ri-e" href="#/w/inicio" aria-label="Inicio">${esq}<span>Liga<br>Reforma<small>Tijuana</small></span></a><nav aria-label="Secciones">${opciones(TS, sec, sub)}</nav>${redes(L)}</div></aside>
+    <header class="cab"><button type="button" data-w="menu" class="cab-m" aria-label="Abrir menú" aria-expanded="false">${I.menu}</button><a class="cab-e" href="#/w/inicio" aria-label="${esc(L.nombre)}, inicio"><img src="${IMG("escudo.webp")}" alt=""><span>${esc(MARCA.corto)}<small>${esc(MARCA.lugar)}</small></span></a><a class="cab-c" href="#/w/entrar" aria-label="Entrar a mi panel">${icon.cuenta}</a></header>
+    <aside class="ri"><div class="ri-in"><a class="ri-e" href="#/w/inicio" aria-label="Inicio">${esq}<span>${(MARCA.renglones || [MARCA.corto]).map(esc).join("<br>")}<small>${esc(MARCA.lugar)}</small></span></a><nav aria-label="Secciones">${opciones(TS, sec, sub)}</nav>${redes(L)}</div></aside>
     <div class="cp"><section class="por">${por}</section>
     <div class="cu" id="cu">${cuerpo}</div>
-    <footer class="pie"><img src="${MARCA("escudo.webp")}" alt="" loading="lazy"><div><p>${esc(L.nombre)}</p><p>${esc(L.lema)}</p><p>${esc(L.temporada)}</p></div>${redes(L)}</footer></div>
+    <footer class="pie"><img src="${IMG("escudo.webp")}" alt="" loading="lazy"><div><p>${esc(L.nombre)}</p><p>${esc(L.lema)}</p><p>${esc(L.temporada)}</p></div>${redes(L)}</footer></div>
     <div class="vl" data-w="cerrar" hidden></div>
     <nav class="cj" data-cj="menu" aria-label="Menú principal" inert><a class="cj-e" href="#/w/inicio">${esq}</a>${opciones(TS, sec)}<h3>Torneos</h3><ul class="cj-t">${TS.map((t) => `<li><a href="${ruta(t.id)}">${esc(t.nombre)}<small>${esc(t.fase || "")}</small></a></li>`).join("")}</ul>${redes(L)}</nav></div>`;
 }
@@ -109,7 +110,7 @@ function marcoApp(L, TS, cuerpo, { sec = "inicio", T = null, titulo = "", sub = 
   const t = (T && T.id) || actual(TS), P = miPanel(), on = { liga: "liga", goleo: "liga", sancionados: "liga", resumen: "resultados", equipo: "equipos", torneos: "inicio", info: "inicio" }[sec] || sec;
   const N = [["inicio", "#/w/inicio", "Inicio", icon.inicio], ["resultados", ruta(t, "resultados"), "Partidos", icon.partidos], ["liga", ruta(t, "liga"), "Tabla", icon.torneos], ["equipos", ruta(t, "equipos"), "Equipos", icon.plantel], ["entrar", P || "#/w/entrar", "Mi panel", icon.cuenta]];
   const eleg = sec === "entrar" || sec === "info" || sec === "equipo" ? "" : `<select class="ap-t" data-ap="${esc(sec)}" aria-label="Torneo">${TS.map((x) => `<option value="${esc(x.id)}"${x.id === t ? " selected" : ""}>${esc(x.nombre)}</option>`).join("")}</select>`;
-  return `<div class="ap${sec === "inicio" ? " ap-ini" : ""}"><header class="ap-h">${atras ? `<a class="ap-a" href="${atras}" aria-label="Volver"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>` : `<img src="${MARCA("escudo.webp")}" alt="">`}<div><h1>${esc(titulo)}</h1>${sub ? `<p>${esc(sub)}</p>` : ""}</div>${eleg}</header>
+  return `<div class="ap${sec === "inicio" ? " ap-ini" : ""}"><header class="ap-h">${atras ? `<a class="ap-a" href="${atras}" aria-label="Volver"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>` : `<img src="${IMG("escudo.webp")}" alt="">`}<div><h1>${esc(titulo)}</h1>${sub ? `<p>${esc(sub)}</p>` : ""}</div>${eleg}</header>
     <div class="cu">${cuerpo}</div>
     <nav class="ap-n" aria-label="Secciones">${N.map(([k, h, n, ic]) => `<a href="${h}"${k === on ? ' aria-current="page"' : ""}>${ic}<span>${n}</span></a>`).join("")}</nav></div>`;
 }
@@ -135,7 +136,7 @@ function vInicio(L, todos) {
 }
 const vTorneos = (todos) => cTorneos(todos);
 const instalar = () => (/iphone|ipad|ipod/i.test(navigator.userAgent) ? "En tu iPhone: toca Compartir y luego «Agregar a inicio»." : "En tu celular: abre el menú del navegador y toca «Instalar app» o «Agregar a pantalla principal».");
-const vInfo = (L, app) => `<div class="cols">${tarjeta("La cancha", `<div class="lug"><p class="gr">${esc(L.sede)}</p><p>Tijuana, Baja California</p><a class="btn" href="${esc(L.mapa)}" target="_blank" rel="noopener">Cómo llegar</a></div>`)}
+const vInfo = (L, app) => `<div class="cols">${tarjeta("La cancha", `<div class="lug"><p class="gr">${esc(L.sede)}</p><p>${esc(MARCA.ciudad || MARCA.lugar)}</p><a class="btn" href="${esc(L.mapa)}" target="_blank" rel="noopener">Cómo llegar</a></div>`)}
   ${L.calendario ? tarjeta("Fechas que vienen", `<div class="lug">${L.calendario.split(/(?<=\.)\s+/).map((x) => `<p>${esc(x)}</p>`).join("")}</div>`) : ""}
   ${tarjeta("Contacto", `<div class="lug"><p>La liga publica avisos, roles de juego y fotos en su página de Facebook.</p><a class="btn" href="${esc(L.facebook)}" target="_blank" rel="noopener">Abrir Facebook</a></div>`)}
   ${app ? "" : tarjeta("Llévala en tu celular", `<div class="lug"><p>${instalar()}</p><button type="button" class="btn" data-w="compartir">Compartir la página</button></div>`)}</div>`;
@@ -171,7 +172,7 @@ function vResultados(T) {
     ${tarjeta("Resultados", `<div data-res>${lista(T, T.partidos, "Todavía no están cargados los partidos de este torneo.")}</div>${fuente(T)}`, {})}`;
 }
 const vEquipos = (T) => `<section class="tj"><header class="tj-h"><h2>${T.equipos.length} equipos</h2>${T.equipos.length ? `<label class="bus"><input type="search" placeholder="Buscar" aria-label="Buscar equipo" data-bus>${I.lupa}</label>` : ""}</header>${T.equipos.length ? "" : vacio("Todavía no están cargados los equipos de este torneo.")}</section>
-  <div class="eqs">${T.equipos.map((e) => `<a class="ec" data-n="${esc(norm(e.nombre))}" href="${rutaEq(T.id, e.nombre)}">${escudo(T, e.nombre, "xl")}<b>${esc(e.nombre)}</b><small>Tijuana</small></a>`).join("")}</div>`;
+  <div class="eqs">${T.equipos.map((e) => `<a class="ec" data-n="${esc(norm(e.nombre))}" href="${rutaEq(T.id, e.nombre)}">${escudo(T, e.nombre, "xl")}<b>${esc(e.nombre)}</b><small>${esc(MARCA.lugar)}</small></a>`).join("")}</div>`;
 
 function vEquipo(T, e, sub) {
   const ps = T.partidos.filter((p) => p.local === e.nombre || p.visita === e.nombre), hechos = ps.filter((p) => jugado(p) || paso(p)), u = hechos[hechos.length - 1], prox = ps.filter((p) => !hechos.includes(p));
@@ -190,14 +191,14 @@ function vEquipo(T, e, sub) {
 
 function vEntrar() {
   const d = mode === "demo", P = [["liga", "torneos", "Encargado de la liga", "Torneos, calendario, resultados, sanciones, credenciales y finanzas de la liga."], ["admin", "alineacion", "Administrador de equipo", "Arma la formación, lleva el plantel, los partidos y las cuentas de tu equipo."], ["jugador", "plantel", "Jugador", "Mira la formación, tu tarjeta, tus partidos y tu cuenta."]];
-  return `${tarjeta("¿Quién eres?", `<div class="prs">${P.map(([k, ic, t, s]) => (d ? `<button type="button" class="pr" data-rol="${k}">` : `<a class="pr" href="#/cuenta">`) + `${icon[ic]}<span><b>${t}</b><small>${s}</small></span>` + (d ? "</button>" : "</a>")).join("")}</div>`, {})}
+  return `${tarjeta("¿Quién eres?", `<div class="prs">${P.map(([k, ic, t, s]) => (d ? `<button type="button" class="pr" data-rol="${k}">` : `<a class="pr" href="#/cuenta/${k === "admin" ? "equipo" : k}">`) + `${icon[ic]}<span><b>${t}</b><small>${s}</small></span>` + (d ? "</button>" : "</a>")).join("")}</div>`, {})}
     ${d ? `<p class="nota">Versión de presentación: se entra con un toque, sin contraseña. Lo que cambies se guarda solo en este aparato. El equipo y sus jugadores son de muestra.</p>` : ""}`;
 }
 
 // ---------- dibujo y eventos ----------
 export async function renderSitio(app, partes) {
   const L = await archivo(), [, s0, a, b, c, dd] = partes, sec = s0 || "inicio", ap = esApp(), aqui = location.hash; document.body.classList.remove("embed");
-  applyTheme({ name: L.nombre, theme: { colors: TEMA, card: "escudo", pattern: "franjas" } }, new URL("../../icons/favicon.png", import.meta.url).href);
+  applyTheme({ name: L.nombre, theme: { colors: TEMA, card: "escudo", pattern: "franjas" } }, LIGA.carpeta + "icons/favicon.png");
   document.body.classList.add("sitio");
   const TS = await torneos(), todos = async () => (await Promise.all(TS.map((t) => torneo(t.id)))).filter(Boolean);
   let html, T = null, clave = sec, chat = null;
@@ -214,7 +215,7 @@ export async function renderSitio(app, partes) {
     }
   } else if (sec === "entrar") pon(vEntrar(), { sec, por: porTitulo("Entrar", "Cada quien ve lo suyo: la liga, su equipo o su tarjeta.") }, { sec, titulo: "Mi panel", sub: L.nombre });
   else if (sec === "info") pon(vInfo(L, ap), { sec, por: porTitulo("Información", L.lema) }, { sec, titulo: "Información", sub: L.nombre, atras: "#/w/inicio" });
-  else if (ap) { clave = "inicio"; const t = await torneo(actual(TS)); pon(vHoy(L, t), {}, { sec: "inicio", titulo: "Liga Reforma", sub: [t.temporada, t.fase].filter(Boolean).join(" · ") }); }
+  else if (ap) { clave = "inicio"; const t = await torneo(actual(TS)); pon(vHoy(L, t), {}, { sec: "inicio", titulo: MARCA.corto, sub: [t.temporada, t.fase].filter(Boolean).join(" · ") }); }
   else {
     const Ts = await todos();
     if (sec === "torneos") pon(vTorneos(Ts), { sec, por: porTitulo("Torneos", L.temporada) });

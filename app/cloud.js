@@ -44,7 +44,7 @@ const ERR = {
   "ya no está activa": "Esa vinculación ya no está activa.",
   "Datos no válidos": "Revisa los datos e inténtalo de nuevo.",
   "Torneo no encontrado": "No se encontró ese torneo.",
-  "Equipo no encontrado": "No se encontró ese equipo.",
+  "Equipo no encontrado": "No se encontró ese equipo. Pide a su administrador el enlace correcto.",
   "El torneo ya terminó": "El torneo ya terminó. Reábrelo para hacer cambios.",
   "límite de torneos": "Ya se llegó al máximo de torneos activos.",
   "inscrito en este torneo": "Ese jugador ya está inscrito en este torneo. Si es un error, habla con la liga.",
@@ -141,6 +141,13 @@ async function supa() {
   return {
     async user() { const { data } = await sb.auth.getSession(); const u = data.session && data.session.user; return u ? { id: u.id, email: u.email } : null; },
     async signUp(email, pw) {
+      // Alta por la función "alta": la cuenta queda lista sin correo de confirmación (supabase/functions/alta).
+      if (CLOUD.alta) {
+        if (String(pw || "").length < 6) throw new Error("Password should be at least");
+        const r = await fetch(CLOUD.url + "/functions/v1/alta", { method: "POST", headers: { "content-type": "application/json", apikey: CLOUD.key }, body: JSON.stringify({ email, password: pw }) });
+        const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || "alta");
+        ok(await sb.auth.signInWithPassword({ email, password: pw })); return;
+      }
       // Con «Confirm email» encendido en Supabase (recomendado) no hay sesión todavía: se avisa que revise su correo.
       try { localStorage.setItem(BACK, location.hash); } catch (e) { /* sin almacenamiento */ }
       const { data, error } = await sb.auth.signUp({ email, password: pw, options: { emailRedirectTo: location.origin + location.pathname } }); if (error) throw error;
@@ -151,7 +158,10 @@ async function supa() {
       try { localStorage.setItem(BACK, location.hash); } catch (e) { /* sin almacenamiento */ }
       ok(await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + location.pathname } }));
     },
-    async signOut() { await sb.auth.signOut(); },
+    async signOut() { try { localStorage.removeItem("mi-panel"); } catch (e) { /* sin almacenamiento */ } await sb.auth.signOut(); },
+    // Los equipos donde está esta cuenta, como administrador o como jugador (también si espera aprobación).
+    async misEquipos() { const u = await uid(); return u ? ok(await sb.from("members").select("club_id, team_id, role, status, display_name").eq("user_id", u).order("created_at")) : []; },
+    async setLineup(c, t, lu) { ok(await sb.rpc("set_lineup", { c, t, lu })); },
     membership: me,
     async claimed(c, t) { return ok(await sb.rpc("claimed", { c, t })) || []; },
     async join(c, t, pid, nm) { return ok(await sb.rpc("join_team", { c, t, pid: pid || "", nm })); },
@@ -557,7 +567,8 @@ function demo() {
     async join(c, t, pid, nm) {
       const d = db(); const u = cur(d); ensure(nm && nm.trim().length > 1, "Escribe tu nombre");
       ensure(!pid || !d.members.some((m) => same(c, t)(m) && m.player_id === pid && m.status !== "rejected" && m.user_id !== u.id), "members_one_claim");
-      const has = d.members.some((m) => same(c, t)(m) && m.role === "admin" && m.status === "approved");
+      ensure(!isDbTeam(d, c, t) || !pid || d.teamdocs.find((x) => x.club_id === c && x.team_id === t).data.roster.some((r) => r.player === pid && r.status !== "congelado"), "Jugador no encontrado");
+      const has = isDbTeam(d, c, t) || d.members.some((m) => same(c, t)(m) && m.role === "admin" && m.status === "approved");
       const old = mem(d, c, t);
       if (old) { if (old.status === "pending") { old.player_id = pid || null; old.display_name = nm; } }
       else d.members.push({ club_id: c, team_id: t, user_id: u.id, player_id: pid || null, display_name: nm.trim(), role: has ? "player" : "admin", status: has ? "pending" : "approved", created_at: new Date().toISOString() });
@@ -640,9 +651,12 @@ function demo() {
     async dbClub(id) { const r = db().clubdocs.find((x) => x.id === id); return r ? { club: r.club, players: r.players } : null; },
     async dbTeam(c, t) {
       const d = db(), r = d.teamdocs.find((x) => x.club_id === c && x.team_id === t); if (!r) return null;
-      if (r.data.finance_public || approved(d, c, t) || isAdmin(d, c, t)) return r.data;
-      const { finance, ...rest } = r.data; return rest;
+      if (approved(d, c, t) || isAdmin(d, c, t)) return r.data;
+      if (r.data.finance_public) { const { lineup, ...rest } = r.data; return rest; }
+      const { finance, lineup, ...rest } = r.data; return rest;
     },
+    async misEquipos() { const d = db(); return d.members.filter((m) => m.user_id === d.session).map(({ club_id, team_id, role, status, display_name }) => ({ club_id, team_id, role, status, display_name })); },
+    async setLineup(c, t, lu) { const d = db(); ensure(isAdmin(d, c, t)); const r = d.teamdocs.find((x) => x.club_id === c && x.team_id === t); ensure(r, "Equipo no encontrado"); r.data.lineup = { form: lu.form, slots: lu.slots, pos: lu.pos }; save(d); },
     async setFinancePublic(c, t, on) { const d = db(); ensure(isAdmin(d, c, t)); const r = d.teamdocs.find((x) => x.club_id === c && x.team_id === t); ensure(r, "Este equipo se administra desde archivos"); r.data.finance_public = !!on; save(d); },
     async createTeam(name, format) {
       const d = db(); const u = cur(d);
@@ -652,10 +666,10 @@ function demo() {
       for (const m of mine) { const e = await this.entitlement("team", m.club_id + "/" + m.team_id); cap = Math.max(cap, e.limits && e.limits.teams != null ? e.limits.teams : 1e6); }
       ensure(mine.length < cap, "máximo de equipos");
       const base = name.trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
-      let id = !base || ["cuenta", "liga", "diablos", "ejemplo"].includes(base) ? "equipo" : base, n = 1;
+      let id = !base || ["cuenta", "liga", "diablos", "ejemplo", "muestra", "w", "p", "embed", "registro", "mi-entrenamiento"].includes(base) ? "equipo" : base, n = 1;
       while (d.clubdocs.some((x) => x.id === id) || ["cuenta", "liga", "diablos", "ejemplo"].includes(id)) id = (base || "equipo").slice(0, 36) + "-" + ++n;
       d.clubdocs.push({ id, owner: u.id, players: [], club: { id, name: name.trim().slice(0, 60), shortName: name.trim().slice(0, 24), crest: "", contact: "el administrador",
-        teams: [{ id: "principal", name: "Principal" }], theme: { colors: { bg: "#0e1110", panel: "#151a18", raise: "#1c2321", line: "#2a3330", text: "#ffffff", muted: "#a0aaa6", primary: "#1f9d61", primarySoft: "#3fd18a", onPrimary: "#ffffff" }, card: "escudo", pattern: "franjas" } } });
+        teams: [{ id: "principal", name: "Principal" }] } });
       d.teamdocs.push({ club_id: id, team_id: "principal", data: { id: "principal", name: "Principal", competition: "", format, roster: [], matches: [], evaluations: [], lineups: [] } });
       d.members.push({ club_id: id, team_id: "principal", user_id: u.id, player_id: null, display_name: u.email.split("@")[0], role: "admin", status: "approved", created_at: new Date().toISOString() });
       save(d); return { club: id, team: "principal" };
@@ -704,7 +718,7 @@ function demo() {
       const d = db(); ensure(isAdmin(d, c, t)); await need(c, t, "themes"); const [cd] = docs(d, c, t);
       ensure(["escudo", "redonda", "recta"].includes(card) && ["franjas", "diagonal", "liso"].includes(pattern), "Datos no válidos");
       Object.entries(colors).forEach(([k, v]) => ensure(["bg", "panel", "raise", "line", "text", "muted", "primary", "primarySoft", "onPrimary"].includes(k) && /^#[0-9a-fA-F]{6}$/.test(v), "Datos no válidos"));
-      cd.club.theme = { ...cd.club.theme, colors: { ...cd.club.theme.colors, ...colors }, card, pattern }; save(d);
+      cd.club.theme = { ...cd.club.theme, colors: { ...(cd.club.theme || {}).colors, ...colors }, card, pattern }; save(d);
     },
     async setCrest(c, blob) { const d = db(); const t = (d.teamdocs.find((x) => x.club_id === c) || {}).team_id; ensure(isAdmin(d, c, t)); const [cd] = docs(d, c, t); cd.club.crest = await dataURL(blob); save(d); return cd.club.crest; },
     async saveFinance(c, t, fin) {
@@ -819,7 +833,7 @@ function demo() {
       if (!lg || !ps.enabled || !(e.features || []).includes("public_page")) return { error: "not_found" };
       const b = (lg.settings || {}).brand || {};
       return { league: { id: lg.id, name: lg.name, brand: { color: b.color || "#c8102e", logo: b.logo || null } }, chat: !!ps.chat, privacy: (({ notice, contact } = {}) => (notice ? { notice, contact } : null))(pubPrivacy(d, l) || {}),
-        tournaments: d.tourn.filter((t) => t.league_id === l && ["published", "paused", "finished"].includes(t.status)).slice().reverse().map((t) => ({ id: t.id, name: t.name, season: t.season, category: t.category, modality: t.modality, status: t.status })) };
+        tournaments: d.tourn.filter((t) => t.league_id === l && ["published", "paused", "finished"].includes(t.status)).slice().reverse().map((t) => ({ id: t.id, name: t.name, season: t.season, category: t.category, modality: t.modality, status: t.status, ref: t.ref || (t.id.startsWith("sr-") ? t.id.slice(3) : null) })) };
     },
     async publicTournament(l, tid) {
       const d = db(), lg = d.leagues.find((x) => x.id === l), t = d.tourn.find((x) => x.id === tid && x.league_id === l && ["published", "paused", "finished"].includes(x.status)), e = lg && (await api.entitlement("league", l));

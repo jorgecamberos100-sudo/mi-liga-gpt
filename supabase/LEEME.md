@@ -4,7 +4,46 @@
 
 Mientras `app/config.js` esté vacío, la app funciona como siempre (el club de ejemplo desde sus archivos, sin cuentas). Para probar cuentas, ligas y torneos sin servidor: agrega `?demo` antes del `#` del enlace (por ejemplo `.../mi-liga-gpt/?demo#/cuenta`). En demo todo se guarda solo en ese navegador.
 
-## Pasos, en este orden (unos 30 minutos)
+## Puesta en marcha rápida (lo que se usa ahora)
+
+La liga y su base se dejan listas con dos instrucciones. No hay que copiar el archivo grande ni tocar pantallas de configuración de correo.
+
+**Lo que solo puede hacer el dueño de la cuenta:** abrir su cuenta gratis de Supabase y aceptar sus términos. Hay dos caminos:
+- **Conectar Supabase con Claude** (recomendado): después Claude crea el proyecto, corre lo de abajo, publica la función «alta» y pone la dirección en la página.
+- **Agregarlo desde Vercel:** Marketplace > Supabase > Install, plan gratis, conectado al proyecto. Crea la cuenta de Supabase sola y guarda las claves en Vercel. Las instrucciones de abajo se corren entonces en el editor SQL de Supabase.
+
+**1. Base de datos** (SQL Editor o conector). Cambia `COMMIT` por el commit exacto que se va a usar:
+
+    create extension if not exists http with schema extensions;
+    do $i$ begin execute (select content from extensions.http_get('https://raw.githubusercontent.com/jorgecamberos100-sudo/mi-liga-gpt/COMMIT/supabase/schema.sql')); end $i$;
+
+**2. La liga.** Devuelve el código del encargado (se usa una sola vez; si se pierde antes de usarlo, se vuelve a correr y sale otro):
+
+    select install_league((extensions.http_get('https://raw.githubusercontent.com/jorgecamberos100-sudo/mi-liga-gpt/COMMIT/ligas/liga-reforma-tijuana/liga.json')).content::jsonb);
+
+Si el repositorio ya es privado, `http_get` no lo alcanza: pega el contenido de los dos archivos.
+
+**3. Función «alta»** (`supabase/functions/alta`), publicada sin exigir sesión (`verify_jwt = false`). Crea la cuenta con correo y contraseña lista para entrar. Hace falta porque el correo incluido en Supabase solo llega a la gente del propio proyecto: los jugadores no recibirían la confirmación.
+
+**4. Conexión.** En `ligas/<liga>/liga.json`: `"conexion": { "url": "https://xxxx.supabase.co", "key": "sb_publishable_...", "alta": true, "google": false }` y luego `node herramientas/poner-liga.mjs`. **Nunca** la clave secreta: el guion y las pruebas la rechazan.
+
+**5. Comprobar:** `verificar.sql` (todo OK), los avisos de seguridad de Supabase y la lista del punto 6 de abajo.
+
+**Cómo entra cada quien**
+- **Encargado de la liga:** Entrar > Encargado, crea su cuenta y escribe el código. Desde Ajustes invita a sus ayudantes con otros códigos y les da solo los permisos que quiera.
+- **Administrador de equipo:** Entrar > Administrador, crea su cuenta y su equipo, y escribe el código de equipos que crea la liga. La liga lo aprueba.
+- **Jugador:** abre el enlace que le manda su administrador (botón «Mandar por WhatsApp»), crea su cuenta, elige su nombre y su administrador lo aprueba.
+
+**Lo que falta y hay que saber**
+- Sin un servicio de correo propio no hay «olvidé mi contraseña». Con Google activado (punto 3 de abajo) deja de hacer falta.
+- En el plan gratis, Supabase pausa un proyecto que pasa varios días sin uso. La página sigue mostrando lo publicado, pero nadie puede entrar hasta reactivarlo.
+
+## Otra liga
+1. Copia `ligas/liga-reforma-tijuana` con otro nombre (`ligas/<liga>`) y cambia su `liga.json`, `img/` e `icons/`. Con `"recorrido": "comun"` no hace falta video propio: su escudo se pone sobre la misma cancha.
+2. `node herramientas/poner-liga.mjs <liga>`: escribe nombre, icono y colores. Avisa qué falta.
+3. Cárgala en su base con `install_league` (paso 2 de arriba). Varias ligas pueden vivir en la misma base sin verse entre sí.
+
+## Guía completa, paso a paso
 
 ### 1. Crear el proyecto
 1. Entra a https://supabase.com y crea un proyecto nuevo. Guarda la contraseña de la base de datos en tu gestor de contraseñas.

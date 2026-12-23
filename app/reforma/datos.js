@@ -1,5 +1,5 @@
 // Datos de la página de la liga. Junta dos fuentes en un solo modelo:
-//   1) lo que la liga ya publicó (data/liga/reforma.json): se muestra con la fecha en que se publicó
+//   1) lo que la liga ya publicó (ligas/<liga>/liga.json): se muestra con la fecha en que se publicó
 //   2) lo que los encargados capturan en su panel: en cuanto hay resultados capturados, mandan esos
 import { LIGA } from "../config.js";
 import { on, init, api } from "../cloud.js";
@@ -7,7 +7,7 @@ import { standings, scorers } from "../league/standings.js";
 import { hasKO, hasGroups } from "../league/bracket.js";
 import { norm } from "../util.js";
 
-const URLJ = new URL("../../data/liga/" + LIGA.archivo, import.meta.url);
+const URLJ = LIGA.carpeta + "liga.json";
 export const slug = (s) => norm(s).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 export const SEMBRADO = "sr-"; // prefijo de los torneos que se cargaron desde el archivo
 
@@ -27,23 +27,22 @@ const base = (t) => ({
 // Lista corta para menús: torneos del archivo y los que la liga haya creado y publicado en su panel.
 export async function torneos() {
   const L = await archivo(), out = L.torneos.map((t) => ({ id: t.id, nombre: t.nombre, fase: t.fase || "", api: SEMBRADO + t.id }));
-  if (on) {
-    await init();
-    const p = await api.publicLeague(L.id).catch(() => null);
-    if (p && p.tournaments) {
-      const vivos = new Map(p.tournaments.map((t) => [t.id, t]));
-      p.tournaments.slice().reverse().forEach((t) => { if (!out.some((o) => o.api === t.id)) out.push({ id: t.id, nombre: t.name, fase: t.season || "", api: t.id }); });
-      out.forEach((o) => { const v = vivos.get(o.api); if (v) o.nombre = v.name; });
-    }
-  }
+  (await publicados(L.id)).slice().reverse().forEach((t) => { const o = out.find((x) => x.id === t.ref || x.api === t.id); if (o) o.nombre = t.name; else out.push({ id: t.id, nombre: t.name, fase: t.season || "", api: t.id }); });
   return out;
+}
+// Lo que la liga tiene publicado en su panel. Cada torneo del archivo se reconoce por su nombre corto (ref). Si la base no contesta, la página sigue con el archivo.
+let pub = null, cuandoPub = 0;
+async function publicados(l) {
+  if (!on) return [];
+  if (!pub || Date.now() - cuandoPub > 4000) { cuandoPub = Date.now(); pub = init().then(() => api.publicLeague(l)).then((p) => (p && p.tournaments) || []).catch(() => []); }
+  return pub;
 }
 
 export async function torneo(id) {
   const L = await archivo(), f = L.torneos.find((t) => t.id === id), T = f ? base(f) : base({ id, nombre: "" });
   if (!T.temporada) T.temporada = L.temporada || "";
   let d = null;
-  if (on) { await init(); d = await api.publicTournament(L.id, f ? SEMBRADO + id : id).catch(() => null); }
+  if (on) { const v = (await publicados(L.id)).find((t) => t.ref === id || t.id === id); if (v) d = await api.publicTournament(L.id, v.id).catch(() => null); }
   if (!d || d.error) return f ? cerrar(T) : null;
   const nom = new Map(d.teams.map((x) => [x.id, x.name])), deArchivo = T.partidos, previo = (l, v, j) => deArchivo.find((p) => p.local === l && p.visita === v && (!j || p.jornada === j)) || {};
   const equipo = new Map(T.equipos.map((e) => [e.nombre, e]));

@@ -2,13 +2,13 @@
 //   #/cuenta                  -> Mi cuenta: elegir qué organizas (equipo, liga o ambos) y ver tus equipos y ligas
 //   #/liga/<liga>/<sección>   -> Panel del organizador de liga
 // Los equipos siguen en #/<club>/<equipo>/<vista>; nada de eso cambia.
-import { esc, icon } from "./util.js";
+import { esc, icon, store } from "./util.js";
 import { applyTheme } from "./theme.js";
 import { on, init, api, friendly, mode } from "./cloud.js";
-import { openAuth, googleBtn } from "./cloudui.js";
+import { openAuth, entrarBtns } from "./cloudui.js";
 import { loadClubs } from "./data.js";
 import { TEMA } from "./reforma/sitio.js";
-import { FUNCIONES } from "./config.js";
+import { FUNCIONES, LIGA, CLOUD } from "./config.js";
 import { FEATURES, featOn, can, priceLine, limitsLine } from "./plans.js";
 import { card, chip, toast, dshort } from "./ui.js";
 import { consentFields, consentFrom } from "./consent.js";
@@ -58,32 +58,52 @@ export async function renderPlatform(app, [kind, id, sec]) {
   if (kind === "registro") { await registro(app, id); wire(app); return; }
   const user = await api.user();
   if (!user) {
-    app.innerHTML = shell("Mi cuenta", "", card("Entra para organizar", `<p>Con tu cuenta administras tu equipo o la liga desde un solo lugar.</p>${googleBtn()}<button type="button" class="link" data-cl="auth-in">Entrar con correo</button>`));
+    app.innerHTML = shell("Mi cuenta", "", card(QUIEN[id] ? QUIEN[id][0] : "Entra para organizar", `<p>${QUIEN[id] ? QUIEN[id][1] : "Con tu cuenta administras tu equipo o la liga desde un solo lugar."}</p>${entrarBtns()}`));
   } else if (kind === "liga") {
     await league(app, user, id, SECTIONS[sec] ? sec : "inicio");
   } else {
-    await hub(app, user);
+    await hub(app, user, id);
   }
   wire(app);
 }
 
 // ---------- Mi cuenta ----------
-async function hub(app, user) {
-  const acc = (await api.account()) || { roles: [] };
-  const roles = acc.roles || [];
+// Desde «Entrar» se llega con quién es: #/cuenta/liga, #/cuenta/equipo o #/cuenta/jugador.
+const QUIEN = {
+  liga: ["Encargado de la liga", "Entra con tu cuenta y escribe el código que te dieron. Solo se pide la primera vez."],
+  equipo: ["Administrador de equipo", "Entra con tu cuenta, crea tu equipo y únelo a la liga con el código que ella te da."],
+  jugador: ["Jugador", "Entra con tu cuenta. Tu equipo sale aquí en cuanto abras el enlace que te manda su administrador."],
+};
+const TUS = { approved: ["ok", "Listo"], pending: ["due", "Esperando aprobación"], rejected: ["na", "No aprobada"] };
+async function jugadorCard(mios) {
+  const js = mios.filter((m) => m.role !== "admin"), n = await Promise.all(js.map((m) => api.dbClub(m.club_id).then((r) => (r ? r.club.name : m.club_id)).catch(() => m.club_id)));
+  return card("Tu equipo", js.length ? js.map((m, i) => `<a class="cl-row" href="#/${esc(m.club_id)}/${esc(m.team_id)}/inicio"><span><b>${esc(n[i])}</b><small>${esc(m.display_name)}</small></span>${chip(TUS[m.status][1], TUS[m.status][0])}</a>`).join("")
+    : `<p>Abre el enlace que te mandó el administrador de tu equipo y elige tu nombre. Cuando te apruebe, tu equipo sale aquí.</p>`);
+}
+const codigoCard = () => card(FUNCIONES.planes ? "¿Te invitaron a administrar una liga?" : "¿Te invitaron a administrar la liga?", `<form data-pf="adminjoin" class="fld"><label>Código de administrador<input name="code" placeholder="XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" required></label>
+    <button class="btn ghost" type="submit">Entrar a la liga</button><p class="msg" role="alert" hidden></p><p class="hint">La liga te da el código y define qué puedes hacer. Cada código sirve una sola vez.</p></form>`);
+async function hub(app, user, quien) {
+  const [acc0, mios] = await Promise.all([api.account(), api.misEquipos().catch(() => [])]), acc = acc0 || { roles: [] };
+  let roles = acc.roles || [];
+  if (quien === "equipo" && !roles.includes("team")) roles = await api.setRoles([...roles, "team"]) || [...roles, "team"];
+  const esJugador = quien === "jugador" || mios.some((m) => m.role !== "admin");
   const demoNote = mode === "demo" ? `<p class="hint">Lo que cambies se guarda solo en este navegador.</p>` : "";
   const out = `<div class="row-acts"><button type="button" class="btn ghost" data-cl="out">Salir</button></div>`;
+  if (!roles.length && (esJugador || quien === "liga")) {
+    app.innerHTML = shell("Mi cuenta", user.email, (quien === "liga" ? codigoCard() : await jugadorCard(mios)) + demoNote + out);
+    return;
+  }
   if (!roles.length) {
     app.innerHTML = shell("Mi cuenta", user.email, card("¿Qué vas a organizar?", `${FUNCIONES.planes ? "<p>Puedes elegir los dos. Después puedes cambiarlo.</p>" : ""}
       <form data-pf="roles" class="fld">${roleChoices(roles)}<button class="btn" type="submit">Continuar</button><p class="msg" role="alert" hidden></p></form>${demoNote}`) + out);
     return;
   }
   const parts = [];
+  if (esJugador) parts.push(await jugadorCard(mios));
   if (roles.includes("team")) parts.push(await teamsCard());
   if (roles.includes("league")) parts.push(await leaguesCard());
   parts.push(await plansCard());
-  parts.push(card(FUNCIONES.planes ? "¿Te invitaron a administrar una liga?" : "¿Te invitaron a administrar la liga?", `<form data-pf="adminjoin" class="fld"><label>Código de administrador<input name="code" placeholder="XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" required></label>
-    <button class="btn ghost" type="submit">Entrar a la liga</button><p class="msg" role="alert" hidden></p><p class="hint">La liga te da el código y define qué puedes hacer. Cada código sirve una sola vez.</p></form>`));
+  parts.push(codigoCard());
   const missing = Object.keys(ROLES).filter((r) => !roles.includes(r) && (FUNCIONES.planes || r !== "league"));
   parts.push(card("Lo que organizas", `<p>${roles.map((r) => ROLES[r][0]).join(" y ")}.</p>
     ${missing.length ? `<div class="row-acts">${missing.map((r) => `<button type="button" class="btn ghost" data-cl="add-role" data-r="${r}">Agregar: ${esc(ROLES[r][0].toLowerCase())}</button>`).join("")}</div>` : ""}`));
@@ -164,12 +184,12 @@ async function registro(app, code) {
 let curLeague = null;
 async function league(app, user, id, sec) {
   const [l, ent] = await Promise.all([api.league(id), api.entitlement("league", id).catch(() => null)]);
-  const acc = `<span class="top-ac"><a class="top-acc liga" href="#/w/inicio" aria-label="Página de la liga"><img src="img/marca/escudo-borde.webp" alt=""></a><a class="top-acc" href="#/cuenta" aria-label="Mi cuenta">${icon.cuenta}</a></span>`;
+  const acc = `<span class="top-ac"><a class="top-acc liga" href="#/w/inicio" aria-label="Página de la liga"><img src="${LIGA.carpeta}img/escudo-borde.webp" alt=""></a><a class="top-acc" href="#/cuenta" aria-label="Mi cuenta">${icon.cuenta}</a></span>`;
   if (!l) {
     app.innerHTML = shell("Liga", "", card("Sin acceso", `<p>Esta liga no existe o tu cuenta no es administradora.</p><div class="row-acts"><a class="btn" href="#/cuenta">Ir a Mi cuenta</a></div>`), acc);
     return;
   }
-  document.title = l.name;
+  document.title = l.name; store("mi-panel", `#/liga/${id}/inicio`);
   const S = SECTIONS[sec];
   const can2 = (perm) => (l.me && l.me.role === "owner") || (l.me && (l.me.perms || []).includes("*")) || (l.me && (l.me.perms || []).includes(perm));
   curLeague = { id, l, ent, user, can: can2, sec, reload: () => window.__reload() };
@@ -203,7 +223,7 @@ function wire(app) {
     const t = e.target.closest("[data-cl]"); if (!t) return;
     const a = t.dataset.cl;
     try {
-      if (a === "auth-in") return openAuth(false);
+      if (a === "auth-in" || a === "auth-up") return openAuth(a === "auth-up");
       if (a === "google") return await api.signInGoogle();
       if (a === "out") { await api.signOut(); return window.__reload(); }
       if (a === "regleague") return await delegate.open(t.dataset.c, t.dataset.t);

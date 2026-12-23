@@ -3,7 +3,7 @@ import { esc, store, icon, money } from "../util.js";
 import { POS } from "./plantel.js";
 import { pintable } from "../reforma/pasto.js";
 import { shrinkPng } from "../imagen.js";
-import { api } from "../cloud.js";
+import { api, friendly } from "../cloud.js";
 import { toast } from "../ui.js";
 import { nextMatch, whenText, versus, attendanceOf } from "../matches.js";
 
@@ -35,9 +35,17 @@ export const FORMS = {
   "4-3-1": { f: 9, s: [S("DC", DC, 50, 11), S("EI", EXT, 15, 36), S("MC", MC, 50, 42), S("ED", EXT, 85, 36), S("LI", LAT, 11, 66), S("DFC", DFC, 36, 71), S("DFC", DFC, 64, 71), S("LD", LAT, 89, 66), S("POR", POR, 50, 89)] },
 };
 
+// Los equipos con cuenta guardan su alineación en la base, para que la vean sus jugadores; los demás, en este celular.
+const leer = (ctx) => (ctx.team.db ? ctx.team.lineup && JSON.parse(JSON.stringify(ctx.team.lineup)) : store(ctx.key + ":lineup"));
+let espera = null;
+function guardar(ctx, st) {
+  if (!ctx.team.db) return store(ctx.key + ":lineup", st);
+  ctx.team.lineup = JSON.parse(JSON.stringify(st)); clearTimeout(espera);
+  espera = setTimeout(() => api.setLineup(ctx.clubId, ctx.team.id, { form: st.form, slots: st.slots, pos: st.pos }).catch((e) => toast(friendly(e), true)), 500);
+}
 function load(ctx) {
   const forms = Object.keys(FORMS).filter((k) => FORMS[k].f === (ctx.team.format || 11));
-  let st = store(ctx.key + ":lineup");
+  let st = leer(ctx);
   if (!st || !FORMS[st.form] || FORMS[st.form].f !== (ctx.team.format || 11)) st = { form: forms[0], slots: [] };
   st.slots = FORMS[st.form].s.map((_, i) => st.slots[i] || null);
   // Posiciones movidas con el dedo: null = la de la formación.
@@ -103,7 +111,7 @@ function view(ctx) {
     ${canEdit(ctx) ? `<div class="esc-eq">${ctx.escudoPropio ? `<img src="${esc(ctx.crest)}" alt="Escudo de ${esc(ctx.club.name)}">` : ""}<span>${ctx.escudoPropio ? "El escudo de tu equipo va pintado en el centro de la cancha." : "Sube el escudo de tu equipo y se pinta en el centro de la cancha."}</span><label class="btn ghost">${ctx.escudoPropio ? "Cambiar escudo" : "Subir escudo"}<input type="file" accept="image/*" data-crest="1"></label>${ctx.escudoPropio && !ctx.team.db ? '<button type="button" class="btn ghost" data-nocrest="1">Quitar</button>' : ""}</div>` : ""}
     ${benchHtml(ctx, bench)}
     ${refHtml(ctx)}
-    <div class="row-acts"><span class="hint">${!canEdit(ctx) ? (filled ? "La arma el administrador de tu equipo." : "El administrador de tu equipo todavía no arma la alineación.") : "Toca una posición para elegir jugador o arrástrala para moverla. Si la sueltas sobre otra, cambian de lugar. Se guarda solo en este celular."}</span>${canEdit(ctx) && st.pos.some(Boolean) ? '<button type="button" class="btn ghost" data-resetpos="1">Restablecer posiciones</button>' : ""}${canEdit(ctx) && filled ? '<button type="button" class="btn ghost" data-clear="1">Vaciar cancha</button>' : ""}</div></section>`;
+    <div class="row-acts"><span class="hint">${!canEdit(ctx) ? (filled ? "La arma el administrador de tu equipo." : "El administrador de tu equipo todavía no arma la alineación.") : "Toca una posición para elegir jugador o arrástrala para moverla. Si la sueltas sobre otra, cambian de lugar. " + (ctx.team.db ? "Se guarda sola y la ven tus jugadores." : "Se guarda solo en este celular.")}</span>${canEdit(ctx) && st.pos.some(Boolean) ? '<button type="button" class="btn ghost" data-resetpos="1">Restablecer posiciones</button>' : ""}${canEdit(ctx) && filled ? '<button type="button" class="btn ghost" data-clear="1">Vaciar cancha</button>' : ""}</div></section>`;
 }
 
 function picker(ctx, i) {
@@ -140,7 +148,7 @@ export function bind(root, ctx) {
   const close = () => { host.hidden = true; host.innerHTML = ""; };
   const redraw = () => { root.querySelector("#lineup").innerHTML = view(ctx); pintar(root); };
   pintar(root);
-  const save = (fn) => { const { st } = load(ctx); fn(st); store(ctx.key + ":lineup", st); redraw(); };
+  const save = (fn) => { const { st } = load(ctx); fn(st); guardar(ctx, st); redraw(); };
   if (!canEdit(ctx)) return;
   root.addEventListener("change", async (e) => {
     if (!e.target.dataset.crest || !e.target.files[0]) return;

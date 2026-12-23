@@ -8,6 +8,11 @@
 //   clubs/<club>/teams/<team>.json  -> equipo: plantel con dorsales, finanzas y alineaciones
 
 import { on, init, api } from "./cloud.js";
+import { MARCA } from "./config.js";
+
+// Un equipo creado en la app lleva la estética de su liga hasta que elige sus propios colores.
+const K = MARCA.colores, DE_LIGA = { bg: "#050506", panel: "#0e0e11", raise: "#18181d", line: "#2c2c34", text: "#ffffff", muted: "#b6b6c0", primary: K.acento, primarySoft: K.acentoClaro, onPrimary: K.sobreAcento };
+const vestir = (c) => ({ ...c, theme: { card: "escudo", pattern: "franjas", ...c.theme, colors: { ...DE_LIGA, ...((c.theme || {}).colors || {}) } } });
 
 const BASE = new URL("../data/", import.meta.url);
 // Equipos creados en la app: si el archivo no existe, se leen de la base de datos.
@@ -32,14 +37,14 @@ let fileIds;
 const isFile = async (clubId) => { if (!fileIds) fileIds = loadClubs().then((l) => l.map((c) => c.id)).catch(() => null); const ids = await fileIds; return !ids || ids.includes(clubId) || !on; };
 
 export async function loadClub(clubId) {
-  if (!(await isFile(clubId))) { const r = await viaDB("dbClub", clubId); if (r) return { club: r.club, players: r.players }; }
+  if (!(await isFile(clubId))) { const r = await viaDB("dbClub", clubId); if (r) return { club: vestir(r.club), players: r.players }; }
   try {
     const [club, players] = await Promise.all([getJSON(`clubs/${clubId}/club.json`), getJSON(`clubs/${clubId}/players.json`)]);
     return { club, players: players.players };
   } catch (e) {
     const r = await viaDB("dbClub", clubId);
     if (!r) throw e;
-    return { club: r.club, players: r.players };
+    return { club: vestir(r.club), players: r.players };
   }
 }
 

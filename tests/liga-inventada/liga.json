@@ -1,0 +1,101 @@
+{
+ "version": "prueba-1",
+ "id": "liga-del-valle",
+ "nombre": "Liga del Valle",
+ "lema": "Aquí se juega bonito",
+ "temporada": "Apertura 2027",
+ "sede": "Campo Valle",
+ "mapa": "https://maps.google.com/",
+ "facebook": "https://www.facebook.com/",
+ "color": "#0b5d3b",
+ "corto": "Liga del Valle",
+ "renglones": [
+  "Liga",
+  "del Valle"
+ ],
+ "lugar": "Ensenada",
+ "ciudad": "Ensenada, Baja California",
+ "zona": "America/Tijuana",
+ "colores": {
+  "principal": "#0b5d3b",
+  "principalClaro": "#14a06a",
+  "acento": "#f4c20d",
+  "acentoClaro": "#ffd95a",
+  "sobreAcento": "#0a0a0a",
+  "sobrePrincipal": "#ffffff"
+ },
+ "recorrido": "comun",
+ "funciones": {
+  "asistencia": false,
+  "planes": false
+ },
+ "conexion": {
+  "url": "demo",
+  "key": "",
+  "alta": false,
+  "google": true
+ },
+ "calendario": "Jornada 2: sábado 16 de enero.",
+ "torneos": [
+  {
+   "id": "libre",
+   "nombre": "Libre",
+   "formato": "league",
+   "fase": "Jornada 1",
+   "fuente": "",
+   "equipos": [
+    "Águilas",
+    "Bravos",
+    "Cometas",
+    "Dorados"
+   ],
+   "partidos": [
+    {
+     "jornada": "J1",
+     "local": "Águilas",
+     "visita": "Bravos",
+     "gl": 2,
+     "gv": 1,
+     "fecha": "2027-01-09T18:00:00-08:00",
+     "sede": "Campo Valle"
+    },
+    {
+     "jornada": "J1",
+     "local": "Cometas",
+     "visita": "Dorados",
+     "gl": 0,
+     "gv": 0,
+     "fecha": "2027-01-09T20:00:00-08:00",
+     "sede": "Campo Valle"
+    }
+   ],
+   "tabla": {
+    "filas": [
+     {
+      "equipo": "Águilas",
+      "pts": 3
+     },
+     {
+      "equipo": "Cometas",
+      "pts": 1
+     },
+     {
+      "equipo": "Dorados",
+      "pts": 1
+     },
+     {
+      "equipo": "Bravos",
+      "pts": 0
+     }
+    ]
+   },
+   "goleo": [
+    {
+     "jugador": "Nombre de Prueba",
+     "equipo": "Águilas",
+     "goles": 2
+    }
+   ]
+  }
+ ]
+}

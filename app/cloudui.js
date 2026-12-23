@@ -1,6 +1,6 @@
 // Pantallas de cuenta: entrar, elegir nombre, aprobar, perfil, asistencia, resultados y votos.
 import { esc } from "./util.js";
-import { FUNCIONES } from "./config.js";
+import { FUNCIONES, CLOUD } from "./config.js";
 import { enZona } from "./hora.js";
 import { api, friendly } from "./cloud.js";
 import { open, close, say, guard, reload } from "./sheet.js";
@@ -19,14 +19,17 @@ const ST = { pending: ["due", "En revisión"], approved: ["ok", "Aprobado"], rej
 const dshort = (d) => new Date(d).toLocaleDateString("es-MX", enZona(d, { day: "numeric", month: "short" }));
 const contact = (ctx) => esc(((ctx.club.contact || "el administrador").split(" (")[0]));
 const GOOGLE = `<svg class="g" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>`;
-export const googleBtn = () => `<button type="button" class="gbtn" data-cl="google">${GOOGLE}<span>Continuar con Google</span></button>`;
+export const conGoogle = !!CLOUD.google;
+export const googleBtn = () => !conGoogle ? "" : `<button type="button" class="gbtn" data-cl="google">${GOOGLE}<span>Continuar con Google</span></button>`;
+
+export const entrarBtns = () => conGoogle ? `${googleBtn()}<button type="button" class="link" data-cl="auth-in">Entrar con correo</button>` : `<div class="row-acts"><button type="button" class="btn" data-cl="auth-in">Ya tengo cuenta</button><button type="button" class="btn ghost" data-cl="auth-up">Crear mi cuenta</button></div>`;
 
 // ---------- Tarjetas dentro de las vistas ----------
 function accountCard(ctx) {
   const L = ctx.live;
   if (L.error) return `<section class="s cl-card"><h2>Tu cuenta</h2><p class="hint">No se pudo conectar con el servidor. Revisa tu conexión.</p></section>`;
-  if (!L.user) return `<section class="s cl-card"><h2>Entra al equipo</h2><p>Un toque con tu cuenta de Google. Con ella ${FUNCIONES.asistencia ? "confirmas asistencia, " : ""}mandas tu comprobante de pago y subes tu foto.</p>
-    ${googleBtn()}<button type="button" class="link" data-cl="auth-in">Entrar con correo</button></section>`;
+  if (!L.user) return `<section class="s cl-card"><h2>Entra al equipo</h2><p>${conGoogle ? "Un toque con tu cuenta de Google. Con ella" : "Con tu cuenta"} ${FUNCIONES.asistencia ? "confirmas asistencia, " : ""}mandas tu comprobante de pago y subes tu foto.</p>
+    ${entrarBtns()}</section>`;
   if (!L.member) return `<section class="s cl-card"><h2>Elige tu nombre</h2><p>Dinos quién eres en ${esc(ctx.team.name)}. El administrador aprobará tu solicitud.</p>
     <div class="row-acts"><button type="button" class="btn" data-cl="join">Elegir mi nombre</button><button type="button" class="btn ghost" data-cl="out">Salir</button></div></section>`;
   if (L.member.status === "pending") return `<section class="s cl-card"><h2>Solicitud enviada</h2><p>Esperando que el administrador apruebe a <b>${esc(L.member.display_name)}</b>. Vuelve a abrir la app en un rato.</p>
@@ -188,7 +191,7 @@ function act(ctx, a, el) {
 // Entrar o crear cuenta desde pantallas sin equipo (Mi cuenta, panel de liga).
 export const openAuth = (up) => authSheet(up);
 function authSheet(up) {
-  open(up ? "Crear cuenta" : "Entrar", up ? "Usa un correo que revises y una contraseña de 6 o más caracteres." : "Lo más fácil es con Google.", `${googleBtn()}<span class="or">o con correo</span><form data-form="auth" data-up="${up ? 1 : 0}" class="fld">
+  open(up ? "Crear cuenta" : "Entrar", up ? "Usa un correo que revises y una contraseña de 6 o más caracteres." : conGoogle ? "Lo más fácil es con Google." : "Con tu correo y tu contraseña.", `${conGoogle ? googleBtn() + '<span class="or">o con correo</span>' : ""}<form data-form="auth" data-up="${up ? 1 : 0}" class="fld">
     <label>Correo<input name="email" type="email" inputmode="email" autocomplete="email" required></label>
     <label>Contraseña<input name="pw" type="password" minlength="6" autocomplete="${up ? "new-password" : "current-password"}" required></label>
     <button class="btn" type="submit">${up ? "Crear cuenta" : "Entrar"}</button>

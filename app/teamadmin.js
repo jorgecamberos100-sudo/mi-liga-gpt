@@ -2,11 +2,12 @@
 // Los equipos de archivo (Diablos, ejemplo) no pasan por aquí: se siguen editando en sus archivos.
 import { esc } from "./util.js";
 import { api } from "./cloud.js";
+import { MARCA } from "./config.js";
 import { open, close, say, guard, reload } from "./sheet.js";
 import { POS } from "./views/plantel.js";
 import { sorted, versus, goles, whenText } from "./matches.js";
 import { dominant, themeFrom } from "./color.js";
-import { toast } from "./ui.js";
+import { toast, waLink, appURL, copyText } from "./ui.js";
 import { shrinkPng } from "./imagen.js";
 import { aCampo, deCampo } from "./hora.js";
 
@@ -24,7 +25,8 @@ async function refreshThen(fn) { await window.__reload(); const c = window.__ctx
 export function cards(ctx, view) {
   if (!isAdminDb(ctx)) return "";
   const b = (label, a, cls = "") => `<button type="button" class="btn ${cls}" data-cl="${a}">${esc(label)}</button>`;
-  if (view === "inicio") return `<section class="s cl-card"><h2>Administrar equipo</h2><div class="row-acts">${b("Ajustes y escudo", "ta-settings")}${b("Plantel", "ta-roster", "ghost")}${b("Calendario", "ta-cal", "ghost")}${b("Finanzas", "ta-fin", "ghost")}</div></section>`;
+  if (view === "inicio") return `<section class="s cl-card"><h2>Administrar equipo</h2><div class="row-acts">${b("Ajustes y escudo", "ta-settings")}${b("Plantel", "ta-roster", "ghost")}${b("Calendario", "ta-cal", "ghost")}${b("Finanzas", "ta-fin", "ghost")}</div></section>
+    <section class="s cl-card"><h2>Tus jugadores</h2><p>Mándales el enlace de tu equipo. Cada quien entra con su cuenta, elige su nombre y tú lo apruebas aquí.</p><div class="row-acts"><a class="btn" href="${esc(waLink(`Entra a ${ctx.club.name}: ${appURL()}#/${ctx.clubId}/${ctx.team.id}/inicio Crea tu cuenta, elige tu nombre y yo te apruebo.`))}" target="_blank" rel="noopener">Mandar por WhatsApp</a>${b("Copiar enlace", "ta-link", "ghost")}</div></section>`;
   if (view === "plantel") return `<section class="s cl-card"><h2>Tu plantel</h2><p>${activeCount(ctx) ? activeCount(ctx) + " jugadores activos." : "Aún no hay jugadores."} Agrégalos aquí; no necesitan cuenta.</p><div class="row-acts">${b("Agregar jugador", "addp")}${b("Administrar jugadores", "ta-roster", "ghost")}</div></section>`;
   if (view === "partidos") return `<section class="s cl-card"><h2>Calendario</h2><p>${ctx.team.matches.length ? ctx.team.matches.length + " partidos." : "Aún no hay partidos."} Agrega los de tu torneo y anota los resultados al terminar.</p><div class="row-acts">${b("Agregar partido", "ta-match")}${b("Administrar calendario", "ta-cal", "ghost")}</div></section>`;
   return "";
@@ -36,7 +38,7 @@ function settingsSheet(ctx) {
   const can = ctx.live.can("themes"), th = ctx.club.theme || {}, col = (th.colors || {}).primary || "#1f9d61";
   open("Ajustes del equipo", ctx.club.name, `<form data-form="ta-settings" class="fld">
     <label>Nombre del equipo<input name="nm" maxlength="60" value="${esc(ctx.club.name)}" required></label>
-    <label>Torneo o liga (opcional)<input name="comp" maxlength="80" value="${esc(ctx.team.competition || "")}" placeholder="Ej. Liga Reforma Intermedia"></label>
+    <label>Torneo o liga (opcional)<input name="comp" maxlength="80" value="${esc(ctx.team.competition || "")}" placeholder="Ej. ${esc(MARCA.corto)} Intermedia"></label>
     <span class="lbl">Modalidad</span>
     <div class="pickgrid">${FORMATS.map(([n, t]) => `<label class="opt"><input type="radio" name="fmt" value="${n}"${(ctx.team.format || 11) === n ? " checked" : ""}><span>${t}</span></label>`).join("")}</div>
     <label>Escudo<input type="file" name="crest" accept="image/*"></label>
@@ -123,6 +125,7 @@ const gather = (fd, s) => { const l = fd.getAll(s + "_label"), c = fd.getAll(s +
 export function handle(ctx, a, el) {
   if (!a.startsWith("ta-") && !a.startsWith("submit-ta-")) return false;
   const [c, t] = c_t(ctx), fresh = (fn) => refreshThen(fn);
+  if (a === "ta-link") { copyText(`${appURL()}#/${c}/${t}/inicio`).then((ok) => toast(ok ? "Enlace copiado" : "No se pudo copiar el enlace.", !ok)); return true; }
   if (a === "ta-settings") return settingsSheet(ctx), true;
   if (a === "ta-fromcrest") { const f = document.querySelector('#sheet input[name="crest"]').files[0], p = document.querySelector('#sheet input[name="primary"]');
     if (!f) say("Primero elige la imagen de tu escudo."); else dominant(f).then((x) => { if (x) p.value = x; else say("No encontré un color claro en el escudo. Elige uno a mano."); }); return true; }

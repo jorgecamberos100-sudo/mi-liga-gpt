@@ -1,6 +1,6 @@
 #!/bin/sh
 # Busca claves privadas o secretos en el repositorio (archivos actuales y todo el historial de git).
-# La clave pública (anon o sb_publishable_) puede ir en app/config.js; una clave service_role o sb_secret_ NUNCA.
+# La clave pública (anon o sb_publishable_) puede ir en ligas/<liga>/liga.json (y en app/liga.js, que sale de ahí); una clave service_role o sb_secret_ NUNCA.
 cd "$(dirname "$0")/.." || exit 1
 PAT='sb_secret_[A-Za-z0-9_-]{8,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|sk-[A-Za-z0-9]{32,}|sk_live_[A-Za-z0-9]{16,}|AIza[0-9A-Za-z_-]{35}|xox[baprs]-[A-Za-z0-9-]{10,}|ghp_[A-Za-z0-9]{30,}'
 JWT='eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}'
@@ -12,5 +12,5 @@ for t in $(git grep -hoIE "$JWT" -- . ':!tests/check_secrets.sh' 2>/dev/null; gi
   role=$(printf '%s' "$t" | cut -d. -f2 | tr '_-' '/+' | base64 -d 2>/dev/null | grep -o '"role":"[a-z_]*"')
   [ "$role" = '"role":"anon"' ] || { echo "Token no permitido ($role): ${t%%.*}..."; fail=1; }
 done
-grep -qE 'key: *"(|eyJ[^"]*|sb_publishable_[^"]*)"' app/config.js || { echo "app/config.js: la clave debe estar vacía o ser la pública (anon / sb_publishable_)."; fail=1; }
+for f in app/liga.js ligas/*/liga.json; do grep -qE '"key": *"(|eyJ[^"]*|sb_publishable_[^"]*)"' "$f" || { echo "$f: la clave debe estar vacía o ser la pública (anon / sb_publishable_)."; fail=1; }; done
 [ $fail = 0 ] && echo "Sin secretos en el repositorio ni en su historial" ; exit $fail

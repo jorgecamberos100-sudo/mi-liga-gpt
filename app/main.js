@@ -18,7 +18,11 @@ import { mountChat } from "./chatbot.js";
 import { renderSitio } from "./reforma/sitio.js";
 import { sembrar, miPanel } from "./reforma/semilla.js";
 import { esApp } from "./reforma/modo.js";
+import { LIGA, MARCA } from "./config.js";
 import { ir, quitar } from "./reforma/escena.js";
+
+// Los colores de la liga mandan en toda la estética (styles/reforma.css los usa por nombre).
+Object.entries({ "--azul": MARCA.colores.principal, "--azul-3": MARCA.colores.principalClaro, "--naranja": MARCA.colores.acento }).forEach(([k, v]) => document.documentElement.style.setProperty(k, v));
 
 // Orden de la barra inferior. Finanzas va al final: lo primero es el juego.
 const VIEWS = {
@@ -122,6 +126,7 @@ async function dibujar() {
       return;
     }
     const ctx = await getCtx(club, team);
+    if (ctx.live && ctx.live.approved) store("mi-panel", `#/${club}/${team}/inicio`);
     applyTheme(ctx.club, ctx.crest);
     const tabs = Object.entries(VIEWS).filter(([, v]) => !v.needs || ctx.team[v.needs]);
     if (!tabs.some(([k]) => k === view)) { location.replace(`#/${club}/${team}/inicio`); return; }
@@ -130,7 +135,7 @@ async function dibujar() {
         <img class="top-cr" src="${esc(ctx.crest)}" alt="Escudo de ${esc(ctx.club.name)}">
         <div class="top-t"><h1>${esc(ctx.club.name)}</h1>
         <p>${esc(ctx.team.name)} · ${esc(ctx.team.competition || "")}</p></div>
-        <span class="top-ac"><a class="top-acc liga" href="#/w/inicio" aria-label="Página de la liga"><img src="img/marca/escudo-borde.webp" alt=""></a>${on ? `<a class="top-acc" href="#/cuenta" aria-label="Mi cuenta">${icon.cuenta}</a>` : ""}</span>
+        <span class="top-ac"><a class="top-acc liga" href="#/w/inicio" aria-label="Página de la liga"><img src="${LIGA.carpeta}img/escudo-borde.webp" alt=""></a>${on ? `<a class="top-acc" href="#/cuenta" aria-label="Mi cuenta">${icon.cuenta}</a>` : ""}</span>
       </header>
       ${view === "inicio" ? installHint() : ""}
       <div id="view" class="view">${V.render(ctx)}</div>

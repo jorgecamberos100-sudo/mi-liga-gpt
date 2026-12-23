@@ -1,18 +1,24 @@
-// Conexión a la base de datos (Supabase). Mientras esté vacío, la app funciona como antes, sin cuentas.
-//   url: "https://xxxx.supabase.co"   key: la clave pública "anon" (es segura aquí; NUNCA la "service_role")
-//   url: "demo"  -> modo de prueba: cuentas y votos se guardan solo en este navegador.
-// Versión de presentación de la Liga Reforma: "demo". Al conectar la base real se cambia por la url y la clave pública.
-export const CLOUD = { url: "demo", key: "" };
+// Configuración de la app. Lo que cambia de una liga a otra vive en un solo lugar: ligas/<liga>/liga.json
+// (nombre, escudo, colores, torneos, equipos, conexión). Para poner otra liga: node herramientas/poner-liga.mjs <liga>
+import { MARCA } from "./liga.js";
 
-// Liga dueña de esta página (sus datos publicados están en data/liga/reforma.json).
-export const LIGA = { id: "liga-reforma-tijuana", archivo: "reforma.json" };
+// Conexión a la base de datos (Supabase).
+//   url: "demo"  -> versión de presentación: las cuentas y los cambios se guardan solo en este navegador.
+//   url: "https://xxxx.supabase.co"   key: la clave pública "sb_publishable_..." (puede estar aquí; NUNCA la secreta ni la "service_role")
+//   alta: true   -> las cuentas con correo se crean con la función "alta" (ver supabase/LEEME.md)
+//   google: true -> muestra el botón de Google (hay que activarlo antes en Supabase)
+export const CLOUD = { alta: false, google: false, ...MARCA.conexion };
+
+// Liga dueña de esta página y la carpeta donde están su archivo, su escudo, sus iconos y su video.
+export const LIGA = { id: MARCA.id, carpeta: new URL("../ligas/" + MARCA.id + "/", import.meta.url).href };
+export { MARCA };
 
 // Zona horaria de la cancha: en ella se muestran y se capturan las fechas y horas.
-export const ZONA = "America/Tijuana";
+export const ZONA = MARCA.zona;
 
 // Funciones que esta liga no usa. El código se conserva; con false no se ve en ninguna pantalla.
 //   planes: contratación, precios y altas de otras ligas. Es asunto entre nosotros y la liga: el cliente no lo ve.
-export const FUNCIONES = { asistencia: false, planes: false };
+export const FUNCIONES = { asistencia: false, planes: false, ...MARCA.funciones };
 
 // Lectura automática de actas (opcional). Déjalo vacío para capturar a mano o leer en el celular.
 //   server: dirección de tu servicio de lectura (ver docs/ACTAS.md). No es un secreto: la autenticación va con la sesión de cada usuario.

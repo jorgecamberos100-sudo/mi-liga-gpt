@@ -1,0 +1,119 @@
+"""Puesta en marcha de una liga con cuentas reales: cargarla desde su archivo, tomarla con el código, y que cada quien vea y cambie solo lo suyo.
+También compara cada llamada de app/cloud.js con la base: misma función, mismos argumentos y permiso para usarla.
+Uso: PUERTO_PRUEBA=5434 python3 tests/db/test_liga.py"""
+import sys, json, os, re, glob
+sys.path.insert(0, os.path.dirname(__file__))
+from harness import *
+RAIZ = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
+lit = lambda x: "'" + (x if isinstance(x, str) else json.dumps(x, ensure_ascii=False)).replace("'", "''") + "'"
+
+start()
+try:
+    for u in ("dueno", "otro", "adminA", "adminB", "juan", "pepe", "rival", "ayuda"): user(u)
+    L = json.load(open(os.path.join(RAIZ, "ligas/liga-reforma-tijuana/liga.json"), encoding="utf-8")); l = L["id"]
+
+    print("Cargar la liga y tomarla con el código")
+    import shutil; shutil.copy(SCHEMA, "/var/tmp/schema_prueba.sql"); os.chmod("/var/tmp/schema_prueba.sql", 0o644)
+    r = val("srv", "do $i$ begin execute pg_read_file('/var/tmp/schema_prueba.sql'); end $i$"); os.remove("/var/tmp/schema_prueba.sql")
+    check("la base se puede instalar con una sola instrucción (como en LEEME)", not r.startswith("ERR"), r[:300])
+    cod = val("srv", f"select install_league({lit(L)})")
+    check("carga la liga de su archivo y da un código", re.fullmatch(r"[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}", cod), cod)
+    check("todos los torneos, equipos y partidos", val("srv", f"select (select count(*) from tournaments where league_id='{l}')||'/'||(select count(*) from tournament_teams where league_id='{l}')||'/'||(select count(*) from league_matches where league_id='{l}')")
+          == f"{len(L['torneos'])}/{sum(len(t['equipos']) for t in L['torneos'])}/{sum(1 for t in L['torneos'] for p in t['partidos'] if not p.get('aparte'))}")
+    check("el código no queda escrito en la base", val("srv", f"select count(*) from league_claims where code_hash like '%{cod[:4]}%' and code_hash = '{cod}'") == "0")
+    check("nadie con cuenta puede cargar ligas", all(fails(w, f"select install_league({lit(L)})", "permission denied") for w in ("anon", "otro")))
+    check("nadie lee los códigos", all(fails(w, "select * from league_claims", "permission denied") for w in ("anon", "otro")))
+    check("nadie abre otra liga en esta base", fails("otro", "select create_league('Liga Falsa')", "sin permiso"))
+    pub = json.loads(val("anon", f"select public_league('{l}')"))
+    check("la página ve la liga en el mismo orden del archivo", [t["ref"] for t in pub["tournaments"]] == [t["id"] for t in L["torneos"]], pub)
+    pt = json.loads(val("anon", f"select public_tournament('{l}','{pub['tournaments'][0]['id']}')"))
+    check("con la tabla que ya traía la liga", any(t["base"] and t["base"]["pts"] is not None for t in pt["teams"]) == any(f.get("pj") is not None for f in L["torneos"][0]["tabla"]["filas"]))
+    check("código equivocado no da pista", json.loads(val("otro", "select accept_admin_invite('AAAA-BBBB-CCCC')")) == {"error": "invalid"})
+    check("sin cuenta no se toma la liga", fails("anon", f"select accept_admin_invite('{cod}')", "permission denied"))
+    r = json.loads(val("dueno", f"select accept_admin_invite('{cod.lower()}')"))
+    check("el encargado toma su liga con el código", r.get("ok") and r["league_id"] == l, r)
+    check("queda como encargado", val("dueno", "select role from my_leagues()") == "owner")
+    check("el código no sirve dos veces", json.loads(val("otro", f"select accept_admin_invite('{cod}')")) == {"error": "invalid"})
+    check("volver a cargar no cambia encargado ni duplica", "ya tiene encargado" in val("srv", f"select install_league({lit(L)})") and val("srv", f"select count(*) from tournaments where league_id='{l}'") == str(len(L["torneos"])))
+    for i in range(8): val("rival", f"select accept_admin_invite('AAAA-BBBB-{i:04d}')")
+    check("adivinar códigos se bloquea", json.loads(val("rival", "select accept_admin_invite('AAAA-BBBB-9999')")) == {"error": "throttled"})
+
+    print("Equipos: cada administrador, el suyo")
+    A = json.loads(val("adminA", "select create_team('Deportivo Corona', 11)"))["club"]; B = json.loads(val("adminB", "select create_team('Club Nacional', 11)"))["club"]
+    inv = val("dueno", f"select create_invite('{l}','Equipos', null, null)")
+    for w, c in (("adminA", A), ("adminB", B)): val(w, f"select request_link('{inv}','{c}','principal')")
+    for x in val("dueno", "select id from league_teams order by requested_at").split(): val("dueno", f"select decide_link('{l}','{x}',true)")
+    check("un equipo aprobado por la liga tiene todas sus funciones", json.loads(val("adminA", f"select entitlement('team','{A}/principal')"))["name"] == "Equipo Pro")
+    p1 = val("adminA", f"select add_player('{A}','principal','Juan Pérez','10','DC')"); p2 = val("adminA", f"select add_player('{A}','principal','Pepe Ruiz','7','EXT')")
+    check("apartar el nombre de un equipo que no existe: rechazado", fails("rival", "select join_team('halcones','principal','','Intruso')", "equipo no encontrado"))
+    check("nadie entra directo a un equipo: espera aprobación", val("juan", f"select join_team('{A}','principal','{p1}','Juan')") == "pending" and val("juan", f"select count(*) from my_teams()") == "0")
+    check("no se puede reclamar un jugador que no está en el plantel", fails("pepe", f"select join_team('{A}','principal','p99','Pepe')", "jugador no encontrado"))
+    val("pepe", f"select join_team('{A}','principal','{p2}','Pepe')")
+    aprobar = lambda w, u: val(w, f"update members set status='approved' where club_id='{A}' and user_id='{UID[u]}' returning status")
+    check("ni el jugador ni otro administrador se aprueban solos", aprobar("juan", "juan") == "" and aprobar("adminB", "juan") == "" and val("srv", f"select status from members where user_id='{UID['juan']}'") == "pending")
+    check("el encargado de la liga no se mete a los equipos", aprobar("dueno", "juan") == "" and fails("dueno", f"select add_player('{A}','principal','Intruso','1','')", "sin permiso"))
+    check("su administrador sí aprueba", aprobar("adminA", "juan") == "approved" and aprobar("adminA", "pepe") == "approved")
+    val("juan", f"update members set role='admin' where user_id='{UID['juan']}'")
+    check("un jugador no se vuelve administrador", val("srv", f"select role from members where user_id='{UID['juan']}'") == "player")
+    for q1, t in ((f"select add_player('{A}','principal','X','1','')", "agregar jugadores"), (f"select update_team('{A}','principal','Robado','',11)", "cambiar el equipo"),
+                  (f"""select save_match('{A}','principal','{{"date":"2027-01-10T18:00:00-08:00","rival":"Y"}}')""", "poner partidos"), (f"""select save_finance('{A}','principal','{{"cuota":1}}')""", "tocar las cuentas"),
+                  (f"""select set_lineup('{A}','principal','{{"form":"4-3-3","slots":[],"pos":[]}}')""", "mover la alineación")):
+        check(f"ni jugador, ni rival, ni visitante pueden {t}", all(fails(w, q1) for w in ("juan", "adminB", "otro", "anon")))
+
+    print("Alineación y cuentas")
+    lu = {"form": "4-3-3", "slots": [p1, p2, None], "pos": [None, {"x": 20.5, "y": 30}, None]}
+    check("el administrador guarda la alineación", val("adminA", f"select set_lineup('{A}','principal',{lit(lu)})") == "")
+    doc = lambda w: json.loads(val(w, f"select team_doc('{A}','principal')"))
+    check("la ven sus jugadores", doc("juan")["lineup"]["slots"] == lu["slots"] and doc("juan")["lineup"]["pos"] == lu["pos"])
+    check("no la ven rivales, visitantes ni la liga", all("lineup" not in doc(w) for w in ("adminB", "anon", "dueno")))
+    check("alineación con datos raros se rechaza", all(fails("adminA", f"select set_lineup('{A}','principal',{lit(x)})", "no válidos") for x in ({"form": "<b>", "slots": [], "pos": []}, {"form": "4-3-3", "slots": [{"a": 1}], "pos": []}, {"form": "4-3-3", "slots": [], "pos": [{"x": "1", "y": 2}]}, {"form": "4-3-3", "slots": [""] * 12, "pos": []})))
+    check("guardar finanzas funciona", val("adminA", f"""select save_finance('{A}','principal','{{"cuota":500}}')""") == "")
+    check("las cuentas solo las ve el equipo", "finance" in doc("pepe") and all("finance" not in doc(w) for w in ("adminB", "anon", "dueno")))
+    val("adminA", f"select set_finance_public('{A}','principal',true)")
+    check("aunque publique sus cuentas, la alineación sigue siendo suya", "finance" in doc("anon") and "lineup" not in doc("anon"))
+    pay = lambda w, pid, st="pending": q(w, f"insert into payments (club_id,team_id,user_id,player_id,kind,amount,status) values ('{A}','principal','{UID[w]}','{pid}','cuota',100,'{st}')")[0]
+    check("el jugador reporta su pago, no el de otro ni ya aprobado", pay("juan", p1) and not pay("juan", p2) and not pay("juan", p1, "approved"))
+    check("un jugador no ve los pagos en revisión de otro", val("pepe", "select count(*) from payments") == "0" and val("adminB", "select count(*) from payments") == "0")
+    val("juan", "update payments set status='approved'")
+    check("ni aprueba el suyo", val("srv", "select status from payments") == "pending")
+
+    print("La liga: solo su encargado y quien él invite")
+    tid = pub["tournaments"][0]["id"]; mid = val("srv", f"select id from league_matches where tournament_id='{tid}' and status='scheduled' limit 1")
+    for q1, t in ((f"select record_result('{l}','{mid}',9,0,'[]')", "capturar resultados"), (f"select set_public_page('{l}','{{\"enabled\":false}}')", "apagar la página"), (f"select create_tournament('{l}','{{\"name\":\"Falso\"}}')", "crear torneos"),
+                  (f"select create_admin_invite('{l}',array['*'],null,7)", "invitar administradores"), (f"select revoke_admin('{l}','{UID['dueno']}')", "quitar al encargado")):
+        check(f"nadie más puede {t}", all(fails(w, q1) for w in ("adminA", "juan", "otro", "anon")))
+    for tb in ("leagues", "league_admins", "tournaments", "tournament_teams", "league_matches", "match_events", "league_players", "league_charges", "league_movements", "sanctions", "audit_log", "league_invites", "admin_invites"):
+        check(f"{tb}: ni se lee ni se escribe desde fuera", all(val(w, f"select count(*) from {tb}") in ("0",) or fails(w, f"select count(*) from {tb}") for w in ("adminA", "juan", "otro", "anon")) and all(fails(w, f"delete from {tb}") or val(w, f"with x as (delete from {tb} returning 1) select count(*) from x") == "0" for w in ("adminA", "otro", "anon")))
+    check("el encargado sí captura", val("dueno", f"select record_result('{l}','{mid}',2,1,'[]')") == "", val("dueno", f"select record_result('{l}','{mid}',2,1,'[]')"))
+    c2 = val("dueno", f"select create_admin_invite('{l}',array['results'],null,7)")
+    check("su ayudante entra solo con lo que le dio", json.loads(val("ayuda", f"select accept_admin_invite('{c2}')")).get("ok") and fails("ayuda", f"select set_public_page('{l}','{{\"enabled\":false}}')", "sin permiso") and fails("ayuda", f"select create_admin_invite('{l}',array['*'],null,7)", "sin permiso"))
+
+    print("Otra liga, con el mismo sistema")
+    O = {"id": "liga-del-valle", "nombre": "Liga del Valle", "color": "#0a7a3c", "temporada": "2027", "torneos": [{"id": "libre", "nombre": "Libre", "equipos": ["Norte", "Sur"], "partidos": [{"jornada": "J1", "local": "Norte", "visita": "Sur"}]}]}
+    co = val("srv", f"select install_league({lit(O)})"); check("se carga sin tocar a la primera", re.fullmatch(r"[0-9A-F-]{14}", co) and val("srv", f"select count(*) from tournaments where league_id='{l}'") == str(len(L["torneos"])))
+    check("su encargado es otro y no cruza", json.loads(val("otro", f"select accept_admin_invite('{co}')")).get("ok") and fails("otro", f"select record_result('{l}','{mid}',0,5,'[]')", "sin permiso") and fails("dueno", f"select set_public_page('liga-del-valle','{{\"enabled\":false}}')", "sin permiso") and val("otro", "select string_agg(distinct league_id, ',') from tournaments") == "liga-del-valle")
+    malo = json.loads(json.dumps(O)); malo["id"] = "mala"; malo["torneos"][0]["partidos"][0]["visita"] = "Nadie"
+    check("un archivo con un equipo mal escrito no se carga a medias", fails("srv", f"select install_league({lit(malo)})", "no está en la lista") and val("srv", "select count(*) from leagues where id='mala'") == "0")
+
+    print("Altas de cuentas")
+    check("el tope de altas no lo llama nadie desde fuera", all(fails(w, "select signup_take('1.1.1.1')", "permission denied") for w in ("anon", "otro")))
+    check("tope por conexión", [val("srv", "select signup_take('1.1.1.1')") for _ in range(21)][-2:] == ["t", "f"] and val("srv", "select signup_take('2.2.2.2')") == "t")
+
+    print("La app y la base hablan igual")
+    src = open(os.path.join(RAIZ, "app/cloud.js"), encoding="utf-8").read(); src = src[src.index("async function supa"):src.index("function demo()")]
+    llamadas = sorted(set((m[1], tuple(sorted(re.findall(r"(?:^|[,{])\s*(\w+)\s*(?=[:,}])", "{" + re.sub(r":[^,]*(?=,|$)", ":", m[2] or "") + "}")))) for m in re.finditer(r'sb\.rpc\("(\w+)"(?:, \{([^}]*)\})?\)', src)))
+    check("se encontraron las llamadas", len(llamadas) > 60, len(llamadas))
+    mal = 0
+    for f, args in llamadas:
+        fila = val("srv", f"select coalesce(array_to_string(proargnames[1:pronargs], ','), '')||'|'||pronargdefaults||'|'||has_function_privilege('authenticated', oid, 'execute') from pg_proc where proname='{f}' and pronamespace='public'::regnamespace")
+        ok = False
+        for x in fila.splitlines():
+            nm, dfl, pr = x.split("|"); nm = [n for n in nm.split(",") if n]; ok = ok or (pr == "true" and set(args) <= set(nm) and set(nm[:len(nm) - int(dfl)]) <= set(args))
+        if not ok: mal += 1; check(f"{f}({', '.join(args)})", False, fila)
+    check(f"{len(llamadas)} llamadas con los argumentos y el permiso correctos", mal == 0, mal)
+    tablas = sorted(set(re.findall(r'sb\.from\("(\w+)"\)', src)))
+    check("cada tabla que lee la app existe y tiene permiso", all(val("srv", f"select has_table_privilege('authenticated','public.{t}','select')") == "t" for t in tablas), [t for t in tablas if val("srv", f"select has_table_privilege('authenticated','public.{t}','select')") != "t"])
+except BaseException:
+    import traceback; traceback.print_exc(); import harness; harness.failed += 1; print("  FALLA la prueba se interrumpió con una excepción (arriba)")
+finally:
+    ok = summary(); stop(); sys.exit(0 if ok else 1)

@@ -7,6 +7,9 @@ run() { echo "== $1"; shift; "$@" > /tmp/run_all.out 2>&1 || { fail=1; tail -15 
 run "Sintaxis de módulos" sh tests/check_syntax.sh
 run "Sin secretos" sh tests/check_secrets.sh
 run "Base de datos" python3 tests/db/test_db.py
+run "Una liga con cuentas reales" env PUERTO_PRUEBA=5434 python3 tests/db/test_liga.py
+run "La app conectada a la base" python3 tests/real/test_app_real.py
+run "Poner otra liga" node tests/unit/test_otra_liga.mjs
 run "Formaciones" node tests/unit/test_forms.mjs
 run "Posiciones y goleo" node tests/unit/test_standings.mjs
 run "Saldos y CSV" node tests/unit/test_report.mjs

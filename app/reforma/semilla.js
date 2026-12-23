@@ -1,7 +1,9 @@
 // Solo en la versión de presentación (modo demo): deja en este navegador la liga con sus torneos ya cargados
 // y tres accesos de prueba, para entrar como encargado de la liga, administrador de equipo o jugador.
 import { mode, init } from "../cloud.js";
+import { store } from "../util.js";
 import { archivo, slug, SEMBRADO } from "./datos.js";
+import { LIGA, ZONA } from "../config.js";
 
 const K = "demo-db", EQ = { club_id: "muestra", team_id: "principal" };
 export const ACCESOS = {
@@ -25,13 +27,13 @@ export async function sembrar() {
   d.members.push({ ...EQ, user_id: ACCESOS.admin.id, player_id: "p1", display_name: "Andrés", role: "admin", status: "approved", created_at: ya }, { ...EQ, user_id: ACCESOS.jugador.id, player_id: "p7", display_name: "Gabo", role: "player", status: "approved", created_at: ya });
   d.leagues = (d.leagues || []); let lg = d.leagues.find((x) => x.id === L.id);
   if (!lg) { lg = { id: L.id, owner: ACCESOS.liga.id, created_at: ya, settings: {} }; d.leagues.push(lg); }
-  lg.name = L.nombre; lg.settings = { public: { enabled: true, names: "full", details: true, chat: true, chat_daily: 100, tz: "America/Tijuana" }, brand: { color: L.color, logo: new URL("../../img/marca/escudo.png", import.meta.url).href }, ...lg.settings };
+  lg.name = L.nombre; lg.settings = { public: { enabled: true, names: "full", details: true, chat: true, chat_daily: 100, tz: ZONA }, brand: { color: L.color, logo: LIGA.carpeta + "img/escudo.png" }, ...lg.settings };
   d.ladmins.push({ league_id: L.id, user_id: ACCESOS.liga.id, role: "owner", perms: ["*"], status: "active" });
   d.subs.push({ subject_type: "league", subject_id: L.id, plan_id: "league-plus", status: "active", source: "own", ends_at: null });
   // En la base el último creado sale primero: se cargan al revés para conservar el orden de la liga.
   L.torneos.slice().reverse().forEach((t) => {
     const tid = SEMBRADO + t.id, eid = (n) => tid + "-" + slug(n), ko = (p) => t.formato === "knockout" || p.ronda != null;
-    d.tourn.push({ id: tid, league_id: L.id, status: "published", created_at: ya, updated_at: ya, name: t.nombre, season: L.temporada, category: null, modality: t.modalidad || 11, day: null, shift: null, fee: null, fee_note: null, rules: null, pts_win: 3, pts_draw: 1, pts_loss: 0, tiebreakers: ["dg", "gf", "h2h", "fairplay"], format: t.formato || "league", groups: 0, advance: 2 });
+    d.tourn.push({ id: tid, ref: t.id, league_id: L.id, status: "published", created_at: ya, updated_at: ya, name: t.nombre, season: L.temporada, category: null, modality: t.modalidad || 11, day: null, shift: null, fee: null, fee_note: null, rules: null, pts_win: 3, pts_draw: 1, pts_loss: 0, tiebreakers: ["dg", "gf", "h2h", "fairplay"], format: t.formato || "league", groups: 0, advance: 2 });
     (t.equipos || []).forEach((e) => { const n = e.nombre || e, b = ((t.tabla || {}).filas || []).find((f) => f.equipo === n && f.pj != null); d.ttems.push({ base: b ? { pj: b.pj, g: b.g, e: b.e, p: b.p, gf: b.gf, gc: b.gc, pts: b.pts } : null, id: eid(n), tournament_id: tid, league_id: L.id, name: n, link_id: null, contact: null, status: "active", created_at: ya }); });
     (t.partidos || []).forEach((p, i) => { if (p.aparte) return; const f = p.gl != null, k = ko(p); d.lmatches.push({ id: tid + "-m" + i, tournament_id: tid, league_id: L.id, round: p.jornada || null, starts_at: p.fecha || null, venue: p.sede || null, home_id: eid(p.local), away_id: eid(p.visita), status: f ? "played" : p.estado || "scheduled", home_goals: f ? p.gl : null, away_goals: f ? p.gv : null, home_pens: p.pl ?? null, away_pens: p.pv ?? null, notes: [p.fecha ? "" : p.cuando, p.global ? "Global de la ida: " + p.global : ""].filter(Boolean).join(" · ") || null, stage: k ? "knockout" : "league", group_label: null, ko_round: k ? p.ronda || 1 : null, ko_slot: k ? p.llave ?? null : null, updated_at: ya }); });
   });
@@ -50,7 +52,7 @@ export async function entrarComo(rol) {
 
 // Si ya entró en este aparato, la ruta de su panel (la app instalada abre directo ahí).
 export function miPanel() {
-  if (mode !== "demo") return "";
+  if (mode !== "demo") return store("mi-panel") || "";
   const d = leer(), a = Object.values(ACCESOS).find((x) => x.id === d.session);
   return a ? a.ruta((d.leagues || [{}])[0].id) : "";
 }

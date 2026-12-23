@@ -115,7 +115,7 @@ try:
     check("colores solo con la función Pro", fails("beto", """select set_theme('los-halcones','principal','{"primary":"#112233"}','escudo','franjas')""", "plan"))
     q("srv", "insert into subscriptions (subject_type,subject_id,plan_id,source) values ('team','los-halcones/principal','team-pro','manual')")
     check("con Pro cambia colores", val("beto", """select set_theme('los-halcones','principal','{"primary":"#112233"}','redonda','diagonal')""") == "" and val("srv", "select club->'theme'->'colors'->>'primary' from club_docs where id='los-halcones'") == "#112233")
-    check("el tema conserva los demás colores", val("srv", "select club->'theme'->'colors'->>'bg' from club_docs where id='los-halcones'") == "#0e1110")
+    val("beto", """select set_theme('los-halcones','principal','{"bg":"#0e1110"}','redonda','diagonal')"""); check("el tema conserva los demás colores", val("srv", "select club->'theme'->'colors'->>'primary' from club_docs where id='los-halcones'") == "#112233")
     check("color inválido se rechaza", fails("beto", """select set_theme('los-halcones','principal','{"primary":"rojo"}','escudo','franjas')""", "no válidos"))
     check("clave de color inventada se rechaza", fails("beto", """select set_theme('los-halcones','principal','{"evil":"#112233"}','escudo','franjas')""", "no válidos"))
     bu = UID["beto"]

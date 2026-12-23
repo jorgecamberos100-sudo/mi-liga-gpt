@@ -18,6 +18,7 @@ body.fijo { overflow: hidden; }
 .con-escena #escena { display: block; }
 .esc-foto, .esc-luz { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .esc-toma { position: absolute; left: 0; top: 0; width: 704px; height: 1248px; transform-origin: 0 0; will-change: transform; } .esc-toma img, .esc-toma video { position: absolute; inset: 0; width: 100%; height: 100%; }
+.esc-toma .esc-liga { inset: auto; left: 294px; top: 568px; width: 130px; height: 130px; object-fit: contain; opacity: .94; filter: blur(.3px) saturate(.92); }
 .esc-toma video { opacity: 0; } .esc-toma video.ve { opacity: 1; }
 .esc-foto { transition: opacity .16s; } #escena[data-punto="dron"] .esc-foto, #escena.rueda:not(.llega) .esc-foto { opacity: 0; }
 #escena:not([data-punto="dron"]):not(.rueda) .esc-toma { opacity: 0; } #escena.asienta .esc-toma { transition: opacity .24s; }
@@ -250,7 +251,7 @@ button.tk { touch-action: none; }
 /* El escudo del equipo llena el círculo central; .pitch-c es el mismo pasto sin la raya de media cancha. */
 .pitch-c { position: absolute; left: 35.6%; top: 40.19%; width: 28.4%; aspect-ratio: 1; background: url("../img/entrada/circulo.webp") center / 100% 100% no-repeat; pointer-events: none; }
 .pitch-wm { left: 49.82%; top: 49.33%; width: 27.4%; height: auto; aspect-ratio: 1; object-fit: contain; opacity: 0; filter: blur(.12cqw) saturate(.9); transition: opacity .3s; } .pitch-wm.ya { opacity: .66; }
-.tk.cambia { outline: 2px solid #ff7800; outline-offset: 3px; border-radius: 8px; }
+.tk.cambia { outline: 2px solid var(--naranja); outline-offset: 3px; border-radius: 8px; }
 .esc-eq { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 12px 14px; background: var(--panel); } .esc-eq img { width: 44px; height: 44px; object-fit: contain; } .esc-eq span { flex: 1 1 180px; color: var(--muted); font-size: 14.5px; line-height: 1.35; }
 .esc-eq label { position: relative; overflow: hidden; } .esc-eq input { position: absolute; inset: 0; opacity: 0; cursor: pointer; font-size: 0; } .esc-eq label:focus-within { outline: 3px solid #ffb066; outline-offset: 2px; }
 .tk.dragging { z-index: 5; filter: brightness(1.15); }
