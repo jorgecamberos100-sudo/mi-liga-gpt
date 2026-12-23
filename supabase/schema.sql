@@ -1186,19 +1186,25 @@ begin
     select * into t from tournaments where id = tid and league_id = l;
     if t.id is null then raise exception 'Torneo no encontrado'; end if;
     sh := match_stage(t, m, (m->>'home')::uuid, (m->>'away')::uuid);
-    insert into league_matches (tournament_id, league_id, round, starts_at, venue, home_id, away_id, status, notes, updated_by, stage, group_label, ko_round, ko_slot)
+    insert into league_matches (tournament_id, league_id, round, starts_at, venue, home_id, away_id, status, notes, updated_by, stage, group_label, ko_round, ko_slot, ko_leg, home_seed, away_seed)
     values (tid, l, nullif(left(trim(coalesce(m->>'round', '')), 20), ''), nullif(m->>'starts_at', '')::timestamptz, nullif(left(trim(coalesce(m->>'venue', '')), 40), ''),
-      (m->>'home')::uuid, (m->>'away')::uuid, st, nullif(left(trim(coalesce(m->>'notes', '')), 500), ''), auth.uid(), sh->>'stage', sh->>'group', (sh->>'ko_round')::int, (sh->>'ko_slot')::int) returning id into mid;
+      (m->>'home')::uuid, (m->>'away')::uuid, st, nullif(left(trim(coalesce(m->>'notes', '')), 500), ''), auth.uid(), sh->>'stage', sh->>'group', (sh->>'ko_round')::int, (sh->>'ko_slot')::int, (sh->>'ko_leg')::int, (sh->>'home_seed')::int, (sh->>'away_seed')::int) returning id into mid;
     perform log_action(l, 'match.create', jsonb_build_object('match', mid));
   else
     select * into cur from league_matches where id = mid and league_id = l for update;
     if cur.id is null then raise exception 'Partido no encontrado'; end if;
     if cur.status = 'played' then raise exception 'Ese partido ya tiene resultado'; end if;
-    -- en grupos y eliminatorias los equipos de un partido no cambian (se cambia fecha, cancha o estado)
+    -- en grupos y eliminatorias los equipos de un partido no cambian (se cambia fecha, cancha o estado). En la liguilla de una liga, solo si el cruce lo armó la app.
+    select * into t from tournaments where id = cur.tournament_id;
     update league_matches set round = nullif(left(trim(coalesce(m->>'round', '')), 20), ''), starts_at = nullif(m->>'starts_at', '')::timestamptz,
       venue = nullif(left(trim(coalesce(m->>'venue', '')), 40), ''), status = st, notes = nullif(left(trim(coalesce(m->>'notes', '')), 500), ''),
-      home_id = case when cur.stage = 'league' then coalesce(nullif(m->>'home', '')::uuid, home_id) else home_id end,
-      away_id = case when cur.stage = 'league' then coalesce(nullif(m->>'away', '')::uuid, away_id) else away_id end, updated_by = auth.uid(), updated_at = now() where id = mid;
+      home_id = case when cur.stage = 'league' or (t.format = 'league' and cur.ko_slot is null) then coalesce(nullif(m->>'home', '')::uuid, home_id) else home_id end,
+      away_id = case when cur.stage = 'league' or (t.format = 'league' and cur.ko_slot is null) then coalesce(nullif(m->>'away', '')::uuid, away_id) else away_id end, updated_by = auth.uid(), updated_at = now() where id = mid;
+    if t.format = 'league' and trim(coalesce(m->>'round', '')) is distinct from coalesce(cur.round, '') then      -- cambió de jornada: puede entrar o salir de la liguilla
+      sh := match_stage(t, jsonb_build_object('round', m->>'round'), cur.home_id, cur.away_id);
+      update league_matches set stage = sh->>'stage', ko_leg = (sh->>'ko_leg')::int, ko_slot = case when (sh->>'ko_round')::int = cur.ko_round then cur.ko_slot end,
+        home_seed = case when sh->>'stage' = 'knockout' then home_seed end, away_seed = case when sh->>'stage' = 'knockout' then away_seed end, ko_round = (sh->>'ko_round')::int where id = mid;
+    end if;
     perform log_action(l, case when cur.starts_at is distinct from nullif(m->>'starts_at', '')::timestamptz or cur.venue is distinct from nullif(m->>'venue', '') then 'match.reschedule' else 'match.update' end,
       jsonb_build_object('match', mid, 'from', jsonb_build_object('starts_at', cur.starts_at, 'venue', cur.venue, 'status', cur.status), 'to', jsonb_build_object('starts_at', m->>'starts_at', 'venue', m->>'venue', 'status', st)));
   end if;
@@ -1216,9 +1222,9 @@ begin
   if t.id is null then raise exception 'Torneo no encontrado'; end if;
   for m in select * from jsonb_array_elements(ms) loop
     sh := match_stage(t, m, (m->>'home')::uuid, (m->>'away')::uuid);
-    insert into league_matches (tournament_id, league_id, round, starts_at, venue, home_id, away_id, updated_by, stage, group_label, ko_round, ko_slot)
+    insert into league_matches (tournament_id, league_id, round, starts_at, venue, home_id, away_id, updated_by, stage, group_label, ko_round, ko_slot, ko_leg, home_seed, away_seed)
     values (tid, l, nullif(left(trim(coalesce(m->>'round', '')), 20), ''), nullif(m->>'starts_at', '')::timestamptz, nullif(left(trim(coalesce(m->>'venue', '')), 40), ''), (m->>'home')::uuid, (m->>'away')::uuid, auth.uid(),
-      sh->>'stage', sh->>'group', (sh->>'ko_round')::int, (sh->>'ko_slot')::int);
+      sh->>'stage', sh->>'group', (sh->>'ko_round')::int, (sh->>'ko_slot')::int, (sh->>'ko_leg')::int, (sh->>'home_seed')::int, (sh->>'away_seed')::int);
     n := n + 1;
   end loop;
   perform log_action(l, 'match.generate', jsonb_build_object('tournament', tid, 'count', n));
@@ -1241,14 +1247,18 @@ end $$;
 drop function if exists public.record_result(text,uuid,int,int,jsonb,text);
 create or replace function public.record_result(l text, mid uuid, hg int, ag int, events jsonb default '[]', note text default null, hp int default null, ap int default null) returns void
 language plpgsql security definer set search_path = public as $$
-declare cur league_matches; e jsonb; k text; tm uuid; gh int := 0; ga int := 0; cnt int; pid uuid;
+declare cur league_matches; e jsonb; k text; tm uuid; gh int := 0; ga int := 0; cnt int; pid uuid; pen text; antes uuid;
 begin
   if not is_league_admin(l, 'results') then raise exception 'Sin permiso'; end if;
   select * into cur from league_matches where id = mid and league_id = l for update;
   if cur.id is null then raise exception 'Partido no encontrado'; end if;
   if (select status from tournaments where id = cur.tournament_id) = 'finished' then raise exception 'El torneo ya terminó'; end if;
   if hg is null or ag is null or hg < 0 or ag < 0 or hg > 99 or ag > 99 then raise exception 'Datos no válidos'; end if;
-  if cur.stage = 'knockout' then
+  if cur.stage = 'knockout' and (select format from tournaments where id = cur.tournament_id) = 'league' then      -- liguilla de una liga: manda el global
+    pen := ko_decide(cur, hg, ag); antes := case when cur.status = 'played' then ko_tie_winner(cur) end;
+    if pen = 'no' then hp := null; ap := null;
+    elsif (pen = 'si' or hp is not null or ap is not null) and (hp is null or ap is null or hp = ap or hp not between 0 and 99 or ap not between 0 and 99) then raise exception 'El global quedó empatado: escribe los penales'; end if;
+  elsif cur.stage = 'knockout' then
     if hg = ag and (hp is null or ap is null or hp = ap or hp not between 0 and 99 or ap not between 0 and 99) then raise exception 'En eliminatoria un empate se define por penales'; end if;
     if hg <> ag then hp := null; ap := null; end if;
     if cur.status = 'played' and exists (select 1 from league_matches where tournament_id = cur.tournament_id and stage = 'knockout' and ko_round = cur.ko_round + 1 and ko_slot = (cur.ko_slot + 1) / 2 and status <> 'canceled') then
@@ -1269,6 +1279,7 @@ begin
     insert into match_events (match_id, league_id, team_id, player, player_id, kind, n) values (mid, l, (e->>'team')::uuid, left(trim(coalesce(case when nullif(e->>'player_id', '') is not null then (select name from league_players where id = pid) end, e->>'player')), 60), pid, e->>'kind', coalesce((e->>'n')::int, 1));
   end loop;
   update league_matches set status = 'played', home_goals = hg, away_goals = ag, home_pens = hp, away_pens = ap, notes = nullif(left(trim(coalesce(note, '')), 500), ''), updated_by = auth.uid(), updated_at = now() where id = mid;
+  if antes is not null and ko_tie_winner(cur) is distinct from antes and ko_later(cur) then raise exception 'La siguiente ronda ya está armada: bórrala para corregir este resultado'; end if;
   perform log_action(l, case when cur.status = 'played' then 'result.correct' else 'result.record' end, jsonb_build_object('match', mid,
     'before', jsonb_build_object('status', cur.status, 'home', cur.home_goals, 'away', cur.away_goals, 'events', cnt), 'after', jsonb_build_object('home', hg, 'away', ag, 'events', jsonb_array_length(coalesce(events, '[]')))));
   perform sync_suspensions(cur.tournament_id);
@@ -1282,7 +1293,8 @@ begin
   select * into cur from league_matches where id = mid and league_id = l and status = 'played' for update;
   if cur.id is null then raise exception 'Partido no encontrado'; end if;
   if (select status from tournaments where id = cur.tournament_id) = 'finished' then raise exception 'El torneo ya terminó'; end if;
-  if cur.stage = 'knockout' and exists (select 1 from league_matches where tournament_id = cur.tournament_id and stage = 'knockout' and ko_round = cur.ko_round + 1 and ko_slot = (cur.ko_slot + 1) / 2 and status <> 'canceled') then
+  if cur.stage = 'knockout' and (case when (select format from tournaments where id = cur.tournament_id) = 'league' then ko_later(cur)
+      else exists (select 1 from league_matches where tournament_id = cur.tournament_id and stage = 'knockout' and ko_round = cur.ko_round + 1 and ko_slot = (cur.ko_slot + 1) / 2 and status <> 'canceled') end) then
     raise exception 'La siguiente ronda ya está armada: bórrala para corregir este resultado'; end if;
   delete from match_events where match_id = mid; delete from match_players where match_id = mid;
   update league_matches set status = 'scheduled', home_goals = null, away_goals = null, home_pens = null, away_pens = null, updated_by = auth.uid(), updated_at = now() where id = mid;
@@ -2249,7 +2261,7 @@ begin
     'teams', coalesce((select jsonb_agg(jsonb_build_object('id', x.id, 'name', x.name, 'status', x.status, 'group_label', x.group_label) order by x.name) from tournament_teams x where x.tournament_id = tid), '[]'),
     'matches', coalesce((select jsonb_agg(jsonb_build_object('id', m.id, 'round', m.round, 'starts_at', case when dt then to_jsonb(m.starts_at) else to_jsonb(to_char((m.starts_at at time zone (ps->>'tz'))::date, 'YYYY-MM-DD')) end, 'venue', case when dt then m.venue end,
         'home_id', m.home_id, 'away_id', m.away_id, 'status', m.status, 'home_goals', m.home_goals, 'away_goals', m.away_goals,
-        'stage', m.stage, 'group_label', m.group_label, 'ko_round', m.ko_round, 'ko_slot', m.ko_slot, 'home_pens', m.home_pens, 'away_pens', m.away_pens) order by m.starts_at nulls last, m.round)
+        'stage', m.stage, 'group_label', m.group_label, 'ko_round', m.ko_round, 'ko_slot', m.ko_slot, 'ko_leg', m.ko_leg, 'home_seed', m.home_seed, 'away_seed', m.away_seed, 'home_pens', m.home_pens, 'away_pens', m.away_pens) order by m.starts_at nulls last, m.round)
       from league_matches m where m.tournament_id = tid), '[]'),
     'events', coalesce((select jsonb_agg(jsonb_build_object('match_id', e.match_id, 'team_id', e.team_id, 'kind', e.kind, 'n', e.n, 'pk', case when nm <> 'off' and e.kind = 'goal' then left(md5(e.player_id::text), 10) end,
         'player', case when e.kind = 'goal' and nm = 'full' then e.player when e.kind = 'goal' and nm = 'initials' then short_name(e.player) else '' end))
@@ -3225,6 +3237,9 @@ language plpgsql security definer set search_path = public as $$
 declare st text := coalesce(nullif(m->>'stage', ''), case t.format when 'league' then 'league' when 'knockout' then 'knockout' else 'group' end);
         r int := nullif(m->>'ko_round', '')::int; sl int := nullif(m->>'ko_slot', '')::int; hg text; ag text; w1 uuid; w2 uuid;
 begin
+  if t.format = 'league' and st <> 'group' then      -- la jornada dice si es de liguilla: ese partido no cuenta para la tabla
+    if ko_phase(m->>'round') is not null then return ko_shape(m); elsif st <> 'league' then raise exception 'Datos no válidos'; end if;
+  end if;
   if st = 'league' then
     if t.format <> 'league' then raise exception 'Datos no válidos'; end if;
     return jsonb_build_object('stage', 'league');
@@ -3458,6 +3473,73 @@ end $$;
 grant execute on function public.league_rulebook(text), public.set_league_rulebook(text,text), public.add_league_doc(text,jsonb), public.remove_league_doc(text,uuid) to authenticated;
 
 -- ---- 3. Liguilla ----
+-- Torneo de liga con liguilla: fase, ida o vuelta y lugar en la tabla de cada equipo. Mismas reglas que app/league/liguilla.js.
+alter table public.league_matches add column if not exists ko_leg smallint check (ko_leg in (1, 2));
+alter table public.league_matches add column if not exists home_seed smallint check (home_seed between 1 and 64);
+alter table public.league_matches add column if not exists away_seed smallint check (away_seed between 1 and 64);
+do $$ begin      -- la ida y la vuelta comparten llave
+  if not exists (select 1 from pg_indexes where indexname = 'lm_ko_slot' and indexdef like '%ko_leg%') then
+    drop index if exists public.lm_ko_slot; create unique index lm_ko_slot on public.league_matches (tournament_id, ko_round, ko_slot, coalesce(ko_leg, 0)) where stage = 'knockout' and status <> 'canceled';
+  end if;
+end $$;
+-- 1 dieciseisavos, 2 octavos, 3 cuartos, 4 semifinal, 5 tercer lugar, 6 final, 0 consolación; null: jornada normal.
+create or replace function public.ko_phase(r text) returns int language sql immutable as $$
+  select case when x ~ 'consolaci' then 0 when x ~ 'dieciseisavos|16avos' then 1 when x ~ 'octavos|8vos' then 2 when x ~ 'cuartos|4tos' then 3 when x ~ 'semi' then 4
+              when x ~ 'tercer|3er|bronce' then 5 when x ~ 'final' then 6 when x ~ 'liguilla' then 0 end from (select lower(coalesce(r, '')) as x) y $$;
+create or replace function public.ko_shape(m jsonb) returns jsonb language plpgsql immutable as $$
+declare f int := ko_phase(m->>'round'); sl int := nullif(m->>'ko_slot', '')::int; lg int := nullif(m->>'ko_leg', '')::int; hs int := nullif(m->>'home_seed', '')::int; sa int := nullif(m->>'away_seed', '')::int;
+begin
+  if sl not between 1 and 32 or lg not in (1, 2) or hs not between 1 and 64 or sa not between 1 and 64 then raise exception 'Datos no válidos'; end if;
+  return jsonb_build_object('stage', 'knockout', 'ko_round', nullif(f, 0), 'ko_slot', case when f > 0 then sl end,
+    'ko_leg', case when f > 0 then coalesce(lg, case when m->>'round' ~* '\mida\M' then 1 when m->>'round' ~* 'vuelta' then 2 end) end, 'home_seed', hs, 'away_seed', sa);
+end $$;
+-- Quién pasa en el cruce de este partido: global, luego penales y, si la liga así lo puso, el mejor de la tabla. null si todavía no se sabe.
+create or replace function public.ko_tie_winner(c league_matches) returns uuid language plpgsql stable security definer set search_path = public as $$
+declare a uuid := c.home_id; b uuid := c.away_id; ga int; gb int; pend int; n int; solo_ida boolean; pa int; pb int; sa int; sb int;
+begin
+  if c.ko_round is null then return null; end if;
+  select sum(case when home_id = a then home_goals else away_goals end), sum(case when home_id = a then away_goals else home_goals end), count(*) filter (where status <> 'played'), count(*), bool_and(ko_leg is not distinct from 1),
+      max(case when home_id = a then home_seed else away_seed end), max(case when home_id = a then away_seed else home_seed end) into ga, gb, pend, n, solo_ida, sa, sb
+    from league_matches x where x.tournament_id = c.tournament_id and x.stage = 'knockout' and x.ko_round = c.ko_round and x.status <> 'canceled' and ((x.home_id = a and x.away_id = b) or (x.home_id = b and x.away_id = a));
+  if n = 0 or pend > 0 or (n = 1 and solo_ida) then return null; end if;
+  if ga <> gb then return case when ga > gb then a else b end; end if;
+  select case when home_id = a then home_pens else away_pens end, case when home_id = a then away_pens else home_pens end into pa, pb
+    from league_matches x where x.tournament_id = c.tournament_id and x.stage = 'knockout' and x.ko_round = c.ko_round and x.status = 'played' and x.home_pens <> x.away_pens and ((x.home_id = a and x.away_id = b) or (x.home_id = b and x.away_id = a))
+    order by x.ko_leg desc nulls last, x.starts_at desc nulls last limit 1;
+  if pa is not null then return case when pa > pb then a else b end; end if;
+  if (select conf->>'ko_tie' from tournaments where id = c.tournament_id) = 'seed' and sa is not null and sb is not null then return case when sa < sb then a else b end; end if;
+  return null;
+end $$;
+-- Con este marcador, ¿van penales? 'no', 'si' (hacen falta) u 'opcional' (no se sabe si falta la vuelta).
+create or replace function public.ko_decide(c league_matches, hg int, ag int) returns text language plpgsql stable security definer set search_path = public as $$
+declare g int; pend int; n int; luego boolean; sh int; sa int;
+begin
+  if c.ko_round is null then return case when hg = ag then 'opcional' else 'no' end; end if;
+  select coalesce(sum(case when home_id = c.home_id then home_goals - away_goals else away_goals - home_goals end), 0) + hg - ag, count(*) filter (where status <> 'played'), count(*), coalesce(bool_or(x.starts_at > c.starts_at), false),
+      max(case when home_id = c.home_id then home_seed else away_seed end), max(case when home_id = c.home_id then away_seed else home_seed end) into g, pend, n, luego, sh, sa
+    from league_matches x where x.id <> c.id and x.tournament_id = c.tournament_id and x.stage = 'knockout' and x.ko_round = c.ko_round and x.status <> 'canceled' and ((x.home_id = c.home_id and x.away_id = c.away_id) or (x.home_id = c.away_id and x.away_id = c.home_id));
+  if pend > 0 or c.ko_leg = 1 or (c.ko_leg is null and luego) or g <> 0 then return 'no'; end if;
+  if (select conf->>'ko_tie' from tournaments where id = c.tournament_id) = 'seed' and coalesce(c.home_seed, sh) is not null and coalesce(c.away_seed, sa) is not null then return 'no'; end if;
+  return case when n > 0 or c.ko_leg = 2 then 'si' else 'opcional' end;
+end $$;
+create or replace function public.ko_later(c league_matches) returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from league_matches x where x.tournament_id = c.tournament_id and x.stage = 'knockout' and x.ko_round > c.ko_round and x.status <> 'canceled' and (x.home_id in (c.home_id, c.away_id) or x.away_id in (c.home_id, c.away_id))) $$;
+-- Partidos que lleva cada jugador en la fase regular, para saber quién junta el mínimo de la liguilla.
+create or replace function public.tournament_games(l text, tid uuid) returns jsonb language plpgsql stable security definer set search_path = public as $$
+begin
+  if not (is_league_admin(l, 'results') or is_league_admin(l, 'tournaments')) then raise exception 'Sin permiso'; end if;
+  return coalesce((select jsonb_agg(jsonb_build_object('team_id', r.team_id, 'player_id', r.player_id, 'name', p.name, 'n', (select count(*) from match_players mp join league_matches m on m.id = mp.match_id where mp.player_id = r.player_id and m.tournament_id = tid and m.stage <> 'knockout')) order by p.name)
+    from player_registrations r join league_players p on p.id = r.player_id where r.league_id = l and r.tournament_id = tid and r.status = 'active'), '[]');
+end $$;
+revoke all on function public.ko_tie_winner(league_matches), public.ko_decide(league_matches,int,int), public.ko_later(league_matches), public.ko_shape(jsonb), public.ko_phase(text) from public, anon, authenticated;
+grant execute on function public.tournament_games(text,uuid) to authenticated;
+do $$ begin      -- partidos de liguilla que ya estuvieran capturados como jornada normal
+  if not exists (select 1 from public.schema_migrations where id = '2026-12-liguilla') then
+    update public.league_matches m set stage = 'knockout', ko_round = nullif(ko_phase(m.round), 0), ko_leg = case when ko_phase(m.round) > 0 then case when m.round ~* '\mida\M' then 1 when m.round ~* 'vuelta' then 2 end end
+      from public.tournaments t where t.id = m.tournament_id and t.format = 'league' and t.status <> 'finished' and m.stage = 'league' and ko_phase(m.round) is not null;
+    insert into public.schema_migrations (id) values ('2026-12-liguilla');
+  end if;
+end $$;
 
 -- ---- 4. Lo oficial en el panel del equipo ----
 

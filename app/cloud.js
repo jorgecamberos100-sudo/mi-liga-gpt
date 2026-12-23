@@ -4,11 +4,13 @@
 import { CLOUD, FUNCIONES } from "./config.js";
 import { DEFAULTS, COMPLETO, defaultPlan } from "./plans.js";
 import { publica } from "./league/conf.js";
+import * as LG from "./league/liguilla.js";
 import { real, prueba, piezas, nuevoCodigo } from "./registro-datos.js";
 import { docKey, docHint } from "./league/personas.js";
 // Lo que se agregó por funciones: cada archivo trae sus dos motores (base real y muestra).
 import * as fReglas from "./funciones/reglas.js";
 import * as fDocs from "./funciones/reglamento.js";
+import * as fKO from "./funciones/liguilla.js";
 import * as fSanc from "./funciones/sancionados.js";
 
 const DEMO = CLOUD.url === "demo" || /[?&]demo\b/.test(location.search);
@@ -79,6 +81,7 @@ const ERR = {
   "mismo grupo": "Los dos equipos deben ser del mismo grupo.",
   "terminen los partidos de grupos": "Primero terminen (o cancelen) todos los partidos de grupos.",
   "ganadores de la ronda anterior": "La siguiente ronda debe ser entre los ganadores de la ronda anterior.",
+  "El global quedó empatado": "El global quedó empatado: escribe los penales de cada equipo (no pueden quedar iguales).",
   "se define por penales": "En eliminatoria, un empate se define por penales: escribe los penales de cada equipo (no pueden quedar iguales).",
   "siguiente ronda ya está armada": "La siguiente ronda ya está armada: bórrala primero para corregir este resultado.",
   "el formato ya no se puede cambiar": "Ya hay partidos: el formato del torneo ya no se puede cambiar.",
@@ -168,6 +171,7 @@ async function supa() {
     // por funciones (app/funciones)
     ...fReglas.real({ sb, ok }),
     ...fDocs.real({ sb, ok }),
+    ...fKO.real({ sb, ok }),
     ...fSanc.real({ sb, ok }),
     // fin de lo agregado por funciones
     async user() { const { data } = await sb.auth.getSession(); const u = data.session && data.session.user; return u ? { id: u.id, email: u.email } : null; },
@@ -562,12 +566,11 @@ function demo() {
   // Igual que match_stage en la base: a qué fase pertenece un partido nuevo según el formato del torneo.
   const koWin = (d, tid, r, sl) => { const m = d.lmatches.find((x) => x.tournament_id === tid && x.stage === "knockout" && x.ko_round === r && x.ko_slot === sl && x.status === "played"); if (!m) return null;
     return m.home_goals > m.away_goals ? m.home_id : m.away_goals > m.home_goals ? m.away_id : m.home_pens > m.away_pens ? m.home_id : m.away_pens > m.home_pens ? m.away_id : null; };
-  const LIGUILLA = [/cuartos|octavos/i, /semi/i, /consolaci/i, /final|liguilla/i];
+  const KO = fKO.piezas({ ensure }), esLiga = (t) => !!t && (t.format || "league") === "league", deTorneo = (d, m) => d.tourn.find((x) => x.id === m.tournament_id);
   const matchStage = (d, t, m, extra = []) => {
     const st = m.stage || { league: "league", knockout: "knockout" }[t.format] || "group", r = m.ko_round == null ? null : +m.ko_round, sl = m.ko_slot == null ? null : +m.ko_slot, all = [...d.lmatches, ...extra];
     // Torneo de liga con liguilla: si la jornada dice cuartos, semifinal, final o consolación, el partido no cuenta para la tabla.
-    const lg = t.format === "league" && LIGUILLA.findIndex((x) => x.test(String(m.round || "")));
-    if (t.format === "league" && lg >= 0) return { stage: "knockout", group_label: null, ko_round: [2, 5, 3, 6][lg], ko_slot: null };
+    const lg = t.format === "league" && st !== "group" && KO.forma(d, t, m, extra); if (lg) return lg;
     if (st === "league") { ensure(t.format === "league", "Datos no válidos"); return { stage: "league", group_label: null, ko_round: null, ko_slot: null }; }
     if (st === "group") {
       ensure(t.format.startsWith("groups"), "Datos no válidos"); const hg = (d.ttems.find((x) => x.id === m.home) || {}).group_label, ag = (d.ttems.find((x) => x.id === m.away) || {}).group_label;
@@ -579,7 +582,7 @@ function demo() {
     ensure(!all.some((x) => x.tournament_id === t.id && x.stage === "knockout" && x.ko_round === r && x.ko_slot === sl && x.status !== "canceled"), "lm_ko_slot");
     return { stage: "knockout", group_label: null, ko_round: r, ko_slot: sl };
   };
-  const nextRoundSet = (d, m) => m.stage === "knockout" && d.lmatches.some((x) => x.tournament_id === m.tournament_id && x.stage === "knockout" && x.ko_round === m.ko_round + 1 && x.ko_slot === Math.ceil(m.ko_slot / 2) && x.status !== "canceled");
+  const nextRoundSet = (d, m) => esLiga(deTorneo(d, m)) ? KO.sigue(d, m) : m.stage === "knockout" && d.lmatches.some((x) => x.tournament_id === m.tournament_id && x.stage === "knockout" && x.ko_round === m.ko_round + 1 && x.ko_slot === Math.ceil(m.ko_slot / 2) && x.status !== "canceled");
   // Igual que el disparador lm_guard: equipos inscritos y activos, y un solo partido por equipo en cada jornada.
   const matchGuard = (d, m, extra = []) => {
     ensure(d.tourn.find((x) => x.id === m.tournament_id).status !== "finished", "El torneo ya terminó"); ensure(m.home_id !== m.away_id, "Datos no válidos");
@@ -594,6 +597,7 @@ function demo() {
     // por funciones (app/funciones)
     ...fReglas.prueba({ db, save, ensure, isLeagueAdmin, log, alDia: SU.alDia }),
     ...fDocs.prueba({ db, save, ensure, isLeagueAdmin, log, uuid }),
+    ...fKO.prueba({ db, ensure, isLeagueAdmin }),
     ...fSanc.prueba({ db, ensure, isLeagueAdmin }, SU),
     // fin de lo agregado por funciones
     async user() { const d = db(); const u = d.users.find((x) => x.id === d.session); return u ? { id: u.id, email: u.email } : null; },
@@ -930,7 +934,7 @@ function demo() {
       d.sanc.filter((x) => x.tournament_id === tid && x.kind === "puntos" && x.status !== "revoked").forEach((x) => (by[x.team_id] = (by[x.team_id] || 0) + x.points));
       return { tournament: { id: t.id, name: t.name, season: t.season, category: t.category, modality: t.modality, status: t.status, pts_win: t.pts_win, pts_draw: t.pts_draw, pts_loss: t.pts_loss, tiebreakers: t.tiebreakers, format: t.format || "league", groups: t.groups || 0, advance: t.advance ?? 2, conf: publica(t.conf, t.fee, t.fee_note), rules: t.rules || null },
         teams: d.ttems.filter((x) => x.tournament_id === tid).map((x) => ({ id: x.id, name: x.name, status: x.status, group_label: x.group_label || null, base: x.base || null })).sort((a, b) => a.name.localeCompare(b.name, "es")),
-        matches: ms.map((m) => ({ id: m.id, round: m.round, starts_at: dt || !m.starts_at ? m.starts_at : new Date(m.starts_at).toLocaleDateString("en-CA", { timeZone: ps.tz }), venue: dt ? m.venue : null, home_id: m.home_id, away_id: m.away_id, status: m.status, home_goals: m.home_goals, away_goals: m.away_goals, stage: m.stage || "league", group_label: m.group_label || null, ko_round: m.ko_round ?? null, ko_slot: m.ko_slot ?? null, home_pens: m.home_pens ?? null, away_pens: m.away_pens ?? null })),
+        matches: ms.map((m) => ({ id: m.id, round: m.round, starts_at: dt || !m.starts_at ? m.starts_at : new Date(m.starts_at).toLocaleDateString("en-CA", { timeZone: ps.tz }), venue: dt ? m.venue : null, home_id: m.home_id, away_id: m.away_id, status: m.status, home_goals: m.home_goals, away_goals: m.away_goals, stage: m.stage || "league", group_label: m.group_label || null, ko_round: m.ko_round ?? null, ko_slot: m.ko_slot ?? null, ko_leg: m.ko_leg ?? null, home_seed: m.home_seed ?? null, away_seed: m.away_seed ?? null, home_pens: m.home_pens ?? null, away_pens: m.away_pens ?? null })),
         events: d.mevents.filter((x) => ids.has(x.match_id) && ["goal", "yellow", "red"].includes(x.kind)).map((x) => ({ match_id: x.match_id, team_id: x.team_id, kind: x.kind, n: x.n, pk: nm !== "off" && x.kind === "goal" && x.player_id ? hashId(x.player_id) : null, player: x.kind !== "goal" ? "" : nm === "full" ? x.player : nm === "initials" ? shortName(x.player) : "" })),
         adjust: Object.entries(by).map(([team_id, points]) => ({ team_id, points })),
         sanctioned: SU.publicos(d, t, { full: (x) => x, initials: shortName }[nm]),
@@ -1250,7 +1254,10 @@ function demo() {
         matchGuard(d, r); d.lmatches.push(r); log(d, l, "match.create", { match: r.id }); save(d); return r.id;
       }
       const r = d.lmatches.find((x) => x.id === m.id && x.league_id === l); ensure(r, "Partido no encontrado"); ensure(r.status !== "played", "Ese partido ya tiene resultado");
-      const before = { starts_at: r.starts_at, venue: r.venue, status: r.status }, fix = (r.stage || "league") !== "league", nr = { ...r, ...f, home_id: fix ? r.home_id : m.home || r.home_id, away_id: fix ? r.away_id : m.away || r.away_id };
+      const before = { starts_at: r.starts_at, venue: r.venue, status: r.status }, fix = (r.stage || "league") !== "league" && !(esLiga(deTorneo(d, r)) && r.ko_slot == null), nr = { ...r, ...f, home_id: fix ? r.home_id : m.home || r.home_id, away_id: fix ? r.away_id : m.away || r.away_id };
+      if (esLiga(deTorneo(d, r)) && f.round !== r.round) {      // cambió de jornada: puede entrar o salir de la liguilla
+        const s = matchStage(d, { format: "league", ...deTorneo(d, r) }, { round: f.round }), ko = s.stage === "knockout"; Object.assign(nr, { ko_leg: null }, s, { ko_slot: ko && LG.fase(f.round) === LG.fase(r.round) ? r.ko_slot : null, home_seed: ko ? r.home_seed ?? null : null, away_seed: ko ? r.away_seed ?? null : null });
+      }
       matchGuard(d, nr); Object.assign(r, nr, { updated_at: new Date().toISOString() });
       log(d, l, before.starts_at !== f.starts_at || before.venue !== f.venue ? "match.reschedule" : "match.update", { match: r.id, from: before, to: { starts_at: f.starts_at, venue: f.venue, status: st } }); save(d); return r.id;
     },
@@ -1267,10 +1274,9 @@ function demo() {
       const d = db(); ensure(isLeagueAdmin(d, l, "results")); const r = d.lmatches.find((x) => x.id === id && x.league_id === l); ensure(r, "Partido no encontrado");
       ensure(d.tourn.find((x) => x.id === r.tournament_id).status !== "finished", "El torneo ya terminó");
       ensure(Number.isInteger(hg) && Number.isInteger(ag) && hg >= 0 && ag >= 0 && hg <= 99 && ag <= 99, "Datos no válidos"); events = events || []; ensure(events.length <= 100, "Datos no válidos");
-      if (r.stage === "knockout") {
-        // A ida y vuelta (torneo de liga con liguilla) un partido puede quedar empatado sin penales.
-        const suelto = hg === ag && hp == null && ap == null && (d.tourn.find((x) => x.id === r.tournament_id).format || "league") === "league";
-        ensure(suelto || hg !== ag || (Number.isInteger(hp) && Number.isInteger(ap) && hp !== ap && hp >= 0 && ap >= 0 && hp <= 99 && ap <= 99), "En eliminatoria un empate se define por penales");
+      if (r.stage === "knockout" && esLiga(deTorneo(d, r))) [hp, ap] = KO.revisa(d, deTorneo(d, r), r, hg, ag, hp, ap);   // liguilla de una liga: manda el global
+      else if (r.stage === "knockout") {
+        ensure(hg !== ag || (Number.isInteger(hp) && Number.isInteger(ap) && hp !== ap && hp >= 0 && ap >= 0 && hp <= 99 && ap <= 99), "En eliminatoria un empate se define por penales");
         if (hg !== ag) { hp = null; ap = null; }
         ensure(r.status !== "played" || !nextRoundSet(d, r), "La siguiente ronda ya está armada: bórrala para corregir este resultado");
       } else { hp = null; ap = null; }

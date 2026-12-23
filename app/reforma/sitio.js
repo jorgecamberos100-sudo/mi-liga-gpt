@@ -13,6 +13,7 @@ import { archivo, torneos, torneo, pagina, jugado, paso, slug, cuando } from "./
 import { entrarComo, miPanel } from "./semilla.js";
 import { esApp } from "./modo.js";
 import { escudoDe, pasaLiguilla } from "./escudos.js";
+import { html as llavesHTML } from "./llaves.js";
 import * as escena from "./escena.js";
 
 export const TEMA = { bg: "#050506", panel: "#0e0e11", raise: "#18181d", line: "#2c2c34", text: "#ffffff", muted: "#b6b6c0", primary: "#ff7800", primarySoft: "#ff9a45", onPrimary: "#0a0a0a" };
@@ -74,16 +75,8 @@ function goleo(T, max) {
 // Los que no pueden jugar: quién, de qué equipo y cuánto le falta. Una bolita por cada partido pendiente.
 const falta = (x) => { const n = x.partidos; return n ? `<span class="sn-f"><b>${esc(n)}</b><small>${n === 1 ? "partido" : "partidos"}</small>${n <= 6 ? `<i aria-hidden="true">${"<u></u>".repeat(n)}</i>` : ""}</span>` : x.hasta ? `<span class="sn-f"><small>Hasta el</small><b class="f">${esc(dia(x.hasta))}</b></span>` : `<span class="sn-f"><b class="t">${x.fuera ? "Expulsado" : "Suspendido"}</b></span>`; };
 const sanc = (T, max) => { const s = max ? T.sancionados.slice(0, max) : T.sancionados; return s.length ? `<ul class="snc">${s.map((x) => `<li>${escudo(T, x.equipo)}<span class="sn-q"><b>${esc(x.jugador)}</b><small>${esc(x.equipo)}</small></span>${falta(x)}</li>`).join("")}</ul>` : ""; };
-// Con la vuelta jugada: la suma de los dos partidos, y abajo cómo quedó la vuelta.
-function marcadorGlobal(p) {
-  const g = /^(\d+)\s*-\s*(\d+)$/.exec(p.global || ""), pen = p.pl != null ? `, ${p.pl}-${p.pv} pen.` : "";
-  return g ? `<b>${+g[1] + p.gl} - ${+g[2] + p.gv}</b><small>Global (vuelta ${p.gl}-${p.gv}${pen})</small>` : `<b>${p.gl} - ${p.gv}</b><small>Final${pen}</small>`;
-}
-// Llaves de la eliminatoria: cada cruce con su global.
-function llaves(T) {
-  const ps = T.partidos.filter((p) => p.llave != null).sort((a, b) => a.llave - b.llave); if (!ps.length) return "";
-  return `<ul class="lls">${ps.map((p) => `<li class="ll"><span class="ll-e">${escudo(T, p.local)}<b>${esc(p.local)}</b></span><span class="ll-c">${jugado(p) ? marcadorGlobal(p) : p.global ? `<b>${esc(p.global)}</b><small>Global de ida</small>` : "<b>vs</b>"}</span><span class="ll-e v"><b>${esc(p.visita)}</b>${escudo(T, p.visita)}</span></li>`).join("")}</ul>`;
-}
+// Llaves de la liguilla: cada cruce con su global (app/reforma/llaves.js). En el resumen va solo la fase en curso.
+const llaves = (T, solo) => llavesHTML(T, { escudo: (n) => escudo(T, n), fecha: dia, solo });
 
 // ---------- marco de la página web ----------
 // Encabezado en todas las páginas, con los torneos como menú principal. Cada torneo lleva abajo su propio menú.
@@ -205,7 +198,7 @@ function vHoy(L, T) {
 }
 
 function vResumen(T) {
-  const tb = tabla(T, true), ll = llaves(T), js = [...new Set(T.partidos.map((p) => p.jornada).filter(Boolean))], act = [...js].reverse().find((j) => T.partidos.some((p) => p.jornada === j && (jugado(p) || paso(p)))) || js[0];
+  const tb = tabla(T, true), ll = llaves(T, true), js = [...new Set(T.partidos.map((p) => p.jornada).filter(Boolean))], act = [...js].reverse().find((j) => T.partidos.some((p) => p.jornada === j && (jugado(p) || paso(p)))) || js[0];
   return `<div class="cols">
     ${ll ? tarjeta(T.fase || "Eliminatoria", ll + fuente(T), { der: mas(ruta(T.id, "liga")) }) : ""}
     ${tb || !ll ? tarjeta("Tabla general", (tb || vacio("Todavía no está cargada la tabla de este torneo.")) + (ll ? "" : fuente(T)), { der: tb ? mas(ruta(T.id, "liga")) : "" }) : ""}
@@ -216,7 +209,7 @@ function vResumen(T) {
 const jornada = (T, j) => lista(T, T.partidos.filter((p) => p.jornada === j), "Sin partidos en esta jornada.");
 function vLiga(T) {
   const ll = llaves(T), tb = tabla(T, false);
-  return (ll ? tarjeta(T.fase || "Eliminatoria", ll + fuente(T), {}) : "") + (tb || !ll ? tarjeta("Tabla general", (tb || vacio("Todavía no está cargada la tabla de este torneo.")) + fuente(T) + fbk("tabla", tb)) : "");
+  return (ll ? tarjeta(T.fases.length > 1 ? "Liguilla" : T.fase || "Eliminatoria", ll + fuente(T), {}) : "") + (tb || !ll ? tarjeta("Tabla general", (tb || vacio("Todavía no está cargada la tabla de este torneo.")) + fuente(T) + fbk("tabla", tb)) : "");
 }
 const esLiguilla = (p) => p.llave != null || p.ronda != null || p.ko;
 function vResultados(T) {
