@@ -42,8 +42,8 @@ const ev = async (x, a) => {
 };
 const listo = (n) => ve(n) && !n.disabled && !n.closest("[inert]");
 async function toca(d) {
-  const n = await uno(d, listo); n.scrollIntoView({ block: "center" }); await e(20);
-  await hasta(() => { const b = n.getBoundingClientRect(), x = D().elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); return !n.isConnected || !x || n.contains(x) || x.contains(n) || (x.closest("label") && x.closest("label").contains(n)); }, Math.min(d.ms, 6000), "algo tapa " + JSON.stringify(d.sel));
+  const n = await uno(d, listo); n.scrollIntoView({ block: "center" }); await e(20); let tapa = null;
+  await hasta(() => { const b = n.getBoundingClientRect(), x = D().elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); tapa = x; return !n.isConnected || !x || n.contains(x) || x.contains(n) || (x.closest("label") && x.closest("label").contains(n)); }, Math.min(d.ms, 6000), "algo tapa " + JSON.stringify(d.sel)).catch((er) => { throw new Error(er.message + " · " + (tapa ? tapa.outerHTML.slice(0, 160) : "")); });
   const b = n.getBoundingClientRect(), o = { bubbles: true, cancelable: true, view: W(), clientX: b.x + b.width / 2, clientY: b.y + b.height / 2, pointerId: 1, isPrimary: true };
   n.dispatchEvent(new (W().PointerEvent)("pointerdown", o)); n.dispatchEvent(new (W().MouseEvent)("mousedown", o)); if (n.focus) n.focus({ preventScroll: true });
   n.dispatchEvent(new (W().PointerEvent)("pointerup", o)); n.dispatchEvent(new (W().MouseEvent)("mouseup", o)); n.click();
