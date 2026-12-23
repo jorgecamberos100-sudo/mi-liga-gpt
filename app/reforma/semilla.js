@@ -3,6 +3,7 @@
 import { mode, init } from "../cloud.js";
 import { MUESTRA } from "../config.js";
 import { archivo, slug, SEMBRADO } from "./datos.js";
+import { sembrarHistorial } from "./semilla-historial.js";
 
 const K = "demo-db", EQ = { club_id: "muestra", team_id: "principal" };
 export const ACCESOS = {
@@ -16,7 +17,7 @@ const guardar = (d) => { try { localStorage.setItem(K, JSON.stringify(d)); } cat
 export async function sembrar() {
   if (mode !== "demo" || !MUESTRA) return;
   const L = await archivo(), d = leer();
-  const VERSION = L.version + "+foto"; if (d.semilla === VERSION) return;
+  const VERSION = L.version + "+foto+historial"; if (d.semilla === VERSION) return;
   const no = (k, f) => { d[k] = (d[k] || []).filter((x) => !f(x)); }, sr = (v) => String(v || "").startsWith(SEMBRADO), ya = new Date().toISOString();
   no("users", (x) => sr(x.id)); no("accounts", (x) => sr(x.user_id)); no("members", (x) => sr(x.user_id)); no("ladmins", (x) => x.league_id === L.id && sr(x.user_id));
   no("subs", (x) => x.subject_id === L.id); no("tourn", (x) => sr(x.id)); no("ttems", (x) => sr(x.tournament_id));
@@ -41,6 +42,7 @@ export async function sembrar() {
     d.lregs.push({ id: `a${n}000000-0000-4000-8000-00000000000${n}`, league_id: L.id, player_id: pid(n), tournament_id: TM, team_id: TM + "-eq", number, status: "active", via: "office", requested_by: ACCESOS.liga.id, decided_by: ACCESOS.liga.id, decided_at: ya, note: null, consent: null, created_at: ya });
     d.rlk.push({ league_id: L.id, player_id: pid(n), ...EQ, member_player: mp });
   });
+  sembrarHistorial(d, { liga: L.id, TM, temporada: L.temporada, encargado: ACCESOS.liga.id });
   // En la base el último creado sale primero: se cargan al revés para conservar el orden de la liga.
   L.torneos.slice().reverse().forEach((t) => {
     const tid = SEMBRADO + t.id, eid = (n) => tid + "-" + slug(n), ko = (p) => t.formato === "knockout" || p.ronda != null;
