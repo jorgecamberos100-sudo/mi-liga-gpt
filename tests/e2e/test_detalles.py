@@ -1,5 +1,5 @@
 # Detalles que se notan sin saber por qué: letra que cuesta leer, botones difíciles de atinar, renglones que empiezan con un punto, cosas que se salen.
-import asyncio, sys
+import asyncio, os, sys
 from lib import *
 
 MIRA = r"""(() => {
@@ -16,7 +16,7 @@ MIRA = r"""(() => {
     if (!im || !im.naturalWidth) return [...velo, 1]; const r = n.getBoundingClientRect(), R = im.getBoundingClientRect(), fuera = r.bottom > H - 60, y = fuera ? G : r.top, h = fuera ? Math.max(40, alto) : Math.max(8, r.height), x = Math.max(0, r.left), k = [Math.round(x / 8), Math.round(y / 8), Math.round(r.width / 8), Math.round(h / 8)].join();
     if (!medidas[k]) { const e = im.naturalWidth / R.width; cx.drawImage(im, (x - R.left) * e, (y - R.top) * e, Math.max(8, r.width) * e, h * e, 0, 0, 8, 8); const d = cx.getImageData(0, 0, 8, 8).data, p = []; for (let i = 0; i < 256; i += 4) p.push([d[i], d[i + 1], d[i + 2]]); p.sort((a, b) => a[0] + a[1] + a[2] - b[0] - b[1] - b[2]); medidas[k] = (B.getPropertyValue("--claro") ? p[12] : p[51]); }
     const tramo = (y, a) => { for (let i = 1; i < a.length; i++) if (y <= a[i][0]) return a[i - 1][1] + (a[i][1] - a[i - 1][1]) * (y - a[i - 1][0]) / (a[i][0] - a[i - 1][0]); return a[a.length - 1][1]; };
-    let v = punto === "aerea" ? .66 : fuera ? .56 : punto === "balon" ? tramo(y + h / 2, [[0, .5], [G - 20, .12], [G, 0], [G + alto - 34, 0], [G + alto + 60, .48]]) : tramo((y + h / 2) / H, [[0, .3], [.38, 0], [.52, .5], [.72, .7]]);
+    let v = punto === "aerea" ? (document.documentElement.classList.contains("dia") ? .78 : .66) : fuera ? .56 : punto === "balon" ? tramo(y + h / 2, [[0, .5], [G - 20, .12], [G, 0], [G + alto - 34, 0], [G + alto + 60, .48]]) : tramo((y + h / 2) / H, [[0, .3], [.38, 0], [.52, .5], [.72, .7]]);
     if (W >= 1024 && punto === "balon" && !fuera && document.body.matches(".sitio.modo-web")) v = 1 - (1 - v) * (1 - Math.max(0, .62 * (1 - (r.left + Math.min(r.width, 200) / 2) / (W * .46))));
     return mezcla([...velo, v], [...medidas[k], 1]);
   };
@@ -41,6 +41,7 @@ MIRA = r"""(() => {
   return [...out];
 })()"""
 
+TEMAS = os.environ.get("TEMAS", "oscura clara").split()
 async def main():
     p, br, pg = await browser()
     L = "liga/liga-reforma-tijuana/"
@@ -49,10 +50,10 @@ async def main():
     visto = {}
     async def ver(modo, ruta, rol=""):
         await pg.evaluate(f"location.hash = '#/{ruta}'"); await pg.wait_for_timeout(1700)
-        for x in await pg.evaluate(MIRA): visto.setdefault(x, []).append(f"{modo} {ancho} {rol} {ruta}".replace("  ", " "))
-    for modo, ancho in (("web", 390), ("app", 390), ("web", 1440), ("app", 1440)):
+        for x in await pg.evaluate(MIRA): visto.setdefault(x, []).append(f"{tema} {modo} {ancho} {rol} {ruta}".replace("  ", " "))
+    for modo, ancho, tema in [(m, a, t) for t in TEMAS for m, a in (("web", 390), ("app", 390), ("web", 1440), ("app", 1440))]:
         await pg.set_viewport_size({"width": ancho, "height": 844 if ancho < 1000 else 900})
-        await pg.goto(R + f"?modo={modo}#/w/inicio"); await pg.wait_for_selector(".web, .ap"); await pg.wait_for_timeout(1500)
+        await pg.goto(R + f"?modo={modo}&tema={tema}#/w/inicio"); await pg.wait_for_selector(".web, .ap"); await pg.wait_for_timeout(1500)
         for r in PAG: await ver(modo, r)
         for rol, rs in PAN.items():
             await pg.evaluate("location.hash = '#/w/entrar'"); await pg.wait_for_selector(f"[data-rol={rol}]"); await pg.wait_for_timeout(1500); await pg.click(f"[data-rol={rol}]"); await pg.wait_for_selector(".top h1")

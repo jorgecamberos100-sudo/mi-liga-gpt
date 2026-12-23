@@ -239,7 +239,8 @@ body { --tx: #fff; --tx2: #d6d6de; --muted: #bdbdc7; --velo: 5, 5, 6; --barra: #
 .ap-n { position: fixed; inset: auto 0 0; z-index: 20; display: grid; grid-template-columns: repeat(5, 1fr); background: var(--barra); padding-bottom: env(safe-area-inset-bottom, 0px); box-shadow: 0 -1px 0 var(--line); }
 .ap-n a { position: relative; display: grid; justify-items: center; gap: 4px; padding: 11px 2px 9px; text-decoration: none; font-weight: 600; font-size: 12px; } .ap .ap-n a { color: var(--muted); } .ap-n svg { width: 25px; height: 25px; stroke-width: 1.8; } .ap .ap-n a[aria-current] { color: var(--nar-t); } .ap-n a[aria-current]::before { content: ""; position: absolute; top: 0; width: 34px; height: 4px; background: var(--f3); transform: skewX(-30deg); }
 /* la app sobre la cancha: arriba se ve la toma y las tarjetas van encima; la barra de abajo nunca se mueve */
-.modo-app.con-escena .ap { background: none; } .modo-app .ap-h { background: linear-gradient(rgba(var(--velo), .92) 50%, rgba(var(--velo), .6) 80%, transparent); }
+.modo-app.con-escena .ap { background: none; } .modo-app .ap-h { background: linear-gradient(rgba(var(--velo), .92) 50%, rgba(var(--velo), .6) 80%, transparent); } /* al bajar, el encabezado se cierra para que lo que pasa atrás no se lea */
+.modo-app .ap-h::before { content: ""; position: absolute; z-index: -1; inset: 0; background: rgba(var(--velo), .97); box-shadow: inset 0 -1px 0 var(--line); opacity: 0; transition: opacity .18s; } .modo-app.leyendo .ap-h::before { opacity: 1; }
 .ap-ini .cu { padding-top: 47svh; } .ap:not(.ap-ini) .cu { padding-top: calc(var(--g) + var(--alto) - var(--sa) - 64px); }
 @media (min-width: 1024px) and (min-aspect-ratio: 1/1) { .ap-ini .cu { padding-top: 58svh; } } /* que el nombre de la liga, pintado en el pasto, quede libre */
 .con-escena :is(.ap-h, .ap .cu, #app > .top, #view, .install) { transition: opacity .26s; } .viajando :is(.ap-h, .ap .cu, #app > .top, #view, .install, .modo-web .tabbar) { opacity: 0; pointer-events: none; transition: none; }
@@ -391,6 +392,7 @@ html.dia { color-scheme: light; --negro: #dfe8f0; }
   --nar-t: #993d00; --red-soft: #993d00; --filo: #0a0a0a; --sel: #0b0e17; --sel-t: #fff; --ok: #0a5522; --ok-bg: rgba(13, 106, 42, .1); --due-bg: rgba(179, 74, 0, .08); --scrim: rgba(11, 14, 23, .5); --shadow-soft: rgba(11, 14, 23, .2);
   --pasto: url("../img/entrada/dia/pasto.webp"); --aerea: url("../img/entrada/dia/aerea.webp"); --circulo: url("../img/entrada/dia/circulo.webp"); }
 .dia :is(.tor, .bn, .insc, .hero-match) { color: #fff; } .dia .tor-s { color: var(--tx); }
+.dia .pitch-c { left: 34.93%; top: 39.82%; width: 29.77%; } /* en la toma de día el círculo es un poco más grande */
 .dia #escena[data-punto="aerea"] .esc-luz { background: rgba(var(--velo), .78); }
 .dia .view :is(.prog-l span, .grp, .lbl, .hint, .due-list :is(.d, .t, small), .dl-m small) { color: var(--tx2); text-shadow: 0 0 3px #fff, 0 1px 8px #fff; }
 /* las tarjetas de jugador y las fichas de la alineación son las mismas en las dos versiones */
@@ -403,3 +405,11 @@ html.dia { color-scheme: light; --negro: #dfe8f0; }
 .seg-tabs button { min-height: 36px; } .sitio .cu > .sts a:not([aria-current]) { color: var(--tx); }
 /* app en computadora: dos columnas angostas, los nombres de los equipos no se enciman */
 @media (min-width: 1024px) { .modo-app .cols .pt { grid-template-columns: minmax(0, 1fr) 100px minmax(0, 1fr); padding-inline: 10px; } .modo-app .cols .pt .eq { font-size: 14px; font-stretch: 84%; gap: 6px; } .modo-app .cols .pt .es { width: 26px; height: 30px; } .modo-app .cols .pt .es.ini i { font-size: 11px !important; } }
+/* celular: las seis formaciones en un solo renglón, para que el portero alcance a verse completo sin bajar */
+@media (max-width: 699px) { .forms:has(> :nth-child(6)):not(:has(> :nth-child(7))) { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; } .forms:has(> :nth-child(6)):not(:has(> :nth-child(7))) .fm { padding: 12px 0; font-size: 13px; font-stretch: 86%; letter-spacing: 0; white-space: nowrap; } }
+.dia .pitch { margin-top: 12px; } .dia .pitch::before { --orilla: linear-gradient(transparent 10.5%, #000 13.5%, #000 91%, transparent), linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); } /* arriba no se asoman los árboles: ahí va el texto del partido */
+html.dia body.con-escena:not(.sitio) .view > .s[id]:not(.cl-card) { background: var(--panel); padding: 18px 16px 20px; margin-inline: -4px; }
+@media (min-width: 640px) { html.dia body.con-escena:not(.sitio) .view > .s[id]:not(.cl-card) { padding: 20px 22px 22px; margin-inline: 0; } }
+/* el nombre de la liga y las letras grandes conservan el naranja del escudo, no el tono de la letra chica */
+.dia .web .ban-e, .dia .cab-e span, .dia .tm > b, .dia .cab-a svg { color: #db5a00; } .dia .cab-e span small { color: var(--tx); }
+@media (min-width: 1024px) { .dia .pitch::before { --orilla: linear-gradient(transparent 10.5%, #000 13.5%, #000 91%, transparent), linear-gradient(90deg, transparent, #000 9%, #000 87.5%, transparent 91%); } }
