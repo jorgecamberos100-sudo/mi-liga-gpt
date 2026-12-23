@@ -417,3 +417,5 @@ html.dia body.con-escena:not(.sitio) .view > .s[id]:not(.cl-card) { background: 
 .dia :is(.cu > .nota, .view .updated, .view .lbl:has(+ .mts), .me-chg > summary, .ap .sts) { color: var(--tx); background: rgba(255, 255, 255, .74); padding: 5px 10px; border-radius: 6px; text-shadow: none; } .dia :is(.view .updated, .view .lbl:has(+ .mts), .me-chg > summary) { width: fit-content; } .dia .ap .sts { padding-block: 0; }
 @media (max-width: 1023px) { .dia .modo-web:not(.sitio):not(.leyendo) .tabbar { background: rgba(var(--velo), .74); } }
 .dia .me-chg > summary { padding: 12px 14px; }
+/* celular y tableta parados: mientras la cámara se mueve, abajo de la toma aérea siguen los árboles y no una franja clara */
+@media (max-aspect-ratio: 1/1) { .dia #escena.rueda { background: #1d2f12; } .dia #escena.rueda .esc-dron { -webkit-mask-image: linear-gradient(#000 94%, transparent); mask-image: linear-gradient(#000 94%, transparent); } }
