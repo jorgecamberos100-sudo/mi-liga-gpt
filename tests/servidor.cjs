@@ -6,7 +6,8 @@ const T={html:"text/html; charset=utf-8",js:"text/javascript",css:"text/css",jso
 const PRE='const __f=self.fetch.bind(self);self.fetch=async(...a)=>{if(!/\\/corte|\\/tests\\//.test(a[0].url||a[0])&&await caches.has("CORTE"))throw new TypeError("sin red");return __f(...a)};\n';
 const CORTE=`<!doctype html><meta charset=utf-8><title>corte</title><body style="background:#777;margin:6px;zoom:.5;display:flex;flex-wrap:wrap;gap:12px"><script type=module>
 const e=ms=>new Promise(o=>setTimeout(o,ms)),q=new URLSearchParams(location.search);const h=document.createElement("h1");h.style.width="100%";document.body.append(h);const di=t=>h.textContent+=" · "+t;
-for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister();for(const k of await caches.keys())await caches.delete(k);
+const rs=await navigator.serviceWorker.getRegistrations(),ks=await caches.keys();for(const r of rs)await r.unregister();for(const k of ks)await caches.delete(k);
+if(rs.length||ks.length){di("limpiando");await e(400);location.reload();await new Promise(()=>{})} // empieza de verdad desde cero
 const pon=(u,w=390,a=844)=>{const f=document.createElement("iframe");f.width=w;f.height=a;f.style.background="#000";f.src=u;document.body.append(f);return f};
 const v=pon("/?modo=web#/w/inicio");di("una visita al inicio");const t=performance.now();
 let n=0;while(n<60){await e(500);const r=await navigator.serviceWorker.getRegistration("/");if(r&&r.active&&r.active.state==="activated")break;n++}

@@ -325,7 +325,7 @@ button.tk { touch-action: none; }
 
 /* ---- filas que se deslizan de lado: la flecha avisa que hay más ---- */
 .sigue::after { content: "" !important; display: block !important; position: sticky !important; inset: auto calc(-1 * var(--or, 0px)) auto auto !important; z-index: 2; flex: 0 0 46px; width: 46px; height: auto !important; min-height: 38px; align-self: stretch; margin: 0 0 0 -46px; padding: 0; border: 0; pointer-events: none; transform: none;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ff7800' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 5l7 7-7 7'/%3E%3C/svg%3E") right 4px center / 20px no-repeat, linear-gradient(90deg, transparent, var(--fila, #050506) 55%); }
+  background: var(--flecha, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ff7800' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 5l7 7-7 7'/%3E%3C/svg%3E")) right 4px center / 20px no-repeat, linear-gradient(90deg, transparent, var(--fila, #050506) 55%); }
 .tm .sigue { --fila: #131318; } .tor .sigue { --fila: var(--azul); --or: 6px; } .sts.sigue, .tabbar.sigue { --or: 16px; } .mrc.sigue { --or: 12px; } @media (min-width: 1024px) { .mrc.sigue { --or: 0px; } }
 .tor .sigue::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 5l7 7-7 7'/%3E%3C/svg%3E"), linear-gradient(90deg, transparent, var(--azul) 55%); }
 /* ---- formaciones: renglones parejos ---- */
