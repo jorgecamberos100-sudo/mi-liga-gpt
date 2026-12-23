@@ -129,9 +129,9 @@ const porTitulo = (h, p) => `<div class="por-t"><h1${h.length > 13 ? ' class="lg
 
 // ---------- marco de la app instalada ----------
 function marcoApp(L, TS, cuerpo, { sec = "inicio", T = null, titulo = "", sub = "", atras = "" } = {}) {
-  const t = (T && T.id) || actual(TS), P = miPanel(), on = { liga: "liga", goleo: "liga", sancionados: "liga", reglamento: T ? "liga" : "inicio", resumen: "resultados", equipo: "equipos", torneos: "inicio", info: "inicio" }[sec] || sec;
+  const t = (T && T.id) || actual(TS), P = miPanel(), on = { liga: "liga", goleo: "liga", sancionados: "liga", reglamento: T ? "liga" : "inicio", resumen: "resultados", equipo: "equipos", torneos: "inicio", info: "inicio", inscripciones: "inicio" }[sec] || sec;
   const N = [["inicio", "#/w/inicio", "Inicio", icon.inicio], ["resultados", ruta(t, "resultados"), "Partidos", icon.partidos], ["liga", ruta(t, "liga"), "Tabla", icon.torneos], ["equipos", ruta(t, "equipos"), "Equipos", icon.plantel], ["entrar", P || "#/w/entrar", "Mi panel", icon.cuenta]];
-  const eleg = sec === "entrar" || sec === "info" || sec === "equipo" || (sec === "reglamento" && !T) ? "" : `<select class="ap-t" data-ap="${esc(sec)}" aria-label="Torneo">${TS.map((x) => `<option value="${esc(x.id)}"${x.id === t ? " selected" : ""}>${esc(x.nombre)}</option>`).join("")}</select>`;
+  const eleg = sec === "entrar" || sec === "info" || sec === "inscripciones" || sec === "equipo" || (sec === "reglamento" && !T) ? "" : `<select class="ap-t" data-ap="${esc(sec)}" aria-label="Torneo">${TS.map((x) => `<option value="${esc(x.id)}"${x.id === t ? " selected" : ""}>${esc(x.nombre)}</option>`).join("")}</select>`;
   return `<div class="ap${sec === "inicio" ? " ap-ini" : ""}"><header class="ap-h">${atras ? `<a class="ap-a" href="${atras}" aria-label="Volver"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>` : `<img src="${MARCA("escudo.webp")}" alt="">`}<div><h1>${esc(titulo)}</h1>${[].concat(sub).filter(Boolean).map((x) => `<p>${esc(x)}</p>`).join("")}</div>${eleg}</header>
     <div class="cu">${cuerpo}</div>
     <nav class="ap-n" aria-label="Secciones">${N.map(([k, h, n, ic]) => `<a href="${h}"${k === on ? ' aria-current="page"' : ""}>${ic}<span>${n}</span></a>`).join("")}</nav></div>`;
@@ -165,15 +165,16 @@ const cLideres = (todos) => {
 };
 // Espacios que llena la liga (campos "inscripciones" y "patrocinadores" de su archivo). Mientras no los llene, llevan a su Facebook.
 const fb = (L, t, cls = "btn") => `<a class="${cls}" href="${esc(L.facebook)}" target="_blank" rel="noopener">${t}</a>`;
-function cInscribe(L) {
+const abiertas = (L) => !!(L.pag && L.pag.signup);   // la liga recibe solicitudes desde la página
+function cInscribe(L, aqui = false) {
   const i = L.inscripciones || {};
-  return `<section class="insc lisa"><div><small>Inscripciones</small><h2>${esc(i.titulo || `Trae a tu equipo a la ${NOMBRE(L).a}`)}</h2><p>${esc(i.texto || "Pregunta a la liga por lugares, fechas y requisitos del siguiente torneo.")}</p>${i.enlace ? `<a class="btn" href="${esc(i.enlace)}" target="_blank" rel="noopener">Inscribir a mi equipo</a>` : wa(L) ? `<a class="btn" href="${esc(wa(L, `Hola, quiero inscribir a mi equipo en la ${L.nombre}.`))}" target="_blank" rel="noopener">Preguntar por WhatsApp</a>` : tel(L) ? `<a class="btn" href="${tel(L)}">Llamar a la liga</a>` : fb(L, "Preguntar en Facebook")}</div></section>`;
+  return `<section class="insc lisa"><div><small>Inscripciones</small><h2>${esc(i.titulo || `Trae a tu equipo a la ${NOMBRE(L).a}`)}</h2><p>${esc(i.texto || "Pregunta a la liga por lugares, fechas y requisitos del siguiente torneo.")}</p>${abiertas(L) ? (aqui ? "" : '<a class="btn" href="#/w/inscripciones">Inscribir a mi equipo</a>') : i.enlace ? `<a class="btn" href="${esc(i.enlace)}" target="_blank" rel="noopener">Inscribir a mi equipo</a>` : wa(L) ? `<a class="btn" href="${esc(wa(L, `Hola, quiero inscribir a mi equipo en la ${L.nombre}.`))}" target="_blank" rel="noopener">Preguntar por WhatsApp</a>` : tel(L) ? `<a class="btn" href="${tel(L)}">Llamar a la liga</a>` : fb(L, "Preguntar en Facebook")}</div></section>`;
 }
 function cPatrocinios(L, titulo = true) {
   const ps = L.patrocinadores || [], libres = Math.max(0, 4 - ps.length);
   return `<section class="sec patr">${titulo ? `<h2 class="tit">${F3}Patrocinadores</h2>` : ""}<ul>${ps.map((p) => `<li><a href="${esc(p.enlace || L.facebook)}" target="_blank" rel="noopener">${p.logo ? `<img src="${esc(p.logo)}" alt="${esc(p.nombre)}" loading="lazy">` : `<b>${esc(p.nombre)}</b>`}</a></li>`).join("")}${Array.from({ length: libres }, () => `<li><a class="libre" href="${esc(L.facebook)}" target="_blank" rel="noopener">${F3}<b>Tu marca aquí</b></a></li>`).join("")}</ul></section>`;
 }
-const vInscribe = (L, todos) => `${cInscribe(L)}
+const vInscribe = (L, todos, forma = "") => `${forma && esApp() ? "" : cInscribe(L, !!forma)}${forma}
   <section class="sec"><h2 class="tit">${F3}Categorías de la liga</h2>${cTorneos(todos)}</section>
   ${tarjeta("¿Ya estás en un equipo?", `<div class="lug"><p>Administradores y jugadores entran a su panel con su cuenta.</p><a class="btn" href="#/w/entrar">Entrar a mi panel</a></div>`)}`;
 const vPatrocinios = (L) => `${cPatrocinios(L, false)}${tarjeta("Anúnciate con la liga", `<div class="lug"><p>Tu marca puede aparecer aquí, a la vista de equipos, jugadores y afición. Pide informes directamente con la liga.</p>${fb(L, "Pedir informes en Facebook")}</div>`)}`;
@@ -194,6 +195,7 @@ function vHoy(L, T) {
     ${tarjeta("Tabla", tb || vacio("Todavía no está cargada la tabla de este torneo."), { der: tb ? mas(ruta(T.id, "liga"), "Completa") : "" })}
     ${tarjeta("Goleadores", goleo(T, 5) || vacio("Todavía no está cargado el goleo de este torneo."), { der: T.goleo.length ? mas(ruta(T.id, "goleo"), "Todos") : "" })}
     ${conReg(L) ? `<a class="fila-l" href="#/w/reglamento">Reglamento y documentos${I.va}</a>` : ""}
+    ${abiertas(L) ? `<a class="fila-l" href="#/w/inscripciones">Inscribe a tu equipo${I.va}</a>` : ""}
     <a class="fila-l" href="#/w/info">Cancha, fechas y contacto${I.va}</a>`;
 }
 
@@ -270,11 +272,11 @@ export async function renderSitio(app, partes) {
   } else if (sec === "entrar") pon(vEntrar(), { sec, por: porTitulo("Entrar", "Cada quien ve lo suyo: la liga, su equipo o su tarjeta.") }, { sec, titulo: "Mi panel", sub: L.nombre });
   else if (sec === "reglamento") pon((await import("./reglamento.js")).vLiga(L.pag, await todos()), { sec, por: porTitulo("Reglamento", L.nombre) }, { sec, titulo: "Reglamento", sub: L.nombre, atras: "#/w/info" });
   else if (sec === "info") pon(vInfo(L, ap), { sec, por: porTitulo("Información", L.lema) }, { sec, titulo: "Información", sub: L.nombre, atras: "#/w/inicio" });
+  else if (sec === "inscripciones") { const Ts = await todos(), forma = abiertas(L) ? (await import("./inscribe.js")).forma(L, Ts) : ""; pon(vInscribe(L, Ts, forma), { sec, por: porTitulo("Inscripciones", L.nombre) }, { sec, titulo: "Inscripciones", sub: L.nombre, atras: "#/w/inicio" }); }
   else if (ap) { clave = "inicio"; const t = await torneo(actual(TS)); pon(vHoy(L, t), {}, { sec: "inicio", titulo: "Liga Reforma", sub: [t.temporada, t.fase] }); }
   else {
     const Ts = await todos();
     if (sec === "torneos") pon(vTorneos(Ts), { sec, por: porTitulo("Torneos", L.temporada) });
-    else if (sec === "inscripciones") pon(vInscribe(L, Ts), { sec, por: porTitulo("Inscripciones", L.nombre) });
     else if (sec === "patrocinios") pon(vPatrocinios(L), { sec, por: porTitulo("Patrocinadores", L.nombre) });
     else {
       clave = "inicio"; const ta = Ts.find((t) => t.id === actual(TS)) || Ts[0], g = ta && ta.goleo[0]; // el dato es del torneo que abre esa opción
@@ -297,6 +299,7 @@ function eventos(app, L, T) {
   const abrir = (k, b) => { abierto = W.querySelector(`[data-cj="${k}"]`); boton = b; abierto.inert = false; abierto.classList.add("ab"); vl.hidden = false; b.setAttribute("aria-expanded", "true"); document.body.classList.add("fijo"); const f = abierto.querySelector("a"); if (f) f.focus({ preventScroll: true }); };
   const tor = W.querySelector(".tor"); if (tor && tor.matches(":hover")) { tor.classList.add("quieto"); tor.onpointerleave = () => tor.classList.remove("quieto"); } // recién elegido un torneo, su lista no se vuelve a abrir sola
   W.onkeydown = (e) => { if (e.key === "Escape") cerrar(); };
+  W.onsubmit = async (e) => { const f = e.target.closest("[data-solicita]"); if (f) { e.preventDefault(); (await import("./inscribe.js")).envia(f, L); } };
   W.onclick = async (e) => {
     const ft = e.target.closest("[data-foto]"); if (ft) { const x = L.pag.photos[+ft.dataset.foto]; return (await import("../sheet.js")).open(x.text || "La liga en fotos", L.nombre, `<img class="foto-g" src="${esc(x.url)}" alt="${esc(x.text || "Foto de la liga")}">`); }
     const f = e.target.closest("[data-fbk]"); if (f) return compartirEnFacebook(f.dataset.fbk, T);

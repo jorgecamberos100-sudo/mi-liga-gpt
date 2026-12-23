@@ -12,6 +12,7 @@ import * as fReglas from "./funciones/reglas.js";
 import * as fDocs from "./funciones/reglamento.js";
 import * as fKO from "./funciones/liguilla.js";
 import * as fEquipo from "./funciones/equipo.js";
+import * as fIns from "./funciones/inscripcion.js";
 import * as fSanc from "./funciones/sancionados.js";
 
 const DEMO = CLOUD.url === "demo" || /[?&]demo\b/.test(location.search);
@@ -174,6 +175,7 @@ async function supa() {
     ...fDocs.real({ sb, ok }),
     ...fKO.real({ sb, ok }),
     ...fEquipo.real({ sb, ok }),
+    ...fIns.real({ sb, ok }),
     ...fSanc.real({ sb, ok }),
     // fin de lo agregado por funciones
     async user() { const { data } = await sb.auth.getSession(); const u = data.session && data.session.user; return u ? { id: u.id, email: u.email } : null; },
@@ -475,6 +477,7 @@ function demo() {
   };
   // Alta, dudas y unión de goles y tarjetas a cada persona: registro-datos.js.
   const PZ = piezas({ ensure, uuid, regRules });
+  const IN = fIns.piezas({ pubPrivacy, today: (d, l) => new Date().toLocaleDateString("en-CA", { timeZone: pubSettings(d, l).tz }) });   // inscripciones abiertas
   const SU = fSanc.piezas({ uuid, log, tz: (d, l) => pubSettings(d, l).tz });   // suspensiones al día
   // Planes de entrenamiento: mismo espejo que training_check en SQL.
   const TRAIN_FOCUS = ["vel", "tir", "pas", "reg", "def", "fis", "res", "agi", "aer", "por"];
@@ -601,6 +604,7 @@ function demo() {
     ...fDocs.prueba({ db, save, ensure, isLeagueAdmin, log, uuid }),
     ...fKO.prueba({ db, ensure, isLeagueAdmin }),
     ...fEquipo.prueba({ db, ensure, approved, isAdmin, pubSettings, publica }, SU),
+    ...fIns.prueba({ db, save, ensure, isLeagueAdmin, log, uuid, demoRate, pubPrivacy }, IN),
     ...fSanc.prueba({ db, ensure, isLeagueAdmin }, SU),
     // fin de lo agregado por funciones
     async user() { const d = db(); const u = d.users.find((x) => x.id === d.session); return u ? { id: u.id, email: u.email } : null; },
@@ -927,6 +931,7 @@ function demo() {
       const b = (lg.settings || {}).brand || {}, visto = (t) => ["published", "paused", "finished"].includes(t.status) && !(t.conf || {}).private;
       const docs = await fDocs.conURL(d.ldocs.filter((x) => x.league_id === l && (!x.tournament_id || d.tourn.some((t) => t.id === x.tournament_id && visto(t)))).map(fDocs.publico));
       return { rulebook: (lg.settings || {}).rulebook || null, docs,
+        signup: IN.abierta(d, l),
         league: { id: lg.id, name: lg.name, brand: { color: b.color || "#c8102e", logo: b.logo || null } }, chat: !!ps.chat, page: (lg.settings || {}).page || {}, privacy: (({ notice, contact } = {}) => (notice ? { notice, contact } : null))(pubPrivacy(d, l) || {}),
         tournaments: d.tourn.filter((t) => t.league_id === l && ["published", "paused", "finished"].includes(t.status) && !(t.conf || {}).private).slice().reverse().map((t) => ({ id: t.id, name: t.name, season: t.season, category: t.category, modality: t.modality, status: t.status, rules: !!t.rules || Object.keys(publica(t.conf, t.fee, t.fee_note)).length > 0 || docs.some((x) => x.tournament_id === t.id) })) };
     },

@@ -75,7 +75,7 @@ function cerrar(T) {
 // Teléfono, horarios y fotos que la liga pone desde su panel. Lo que no haya puesto no se enseña.
 export async function pagina() {
   if (!on) return {};
-  await init(); const p = await api.publicLeague((await archivo()).id).catch(() => null); return p && !p.error ? { ...(p.page || {}), rulebook: p.rulebook || null, docs: p.docs || [], reglas: !!p.rulebook || (p.docs || []).length > 0 || (p.tournaments || []).some((t) => t.rules) } : {};
+  await init(); const p = await api.publicLeague((await archivo()).id).catch(() => null); return p && !p.error ? { ...(p.page || {}), signup: p.signup || null, rulebook: p.rulebook || null, docs: p.docs || [], reglas: !!p.rulebook || (p.docs || []).length > 0 || (p.tournaments || []).some((t) => t.rules) } : {};
 }
 export const jugado = (p) => p.estado === "played";
 export const paso = (p) => !jugado(p) && (p.fecha || p.pub) && new Date(p.fecha || p.pub).getTime() < Date.now() - 2 * 3600e3;
