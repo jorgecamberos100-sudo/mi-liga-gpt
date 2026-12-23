@@ -491,8 +491,10 @@ function demo() {
   // Alta, dudas y unión de goles y tarjetas a cada persona: registro-datos.js.
   const PZ = piezas({ ensure, uuid, regRules });
   const IN = fIns.piezas({ pubPrivacy: (d, l) => pubPrivacy(d, l), today: (d, l) => new Date().toLocaleDateString("en-CA", { timeZone: pubSettings(d, l).tz }) });   // inscripciones abiertas
+  // Lo mínimo de una suspensión: lo usan el historial, las reglas y el panel del equipo, aunque no estén puestas las suspensiones por tarjetas.
+  const SU = { alDia() {}, debe: (d, s) => s.matches ?? null, vigente: (d, s) => s.status === "active" && ["suspension", "expulsion"].includes(s.kind), van: (d, s) => d.lmatches.filter((m) => m.status === "played" && [m.home_id, m.away_id].includes(s.team_id) && String(m.starts_at || "") > s.created_at).length };
   // sancionados
-  const SU = fSanc.piezas({ uuid, log, tz: (d, l) => pubSettings(d, l).tz });   // suspensiones al día
+  Object.assign(SU, fSanc.piezas({ uuid, log, tz: (d, l) => pubSettings(d, l).tz }));   // suspensiones por tarjetas, al día
   // Planes de entrenamiento: mismo espejo que training_check en SQL.
   const TRAIN_FOCUS = ["vel", "tir", "pas", "reg", "def", "fis", "res", "agi", "aer", "por"];
   const TRAIN_ROL_LINEA = { POR: "portero", DFC: "defensa", LAT: "defensa", MCD: "mediocampo", MC: "mediocampo", MCO: "mediocampo", MI: "mediocampo", MD: "mediocampo", EXT: "delantero", DC: "delantero" };
