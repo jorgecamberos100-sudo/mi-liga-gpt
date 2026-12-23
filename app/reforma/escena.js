@@ -63,7 +63,7 @@ function acomodar() {
 }
 function poner(p) {
   punto = p; caja.dataset.punto = p;
-  if (p === "dron") poner1(); else if (p === "balon") ponFoto(); else { poner1(); ponAlto(); }
+  if (p === "dron") { poner1(); if (ancho.matches) setTimeout(ponAlto, 1500); } else if (p === "balon") ponFoto(); else { poner1(); ponAlto(); }
   acomodar();
 }
 const pone = (sel, f) => { const i = $(sel), s = IMG(f); if (i.getAttribute("src") !== s) i.src = s; };
