@@ -54,6 +54,10 @@ export const DEFAULTS = [
     limits: { tournaments: null, admins: null, pro_teams_included: null }, price_monthly: 4999, price_annual: 59988 },
 ];
 
+// Con los planes apagados (config.js) la liga ya trae todo: cada equipo y cada liga tienen todas las funciones, sin límites ni precios.
+// La base hace lo mismo cuando trae su liga cargada (función entitlement de schema.sql).
+export const COMPLETO = (audience) => ({ id: "completo", audience, features: [...new Set(DEFAULTS.filter((p) => p.audience === audience).flatMap((p) => p.features))], limits: {}, source: "completo" });
+
 export const defaultPlan = (audience) => ({ ...DEFAULTS.find((p) => p.audience === audience && p.is_default), source: "default" });
 
 // Precio en MXN para mostrar. Enterprise se vende por cotización: el precio es "desde".
@@ -81,7 +85,7 @@ export function limitsLine(p) {
 }
 
 // ent = resultado de api.entitlement(); null = sin plan cargado (se comporta como gratis).
-// Con los planes apagados no se anuncia ni se bloquea nada por plan (la base de datos sigue aplicando sus límites).
+// Con los planes apagados no se anuncia ni se bloquea nada por plan.
 export const can = (ent, feature) => !FUNCIONES.planes || !!ent && (ent.features || []).includes(feature);
 
 // Límite numérico; null o ausente = sin límite.

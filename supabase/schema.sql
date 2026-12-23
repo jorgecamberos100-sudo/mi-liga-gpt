@@ -2654,6 +2654,26 @@ end $$;
 drop trigger if exists solo_su_liga on public.leagues;
 create trigger solo_su_liga before insert on public.leagues for each row execute function public.solo_su_liga();
 
+-- La base de una liga ya cargada no maneja planes: la liga y todos sus equipos tienen todas las funciones, sin límites y sin precios a la vista,
+-- también el equipo que apenas se creó y espera la aprobación de la liga. Sin liga cargada, los planes siguen como estaban.
+create or replace function public.entitlement(st text, sid text) returns jsonb
+language sql stable security definer set search_path = public as $$
+  with completo as (
+    select jsonb_build_object('id', 'completo', 'audience', st, 'features', (select jsonb_agg(distinct f) from plans p, unnest(p.features) f where p.audience = st), 'limits', '{}'::jsonb, 'source', 'completo') j
+    where st in ('team', 'league') and exists (select 1 from league_claims)),
+  cands as (
+    select x.plan_id, x.source, x.period, x.ends_at, null::text as league_id, 0 as pri
+    from subscriptions x where x.subject_type = st and x.subject_id = sid and x.status = 'active' and (x.ends_at is null or x.ends_at > now())
+    union all
+    select c.pro_plan, 'league', null, c.ends_at, p.league_id, 1
+    from league_pro_teams() p join league_contracts c on c.league_id = p.league_id
+    where st = 'team' and p.club_id || '/' || p.team_id = sid)
+  select coalesce((select j from completo), (
+    select to_jsonb(p) || jsonb_build_object('source', coalesce(s.source, 'default'), 'period', s.period, 'ends_at', s.ends_at, 'league_id', s.league_id)
+    from plans p left join cands s on s.plan_id = p.id
+    where p.audience = st and p.active and (s.plan_id is not null or p.is_default)
+    order by (s.plan_id is not null) desc, p.tier desc, s.pri asc limit 1)) $$;
+
 -- Entrar a un equipo. El equipo tiene que existir (antes se podía apartar el nombre de uno que aún no se creaba y quedar como su administrador).
 -- En los equipos creados en la app el administrador es quien lo creó: los demás siempre esperan su aprobación.
 create or replace function public.join_team(c text, t text, pid text, nm text) returns text
