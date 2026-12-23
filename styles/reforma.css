@@ -331,9 +331,21 @@ button.tk { touch-action: none; }
 .forms { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 6px; } .fm { padding: 11px 4px; border-radius: 0; text-align: center; } .modo-app .fm { border-radius: 10px; }
 /* ---- la app abierta en computadora: la toma va en la misma columna que el contenido y se funde por las orillas ---- */
 @media (min-aspect-ratio: 1/1) {
-  body.modo-app { --fw: min(760px, 92vh); --alto: calc(var(--fw) * .5); } body.modo-app:not(.sitio) { --fw: min(640px, 84vh); } body.modo-app.compacta { --fw: min(640px, 62vh); }
+  body.modo-app { --fw: min(760px, 92vh); --alto: calc(var(--fw) * .5); } body.modo-app:not(.sitio) { --fw: min(640px, 84vh); } body.modo-app.compacta { --fw: min(640px, 72vh); }
   .modo-app .esc-g { right: calc(50vw - var(--fw) / 2); }
   .modo-app .esc-foto { -webkit-mask-image: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent); mask-image: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent); }
   .modo-app .larga .esc-foto::after { background: linear-gradient(0deg, var(--negro) 1%, transparent 14%), linear-gradient(180deg, var(--negro), transparent 12%); }
 }
 @media (max-width: 380px) { .modo-app .tabbar a { font-size: 10px; font-stretch: 72%; padding-inline: 1px; } }
+
+@media (max-width: 460px) { .tj-h:has(.bus) { flex-wrap: wrap; padding: 18px 16px 16px; gap: 12px; } .bus { flex: 1 0 100%; max-width: none; margin: 0; } }
+@media (min-width: 700px) {
+  .modo-app .ap .ancha .pts, .ap .pts { display: block; } .ap-n { padding-inline: calc(50vw - 380px); }
+}
+/* panel en computadora: el nombre del equipo o de la liga llena el espacio a la izquierda de la toma */
+@media (min-width: 1024px) and (min-aspect-ratio: 1/1) {
+  .modo-web.con-escena:not(.sitio) #app > .top { height: calc(64px + var(--alto)); padding-block: var(--sa) 2px; align-items: flex-end; box-sizing: border-box; gap: 26px; padding-right: calc(var(--fw) - 90px); }
+  .modo-web.con-escena:not(.sitio) .top-cr { width: 104px; height: 104px; margin-bottom: 30px; } .modo-web.con-escena:not(.sitio) .top-t { margin-bottom: 34px; }
+  .modo-web.con-escena:not(.sitio) .top h1 { font-size: clamp(28px, 3vw, 46px); } .modo-web.con-escena:not(.sitio) .top p { font-size: 17px; margin-top: 8px; white-space: normal; } .modo-web.compacta .top-cr { width: 76px !important; height: 76px !important; }
+  .modo-web.con-escena:not(.sitio) .top-ac { position: absolute; top: 10px; right: 0; }
+}

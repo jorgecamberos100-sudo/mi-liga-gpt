@@ -40,8 +40,8 @@ function montar() {
 const T = (p) => `translate(${p.x.toFixed(2)}px, ${p.y.toFixed(2)}px) scale(${p.s.toFixed(5)})`;
 function lugares() {
   const W = caja.clientWidth, H = caja.clientHeight, b = H / TOMA.h, g = $(".esc-g"), cy = g.offsetHeight, P = cual(); let d;
-  if (matchMedia("(min-width: 1024px)").matches) d = { s: b * (enApp() ? 1.4 : 1.16), x: W * .735, y: cy };
-  else { const m = W >= 640; d = { s: Math.max(b, W / TOMA.w) * (m ? .82 : 1.02), x: W * (m ? .66 : .51), y: cy }; }
+  if (matchMedia("(min-width: 1024px)").matches) d = { s: b * (enApp() ? 1.4 : 1.16), x: W * (enApp() ? .5 : .735), y: cy };
+  else { const m = W >= 640; d = { s: Math.max(b, W / TOMA.w) * (m ? .82 : 1.02), x: W * (m && !enApp() ? .66 : .51), y: cy }; }
   const f = g.offsetWidth / P.w, ox = g.offsetLeft, oy = g.offsetTop - P.g * f; // la foto, con el travesaño donde dice el diseño
   const a = larga() ? { s: RECORTE.w * f * (P.w / RECORTE.aw) / TOMA.w, x: ox + (RECORTE.x - RECORTE.ax) * f * (P.w / RECORTE.aw), y: oy + (RECORTE.y - RECORTE.ay) * f * (P.w / RECORTE.aw) } : { s: P.w * f / TOMA.w, x: ox, y: oy };
   const lleno = Math.max(W / TOMA.w, b);
