@@ -16,7 +16,8 @@ MIRA = r"""(() => {
     if (!im || !im.naturalWidth) return [...velo, 1]; const r = n.getBoundingClientRect(), R = im.getBoundingClientRect(), fuera = r.bottom > H - 60, y = fuera ? G : r.top, h = fuera ? Math.max(40, alto) : Math.max(8, r.height), x = Math.max(0, r.left), k = [Math.round(x / 8), Math.round(y / 8), Math.round(r.width / 8), Math.round(h / 8)].join();
     if (!medidas[k]) { const e = im.naturalWidth / R.width; cx.drawImage(im, (x - R.left) * e, (y - R.top) * e, Math.max(8, r.width) * e, h * e, 0, 0, 8, 8); const d = cx.getImageData(0, 0, 8, 8).data, p = []; for (let i = 0; i < 256; i += 4) p.push([d[i], d[i + 1], d[i + 2]]); p.sort((a, b) => a[0] + a[1] + a[2] - b[0] - b[1] - b[2]); medidas[k] = (B.getPropertyValue("--claro") ? p[12] : p[51]); }
     const tramo = (y, a) => { for (let i = 1; i < a.length; i++) if (y <= a[i][0]) return a[i - 1][1] + (a[i][1] - a[i - 1][1]) * (y - a[i - 1][0]) / (a[i][0] - a[i - 1][0]); return a[a.length - 1][1]; };
-    const v = punto === "aerea" ? .66 : fuera ? .56 : punto === "balon" ? tramo(y + h / 2, [[0, .5], [G - 20, .12], [G, 0], [G + alto - 34, 0], [G + alto + 60, .48]]) : tramo((y + h / 2) / H, [[0, .3], [.38, 0], [.52, .5], [.72, .7]]);
+    let v = punto === "aerea" ? .66 : fuera ? .56 : punto === "balon" ? tramo(y + h / 2, [[0, .5], [G - 20, .12], [G, 0], [G + alto - 34, 0], [G + alto + 60, .48]]) : tramo((y + h / 2) / H, [[0, .3], [.38, 0], [.52, .5], [.72, .7]]);
+    if (W >= 1024 && punto === "balon" && !fuera && document.body.matches(".sitio.modo-web")) v = 1 - (1 - v) * (1 - Math.max(0, .62 * (1 - (r.left + Math.min(r.width, 200) / 2) / (W * .46))));
     return mezcla([...velo, v], [...medidas[k], 1]);
   };
   const fondo = (n) => { const capas = []; for (let x = n; x; x = x.parentElement) { const s = cs(x); if (s.backgroundImage !== "none") return null; if (x === document.body) return capas.reduceRight((b, a) => mezcla(a, b), foto(n)); const c = rgb(s.backgroundColor); if (c && c[3] > 0) { capas.push(c); if (c[3] > .98) return capas.reduceRight((b, a) => mezcla(a, b), [0, 0, 0, 1]); } } return null; };
@@ -26,6 +27,7 @@ MIRA = r"""(() => {
   while (w.nextNode()) {
     const t = w.currentNode, n = t.parentElement; if (!t.data.trim() || /^(SCRIPT|STYLE|OPTION)$/.test(n.tagName) || !ve(n)) continue;
     const s = cs(n), px = parseFloat(s.fontSize), gr = px >= 24 || (px >= 18.6 && +s.fontWeight >= 700), f = fondo(n), q = quien(n) + " «" + t.data.trim().slice(0, 24) + "»";
+    if (!n.children.length && n.clientWidth && n.scrollWidth > n.clientWidth + 1 && s.overflowX === "visible") out.add("texto que se sale de su caja: " + q);
     if (px < (n.closest(".tk") ? 9 : 11) && !n.closest(".fc, .es")) out.add("letra de " + px + "px: " + q);
     if (f && !n.closest("[disabled], .tk, .fc")) { let c = rgb(s.color), op = 1; for (let x = n; x; x = x.parentElement) op *= +cs(x).opacity; c[3] *= op; c = mezcla(c, f); const a = lum(c), b = lum(f), k = (Math.max(a, b) + .05) / (Math.min(a, b) + .05); if (k < (gr || (cs(n).textShadow !== "none" && !fondoLiso(n)) ? 3 : 4.5)) out.add("contraste " + k.toFixed(1) + ": " + q); }
     const g = document.createRange(); for (let i = t.data.indexOf("·"); i >= 0; i = t.data.indexOf("·", i + 1)) { let j = i - 1; while (j >= 0 && /\s/.test(t.data[j])) j--; if (j < 0) continue; g.setStart(t, i); g.setEnd(t, i + 1); const a = g.getBoundingClientRect(); g.setStart(t, j); g.setEnd(t, j + 1); const b = g.getBoundingClientRect(); if (a.top > b.top + 4) out.add("renglón que empieza con punto: " + q); }
@@ -47,8 +49,9 @@ async def main():
     visto = {}
     async def ver(modo, ruta, rol=""):
         await pg.evaluate(f"location.hash = '#/{ruta}'"); await pg.wait_for_timeout(1700)
-        for x in await pg.evaluate(MIRA): visto.setdefault(x, []).append(f"{modo} {rol} {ruta}".replace("  ", " "))
-    for modo in ("web", "app"):
+        for x in await pg.evaluate(MIRA): visto.setdefault(x, []).append(f"{modo} {ancho} {rol} {ruta}".replace("  ", " "))
+    for modo, ancho in (("web", 390), ("app", 390), ("web", 1440), ("app", 1440)):
+        await pg.set_viewport_size({"width": ancho, "height": 844 if ancho < 1000 else 900})
         await pg.goto(R + f"?modo={modo}#/w/inicio"); await pg.wait_for_selector(".web, .ap"); await pg.wait_for_timeout(1500)
         for r in PAG: await ver(modo, r)
         for rol, rs in PAN.items():

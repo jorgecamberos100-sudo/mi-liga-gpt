@@ -34,6 +34,7 @@ body { --tx: #fff; --tx2: #d6d6de; --muted: #bdbdc7; --velo: 5, 5, 6; --barra: #
 .con-escena #escena { display: block; }
 .esc-g { position: absolute; left: 0; top: var(--g); width: 1px; height: var(--cy); visibility: hidden; }
 .esc-luz { position: absolute; inset: 0; transition: opacity .4s; background: linear-gradient(180deg, rgba(var(--velo), .5), rgba(var(--velo), .12) calc(var(--g) - 20px), transparent var(--g), transparent calc(var(--g) + var(--alto) - 34px), rgba(var(--velo), .48) calc(var(--g) + var(--alto) + 60px)); }
+@media (min-width: 1024px) { .sitio.modo-web #escena[data-punto="balon"] .esc-luz::before { content: ""; position: absolute; inset: 0; height: calc(var(--g) + var(--gh) + 60px); background: linear-gradient(90deg, rgba(var(--velo), .62), transparent 46%); -webkit-mask: linear-gradient(#000 75%, transparent); mask: linear-gradient(#000 75%, transparent); } } /* en computadora el título va a la izquierda: ahí se oscurece un poco */
 /* al bajar por la página se oscurece pareja, y la cancha se sigue viendo entre las tarjetas y detrás de ellas */
 .esc-luz::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(var(--velo), .56) calc(var(--g) + var(--alto) - 34px), rgba(var(--velo), .1) calc(var(--g) + var(--alto) + 60px)); opacity: 0; transition: opacity .35s; } .leyendo .esc-luz::after { opacity: 1; }
 .esc-foto { position: absolute; transform-origin: 50% 45%; transition: opacity .16s; } .esc-foto img { width: 100%; height: 100%; display: block; }
@@ -285,8 +286,9 @@ body:not(.sitio) .view > .cl-card { background: var(--panel); padding: 20px 18px
 .modo-web:not(.sitio) .tabbar { margin-top: -16px; }
 .tls { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); }
 .tl { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 4px 14px; align-items: center; padding: 18px; background: var(--panel); color: var(--tx); text-decoration: none; box-shadow: inset 5px 0 0 var(--naranja); transition: background .2s; } .tl:nth-child(3n+2) { box-shadow: inset 5px 0 0 var(--filo); } .tl:nth-child(3n) { box-shadow: inset 5px 0 0 var(--azul-3); } .tl:hover { background: var(--campo); }
-.tl svg { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; } .tl b { font: italic 900 19px/1.1 var(--letra); font-stretch: 118%; text-transform: uppercase; } .tl small { grid-column: 2; color: var(--muted); font-size: 14px; line-height: 1.35; } .modo-app .tl { border-radius: 12px; }
+.tl svg { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; } .tl b { font: italic 900 19px/1.1 var(--letra); font-stretch: 118%; text-transform: uppercase; } .tl small { grid-column: 2; color: var(--muted); font-size: 14px; line-height: 1.35; } .modo-app .tl { border-radius: 12px; } .tl { align-content: start; }
 @media (min-width: 1024px) { .tl { grid-template-columns: minmax(0, 1fr); align-content: start; gap: 12px; padding: 26px 24px 28px; min-height: 210px; } .tl svg { width: 38px; height: 38px; } .tl b { font-size: 23px; } .tl small { grid-column: 1; font-size: 15px; } .tls { gap: 16px; grid-template-columns: repeat(3, minmax(0, 1fr)); } .modo-web:not(.sitio) .tabbar { margin-top: 0; } }
+@media (min-width: 1024px) { .modo-app .tls { grid-template-columns: repeat(2, minmax(0, 1fr)); } .modo-app .tl { min-height: 0; } }
 
 body:not(.sitio) .row-acts { justify-content: flex-start; }
 @media (min-width: 1024px) { .install { display: none; } }
@@ -394,3 +396,10 @@ html.dia { color-scheme: light; --negro: #dfe8f0; }
 /* las tarjetas de jugador y las fichas de la alineación son las mismas en las dos versiones */
 .dia :is(.tk, .fc) { --ink: #0b0b0b; --fg: #fff; --tx: #fff; --red-soft: #ff9a45; color: #fff; }
 .dia .es.ini { background: color-mix(in srgb, var(--e) 86%, #0a1a5a); } /* un escudo blanco se perdería sobre la tarjeta clara */ .dia .tira { box-shadow: inset 0 -1px 0 var(--line); } .dia .ap-n { box-shadow: 0 -1px 0 var(--line); }
+
+/* computadora y tableta: lo que en los paneles iba suelto sobre la foto lleva su fondo oscuro */
+@media (min-width: 640px) { .con-escena:not(.sitio) .view > .s[id]:not(.cl-card) { background: var(--panel); padding: 20px 22px 22px; } .modo-app.con-escena .view > .s[id]:not(.cl-card) { border-radius: 14px; } .modo-web.con-escena:not(.sitio) .view > .s[id]:not(.cl-card) { clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 22px, 100% 100%, 0 100%); } }
+.con-escena:not(.sitio) .view :is(.updated, .me-chg summary, .hint, .foot-note) { color: var(--tx2); }
+.seg-tabs button { min-height: 36px; } .sitio .cu > .sts a:not([aria-current]) { color: var(--tx); }
+/* app en computadora: dos columnas angostas, los nombres de los equipos no se enciman */
+@media (min-width: 1024px) { .modo-app .cols .pt { grid-template-columns: minmax(0, 1fr) 100px minmax(0, 1fr); padding-inline: 10px; } .modo-app .cols .pt .eq { font-size: 14px; font-stretch: 84%; gap: 6px; } .modo-app .cols .pt .es { width: 26px; height: 30px; } .modo-app .cols .pt .es.ini i { font-size: 11px !important; } }
