@@ -23,6 +23,7 @@ body { --sa: env(safe-area-inset-top, 0px); --tira: 34px; --cab: 58px; --tor: 44
 body.con-tm { --tm: 44px; }
 body.modo-app { --cy: calc(100lvh * .315); } body.modo-app, body:not(.sitio) { --g: calc(var(--sa) + 78px); }
 @media (min-aspect-ratio: 1/1) { body { --tit: 84px; --alto: calc(var(--gh) * .5); } }
+@media (min-aspect-ratio: 1/1) and (max-width: 1023px) { body.modo-web { --cy: calc(var(--enc) + max(196px, 100svh - var(--enc) - var(--peek)) * .4); } .ini .por { min-height: 196px; } } /* acostado: el escudo va al lado del menú, y el menú cabe completo */
 @media (min-width: 1024px) { body { --tira: 36px; --cab: 70px; --tor: 48px; --peek: 116px; --cy: calc(var(--enc) + (100vh - var(--enc) - var(--peek)) * .5); --tit: 148px; } body.con-tm { --tm: 50px; } body.modo-app { --cy: calc(100lvh * .47); } body.modo-web:not(.sitio) { --g: 176px; } }
 @media (min-width: 1024px) and (min-aspect-ratio: 1/1) { body { --alto: calc(var(--gh) * .42); } }
 /* la alineación va sobre la toma aérea: no hay foto que librar */
