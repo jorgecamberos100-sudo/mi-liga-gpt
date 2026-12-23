@@ -89,13 +89,13 @@ function opciones(TS, sec, sub = {}) {
 }
 // por: lo que va sobre la foto. cuerpo: las tarjetas de abajo.
 function marco(L, TS, cuerpo, { sec = "", por = "", cls = "", sub = {}, titulo = "" } = {}) {
-  const ini = sec === "inicio", esq = `<img src="${MARCA("escudo.png")}" alt="${esc(L.nombre)}">`;
+  const ini = sec === "inicio", esq = `<img src="${MARCA("escudo.webp")}" alt="${esc(L.nombre)}">`;
   return `<div class="web${ini ? " ini" : ""} ${cls}">
-    <header class="cab"><button type="button" data-w="menu" class="cab-m" aria-label="Abrir menú" aria-expanded="false">${I.menu}</button><a class="cab-e" href="#/w/inicio" aria-label="${esc(L.nombre)}, inicio"><img src="${MARCA("escudo.png")}" alt=""><span>Liga Reforma<small>Tijuana</small></span></a><a class="cab-c" href="#/w/entrar" aria-label="Entrar a mi panel">${icon.cuenta}</a></header>
+    <header class="cab"><button type="button" data-w="menu" class="cab-m" aria-label="Abrir menú" aria-expanded="false">${I.menu}</button><a class="cab-e" href="#/w/inicio" aria-label="${esc(L.nombre)}, inicio"><img src="${MARCA("escudo.webp")}" alt=""><span>Liga Reforma<small>Tijuana</small></span></a><a class="cab-c" href="#/w/entrar" aria-label="Entrar a mi panel">${icon.cuenta}</a></header>
     <aside class="ri"><div class="ri-in"><a class="ri-e" href="#/w/inicio" aria-label="Inicio">${esq}<span>Liga<br>Reforma<small>Tijuana</small></span></a><nav aria-label="Secciones">${opciones(TS, sec, sub)}</nav>${redes(L)}</div></aside>
     <div class="cp"><section class="por">${por}</section>
     <div class="cu" id="cu">${cuerpo}</div>
-    <footer class="pie"><img src="${MARCA("escudo.png")}" alt="" loading="lazy"><div><p>${esc(L.nombre)}</p><p>${esc(L.lema)}</p><p>${esc(L.temporada)}</p></div>${redes(L)}</footer></div>
+    <footer class="pie"><img src="${MARCA("escudo.webp")}" alt="" loading="lazy"><div><p>${esc(L.nombre)}</p><p>${esc(L.lema)}</p><p>${esc(L.temporada)}</p></div>${redes(L)}</footer></div>
     <div class="vl" data-w="cerrar" hidden></div>
     <nav class="cj" data-cj="menu" aria-label="Menú principal" inert><a class="cj-e" href="#/w/inicio">${esq}</a>${opciones(TS, sec)}<h3>Torneos</h3><ul class="cj-t">${TS.map((t) => `<li><a href="${ruta(t.id)}">${esc(t.nombre)}<small>${esc(t.fase || "")}</small></a></li>`).join("")}</ul>${redes(L)}</nav></div>`;
 }
@@ -109,7 +109,7 @@ function marcoApp(L, TS, cuerpo, { sec = "inicio", T = null, titulo = "", sub = 
   const t = (T && T.id) || actual(TS), P = miPanel(), on = { liga: "liga", goleo: "liga", sancionados: "liga", resumen: "resultados", equipo: "equipos", torneos: "inicio", info: "inicio" }[sec] || sec;
   const N = [["inicio", "#/w/inicio", "Inicio", icon.inicio], ["resultados", ruta(t, "resultados"), "Partidos", icon.partidos], ["liga", ruta(t, "liga"), "Tabla", icon.torneos], ["equipos", ruta(t, "equipos"), "Equipos", icon.plantel], ["entrar", P || "#/w/entrar", "Mi panel", icon.cuenta]];
   const eleg = sec === "entrar" || sec === "info" || sec === "equipo" ? "" : `<select class="ap-t" data-ap="${esc(sec)}" aria-label="Torneo">${TS.map((x) => `<option value="${esc(x.id)}"${x.id === t ? " selected" : ""}>${esc(x.nombre)}</option>`).join("")}</select>`;
-  return `<div class="ap"><header class="ap-h">${atras ? `<a class="ap-a" href="${atras}" aria-label="Volver"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>` : `<img src="${MARCA("escudo.png")}" alt="">`}<div><h1>${esc(titulo)}</h1>${sub ? `<p>${esc(sub)}</p>` : ""}</div>${eleg}</header>
+  return `<div class="ap"><header class="ap-h">${atras ? `<a class="ap-a" href="${atras}" aria-label="Volver"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>` : `<img src="${MARCA("escudo.webp")}" alt="">`}<div><h1>${esc(titulo)}</h1>${sub ? `<p>${esc(sub)}</p>` : ""}</div>${eleg}</header>
     <div class="cu">${cuerpo}</div>
     <nav class="ap-n" aria-label="Secciones">${N.map(([k, h, n, ic]) => `<a href="${h}"${k === on ? ' aria-current="page"' : ""}>${ic}<span>${n}</span></a>`).join("")}</nav></div>`;
 }
