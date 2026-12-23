@@ -11,6 +11,7 @@ import { docKey, docHint } from "./league/personas.js";
 import * as fReglas from "./funciones/reglas.js";
 import * as fDocs from "./funciones/reglamento.js";
 import * as fKO from "./funciones/liguilla.js";
+import * as fEquipo from "./funciones/equipo.js";
 import * as fSanc from "./funciones/sancionados.js";
 
 const DEMO = CLOUD.url === "demo" || /[?&]demo\b/.test(location.search);
@@ -172,6 +173,7 @@ async function supa() {
     ...fReglas.real({ sb, ok }),
     ...fDocs.real({ sb, ok }),
     ...fKO.real({ sb, ok }),
+    ...fEquipo.real({ sb, ok }),
     ...fSanc.real({ sb, ok }),
     // fin de lo agregado por funciones
     async user() { const { data } = await sb.auth.getSession(); const u = data.session && data.session.user; return u ? { id: u.id, email: u.email } : null; },
@@ -598,6 +600,7 @@ function demo() {
     ...fReglas.prueba({ db, save, ensure, isLeagueAdmin, log, alDia: SU.alDia }),
     ...fDocs.prueba({ db, save, ensure, isLeagueAdmin, log, uuid }),
     ...fKO.prueba({ db, ensure, isLeagueAdmin }),
+    ...fEquipo.prueba({ db, ensure, approved, isAdmin, pubSettings, publica }, SU),
     ...fSanc.prueba({ db, ensure, isLeagueAdmin }, SU),
     // fin de lo agregado por funciones
     async user() { const d = db(); const u = d.users.find((x) => x.id === d.session); return u ? { id: u.id, email: u.email } : null; },
