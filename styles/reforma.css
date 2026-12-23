@@ -417,3 +417,4 @@ html.dia body.con-escena:not(.sitio) .view > .s[id]:not(.cl-card) { background: 
 /* de día, los renglones sueltos sobre el pasto llevan su propia base clara */
 .dia :is(.cu > .nota, .view .updated, .view .lbl:has(+ .mts), .me-chg > summary, .ap .sts) { color: var(--tx); background: rgba(255, 255, 255, .74); padding: 5px 10px; border-radius: 6px; text-shadow: none; } .dia :is(.view .updated, .view .lbl:has(+ .mts), .me-chg > summary) { width: fit-content; } .dia .ap .sts { padding-block: 0; }
 @media (max-width: 1023px) { .dia .modo-web:not(.sitio):not(.leyendo) .tabbar { background: rgba(var(--velo), .74); } }
+.dia .me-chg > summary { padding: 12px 14px; }
