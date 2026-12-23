@@ -15,6 +15,7 @@ export async function init() {
 export const api = new Proxy({}, { get: (_, k) => (...a) => B[k](...a) });
 
 const ERR = {
+  "Revisa el teléfono": "Revisa el teléfono: solo números, con lada.", "Ya no caben más fotos": "Ya no caben más fotos en este aparato. Quita alguna y vuelve a intentar.",
   "members_one_claim": "Ese nombre ya lo tiene otra cuenta. Si eres tú, pídele al administrador que lo libere.",
   "Invalid login credentials": "Correo o contraseña incorrectos.",
   "confirmar_correo": "Te enviamos un correo para confirmar tu cuenta. Ábrelo, toca el enlace y vuelve a entrar con tu correo y contraseña.",
@@ -250,7 +251,17 @@ async function supa() {
       ok(await sb.rpc("set_league_brand", { l, color, logo }));
     },
     // ----- página pública (lectura sin cuenta; solo datos públicos) -----
-    async publicLeague(l) { const r = ok(await sb.rpc("public_league", { l })); if (r && r.league) r.league.brand = { color: r.league.brand.color, logo: pubPhoto(r.league.brand.logo_path) }; return r; },
+    async publicLeague(l) { const r = ok(await sb.rpc("public_league", { l })); if (r && r.league) r.league.brand = { color: r.league.brand.color, logo: pubPhoto(r.league.brand.logo_path) }; if (r && r.page) r.page.photos = (r.page.photos || []).map((x) => ({ ...x, url: pubPhoto(x.path) })); return r; },
+    // Teléfono, horarios y fotos de la página. photos: las que se quedan ({ path, text }); nuevas: [{ blob, text }].
+    async leaguePage(l) { const p = ok(await sb.rpc("league_page", { l })); return { ...p, photos: (p.photos || []).map((x) => ({ ...x, url: pubPhoto(x.path) })) }; },
+    async setLeaguePage(l, p, nuevas = []) {
+      const antes = ((ok(await sb.rpc("league_page", { l })) || {}).photos || []).map((x) => x.path), u = await uid(), photos = p.photos.map(({ path, text }) => ({ path, text })), subidas = [];
+      try {
+        for (const [i, f] of nuevas.entries()) { checkImage(f.blob, LIMIT.photos); const path = `${u}/league-${l}-foto-${Date.now()}${i}.jpg`; ok(await sb.storage.from("photos").upload(path, f.blob, { contentType: "image/jpeg", upsert: false })); subidas.push(path); photos.push({ path, text: f.text || "" }); }
+        ok(await sb.rpc("set_league_page", { l, p: { ...p, photos } }));
+      } catch (e) { if (subidas.length) await sb.storage.from("photos").remove(subidas).catch(() => 0); throw e; }
+      const fuera = antes.filter((x) => !photos.some((y) => y.path === x)); if (fuera.length) await sb.storage.from("photos").remove(fuera).catch(() => 0);   // la que se quita de la página también se borra del almacén
+    },
     async publicTournament(l, tid) { return ok(await sb.rpc("public_tournament", { l, tid })); },
     async publicState(l) { return ok(await sb.rpc("public_page_state", { l })); },
     async chatUsage(l) { return ok(await sb.rpc("chat_usage_today", { l })); },
@@ -809,6 +820,15 @@ function demo() {
       const d = db(); ensure(isLeagueAdmin(d, l, "settings")); ensure(/^#[0-9a-fA-F]{6}$/.test(color || ""), "Datos no válidos"); if (blob) checkImage(blob, LIMIT.photos); const lg = d.leagues.find((x) => x.id === l), cur = (lg.settings || {}).brand || {};
       lg.settings = { ...(lg.settings || {}), brand: { color: color.toLowerCase(), logo: blob ? await dataURL(blob) : cur.logo || null } }; log(d, l, "league.brand", { color: color.toLowerCase(), logo_changed: !!blob }); save(d);
     },
+    async leaguePage(l) { const d = db(); ensure(isLeagueAdmin(d, l)); return { photos: [], ...(((d.leagues.find((x) => x.id === l) || {}).settings || {}).page || {}) }; },
+    async setLeaguePage(l, p, nuevas = []) {
+      const fotos = []; for (const [i, f] of nuevas.entries()) { checkImage(f.blob, LIMIT.photos); fotos.push({ path: "demo-" + Date.now() + i, url: await dataURL(f.blob), text: (f.text || "").trim() }); }
+      const d = db(); ensure(isLeagueAdmin(d, l, "settings")); const lg = d.leagues.find((x) => x.id === l), cur = ((lg.settings || {}).page || {}).photos || [], t = (v) => (v || "").trim(), ph = t(p.phone);
+      ensure(!ph || (/^\+?[0-9 ()-]{7,24}$/.test(ph) && /^\d{7,15}$/.test(ph.replace(/\D/g, ""))), "Revisa el teléfono: solo números, con lada"); ensure(![p.phone, p.office, p.play, ...p.photos.map((x) => x.text)].some((v) => /[<>]/.test(v || "") || (v || "").length > 300), "Datos no válidos");
+      const photos = p.photos.map((x) => { const y = cur.find((c) => c.path === x.path); ensure(y, "Datos no válidos"); return { ...y, text: t(x.text) }; }).concat(fotos); ensure(photos.length <= 8, "Datos no válidos");
+      lg.settings = { ...(lg.settings || {}), page: { phone: ph || null, whatsapp: !!ph && !!p.whatsapp, office: t(p.office) || null, play: t(p.play) || null, photos } }; log(d, l, "league.page", { phone_changed: false, photos: photos.length }); save(d);
+      ensure((((db().leagues.find((x) => x.id === l) || {}).settings || {}).page || { photos: [] }).photos.length === photos.length, "Ya no caben más fotos en este aparato. Quita alguna.");
+    },
     async publicState(l) { const d = db(); ensure(isLeagueAdmin(d, l)); return pubSettings(d, l); },
     async chatUsage(l) { const d = db(); ensure(isLeagueAdmin(d, l, "settings")); return (d.chatUse || {})[l + "|" + new Date().toISOString().slice(0, 10)] || 0; },
     async setPublicPage(l, s) {
@@ -870,7 +890,7 @@ function demo() {
       const d = db(), lg = d.leagues.find((x) => x.id === l), ps = lg && pubSettings(d, l), e = lg && (await api.entitlement("league", l));
       if (!lg || !ps.enabled || !(e.features || []).includes("public_page")) return { error: "not_found" };
       const b = (lg.settings || {}).brand || {};
-      return { league: { id: lg.id, name: lg.name, brand: { color: b.color || "#c8102e", logo: b.logo || null } }, chat: !!ps.chat, privacy: (({ notice, contact } = {}) => (notice ? { notice, contact } : null))(pubPrivacy(d, l) || {}),
+      return { league: { id: lg.id, name: lg.name, brand: { color: b.color || "#c8102e", logo: b.logo || null } }, chat: !!ps.chat, page: (lg.settings || {}).page || {}, privacy: (({ notice, contact } = {}) => (notice ? { notice, contact } : null))(pubPrivacy(d, l) || {}),
         tournaments: d.tourn.filter((t) => t.league_id === l && ["published", "paused", "finished"].includes(t.status)).slice().reverse().map((t) => ({ id: t.id, name: t.name, season: t.season, category: t.category, modality: t.modality, status: t.status })) };
     },
     async publicTournament(l, tid) {

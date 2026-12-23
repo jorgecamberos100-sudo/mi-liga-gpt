@@ -7,7 +7,7 @@ const LABEL = {
   "dispute.file": "Registró una objeción o protesta", "dispute.resolve": "Resolvió una objeción o protesta", "dispute.change": "Cambió una resolución",
   "charge.create": "Creó cargos", "charge.void": "Anuló un cargo", "movement.payment": "Registró un pago", "movement.income": "Registró un ingreso", "movement.expense": "Registró un gasto", "movement.void": "Anuló un movimiento",
   "admin.invite": "Invitó a un administrador", "admin.invite_revoke": "Revocó una invitación", "admin.join": "Un administrador aceptó su invitación", "admin.perms": "Cambió permisos de un administrador", "admin.revoke": "Quitó a un administrador",
-  "acta.upload": "Subió la foto de un acta", "acta.confirm": "Confirmó un acta y registró el resultado", "acta.discard": "Descartó un acta", "public.settings": "Cambió la página pública",
+  "acta.upload": "Subió la foto de un acta", "acta.confirm": "Confirmó un acta y registró el resultado", "acta.discard": "Descartó un acta", "public.settings": "Cambió la página pública", "league.page": "Cambió los datos o las fotos de la página",
   "player.register": "Registró a un jugador", "player.submit": "Recibió el registro de un jugador", "player.approve": "Aprobó a un jugador", "player.reject": "Rechazó un registro", "player.remove": "Dio de baja a un jugador", "player.update": "Editó los datos de un jugador", "player.forget": "Borró los datos de un jugador",
   "player.photo": "Un jugador mandó su foto para la credencial", "player.photo_decide": "Decidió qué foto lleva una credencial",
   "invite.create": "Creó una invitación de equipos", "invite.revoke": "Revocó una invitación de equipos",

@@ -2182,6 +2182,45 @@ language sql immutable set search_path = public as $$
   from (select regexp_split_to_array(trim(coalesce(n, '')), '\s+') as w) x $$;
 revoke all on function public.short_name(text) from public, anon;
 
+-- Datos y fotos de la página que cambia la liga desde su panel (teléfono, horarios y galería). Todo es público a propósito: lo escribe la liga para que se vea.
+-- Las fotos viven en el almacén público "photos", en la carpeta de quien las sube: <usuario>/league-<liga>-foto-<número>.jpg
+create or replace function public.league_photo_admin(p text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select p ~ '^[0-9a-f-]{36}/league-[a-z0-9-]{1,45}-foto-[0-9]{1,15}\.jpg$' and is_league_admin(substring(p from '/league-([a-z0-9-]{1,45})-foto-[0-9]{1,15}\.jpg$'), 'settings') $$;
+revoke all on function public.league_photo_admin(text) from public, anon;
+grant execute on function public.league_photo_admin(text) to authenticated;
+
+create or replace function public.set_league_page(l text, p jsonb) returns void
+language plpgsql security definer set search_path = public as $$
+declare cur jsonb := coalesce((select settings->'page' from leagues where id = l), '{}'); n jsonb; f jsonb; fs jsonb := '[]'; ph text; k text;
+begin
+  if not is_league_admin(l, 'settings') then raise exception 'Sin permiso'; end if;
+  if p is null or jsonb_typeof(p) <> 'object' or length(p::text) > 8000 or jsonb_typeof(coalesce(p->'photos', '[]')) <> 'array' or jsonb_array_length(coalesce(p->'photos', '[]')) > 8 then raise exception 'Datos no válidos'; end if;
+  foreach k in array array['phone', 'office', 'play'] loop
+    if jsonb_typeof(coalesce(p->k, 'null')) not in ('string', 'null') or length(p->>k) > 300 or p->>k ~ '[<>]' then raise exception 'Datos no válidos'; end if;
+  end loop;
+  ph := trim(coalesce(p->>'phone', ''));
+  if ph <> '' and (ph !~ '^\+?[0-9 ()-]{7,24}$' or length(regexp_replace(ph, '\D', '', 'g')) not between 7 and 15) then raise exception 'Revisa el teléfono: solo números, con lada'; end if;
+  for f in select value from jsonb_array_elements(coalesce(p->'photos', '[]')) loop
+    -- foto = una que ya estaba, o una nueva en la carpeta de quien la sube y que exista en el almacén
+    if jsonb_typeof(f) <> 'object' or coalesce(f->>'path', '') !~ ('^[0-9a-f-]{36}/league-' || l || '-foto-[0-9]{1,15}\.jpg$') or length(coalesce(f->>'text', '')) > 90 or f->>'text' ~ '[<>]'
+       or not (exists (select 1 from jsonb_array_elements(coalesce(cur->'photos', '[]')) c where c.value->>'path' = f->>'path')
+         or (split_part(f->>'path', '/', 1) = auth.uid()::text and exists (select 1 from storage.objects o where o.bucket_id = 'photos' and o.name = f->>'path'))) then raise exception 'Datos no válidos'; end if;
+    fs := fs || jsonb_build_array(jsonb_build_object('path', f->>'path', 'text', trim(coalesce(f->>'text', ''))));
+  end loop;
+  n := jsonb_build_object('phone', nullif(ph, ''), 'whatsapp', ph <> '' and coalesce((p->>'whatsapp')::boolean, false), 'office', nullif(trim(coalesce(p->>'office', '')), ''), 'play', nullif(trim(coalesce(p->>'play', '')), ''), 'photos', fs);
+  update leagues set settings = jsonb_set(coalesce(settings, '{}'), '{page}', n) where id = l;
+  perform log_action(l, 'league.page', jsonb_build_object('phone_changed', (n->>'phone') is distinct from (cur->>'phone'), 'photos', jsonb_array_length(fs)));
+end $$;
+create or replace function public.league_page(l text) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not is_league_admin(l) then raise exception 'Sin permiso'; end if;
+  return coalesce((select settings->'page' from leagues where id = l), '{}');
+end $$;
+revoke all on function public.set_league_page(text,jsonb), public.league_page(text) from public, anon;
+grant execute on function public.set_league_page(text,jsonb), public.league_page(text) to authenticated;
+
 create or replace function public.public_league(l text) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare ps jsonb; lg leagues;
@@ -2191,7 +2230,7 @@ begin
   select * into lg from leagues where id = l;
   if lg.id is null or not (ps->>'enabled')::boolean or not league_feature(l, 'public_page') then return jsonb_build_object('error', 'not_found'); end if;
   return jsonb_build_object('league', jsonb_build_object('id', lg.id, 'name', lg.name, 'brand', jsonb_build_object('color', coalesce(lg.settings->'brand'->>'color', '#c8102e'), 'logo_path', lg.settings->'brand'->>'logo_path')),
-    'chat', (ps->>'chat')::boolean,
+    'chat', (ps->>'chat')::boolean, 'page', coalesce(lg.settings->'page', '{}'),
     'privacy', case when coalesce(trim(lg.settings->'privacy'->>'notice'), '') = '' then null else jsonb_build_object('notice', lg.settings->'privacy'->>'notice', 'contact', lg.settings->'privacy'->>'contact') end,
     'tournaments', coalesce((select jsonb_agg(jsonb_build_object('id', t.id, 'name', t.name, 'season', t.season, 'category', t.category, 'modality', t.modality, 'status', t.status) order by t.created_at desc)
       from tournaments t where t.league_id = l and t.status in ('published','paused','finished')), '[]'));
@@ -2404,6 +2443,11 @@ create policy actas_write on storage.objects for insert with check (bucket_id = 
 -- El almacén público "photos" se sirve por URL pública; listar su contenido por la API ya no está abierto a todos (solo tu propia carpeta).
 drop policy if exists photos_read on storage.objects;
 create policy photos_read on storage.objects for select using (bucket_id = 'photos' and (storage.foldername(name))[1] = auth.uid()::text);
+-- Las fotos de la página las puede quitar cualquier administrador con permiso de ajustes, aunque las haya subido otro.
+drop policy if exists photos_liga_read on storage.objects;
+create policy photos_liga_read on storage.objects for select using (bucket_id = 'photos' and league_photo_admin(name));
+drop policy if exists photos_liga_delete on storage.objects;
+create policy photos_liga_delete on storage.objects for delete using (bucket_id = 'photos' and league_photo_admin(name));
 
 -- Aviso de privacidad y datos de contacto por liga. La versión sube cada vez que cambia el texto: lo aceptado queda ligado a su versión.
 create or replace function public.set_privacy(l text, p jsonb) returns jsonb

@@ -478,6 +478,20 @@ try:
     q("srv", f"update tournaments set status='paused' where id='{tid}'")
     check("un torneo en pausa sigue visible (con su estado)", pub(f"select public_tournament('{L}','{tid}')")["tournament"]["status"] == "paused")
     q("srv", f"update tournaments set status='published' where id='{tid}'")
+    # --- teléfono, horarios y fotos de la página
+    G = lambda **k: json.dumps(k, ensure_ascii=False); fo = f"{UID['gus']}/league-{L}-foto-1.jpg"; sp = lambda who, j: f"select set_league_page('{L}', $j${j}$j$)"
+    check("página: sin permiso de ajustes no se cambia", fails("fran", sp("fran", G(phone="6641234567")), "sin permiso") and fails("anon", sp("anon", G()), "permission denied"))
+    check("página: teléfono con letras, código o demasiadas fotos no pasan", fails("gus", sp("gus", G(phone="llámame")), "teléfono") and fails("gus", sp("gus", G(phone="12345")), "teléfono") and fails("gus", sp("gus", G(play="<img src=x>")), "no válidos") and fails("gus", sp("gus", G(photos=[{"path": fo}] * 9)), "no válidos") and fails("gus", sp("gus", G(phone={"a": 1})), "no válidos"))
+    check("página: una foto que no existe en el almacén no pasa", fails("gus", sp("gus", G(photos=[{"path": fo}])), "no válidos"))
+    q("srv", f"insert into storage.objects (bucket_id, name) values ('photos', '{fo}'), ('photos', '{UID['fran']}/league-{L}-foto-2.jpg')")
+    check("página: tampoco la que subió alguien más", fails("gus", sp("gus", G(photos=[{"path": f"{UID['fran']}/league-{L}-foto-2.jpg"}])), "no válidos"))
+    check("página: se guardan teléfono, horarios y foto", val("gus", sp("gus", G(phone=" 664 123 4567 ", whatsapp=True, office="Martes de 6 a 9 PM", play="Domingos", photos=[{"path": fo, "text": "La final"}]))) == "")
+    pg_ = pub(f"select public_league('{L}')")["page"]
+    check("página: el público ve lo que la liga puso", pg_ == {"phone": "664 123 4567", "whatsapp": True, "office": "Martes de 6 a 9 PM", "play": "Domingos", "photos": [{"path": fo, "text": "La final"}]}, pg_)
+    check("página: otro administrador con permiso conserva las fotos que ya estaban", val("ana", sp("ana", G(photos=[{"path": fo, "text": "Final"}]))) == "" and pub(f"select public_league('{L}')")["page"]["phone"] is None)
+    check("página: la foto la quita del almacén un administrador de la liga, no un extraño", val("fran", f"select count(*) from storage.objects where name='{fo}'") == "0" and (val("fran", f"delete from storage.objects where name='{fo}'"), val("srv", f"select count(*) from storage.objects where name='{fo}'"))[1] == "1" and (val("ana", f"delete from storage.objects where name='{fo}'"), val("srv", f"select count(*) from storage.objects where name='{fo}'"))[1] == "0")
+    check("página: el cambio queda en la bitácora", int(val("ana", "select count(*) from audit_log where action='league.page'")) == 2)
+    val("gus", sp("gus", G()))
     val("gus", f"select set_public_page('{L}', '{SP(enabled=False, names='full')}')")
     check("al apagar la página deja de salir todo", pub(f"select public_league('{L}')") == {"error": "not_found"} and pub(f"select public_tournament('{L}','{tid}')") == {"error": "not_found"})
     check("la bitácora registra el cambio", int(val("ana", "select count(*) from audit_log where action='public.settings'")) == 3)

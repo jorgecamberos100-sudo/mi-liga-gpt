@@ -66,5 +66,10 @@ function cerrar(T) {
   return T;
 }
 
+// Teléfono, horarios y fotos que la liga pone desde su panel. Lo que no haya puesto no se enseña.
+export async function pagina() {
+  if (!on) return {};
+  await init(); const p = await api.publicLeague((await archivo()).id).catch(() => null); return (p && p.page) || {};
+}
 export const jugado = (p) => p.estado === "played";
 export const paso = (p) => !jugado(p) && (p.fecha || p.pub) && new Date(p.fecha || p.pub).getTime() < Date.now() - 2 * 3600e3;
