@@ -41,6 +41,11 @@ async def main():
     check("el acta queda pendiente y se puede retomar", "Pendiente" in await pg.inner_text("#sheet .cl-row"))
     await pg.click("#sheet button:text-is('Revisar')"); await pg.wait_for_selector("#sheet .ev")
     check("el borrador conserva marcador y eventos", await pg.input_value("#sheet input[name=hg]") == "2" and await pg.locator("#sheet .ev").count() == 4)
+    # punto por punto: sin marcar cada dato no se registra
+    pg.dialog_text = ""; await pg.click("#sheet button:text-is('Confirmar y registrar resultado')"); await toast(pg, "marca el marcador y los 4 renglones")
+    check("un borrador leído no se registra sin revisar cada dato", await pg.locator("#sheet .ev [name=visto]").count() == 4 and await pg.locator("#sheet #vmar [name=visto]").count() == 1)
+    await pg.click("#sheet button:text-is('+ Agregar gol o tarjeta')"); check("lo que se agrega a mano no pide casilla", await pg.locator("#sheet [name=visto]").count() == 5)
+    for i in range(5): await pg.locator("#sheet [name=visto]").nth(i).check()
     # un borrador incoherente no se confirma
     await pg.fill("#sheet input[name=hg]", "1"); pg.dialog_text = ""
     await pg.click("#sheet button:text-is('Confirmar y registrar resultado')"); await pg.wait_for_selector("#sheet .msg:has-text('superan el marcador')")

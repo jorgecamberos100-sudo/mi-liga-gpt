@@ -647,7 +647,7 @@ a.btn { text-decoration: none; display: inline-block; }
 .ev { display: grid; grid-template-columns: 1fr 1.2fr 0.9fr; gap: 6px; margin-bottom: 6px; }
 .ev select, .ev input { padding: 9px 6px; border-radius: 6px; border: 1px solid var(--line); background: var(--ink); color: var(--fg); font-size: 15px; min-width: 0; }
 .rules { white-space: normal; }
-@media (max-width: 420px) { .three { grid-template-columns: 1fr 1fr 1fr; } .ev { grid-template-columns: 1fr 1fr; } .ev select:last-child { grid-column: span 2; } }
+@media (max-width: 420px) { .three { grid-template-columns: 1fr 1fr 1fr; } .ev { grid-template-columns: 1fr 1fr; } .ev select[name=ev_kind] { grid-column: span 2; } }
 /* Credenciales imprimibles */
 #print-root { display: none; }
 .cred-sheet { display: grid; grid-template-columns: repeat(2, 85.6mm); gap: 4mm; justify-content: center; }
@@ -761,3 +761,6 @@ details.danger summary { cursor: pointer; color: var(--muted); min-height: 30px;
 
 /* Fotos de la página, en Ajustes */
 .fts { border: 0; margin: 0; padding: 0; display: grid; gap: 14px; } .fts legend { font-weight: 700; margin-bottom: 8px; padding: 0; } .ft { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 4px 12px; align-items: center; } .ft img { grid-row: span 2; width: 96px; height: 84px; object-fit: cover; border-radius: 8px; }
+
+/* Acta: cada dato leído se compara con la foto y se marca */
+.ev .rev { grid-column: 1 / -1; } .rev span::before { content: "\2713"; display: inline-block; width: 1.4em; opacity: .25; } .rev input:checked + span::before { opacity: 1; } .rev input:checked + span { background: var(--raise); color: var(--fg); border-color: var(--red); box-shadow: inset 4px 0 var(--red); }
