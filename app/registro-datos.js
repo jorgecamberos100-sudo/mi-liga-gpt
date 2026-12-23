@@ -89,7 +89,7 @@ export function prueba(H) {
   const reg = (d, l) => ensure(isLeagueAdmin(d, l, "registration")), jugados = (d) => new Map(d.lmatches.filter((m) => m.status === "played").map((m) => [m.id, m]));
   const suspension = (d, l, pid) => {
     const h = hoy().slice(0, 10), s = d.sanc.filter((x) => x.league_id === l && x.player_id === pid && x.status === "active" && ["suspension", "expulsion"].includes(x.kind) && (!x.ends_on || x.ends_on >= h) && (!x.starts_on || x.starts_on <= h)).sort((a, b) => (b.kind === "expulsion") - (a.kind === "expulsion"))[0];
-    return s ? { id: s.id, kind: s.kind, matches: s.matches, ends_on: s.ends_on, done: d.lmatches.filter((m) => m.status === "played" && [m.home_id, m.away_id].includes(s.team_id) && String(m.starts_at || "") > s.created_at).length } : null;
+    return s ? { id: s.id, kind: s.kind, matches: s.matches, ends_on: s.ends_on, done: H.van(d, s) } : null;
   };
   const historia = (d, l, pid, todo) => {
     const pl = d.lplayers.find((x) => x.id === pid && x.league_id === l); ensure(pl, "Jugador no encontrado"); d.mplay = d.mplay || [];
@@ -155,7 +155,7 @@ export function prueba(H) {
     },
     async setMatchPlayers(l, mid, team, ids) {
       const d = db(); ensure(isLeagueAdmin(d, l, "results")); const m = d.lmatches.find((x) => x.id === mid && x.league_id === l); ensure(m, "Partido no encontrado"); ensure(m.status === "played", "Primero captura el resultado"); ensure(to(d, m.tournament_id).status !== "finished", "El torneo ya terminó"); ensure([m.home_id, m.away_id].includes(team) && ids.length <= 60, "Datos no válidos");
-      ids = [...new Set(ids)]; ensure(ids.every((i) => d.lregs.some((r) => r.team_id === team && r.player_id === i && ["active", "removed"].includes(r.status))), "Ese jugador no es de ese equipo"); d.mplay = (d.mplay || []).filter((x) => !(x.match_id === mid && x.team_id === team)).concat(ids.map((i) => ({ match_id: mid, player_id: i, team_id: team, league_id: l }))); log(d, l, "match.players", { match: mid, team, after: ids.length }); save(d); return ids.length;
+      ids = [...new Set(ids)]; ensure(ids.every((i) => d.lregs.some((r) => r.team_id === team && r.player_id === i && ["active", "removed"].includes(r.status))), "Ese jugador no es de ese equipo"); d.mplay = (d.mplay || []).filter((x) => !(x.match_id === mid && x.team_id === team)).concat(ids.map((i) => ({ match_id: mid, player_id: i, team_id: team, league_id: l }))); log(d, l, "match.players", { match: mid, team, after: ids.length }); if (H.alDia) H.alDia(d, m.tournament_id); save(d); return ids.length;
     },
     async unlinkedRecords(l) {
       const d = db(); reg(d, l); const por = new Map(), M = new Map(d.lmatches.map((m) => [m.id, m]));

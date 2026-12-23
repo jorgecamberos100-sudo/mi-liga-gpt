@@ -8,6 +8,7 @@ import { real, prueba, piezas, nuevoCodigo } from "./registro-datos.js";
 import { docKey, docHint } from "./league/personas.js";
 // Lo que se agregó por funciones: cada archivo trae sus dos motores (base real y muestra).
 import * as fReglas from "./funciones/reglas.js";
+import * as fSanc from "./funciones/sancionados.js";
 
 const DEMO = CLOUD.url === "demo" || /[?&]demo\b/.test(location.search);
 export const mode = DEMO ? "demo" : CLOUD.url && CLOUD.key ? "supabase" : "off";
@@ -165,6 +166,7 @@ async function supa() {
     ...real({ sb, ok }),
     // por funciones (app/funciones)
     ...fReglas.real({ sb, ok }),
+    ...fSanc.real({ sb, ok }),
     // fin de lo agregado por funciones
     async user() { const { data } = await sb.auth.getSession(); const u = data.session && data.session.user; return u ? { id: u.id, email: u.email } : null; },
     async signUp(email, pw) {
@@ -465,6 +467,7 @@ function demo() {
   };
   // Alta, dudas y unión de goles y tarjetas a cada persona: registro-datos.js.
   const PZ = piezas({ ensure, uuid, regRules });
+  const SU = fSanc.piezas({ uuid, log, tz: (d, l) => pubSettings(d, l).tz });   // suspensiones al día
   // Planes de entrenamiento: mismo espejo que training_check en SQL.
   const TRAIN_FOCUS = ["vel", "tir", "pas", "reg", "def", "fis", "res", "agi", "aer", "por"];
   const TRAIN_ROL_LINEA = { POR: "portero", DFC: "defensa", LAT: "defensa", MCD: "mediocampo", MC: "mediocampo", MCO: "mediocampo", MI: "mediocampo", MD: "mediocampo", EXT: "delantero", DC: "delantero" };
@@ -585,9 +588,10 @@ function demo() {
   const proTeams = (d) => d.contracts.filter(contractValid).flatMap((c) => d.lteams.filter((x) => x.league_id === c.league_id && x.status === "approved" && x.pro)
     .sort((a, b) => String(a.decided_at).localeCompare(String(b.decided_at))).slice(0, c.pro_slots).map((x) => ({ ...x, plan: c.pro_plan || "team-pro" })));
   return {
-    ...prueba({ db, save, ensure, isLeagueAdmin, log, uuid, approved, demoRate, regRules }),
+    ...prueba({ db, save, ensure, isLeagueAdmin, log, uuid, approved, demoRate, regRules, alDia: SU.alDia, van: SU.van }),
     // por funciones (app/funciones)
-    ...fReglas.prueba({ db, save, ensure, isLeagueAdmin, log }),
+    ...fReglas.prueba({ db, save, ensure, isLeagueAdmin, log, alDia: SU.alDia }),
+    ...fSanc.prueba({ db, ensure, isLeagueAdmin }, SU),
     // fin de lo agregado por funciones
     async user() { const d = db(); const u = d.users.find((x) => x.id === d.session); return u ? { id: u.id, email: u.email } : null; },
     async signUp(email, pw) {
@@ -923,7 +927,9 @@ function demo() {
         teams: d.ttems.filter((x) => x.tournament_id === tid).map((x) => ({ id: x.id, name: x.name, status: x.status, group_label: x.group_label || null, base: x.base || null })).sort((a, b) => a.name.localeCompare(b.name, "es")),
         matches: ms.map((m) => ({ id: m.id, round: m.round, starts_at: dt || !m.starts_at ? m.starts_at : new Date(m.starts_at).toLocaleDateString("en-CA", { timeZone: ps.tz }), venue: dt ? m.venue : null, home_id: m.home_id, away_id: m.away_id, status: m.status, home_goals: m.home_goals, away_goals: m.away_goals, stage: m.stage || "league", group_label: m.group_label || null, ko_round: m.ko_round ?? null, ko_slot: m.ko_slot ?? null, home_pens: m.home_pens ?? null, away_pens: m.away_pens ?? null })),
         events: d.mevents.filter((x) => ids.has(x.match_id) && ["goal", "yellow", "red"].includes(x.kind)).map((x) => ({ match_id: x.match_id, team_id: x.team_id, kind: x.kind, n: x.n, pk: nm !== "off" && x.kind === "goal" && x.player_id ? hashId(x.player_id) : null, player: x.kind !== "goal" ? "" : nm === "full" ? x.player : nm === "initials" ? shortName(x.player) : "" })),
-        adjust: Object.entries(by).map(([team_id, points]) => ({ team_id, points })), scorers: nm !== "off", names: nm, details: dt, preview: !["published", "paused", "finished"].includes(t.status) || !!(t.conf || {}).private };
+        adjust: Object.entries(by).map(([team_id, points]) => ({ team_id, points })),
+        sanctioned: SU.publicos(d, t, { full: (x) => x, initials: shortName }[nm]),
+        scorers: nm !== "off", names: nm, details: dt, preview: !["published", "paused", "finished"].includes(t.status) || !!(t.conf || {}).private };
     },
     // ----- actas desde foto (mismas reglas que las funciones SQL) -----
     async uploadActa(l, mid, blob) {
@@ -1120,19 +1126,19 @@ function demo() {
           status: "active", created_by: d.session, created_at: new Date().toISOString(), updated_at: new Date().toISOString() };
         sanctionChecks(r); let cid = null;
         if (r.kind === "multa" && tm && s.charge) { await lneed(l, "league_finance"); cid = "ch" + Date.now() + Math.random().toString(36).slice(2, 5); d.chg.push({ id: cid, league_id: l, tournament_id: tm.tournament_id, team_id: tm.id, concept: ("Multa: " + r.reason).slice(0, 80), amount: r.amount, due_on: null, sanction_id: r.id, status: "active", void_reason: null, created_at: r.created_at }); }
-        d.sanc.push(r); log(d, l, "sanction.create", { sanction: r.id, kind: r.kind, team: tm && tm.id, player: s.player, charge: cid }); save(d); return r.id;
+        d.sanc.push(r); log(d, l, "sanction.create", { sanction: r.id, kind: r.kind, team: tm && tm.id, player: s.player, charge: cid }); if (tm) SU.alDia(d, tm.tournament_id); save(d); return r.id;
       }
       const r = d.sanc.find((x) => x.id === s.id && x.league_id === l); ensure(r, "Sanción no encontrada"); ensure(r.status !== "revoked", "Esa sanción está revocada");
       const before = { reason: r.reason, matches: r.matches, points: r.points, amount: r.amount, ends_on: r.ends_on, evidence: r.evidence }, n = { ...r };
       if ("reason" in s) n.reason = String(s.reason).trim().slice(0, 500); if ("matches" in s) n.matches = num(s.matches); if ("points" in s) n.points = num(s.points); if ("amount" in s) n.amount = num(s.amount);
       if ("starts_on" in s) n.starts_on = s.starts_on || null; if ("ends_on" in s) n.ends_on = s.ends_on || null; if ("evidence" in s) n.evidence = String(s.evidence || "").trim().slice(0, 500) || null;
       sanctionChecks(n); Object.assign(r, n, { updated_at: new Date().toISOString() });
-      log(d, l, "sanction.update", { sanction: r.id, before, after: { reason: s.reason, matches: s.matches, points: s.points, amount: s.amount, ends_on: s.ends_on, evidence: s.evidence } }); save(d); return r.id;
+      log(d, l, "sanction.update", { sanction: r.id, before, after: { reason: s.reason, matches: s.matches, points: s.points, amount: s.amount, ends_on: s.ends_on, evidence: s.evidence } }); SU.alDia(d, r.tournament_id); save(d); return r.id;
     },
     async setSanctionStatus(l, id, st, note) {
       const d = db(); ensure(isLeagueAdmin(d, l, "sanctions")); ensure(["active", "served", "revoked"].includes(st), "Datos no válidos"); const r = d.sanc.find((x) => x.id === id && x.league_id === l);
       ensure(r, "Sanción no encontrada"); ensure(r.status !== "revoked", "Esa sanción está revocada"); ensure(st !== "revoked" || String(note || "").trim().length >= 3, "Escribe el motivo");
-      log(d, l, "sanction.status", { sanction: id, from: r.status, to: st, note: String(note || "").slice(0, 300) || null }); r.status = st; r.updated_at = new Date().toISOString();
+      log(d, l, "sanction.status", { sanction: id, from: r.status, to: st, note: String(note || "").slice(0, 300) || null }); r.status = st; r.auto_closed = false; r.updated_at = new Date().toISOString();
       if (st === "revoked") d.chg.filter((c) => c.sanction_id === id && c.status === "active").forEach((c) => { c.status = "void"; c.void_reason = "Sanción revocada"; }); save(d);
     },
     async disputes(l) { const d = db(); return isLeagueAdmin(d, l, "sanctions") ? d.disp.filter((x) => x.league_id === l).slice().reverse() : []; },
@@ -1272,13 +1278,13 @@ function demo() {
       const was = r.status, before = { status: was, home: r.home_goals, away: r.away_goals, events: d.mevents.filter((e) => e.match_id === id).length };
       d.mevents = d.mevents.filter((e) => e.match_id !== id).concat(events.map((e, i) => ({ id: "me" + Date.now() + i, match_id: id, league_id: l, team_id: e.team, player: PZ.nombre(d, e.player_id, e.player), player_id: PZ.deQuien(d, e.team, e.player_id, e.player), kind: e.kind, n: e.n || 1 })));
       Object.assign(r, { status: "played", home_goals: hg, away_goals: ag, home_pens: hp, away_pens: ap, notes: String(notes || "").trim().slice(0, 500) || null, updated_at: new Date().toISOString() });
-      log(d, l, was === "played" ? "result.correct" : "result.record", { match: id, before, after: { home: hg, away: ag, events: events.length } }); save(d);
+      log(d, l, was === "played" ? "result.correct" : "result.record", { match: id, before, after: { home: hg, away: ag, events: events.length } }); SU.alDia(d, r.tournament_id); save(d);
     },
     async clearResult(l, id) {
       const d = db(); ensure(isLeagueAdmin(d, l, "results")); const r = d.lmatches.find((x) => x.id === id && x.league_id === l && x.status === "played"); ensure(r, "Partido no encontrado");
       ensure(d.tourn.find((x) => x.id === r.tournament_id).status !== "finished", "El torneo ya terminó"); ensure(!nextRoundSet(d, r), "La siguiente ronda ya está armada: bórrala para corregir este resultado");
       log(d, l, "result.clear", { match: id, before: { home: r.home_goals, away: r.away_goals } }); d.mevents = d.mevents.filter((e) => e.match_id !== id); d.mplay = (d.mplay || []).filter((e) => e.match_id !== id);
-      Object.assign(r, { status: "scheduled", home_goals: null, away_goals: null, home_pens: null, away_pens: null, updated_at: new Date().toISOString() }); save(d);
+      Object.assign(r, { status: "scheduled", home_goals: null, away_goals: null, home_pens: null, away_pens: null, updated_at: new Date().toISOString() }); SU.alDia(d, r.tournament_id); save(d);
     },
     // ----- pagos -----
     async paid(c, t) { const d = db(), r = d.teamdocs.find((x) => x.club_id === c && x.team_id === t); if (r && !r.data.finance_public && !approved(d, c, t) && !isAdmin(d, c, t)) return []; return db().pays.filter((p) => same(c, t)(p) && p.status === "approved").map(({ kind, item, player_id, amount, detail, decided_at }) => ({ kind, item, player_id, amount, detail, decided_at })); },

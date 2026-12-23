@@ -70,7 +70,9 @@ function goleo(T, max) {
   const g = max ? T.goleo.slice(0, max) : T.goleo; if (!g.length) return "";
   return `<div class="tb-w"><table class="tb"><thead><tr><th class="n">Jugador</th><th class="n">Equipo</th><th>Goles</th></tr></thead><tbody>${g.map((x, i) => `<tr><td class="n"><i>${i + 1}</i><span>${esc(x.jugador)}</span></td><td class="n eqc">${esc(x.equipo)}</td><td class="p">${esc(x.goles)}</td></tr>`).join("")}</tbody></table></div>`;
 }
-const sanc = (T, max) => { const s = max ? T.sancionados.slice(0, max) : T.sancionados; return s.length ? `<div class="tb-w"><table class="tb"><thead><tr><th class="n">Jugador</th><th class="n">Equipo</th><th>Partidos</th></tr></thead><tbody>${s.map((x) => `<tr><td class="n"><span>${esc(x.jugador)}</span></td><td class="n eqc">${esc(x.equipo)}</td><td class="p">${esc(x.partidos ?? "")}</td></tr>`).join("")}</tbody></table></div>` : ""; };
+// Los que no pueden jugar: quién, de qué equipo y cuánto le falta. Una bolita por cada partido pendiente.
+const falta = (x) => { const n = x.partidos; return n ? `<span class="sn-f"><b>${esc(n)}</b><small>${n === 1 ? "partido" : "partidos"}</small>${n <= 6 ? `<i aria-hidden="true">${"<u></u>".repeat(n)}</i>` : ""}</span>` : x.hasta ? `<span class="sn-f"><small>Hasta el</small><b class="f">${esc(dia(x.hasta))}</b></span>` : `<span class="sn-f"><b class="t">${x.fuera ? "Expulsado" : "Suspendido"}</b></span>`; };
+const sanc = (T, max) => { const s = max ? T.sancionados.slice(0, max) : T.sancionados; return s.length ? `<ul class="snc">${s.map((x) => `<li>${escudo(T, x.equipo)}<span class="sn-q"><b>${esc(x.jugador)}</b><small>${esc(x.equipo)}</small></span>${falta(x)}</li>`).join("")}</ul>` : ""; };
 // Con la vuelta jugada: la suma de los dos partidos, y abajo cómo quedó la vuelta.
 function marcadorGlobal(p) {
   const g = /^(\d+)\s*-\s*(\d+)$/.exec(p.global || ""), pen = p.pl != null ? `, ${p.pl}-${p.pv} pen.` : "";
@@ -224,7 +226,7 @@ const vEquipos = (T) => `<section class="tj"><header class="tj-h"><h2>${T.equipo
 
 function vEquipo(T, e, sub) {
   const ps = T.partidos.filter((p) => p.local === e.nombre || p.visita === e.nombre), hechos = ps.filter((p) => jugado(p) || paso(p)), u = hechos[hechos.length - 1], prox = ps.filter((p) => !hechos.includes(p));
-  const tabs = { resumen: "Resumen", plantilla: "Plantilla", calendario: "Calendario" }, S = tabs[sub] ? sub : "resumen", tf = T.tabla && T.tabla.filas.findIndex((f) => f.equipo === e.nombre), gs = T.goleo.filter((g) => g.equipo === e.nombre);
+  const tabs = { resumen: "Resumen", plantilla: "Plantilla", calendario: "Calendario" }, S = tabs[sub] ? sub : "resumen", tf = T.tabla && T.tabla.filas.findIndex((f) => f.equipo === e.nombre), gs = T.goleo.filter((g) => g.equipo === e.nombre), sus = T.sancionados.filter((x) => x.equipo === e.nombre);
   const tabsH = `<nav class="sts" aria-label="Secciones del equipo">${Object.entries(tabs).map(([k, v]) => `<a href="${rutaEq(T.id, e.nombre, k)}"${k === S ? ' aria-current="page"' : ""}>${v}</a>`).join("")}</nav>`, cab = `<div class="por-t ce" style="--l:${Math.max(...e.nombre.split(/\s+/).map((w) => w.length), 6)}">${escudo(T, e.nombre, "xl")}<div><h1>${esc(e.nombre)}</h1><p>${esc(T.nombre)}</p><p>${esc(T.temporada)}</p></div></div>`;
   let c;
   if (S === "calendario") c = tarjeta("Calendario", lista(T, ps, "Todavía no están cargados los partidos de este equipo."));
@@ -233,6 +235,7 @@ function vEquipo(T, e, sub) {
     ${tf >= 0 && T.tabla ? tarjeta("En la tabla", `<div class="lugar"><b>${T.tabla.filas[tf].lugar || tf + 1}º</b><span>lugar con ${T.tabla.filas[tf].pts} puntos</span></div>`, { der: mas(ruta(T.id, "liga"), "Ver tabla") }) : ""}
     ${prox.length ? tarjeta("Próximos partidos", lista(T, prox, "")) : ""}
     ${gs.length ? tarjeta("Goleadores", goleo({ goleo: gs })) : ""}
+    ${sus.length ? tarjeta("No pueden jugar", sanc({ ...T, sancionados: sus })) : ""}
     ${hechos.length > 1 ? tarjeta("Últimos resultados", lista(T, hechos.slice().reverse().slice(0, 5), "")) : ""}</div>`;
   return { cab, tabsH, c };
 }
@@ -263,7 +266,7 @@ export async function renderSitio(app, partes) {
     if (!T || (b === "equipo" && !e)) { clave = "nada"; pon(vacio(T ? "Este equipo no está en el torneo." : "Este torneo no está publicado."), { por: porTitulo("No disponible") }, { titulo: "No disponible", atras: "#/w/inicio" }); }
     else if (e) { const v = vEquipo(T, e, dd); clave = "equipo:" + T.id + e.nombre; pon(v.tabsH + v.c, { sec: "equipos", T, por: v.cab }, { sec: "equipo", T, titulo: e.nombre, sub: T.nombre, atras: ruta(T.id, "equipos") }); }
     else {
-      const s = SEC[b] ? b : "resumen", v = { resumen: vResumen, liga: vLiga, resultados: vResultados, equipos: vEquipos, goleo: (t) => tarjeta("Goleadores", (goleo(t) || vacio("Todavía no está cargado el goleo de este torneo.")) + fbk("goleo", t.goleo.length)), sancionados: (t) => tarjeta("Jugadores sancionados", sanc(t) || vacio("Todavía no hay sanciones cargadas.")) }[s];
+      const s = SEC[b] ? b : "resumen", v = { resumen: vResumen, liga: vLiga, resultados: vResultados, equipos: vEquipos, goleo: (t) => tarjeta("Goleadores", (goleo(t) || vacio("Todavía no está cargado el goleo de este torneo.")) + fbk("goleo", t.goleo.length)), sancionados: (t) => tarjeta("Jugadores sancionados", sanc(t) ? `<p class="sub">No pueden jugar. Se descuenta un partido cada vez que su equipo juega.</p>` + sanc(t) : vacio("Todavía no hay sanciones cargadas.")) }[s];
       const seg = ["liga", "goleo", "sancionados"].includes(s) ? `<nav class="sts" aria-label="Tablas">${[["liga", "Tabla"], ["goleo", "Goleo"], ["sancionados", "Sancionados"]].map(([k, n]) => `<a href="${ruta(T.id, k)}"${k === s ? ' aria-current="page"' : ""}>${n}</a>`).join("")}</nav>` : "";
       clave = "t:" + s; pon((ap ? seg : "") + v(T), { sec: s, T, por: porTorneo(T) }, { sec: s, T, titulo: { resultados: "Partidos", liga: "Tabla", goleo: "Goleo" }[s] || SEC[s], sub: T.raw && T.raw.preview ? "Solo tú lo ves" : T.fase });
     }

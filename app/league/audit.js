@@ -3,7 +3,7 @@ const LABEL = {
   "tournament.create": "Creó un torneo", "tournament.update": "Editó un torneo", "tournament.status": "Cambió el estado del torneo", "tournament.rules": "Cambió las reglas del torneo", "tournament.team_add": "Inscribió un equipo", "tournament.team_remove": "Quitó un equipo del torneo",
   "match.create": "Programó un partido", "match.generate": "Generó el calendario", "match.reschedule": "Reprogramó un partido", "match.update": "Editó un partido", "match.delete": "Eliminó un partido",
   "result.record": "Capturó un resultado", "result.correct": "Corrigió un resultado", "result.clear": "Borró un resultado",
-  "sanction.create": "Registró una sanción", "sanction.update": "Editó una sanción", "sanction.status": "Cambió el estado de una sanción",
+  "sanction.create": "Registró una sanción", "sanction.auto": "Suspensión por tarjetas", "sanction.update": "Editó una sanción", "sanction.status": "Cambió el estado de una sanción",
   "dispute.file": "Registró una objeción o protesta", "dispute.resolve": "Resolvió una objeción o protesta", "dispute.change": "Cambió una resolución",
   "charge.create": "Creó cargos", "charge.void": "Anuló un cargo", "movement.payment": "Registró un pago", "movement.income": "Registró un ingreso", "movement.expense": "Registró un gasto", "movement.void": "Anuló un movimiento",
   "admin.invite": "Invitó a un administrador", "admin.invite_revoke": "Revocó una invitación", "admin.join": "Un administrador aceptó su invitación", "admin.perms": "Cambió permisos de un administrador", "admin.revoke": "Quitó a un administrador",

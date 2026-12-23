@@ -1271,6 +1271,7 @@ begin
   update league_matches set status = 'played', home_goals = hg, away_goals = ag, home_pens = hp, away_pens = ap, notes = nullif(left(trim(coalesce(note, '')), 500), ''), updated_by = auth.uid(), updated_at = now() where id = mid;
   perform log_action(l, case when cur.status = 'played' then 'result.correct' else 'result.record' end, jsonb_build_object('match', mid,
     'before', jsonb_build_object('status', cur.status, 'home', cur.home_goals, 'away', cur.away_goals, 'events', cnt), 'after', jsonb_build_object('home', hg, 'away', ag, 'events', jsonb_array_length(coalesce(events, '[]')))));
+  perform sync_suspensions(cur.tournament_id);
 end $$;
 
 create or replace function public.clear_result(l text, mid uuid) returns void
@@ -1286,6 +1287,7 @@ begin
   delete from match_events where match_id = mid; delete from match_players where match_id = mid;
   update league_matches set status = 'scheduled', home_goals = null, away_goals = null, home_pens = null, away_pens = null, updated_by = auth.uid(), updated_at = now() where id = mid;
   perform log_action(l, 'result.clear', jsonb_build_object('match', mid, 'before', jsonb_build_object('home', cur.home_goals, 'away', cur.away_goals)));
+  perform sync_suspensions(cur.tournament_id);
 end $$;
 
 grant execute on function public.create_tournament(text,jsonb), public.update_tournament(text,uuid,jsonb), public.set_tournament_status(text,uuid,text),
@@ -1473,6 +1475,10 @@ create table if not exists public.league_movements (
 );
 create index if not exists movements_league on public.league_movements (league_id, paid_on desc);
 
+-- De dónde salió una suspensión puesta por tarjetas, y si la cerró la cuenta de partidos (no una persona).
+alter table public.sanctions add column if not exists origin text check (origin is null or origin in ('red','yellow'));
+alter table public.sanctions add column if not exists match_id uuid references public.league_matches(id) on delete set null;
+alter table public.sanctions add column if not exists auto_closed boolean not null default false;
 alter table public.sanctions add column if not exists player_id uuid;             -- a quién, en el padrón (ver «Registro único»)
 create index if not exists sanctions_player on public.sanctions (player_id) where player_id is not null;
 alter table public.sanctions enable row level security; alter table public.disputes enable row level security;
@@ -1515,6 +1521,7 @@ begin
     perform log_action(l, 'sanction.update', jsonb_build_object('sanction', sid, 'before', jsonb_build_object('reason', cur.reason, 'matches', cur.matches, 'points', cur.points, 'amount', cur.amount, 'ends_on', cur.ends_on, 'evidence', cur.evidence),
       'after', jsonb_build_object('reason', s->>'reason', 'matches', s->>'matches', 'points', s->>'points', 'amount', s->>'amount', 'ends_on', s->>'ends_on', 'evidence', s->>'evidence')));
   end if;
+  perform sync_suspensions((select tournament_id from sanctions where id = sid));
   return sid;
 end $$;
 
@@ -1528,7 +1535,7 @@ begin
   if cur.id is null then raise exception 'Sanción no encontrada'; end if;
   if cur.status = 'revoked' then raise exception 'Esa sanción está revocada'; end if;
   if st = 'revoked' and length(trim(coalesce(note, ''))) < 3 then raise exception 'Escribe el motivo'; end if;
-  update sanctions set status = st, updated_at = now() where id = sid;
+  update sanctions set status = st, auto_closed = false, updated_at = now() where id = sid;
   if st = 'revoked' then update league_charges set status = 'void', void_reason = 'Sanción revocada' where sanction_id = sid and status = 'active'; end if;
   perform log_action(l, 'sanction.status', jsonb_build_object('sanction', sid, 'from', cur.status, 'to', st, 'note', left(note, 300)));
 end $$;
@@ -2247,6 +2254,7 @@ begin
         'player', case when e.kind = 'goal' and nm = 'full' then e.player when e.kind = 'goal' and nm = 'initials' then short_name(e.player) else '' end))
       from match_events e join league_matches m on m.id = e.match_id where m.tournament_id = tid and e.kind in ('goal','yellow','red')), '[]'),
     'adjust', coalesce((select jsonb_agg(jsonb_build_object('team_id', team_id, 'points', pts)) from (select team_id, sum(points)::int as pts from sanctions where tournament_id = tid and kind = 'puntos' and status <> 'revoked' group by team_id) s), '[]'),
+    'sanctioned', case when nm = 'off' or coalesce((t.conf->>'hide_sanctions')::boolean, false) then '[]' else public_sanctions(tid, nm) end,
     'scorers', nm <> 'off', 'names', nm, 'details', dt, 'preview', not tournament_public(t));
 end $$;
 grant execute on function public.set_public_page(text,jsonb), public.public_page_state(text) to authenticated;
@@ -2914,8 +2922,17 @@ end $$;
 create or replace function public.league_today(l text) returns date language sql stable security definer set search_path = public as $$
   select (now() at time zone coalesce((select settings->'public'->>'tz' from leagues where id = l), 'America/Tijuana'))::date $$;
 -- Suspensión o expulsión vigente. done = partidos que su equipo ya jugó desde entonces (la liga la cierra; no se levanta sola).
+-- Partidos que su equipo ya jugó sin él desde la falta, o desde el día que dijo la liga. Va antes de quien la usa. Igual que cumplidos en app/league/tarjetas.js.
+create or replace function public.sanction_served(s sanctions) returns int language sql stable security definer set search_path = public as $$
+  select count(*)::int from league_matches m left join league_matches f on f.id = s.match_id
+  where m.tournament_id = s.tournament_id and s.team_id in (m.home_id, m.away_id) and m.status = 'played'
+    and case when f.id is not null then m.id <> f.id and coalesce(m.starts_at, m.updated_at) > coalesce(f.starts_at, f.updated_at)
+             when s.starts_on is not null then (coalesce(m.starts_at, m.updated_at) at time zone coalesce((select settings->'public'->>'tz' from leagues where id = s.league_id), 'America/Tijuana'))::date >= s.starts_on
+             else coalesce(m.starts_at, m.updated_at) > s.created_at end
+    and not (s.player_id is not null and exists (select 1 from match_players p where p.match_id = m.id and p.player_id = s.player_id)) $$;
+revoke all on function public.sanction_served(sanctions) from public, anon, authenticated;
 create or replace function public.player_suspension(l text, pid uuid) returns jsonb language sql stable security definer set search_path = public as $$
-  select jsonb_build_object('id', s.id, 'kind', s.kind, 'matches', s.matches, 'ends_on', s.ends_on, 'done', (select count(*) from league_matches m where s.team_id in (m.home_id, m.away_id) and m.status = 'played' and m.starts_at > s.created_at))
+  select jsonb_build_object('id', s.id, 'kind', s.kind, 'matches', s.matches, 'ends_on', s.ends_on, 'done', sanction_served(s))
   from sanctions s where s.league_id = l and s.player_id = pid and s.status = 'active' and s.kind in ('suspension','expulsion') and (s.ends_on is null or s.ends_on >= league_today(l)) and (s.starts_on is null or s.starts_on <= league_today(l))
   order by (s.kind = 'expulsion') desc, s.ends_on desc nulls first, s.created_at desc limit 1 $$;
 revoke all on function public.roster_pick(uuid,text), public.event_player(uuid,text,text), public.league_today(text), public.player_suspension(text,uuid) from public, anon, authenticated;
@@ -2964,6 +2981,7 @@ begin
   insert into match_players (match_id, player_id, team_id, league_id) select distinct mid, pr.player_id, ttid, l from player_registrations pr where pr.team_id = ttid and pr.status in ('active','removed') and pr.player_id in (select x::uuid from jsonb_array_elements_text(ids) x);
   get diagnostics n = row_count; if n <> want then raise exception 'Ese jugador no es de ese equipo'; end if;
   perform log_action(l, 'match.players', jsonb_build_object('match', mid, 'team', ttid, 'before', was, 'after', n));
+  perform sync_suspensions(m.tournament_id);
   return n;
 end $$;
 
@@ -3301,6 +3319,7 @@ begin
   n := clean_conf(c);
   update tournaments set conf = n, updated_at = now() where id = tid;
   perform log_action(l, 'tournament.rules', jsonb_build_object('tournament', tid, 'before', cur.conf, 'after', n));
+  perform sync_suspensions(tid);
 end $$;
 revoke all on function public.clean_conf(jsonb), public.public_conf(tournaments) from public, anon, authenticated;
 grant execute on function public.set_tournament_rules(text,uuid,jsonb) to authenticated;
@@ -3310,6 +3329,62 @@ language sql immutable as $$ select t.status in ('published','paused','finished'
 revoke all on function public.tournament_public(tournaments) from public, anon, authenticated;
 
 -- ---- 1. Sancionados ----
+-- Qué tarjetas suspenden, según las reglas del torneo (igual que disparos en app/league/tarjetas.js).
+create or replace function public.card_triggers(tid uuid) returns table (match_id uuid, team_id uuid, player_id uuid, player text, origin text, games int, total int)
+language sql stable security definer set search_path = public as $$
+  with c as (select (conf->>'yellow_every')::int as ye, (conf->>'yellow_games')::int as yg, (conf->>'red_games')::int as rg, coalesce((conf->>'double_yellow')::boolean, false) as dy, coalesce((conf->>'yellow_reset')::boolean, false) as yr from tournaments where id = tid),
+  ev as (select e.match_id, e.team_id, e.player_id, min(e.player) as player, coalesce(e.player_id::text, e.team_id::text || '|' || norm_name(e.player)) as k, coalesce(m.starts_at, m.updated_at) as at, m.stage,
+      coalesce(sum(e.n) filter (where e.kind = 'yellow'), 0)::int as y, coalesce(sum(e.n) filter (where e.kind = 'red'), 0)::int as r
+    from match_events e join league_matches m on m.id = e.match_id where m.tournament_id = tid and m.status = 'played' and e.kind in ('yellow','red') group by 1, 2, 3, 5, 6, 7),
+  s as (select ev.*, c.*, (dy and y >= 2) as doble, case when dy and y >= 2 then 0 else y end as suma from ev, c),
+  a as (select s.*, sum(suma) over (partition by k, (yr and stage = 'knockout') order by at, match_id)::int as tot from s)
+  select match_id, team_id, player_id, player, 'red', rg, 0 from a where rg is not null and (r > 0 or doble)
+  union all select match_id, team_id, player_id, player, 'yellow', (tot / ye - (tot - suma) / ye) * yg, tot from a where ye is not null and yg is not null and tot / ye > (tot - suma) / ye $$;
+-- Pone al día las suspensiones de un torneo: agrega las que tocan por tarjetas, quita las que ya no tienen tarjeta y cierra las cumplidas.
+-- Lo que una persona decidió a mano (revocar, dar por cumplida o cambiar los partidos) se respeta.
+create or replace function public.sync_suspensions(tid uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare t tournaments; x record; s sanctions; ya boolean;
+begin
+  select * into t from tournaments where id = tid for update;
+  if t.id is null or t.status = 'finished' then return; end if;
+  for s in select * from sanctions where tournament_id = tid and origin is not null loop
+    ya := exists (select 1 from card_triggers(tid) d where d.origin = s.origin and d.match_id = s.match_id and d.team_id = s.team_id and (d.player_id = s.player_id or norm_name(d.player) = norm_name(s.player)));
+    if not ya and s.status = 'active' then update sanctions set status = 'revoked', auto_closed = true, updated_at = now() where id = s.id;
+      perform log_action(t.league_id, 'sanction.status', jsonb_build_object('sanction', s.id, 'from', 'active', 'to', 'revoked', 'note', 'Ya no tiene esas tarjetas'));
+    elsif ya and s.status = 'revoked' and s.auto_closed then update sanctions set status = 'active', auto_closed = false, updated_at = now() where id = s.id; end if;
+  end loop;
+  for x in select d.*, m.round from card_triggers(tid) d join league_matches m on m.id = d.match_id
+      where not exists (select 1 from sanctions z where z.tournament_id = tid and z.origin = d.origin and z.match_id = d.match_id and z.team_id = d.team_id and (z.player_id = d.player_id or norm_name(z.player) = norm_name(d.player))) loop
+    insert into sanctions (league_id, tournament_id, team_id, player_id, player, kind, reason, matches, origin, match_id, created_by) values (t.league_id, tid, x.team_id, x.player_id, x.player, 'suspension',
+      case when x.origin = 'red' then 'Tarjeta roja' else 'Acumuló ' || x.total || case when x.total = 1 then ' amarilla' else ' amarillas' end end || coalesce(', ' || x.round, ''), least(99, x.games), x.origin, x.match_id, auth.uid()) returning * into s;
+    if sanction_served(s) >= s.matches then delete from sanctions where id = s.id;                 -- ya la habría cumplido: no se llena la lista de historia vieja
+    else perform log_action(t.league_id, 'sanction.auto', jsonb_build_object('sanction', s.id, 'player', s.player, 'reason', s.reason)); end if;
+  end loop;
+  if coalesce((t.conf->>'manual_serve')::boolean, false) then return; end if;
+  for s in select * from sanctions where tournament_id = tid and matches is not null and kind in ('suspension','expulsion') and (status = 'active' or (status = 'served' and auto_closed)) loop
+    ya := sanction_served(s) >= s.matches;
+    if s.status = 'active' and ya then update sanctions set status = 'served', auto_closed = true, updated_at = now() where id = s.id;
+      perform log_action(t.league_id, 'sanction.status', jsonb_build_object('sanction', s.id, 'from', 'active', 'to', 'served', 'note', 'Cumplió sus partidos'));
+    elsif s.status = 'served' and not ya then update sanctions set status = 'active', auto_closed = false, updated_at = now() where id = s.id; end if;
+  end loop;
+end $$;
+-- Lo público de los suspendidos: nombre, equipo y lo que falta. Nunca el motivo, la evidencia ni notas. nm: 'full' o 'initials'.
+create or replace function public.public_sanctions(tid uuid, nm text) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_agg(jsonb_build_object('player', case when nm = 'full' then s.player else nullif(short_name(s.player), '') end, 'team_id', s.team_id, 'until', s.ends_on, 'out', s.kind = 'expulsion',
+      'left', case when s.matches is null then null when coalesce((t.conf->>'manual_serve')::boolean, false) then s.matches else greatest(0, s.matches - sanction_served(s)) end) order by tt.name, s.player), '[]')
+  from sanctions s join tournaments t on t.id = s.tournament_id left join tournament_teams tt on tt.id = s.team_id
+  where s.tournament_id = tid and s.status = 'active' and s.kind in ('suspension','expulsion') and (s.ends_on is null or s.ends_on >= league_today(s.league_id)) $$;
+-- Partidos cumplidos de cada suspensión, para el panel.
+create or replace function public.sanctions_served(l text) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not is_league_admin(l, 'sanctions') then raise exception 'Sin permiso'; end if;
+  return coalesce((select jsonb_object_agg(s.id, sanction_served(s)) from sanctions s where s.league_id = l and s.matches is not null and s.kind in ('suspension','expulsion')), '{}');
+end $$;
+revoke all on function public.card_triggers(uuid), public.sync_suspensions(uuid), public.public_sanctions(uuid,text) from public, anon, authenticated;
+grant execute on function public.sanctions_served(text) to authenticated;
 
 -- ---- 2. Reglamento y documentos ----
 
