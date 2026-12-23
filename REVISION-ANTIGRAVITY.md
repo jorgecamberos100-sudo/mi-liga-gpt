@@ -38,7 +38,8 @@ Haz todo en tres tamaños: celular (390 x 844), tableta (820 x 1180) y computado
 2. **La transición de video.**
    - Al tocar una opción en el inicio, la cámara baja de la cancha al balón y la sección aparece al llegar. Al volver al inicio, sube. Dura poco más de un segundo.
    - Revisa que no brinque al arrancar ni al terminar, que no se quede en negro, que tocar la pantalla lo adelante y que tocar varias opciones muy rápido no lo trabe.
-   - Entre una sección y otra no hay video: pasan tres franjas de color.
+   - En la página web, entre una sección y otra no hay video: pasan tres franjas de color. En la app la cámara se queda en el pasto.
+   - Si la app abre directo en un panel, primero se ve la cancha desde arriba y de ahí baja.
    - Con «reducir movimiento» activado en el aparato no debe haber recorrido.
 3. **Cada tipo de cuenta.** Entra como liga, como equipo y como jugador. Usa cada sección de su panel: crear, editar y borrar lo que se pueda. Recarga y revisa que se haya guardado.
 4. **Alineación** (`#/muestra/principal/alineacion`).

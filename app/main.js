@@ -18,7 +18,7 @@ import { mountChat } from "./chatbot.js";
 import { renderSitio } from "./reforma/sitio.js";
 import { sembrar, miPanel } from "./reforma/semilla.js";
 import { esApp } from "./reforma/modo.js";
-import { quitar } from "./reforma/escena.js";
+import { ir, quitar } from "./reforma/escena.js";
 
 // Orden de la barra inferior. Finanzas va al final: lo primero es el juego.
 const VIEWS = {
@@ -92,7 +92,8 @@ async function dibujar() {
       await renderSitio(app, location.hash.replace(/^#\/?/, "").split("/"));
       return;
     }
-    quitar();
+    // En la app los paneles también van sobre la cancha: la cámara baja al entrar y sube al volver al inicio.
+    if (esApp() && !["p", "embed", "mi-entrenamiento"].includes(club)) await ir("panel"); else quitar();
     // Mi cuenta y panel de liga: rutas propias, fuera de los equipos.
     if (club === "mi-entrenamiento") {
       current = null;

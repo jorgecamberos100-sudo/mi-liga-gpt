@@ -1,6 +1,6 @@
 // La página de la liga, en sus dos maneras de verse (ver modo.js):
 //   web: la cancha desde el dron de fondo, las opciones a la izquierda y, al tocar una, la cámara se mueve (escena.js)
-//   app: barra de abajo y directo a partidos, tabla y equipos
+//   app: barra de abajo y directo a partidos, tabla y equipos, con el mismo recorrido de la cámara
 // Las secciones y sus botones van en el orden de siempre; los datos son los mismos en las dos. Rutas:
 //   #/  y  #/w/inicio   #/w/torneos   #/w/info   #/w/entrar
 //   #/w/t/<torneo>/<resumen|liga|resultados|goleo|equipos|sancionados>
@@ -109,7 +109,7 @@ function marcoApp(L, TS, cuerpo, { sec = "inicio", T = null, titulo = "", sub = 
   const t = (T && T.id) || actual(TS), P = miPanel(), on = { liga: "liga", goleo: "liga", sancionados: "liga", resumen: "resultados", equipo: "equipos", torneos: "inicio", info: "inicio" }[sec] || sec;
   const N = [["inicio", "#/w/inicio", "Inicio", icon.inicio], ["resultados", ruta(t, "resultados"), "Partidos", icon.partidos], ["liga", ruta(t, "liga"), "Tabla", icon.torneos], ["equipos", ruta(t, "equipos"), "Equipos", icon.plantel], ["entrar", P || "#/w/entrar", "Mi panel", icon.cuenta]];
   const eleg = sec === "entrar" || sec === "info" || sec === "equipo" ? "" : `<select class="ap-t" data-ap="${esc(sec)}" aria-label="Torneo">${TS.map((x) => `<option value="${esc(x.id)}"${x.id === t ? " selected" : ""}>${esc(x.nombre)}</option>`).join("")}</select>`;
-  return `<div class="ap"><header class="ap-h">${atras ? `<a class="ap-a" href="${atras}" aria-label="Volver"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>` : `<img src="${MARCA("escudo.webp")}" alt="">`}<div><h1>${esc(titulo)}</h1>${sub ? `<p>${esc(sub)}</p>` : ""}</div>${eleg}</header>
+  return `<div class="ap${sec === "inicio" ? " ap-ini" : ""}"><header class="ap-h">${atras ? `<a class="ap-a" href="${atras}" aria-label="Volver"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>` : `<img src="${MARCA("escudo.webp")}" alt="">`}<div><h1>${esc(titulo)}</h1>${sub ? `<p>${esc(sub)}</p>` : ""}</div>${eleg}</header>
     <div class="cu">${cuerpo}</div>
     <nav class="ap-n" aria-label="Secciones">${N.map(([k, h, n, ic]) => `<a href="${h}"${k === on ? ' aria-current="page"' : ""}>${ic}<span>${n}</span></a>`).join("")}</nav></div>`;
 }
@@ -224,8 +224,7 @@ export async function renderSitio(app, partes) {
       chat = Ts.find((t) => t.raw);
     }
   }
-  if (ap) escena.quitar();
-  const llega = ap ? () => {} : await escena.ir(clave);
+  const llega = await escena.ir(clave);
   if (location.hash !== aqui) return llega();
   app.innerHTML = html; window.scrollTo(0, 0); llega();
   const pc = document.getElementById("pub-chat"); if (pc && chat) mountChat(pc, L.id, { ...chat.raw, goleo: chat.goleo });

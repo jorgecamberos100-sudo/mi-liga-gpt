@@ -16,6 +16,7 @@ const SIGUE = { dron: "balon", balon: "cielo", cielo: "balon" };
 const TOMA = { w: 704, h: 1248, cx: 358.5, cy: 633 };                       // medidas del video y centro del círculo central
 const RECORTE = { x: 30.05, y: 59.97, w: 1289.72, ax: 0, ay: 1080, aw: 1344, ah: 840 }; // qué pedazo de la foto es el último cuadro (x, y, w) y cuál es la foto a lo ancho (a…)
 const ancho = matchMedia("(min-aspect-ratio: 1/1)"), calmado = matchMedia("(prefers-reduced-motion: reduce)");
+const enApp = () => document.body.classList.contains("modo-app"), ACERCA = 1.25; // igual que .modo-app .esc-foto en reforma.css
 const vid = {};
 let caja = null, franjas = null, punto = null, lugar = null, saltar = null, turno = 0;
 
@@ -39,6 +40,7 @@ function lugares() {
   else { const s = Math.max(b, W / TOMA.w) * (W >= 640 ? .82 : 1.02); d = { s, x: W * (W >= 640 ? .66 : .51), y: H * (W >= 640 ? .32 : .315) }; }
   if (ancho.matches) { const f = Math.max(W / RECORTE.aw, H / RECORTE.ah), ox = (W - RECORTE.aw * f) / 2, oy = (H - RECORTE.ah * f) / 2; a = { s: RECORTE.w * f / TOMA.w, x: ox + (RECORTE.x - RECORTE.ax) * f, y: oy + (RECORTE.y - RECORTE.ay) * f }; }
   else { const s = Math.max(W / TOMA.w, b); a = { s, x: (W - TOMA.w * s) / 2, y: (H - TOMA.h * s) / 2 }; }
+  if (enApp() && !ancho.matches) { const k = ACERCA; a = { s: a.s * k, x: W / 2 - (W / 2 - a.x) * k, y: H - (H - a.y) * k }; } // en la app la portería y el balón quedan más arriba
   const t = (p) => `translate(${p.x.toFixed(2)}px, ${p.y.toFixed(2)}px) scale(${p.s.toFixed(5)})`;
   return { dron: t({ s: d.s, x: d.x - TOMA.cx * d.s, y: d.y - TOMA.cy * d.s }), balon: t(a), medio: ancho.matches ? t({ s: W / TOMA.w * 1.12, x: -W * .06, y: 0 }) : t(a) };
 }
@@ -93,15 +95,25 @@ async function rodar(v, n) {
 }
 
 // Lleva la cámara al punto que toca. Devuelve lo que hay que llamar cuando la pantalla nueva ya está puesta.
+//   En la app la cámara baja y sube igual; entre sección y sección se queda en el pasto, sin franjas, para que responda como app.
+//   Y si la app abre directo en un panel, primero se ve la cancha desde arriba y de ahí baja.
 //   clave: a dónde se entra; si es el mismo lugar (cambiar de torneo o de pestaña) la cámara no se mueve.
 export async function ir(clave) {
   montar(); if (saltar) saltar(); document.body.classList.add("con-escena");
-  const n = clave === "inicio" ? "dron" : lugar === clave ? punto : SIGUE[punto] || "balon";
+  const app = enApp(), abajo = app && punto && punto !== "dron" ? punto : SIGUE[punto] || "balon", n = clave === "inicio" ? "dron" : lugar === clave ? punto : abajo;
   const primera = !punto, igual = lugar === clave; lugar = clave;
+  if (primera && app && n !== "dron" && !calmado.matches) { poner("dron"); entrada(n); return () => {}; }
   if (primera) { poner(n); const t = caja.querySelector(".esc-toma img"); if (n !== "dron" || t.complete) setTimeout(preparar, 500); else t.onload = () => setTimeout(preparar, 150); return () => {}; }
   if (igual || n === punto) return () => {};
   if (!calmado.matches && (n === "dron" || punto === "dron") && await rodar(n === "dron" ? "sube" : "baja", n)) return () => {};
   const salir = await barrer(n);
   return () => { salir(); preparar(); };
+}
+// Al abrir la app en un panel: la cancha desde arriba y la bajada. Si la red está lenta no se espera: aparece el panel.
+async function entrada(n) {
+  const yo = turno, b = document.body.classList; b.add("viajando"); traer(n);
+  await Promise.race([cargar("baja"), new Promise((ok) => setTimeout(ok, 1400))]);
+  if (yo !== turno || punto !== "dron" || !b.contains("con-escena")) return;
+  if (!await rodar("baja", n)) { poner(n); b.remove("viajando"); preparar(); }
 }
 export function quitar() { document.body.classList.remove("con-escena", "viajando"); lugar = null; }

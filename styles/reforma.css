@@ -25,7 +25,7 @@ body.fijo { overflow: hidden; }
 .esc-luz { background: linear-gradient(180deg, rgba(5, 5, 6, .55), rgba(5, 5, 6, .1) 22%, rgba(5, 5, 6, .55) 48%, var(--negro) 88%); transition: opacity .4s; }
 [data-punto="dron"] .esc-luz { background: linear-gradient(180deg, rgba(5, 5, 6, .8), transparent 13%, transparent 40%, rgba(5, 5, 6, .55) 54%, rgba(5, 5, 6, .8) 74%, rgba(5, 5, 6, .95)); }
 .rueda .esc-luz { opacity: 0; }
-.sitio #app { transition: opacity .26s; } .viajando #app { opacity: 0; pointer-events: none; transition: none; }
+.con-escena #app { position: relative; z-index: 1; transition: opacity .26s; } .con-escena::before { display: none; } .viajando #app { opacity: 0; pointer-events: none; transition: none; }
 #franjas { position: fixed; inset: 0; z-index: 60; overflow: hidden; pointer-events: none; visibility: hidden; } #franjas.ve { visibility: visible; pointer-events: auto; }
 #franjas i { position: absolute; top: -5%; height: 110%; left: 50vw; width: calc(440vw + 220vh); transform: translateX(-100%) skewX(-34deg);
   background: linear-gradient(90deg, transparent 0 22%, var(--azul) 22% 26%, #000 26% 27%, #fff 27% 30%, #000 30% 31%, var(--naranja) 31% 35%, #000 35% 65%, var(--azul) 65% 69%, #000 69% 70%, #fff 70% 73%, #000 73% 74%, var(--naranja) 74% 78%, transparent 78%); }
@@ -188,6 +188,12 @@ body.fijo { overflow: hidden; }
 .fila-l { display: flex; align-items: center; justify-content: space-between; background: var(--panel); border-radius: 14px; padding: 16px; text-decoration: none; font-weight: 600; }
 .ap-n { position: fixed; inset: auto 0 0; z-index: 20; display: grid; grid-template-columns: repeat(5, 1fr); background: #0b0b0e; padding-bottom: env(safe-area-inset-bottom, 0px); box-shadow: 0 -1px 0 #2a2a32; }
 .ap-n a { position: relative; display: grid; justify-items: center; gap: 4px; padding: 11px 2px 9px; text-decoration: none; font-weight: 600; font-size: 12px; } .ap .ap-n a { color: #b6b6c0; } .ap-n svg { width: 25px; height: 25px; stroke-width: 1.8; } .ap .ap-n a[aria-current] { color: var(--naranja); } .ap-n a[aria-current]::before { content: ""; position: absolute; top: 0; width: 34px; height: 4px; background: var(--f3); transform: skewX(-30deg); }
+/* la app sobre la cancha: arriba se ve la toma y las tarjetas van encima; la barra de abajo nunca se mueve */
+.modo-app.con-escena .ap { background: none; } .modo-app .ap-h { background: linear-gradient(#050506 55%, rgba(5, 5, 6, .72) 82%, transparent); }
+.ap-ini .cu { padding-top: 47svh; } .ap:not(.ap-ini) .cu { padding-top: 25svh; } .modo-app .ap .tj { background: rgba(14, 14, 17, .93); }
+@media (max-aspect-ratio: 1/1) { .modo-app .esc-foto { transform: scale(1.25); transform-origin: 50% 100%; } }
+.modo-app.viajando #app { opacity: 1; } .modo-app.con-escena :is(.ap-h, .ap .cu, #app > .top, #view, .install) { transition: opacity .26s; } .modo-app.viajando :is(.ap-h, .ap .cu, #app > .top, #view, .install) { opacity: 0; transition: none; }
+.modo-app:not(.sitio) .esc-luz { background: linear-gradient(180deg, rgba(5, 5, 6, .5), rgba(5, 5, 6, .74) 26%, rgba(5, 5, 6, .86) 60%, rgba(5, 5, 6, .92)); }
 @media (min-width: 700px) { .ap .cu, .ap-h { max-width: 760px; margin-inline: auto; } .ap .bns { grid-template-columns: 1fr; } }
 
 /* ==== paneles (liga y equipos): misma identidad ==== */
