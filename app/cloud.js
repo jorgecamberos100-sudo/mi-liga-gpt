@@ -856,10 +856,10 @@ function demo() {
     async privacyState(l) { const d = db(); ensure(isLeagueAdmin(d, l)); return privacyOf(d, l); },
     async setPrivacy(l, p) {
       const d = db(); ensure(isLeagueAdmin(d, l, "settings")); ensure(p && typeof p === "object", "Datos no válidos"); const cur = privacyOf(d, l);
-      const nt = String(p.notice || "").trim(), ct = String(p.contact || "").trim().slice(0, 160), mn = !!p.minors;
+      const nt = String(p.notice || "").trim(), ct = String(p.contact || "").trim().slice(0, 160), mn = !!p.minors, rd = !!p.reader; ensure(!rd || /servicio externo/i.test(nt), "El aviso debe decir que el acta puede leerse con un servicio externo");
       ensure(nt.length <= 8000 && (nt.length === 0 || nt.length >= 80), "El aviso debe tener entre 80 y 8000 caracteres"); ensure(!nt || ct.length >= 5, "Indica un contacto para dudas de privacidad");
       const v = (cur.version || 0) + (nt !== (cur.notice || "") ? 1 : 0), lg = d.leagues.find((x) => x.id === l);
-      lg.settings = { ...(lg.settings || {}), privacy: { notice: nt || null, contact: ct || null, minors: mn, version: v, updated_at: new Date().toISOString() } };
+      lg.settings = { ...(lg.settings || {}), privacy: { notice: nt || null, contact: ct || null, minors: mn, version: v, updated_at: new Date().toISOString(), ...(rd ? { reader: true } : {}) } };
       if (mn && lg.settings.public) lg.settings.public.names = "off";
       log(d, l, "privacy.update", { version: v, minors: mn }); save(d); return { version: v };
     },

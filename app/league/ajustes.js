@@ -1,7 +1,7 @@
 // Sección Ajustes: administradores con permisos por función, y bitácora de cambios.
 import { esc } from "../util.js";
 import { api, mode } from "../cloud.js";
-import { FUNCIONES } from "../config.js";
+import { FUNCIONES, OCR } from "../config.js";
 import { FEATURES, can as hasFeature } from "../plans.js";
 import { card, chip, row, btn, empty, dtime, toast, copyText, waLink, appURL, shrinkImage } from "../ui.js";
 import * as sheet from "../sheet.js";
@@ -9,6 +9,8 @@ import { actionLabel, detailText } from "./audit.js";
 
 const TZS = ["America/Tijuana", "America/Mexico_City", "America/Monterrey", "America/Cancun", "America/Hermosillo", "America/Chihuahua", "America/Los_Angeles", "America/Bogota", "America/Lima", "America/Santiago", "America/Argentina/Buenos_Aires", "Europe/Madrid"];
 // Plantilla de partida. NO es asesoría legal: la liga completa lo que está entre corchetes y lo revisa con quien la asesore.
+// Lo que el aviso tiene que decir si la liga lee actas con un servicio externo.
+const LECTURA = "Actas de los partidos: la foto del acta puede leerse con un servicio externo de lectura automática, que puede procesarla fuera del país. Sirve solo para proponer el marcador, los goles y las tarjetas, y una persona de la liga lo revisa antes de registrarlo. No se mandan identificaciones ni fechas de nacimiento.";
 const TEMPLATE = (liga) => `Aviso de privacidad de ${liga}
 
 Responsable: [nombre de la persona o asociación responsable de la liga], con domicilio en [domicilio].
@@ -18,6 +20,8 @@ Datos que pedimos: nombre, fecha de nacimiento y, si la liga lo pide, foto [y do
 Para qué los usamos: registrar a cada jugador en su equipo, verificar su categoría y su identidad en los partidos, imprimir credenciales y publicar resultados. [Agrega aquí cualquier otro uso.]
 
 Quién los ve: solo la administración de la liga. Si la liga publica su página, solo se muestran nombres de equipos, calendario y resultados; [los nombres de goleadores solo si la liga lo activa].
+
+${LECTURA}
 
 Menores de edad: para registrar a un menor se necesita la autorización de su madre, padre o tutor.
 
@@ -69,6 +73,7 @@ export async function render(ctx) {
       ${pv.notice ? "" : btn("Usar plantilla para revisar", 'data-la="tpl"', "ghost")}
       <label>Contacto para dudas de privacidad o para pedir que se borren datos<input name="contact" maxlength="160" value="${esc(pv.contact || "")}" placeholder="correo o teléfono de la liga"></label>
       <label class="opt"><input type="checkbox" name="minors"${pv.minors ? " checked" : ""}><span>En esta liga juegan menores de edad (no se publican nombres de jugadores)</span></label>
+      ${OCR.server ? `<label class="opt"><input type="checkbox" name="reader"${pv.reader ? " checked" : ""}><span>Permitir leer actas con un servicio externo (se agrega al aviso)</span></label>` : ""}
       <button class="btn" type="submit">Guardar aviso</button></form>
       <p class="hint">La plantilla es un punto de partida, no un documento legal: tiene partes entre [corchetes] que la liga debe completar y revisar con quien la asesore. La app no garantiza el cumplimiento de ninguna ley.</p>`);
   }
@@ -140,7 +145,8 @@ export const forms = {
     await api.setPublicPage(ctx.id, s); toast("Página pública guardada"); done(ctx);
   },
   async privacy(ctx, f, fd) {
-    const r = await api.setPrivacy(ctx.id, { notice: fd.get("notice"), contact: fd.get("contact"), minors: fd.get("minors") === "on" });
+    const reader = fd.get("reader") === "on"; let notice = String(fd.get("notice") || "").trim(); if (reader && notice && !/servicio externo/i.test(notice)) notice += "\n\n" + LECTURA;
+    const r = await api.setPrivacy(ctx.id, { reader, notice, contact: fd.get("contact"), minors: fd.get("minors") === "on" });
     toast(`Aviso guardado (versión ${r.version})`); done(ctx);
   },
   async adminvite(ctx, f, fd) {

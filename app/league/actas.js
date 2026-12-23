@@ -6,7 +6,7 @@ import { btn, chip, dtime, toast } from "../ui.js";
 import { shrinkImage } from "../ui.js";
 import * as sheet from "../sheet.js";
 import { parseActa } from "../ocr/parse.js";
-import { ENGINES, available, read } from "../ocr/engines.js";
+import { ENGINES, available, faltaAviso, read, SinLectura } from "../ocr/engines.js";
 
 // Lo que salió de una lectura automática o de interpretar un texto se revisa punto por punto: cada dato lleva su casilla y sin todas no se confirma.
 const visto = (t) => (M.auto ? `<label class="opt rev"><input type="checkbox" name="visto"><span>${t}</span></label>` : "");
@@ -28,10 +28,10 @@ export async function openActas(ctx, match, home, away) {
 
 async function review(a) {
   M.acta = a; M.photo = await api.actaUrl(a.path);
-  const d = a.draft || {}, engines = available(); M.auto = !!a.draft && (a.engine !== "manual" || !!(a.ocr_text || "").trim());
+  const acepta = !!(await api.privacyState(M.ctx.id).catch(() => ({}))).reader, d = a.draft || {}, engines = available(acepta); M.auto = !!a.draft && (a.engine !== "manual" || !!(a.ocr_text || "").trim());
   sheet.open("Revisar acta", `${M.home.name} vs ${M.away.name}`, `${M.photo ? `<a href="${esc(M.photo)}" target="_blank" rel="noopener"><img class="acta-img" src="${esc(M.photo)}" alt="Foto del acta"></a>` : `<p class="hint">No se pudo cargar la foto.</p>`}
     <div class="row-acts">${engines.filter((x) => x !== "manual").map((x) => btn(ENGINES[x].label, `data-kj="read" data-v="${x}"`, "ghost")).join("")}</div>
-    <p class="hint" id="eng-note">Puedes capturar mirando la foto${engines.length > 1 ? " o intentar la lectura automática (siempre revísala)" : ""}.</p>
+    <p class="hint" id="eng-note">Puedes capturar mirando la foto${engines.length > 1 ? " o intentar la lectura automática (siempre revísala)" : ""}.${faltaAviso(acepta) ? " Para usar el lector con servicio, la liga lo acepta primero en Ajustes, en Privacidad." : ""}</p>
     <label>Texto del acta (opcional: pégalo o escríbelo, o aparece al leer la foto)<textarea name="text" form="actaform" rows="4" maxlength="8000" placeholder="Marcador: 2 - 1&#10;Gol: Pepe (${esc(M.home.name)})&#10;Amarilla: Tito (${esc(M.away.name)})">${esc(a.ocr_text || "")}</textarea></label>
     <div class="row-acts">${btn("Interpretar texto", 'data-kj="parse"', "ghost")}</div>
     <p class="msg warn" id="warns" hidden></p>
@@ -81,7 +81,8 @@ sheet.wireNs("k", (k, el) => {
     }
     if (k === "read") {
       const eng = el.dataset.v, note = document.getElementById("eng-note"); note.textContent = ENGINES[eng].note + " Leyendo…";
-      const blob = await (await fetch(M.photo)).blob(), text = await read(eng, blob, await api.accessToken());
+      let text; try { text = await read(eng, eng === "browser" ? await (await fetch(M.photo)).blob() : null, await api.accessToken(), M.acta.id); }
+      catch (e) { if (!(e instanceof SinLectura)) { note.textContent = "No se pudo leer. Puedes capturarla a mano; la foto ya quedó guardada."; throw e; } note.textContent = e.message; toast("No se pudo leer la foto", true); return; }
       document.querySelector("#sheet [name=text]").value = text; M.engine = eng; note.textContent = ENGINES[eng].note;
       document.querySelector("#sheet [data-kj=parse]").click(); return;
     }

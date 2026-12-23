@@ -25,6 +25,8 @@ Si el repositorio ya es privado, `http_get` no lo alcanza: pega el contenido de 
 
 **3. Función «alta»** (`supabase/functions/alta`), publicada sin exigir sesión (`verify_jwt = false`). Crea la cuenta con correo y contraseña lista para entrar. Hace falta porque el correo incluido en Supabase solo llega a la gente del propio proyecto: los jugadores no recibirían la confirmación.
 
+**Función «leer-acta»** (`supabase/functions/leer-acta`): lectura gratis de actas. Está preparada y apagada; no hace falta para arrancar. Cómo se enciende: `docs/ACTAS.md`.
+
 **4. Conexión.** En `ligas/<liga>/liga.json`: `"conexion": { "url": "https://xxxx.supabase.co", "key": "sb_publishable_...", "alta": true, "google": false }` y luego `node herramientas/poner-liga.mjs`. **Nunca** la clave secreta: el guion y las pruebas la rechazan.
 
 **5. Comprobar:** `verificar.sql` (todo OK), los avisos de seguridad de Supabase y la lista del punto 6 de abajo.

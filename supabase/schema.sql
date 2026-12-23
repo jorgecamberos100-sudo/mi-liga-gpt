@@ -2450,15 +2450,17 @@ create policy photos_liga_delete on storage.objects for delete using (bucket_id 
 -- Aviso de privacidad y datos de contacto por liga. La versión sube cada vez que cambia el texto: lo aceptado queda ligado a su versión.
 create or replace function public.set_privacy(l text, p jsonb) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare cur jsonb := coalesce((select settings->'privacy' from leagues where id = l), '{}'); nt text; ct text; mn boolean; v int;
+declare cur jsonb := coalesce((select settings->'privacy' from leagues where id = l), '{}'); nt text; ct text; mn boolean; v int; rd boolean;
 begin
   if not is_league_admin(l, 'settings') then raise exception 'Sin permiso'; end if;
   if p is null or jsonb_typeof(p) <> 'object' then raise exception 'Datos no válidos'; end if;
   nt := trim(coalesce(p->>'notice', '')); ct := left(trim(coalesce(p->>'contact', '')), 160); mn := coalesce((p->>'minors')::boolean, false);
   if length(nt) > 8000 or (length(nt) > 0 and length(nt) < 80) then raise exception 'El aviso debe tener entre 80 y 8000 caracteres'; end if;
   if length(nt) > 0 and length(ct) < 5 then raise exception 'Indica un contacto para dudas de privacidad'; end if;
+  rd := coalesce((p->>'reader')::boolean, false);   -- la liga deja leer actas con un servicio externo: el aviso tiene que decirlo
+  if rd and nt !~* 'servicio externo' then raise exception 'El aviso debe decir que el acta puede leerse con un servicio externo'; end if;
   v := coalesce((cur->>'version')::int, 0) + case when nt is distinct from coalesce(cur->>'notice', '') then 1 else 0 end;
-  update leagues set settings = jsonb_set(settings, '{privacy}', jsonb_build_object('notice', nullif(nt, ''), 'contact', nullif(ct, ''), 'minors', mn, 'version', v, 'updated_at', now())) where id = l;
+  update leagues set settings = jsonb_set(settings, '{privacy}', jsonb_build_object('notice', nullif(nt, ''), 'contact', nullif(ct, ''), 'minors', mn, 'version', v, 'updated_at', now()) || case when rd then '{"reader": true}'::jsonb else '{}'::jsonb end) where id = l;
   if mn then update leagues set settings = jsonb_set(settings, '{public,names}', '"off"') where id = l and settings ? 'public'; end if;
   perform log_action(l, 'privacy.update', jsonb_build_object('version', v, 'minors', mn));
   return jsonb_build_object('version', v);
@@ -2469,6 +2471,24 @@ begin
   if not is_league_admin(l) then raise exception 'Sin permiso'; end if;
   return jsonb_build_object('notice', null, 'contact', null, 'minors', false, 'version', 0) || coalesce((select settings->'privacy' from leagues where id = l), '{}');
 end $$;
+
+-- Lectura de actas con un servicio externo (función "leer-acta"). Antes de mandar una foto se pasa por aquí: permiso de resultados, acta pendiente,
+-- aviso de privacidad que lo diga y topes (20 por persona cada hora, 80 por liga al día). Devuelve la ruta de la foto y los nombres de los equipos.
+create or replace function public.acta_read_take(aid uuid) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare a acta_uploads; m league_matches;
+begin
+  select * into a from acta_uploads where id = aid;
+  if a.id is null or not is_league_admin(a.league_id, 'results') then raise exception 'Sin permiso'; end if;
+  if not league_feature(a.league_id, 'actas') then raise exception 'Tu plan no incluye esa función'; end if;
+  if a.status <> 'pending' then return jsonb_build_object('ok', false, 'error', 'datos'); end if;
+  if not coalesce((select (settings->'privacy'->>'reader')::boolean and settings->'privacy'->>'notice' ~* 'servicio externo' from leagues where id = a.league_id), false) then return jsonb_build_object('ok', false, 'error', 'aviso'); end if;
+  if not rate_ok('acta-read', auth.uid()::text, 20, 3600) or not rate_ok('acta-read-liga', a.league_id, 80, 86400) then return jsonb_build_object('ok', false, 'error', 'tope'); end if;
+  select * into m from league_matches where id = a.match_id;
+  return jsonb_build_object('ok', true, 'path', a.path, 'home', (select name from tournament_teams where id = m.home_id), 'away', (select name from tournament_teams where id = m.away_id));
+end $$;
+revoke all on function public.acta_read_take(uuid) from public, anon;
+grant execute on function public.acta_read_take(uuid) to authenticated;
 
 -- Derecho a borrar: se quitan nombre, fecha de nacimiento, documento y foto; queda un registro anónimo para no romper el historial.
 -- Devuelve la ruta de la foto para que la app la borre del almacén. Los nombres escritos a mano en actas y goles no se tocan (son resultados).

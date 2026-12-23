@@ -38,11 +38,15 @@ check("tope de eventos", r.events.length <= 100, r.events.length);
 let seen;
 const fake = (resp, status = 200) => async (url, o) => { seen = { url, o }; return { ok: status < 400, status, json: async () => resp }; };
 const blob = new Blob(["x"], { type: "image/jpeg" });
-check("servidor: envía imagen y token, devuelve texto", (await readServer("https://x/ocr", blob, "TOK", fake({ text: "Marcador 1-0" }))) === "Marcador 1-0" && seen.o.headers.Authorization === "Bearer TOK" && seen.o.method === "POST");
+check("servidor: envía qué acta y el token, devuelve texto", (await readServer("https://x/ocr", "ID", "TOK", fake({ text: "Marcador 1-0" }))) === "Marcador 1-0" && seen.o.headers.Authorization === "Bearer TOK" && seen.o.method === "POST" && seen.o.body === '{"acta":"ID"}');
 let err = null; try { await readServer("https://x/ocr", blob, "T", fake({}, 500)); } catch (e) { err = e.message; }
 check("servidor: error legible", err && err.includes("500"), err);
 err = null; try { await readServer("https://x/ocr", blob, "T", fake({ nope: 1 })); } catch (e) { err = e.message; }
 check("servidor: respuesta rara se rechaza", err && err.includes("inesperado"), err);
+err = null; try { await readServer("https://x/ocr", "ID", "T", fake({ error: "lleno" }, 503)); } catch (e) { err = e.message; }
+check("servidor lleno: lo dice y ofrece el celular y la captura a mano", /lleno/.test(err) && /con el celular/.test(err) && /a mano/.test(err) && /ya quedó guardada/.test(err), err);
+err = null; try { await readServer("https://x/ocr", "ID", "T", async () => { throw new TypeError("red"); }); } catch (e) { err = e.message; }
+check("sin red hacia el servicio: también queda la captura a mano", /a mano/.test(err || ""), err);
 let terminated = false;
 const txt = await readBrowser(blob, async () => ({ createWorker: async () => ({ recognize: async () => ({ data: { text: "Gol: Pepe" } }), terminate: async () => { terminated = true; } }) }));
 check("navegador: lee y libera el motor", txt === "Gol: Pepe" && terminated);
