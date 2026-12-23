@@ -1,0 +1,14 @@
+<!doctype html><meta charset="utf-8"><title>Escudos pintados en el pasto</title><link rel="stylesheet" href="../styles/app.css"><link rel="stylesheet" href="../styles/reforma.css">
+<style>body{margin:0;background:#222;display:flex;gap:12px;padding:12px;flex-wrap:wrap}.c{width:280px}</style>
+<!-- Comprueba, sin subir archivos, cómo queda el escudo de un equipo según su forma y su fondo. -->
+<body><script type="module">
+import { pintable } from "../app/reforma/pasto.js";
+const S = (w, h, fondo, d) => "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${fondo ? `<rect width="${w}" height="${h}" fill="${fondo}"/>` : ""}${d}</svg>`);
+[["redondo, sin fondo", S(400, 400, "", '<circle cx="200" cy="200" r="190" fill="#96141e" stroke="#fff" stroke-width="16"/><path d="M200 70l35 100h105l-85 62 32 100-87-60-87 60 32-100-85-62h105z" fill="#fad23c"/>')],
+ ["alargado, fondo blanco", S(300, 480, "#fff", '<path d="M40 40H260V300L150 450 40 300Z" fill="#143c96" stroke="#111" stroke-width="12"/><path d="M60 60H240V130H60Z" fill="#fff"/><circle cx="150" cy="230" r="55" fill="#fff" stroke="#111" stroke-width="8"/>')],
+ ["ancho, fondo blanco", S(640, 280, "#fff", '<rect x="30" y="40" width="580" height="200" rx="60" fill="#0a783c" stroke="#e6be28" stroke-width="16"/><path d="M150 80l45 110h-90zM320 80l45 110h-90zM490 80l45 110h-90z" fill="#fff"/>')],
+ ["cuadrado, fondo negro", S(400, 400, "#000", '<circle cx="200" cy="200" r="150" fill="#ff7800" stroke="#fff" stroke-width="14"/>')],
+ ["cuadrado, sin orilla lisa", S(300, 300, "", '<rect width="300" height="150" fill="#c00"/><rect y="150" width="300" height="150" fill="#fff"/>')]].forEach(async ([n, u]) => {
+  const c = document.createElement("div"); c.className = "c"; c.innerHTML = `<p style="color:#fff;margin:0 0 6px">${n}</p><div class="pitch"><img class="pitch-wm ya" alt=""></div>`; document.body.append(c); c.querySelector("img").src = await pintable(u);
+});
+</script></body>
