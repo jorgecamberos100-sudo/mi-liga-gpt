@@ -27,6 +27,10 @@ export async function render(ctx) {
   const byP = new Map(reg.players.map((p) => [p.id, p])), cur = (pid) => reg.regs.find((r) => r.player_id === pid && ["pending", "active"].includes(r.status));
   const photos = new Map(await Promise.all(reg.players.filter((p) => p.photo_path).slice(0, 80).map(async (p) => [p.id, await api.playerPhotoUrl(p.photo_path).catch(() => null)])));
   const pend = reg.regs.filter((r) => r.status === "pending");
+  // Fotos que mandaron los jugadores desde su perfil cuando su credencial ya tenía una: la liga ve las dos y decide.
+  const nuevas = await Promise.all(reg.players.filter((p) => p.photo_new).slice(0, 30).map(async (p) => [p, await api.playerPhotoUrl(p.photo_new).catch(() => null)])), cara = (u) => `<span class="pl-ph">${u ? `<img src="${esc(u)}" alt="">` : "·"}</span>`;
+  const newCard = nuevas.length ? card("Fotos nuevas de jugadores", `<p class="hint">A la izquierda, la de su credencial. A la derecha, la que mandó desde su perfil del equipo.</p>` + nuevas.map(([p, u]) => `<div class="cl-row static pl ph2">${cara(photos.get(p.id))}<i aria-hidden="true">→</i>${cara(u)}<span><b>${esc(p.name)}</b><small>${esc((cur(p.id) && tname(cur(p.id).team_id)) || "")}</small></span>
+    <span class="acts">${btn("Usar la nueva", `data-la="phnew" data-id="${esc(p.id)}"`)}${btn("Dejar la actual", `data-la="phold" data-id="${esc(p.id)}"`, "ghost")}</span></div>`).join("")) : "";
   const needs = (p) => [S.rules.photo === "required" && !p.photo_path && "foto", S.rules.doc === "required" && !p.doc_norm && "documento"].filter(Boolean);
 
   const pendCard = pend.length ? card("Por revisar", pend.map((r) => { const p = byP.get(r.player_id) || {}; const miss = needs(p);
@@ -41,7 +45,7 @@ export async function render(ctx) {
     <p class="hint">Un jugador existe una sola vez en el padrón de la liga (mismo documento, o mismo nombre y fecha de nacimiento) y solo puede estar en un equipo por torneo.</p>`);
 
   const list = reg.players.map((p) => { const r = cur(p.id), a = age(p.birth_date), ph = photos.get(p.id), st = ST[p.status] || ["na", p.status || "—"];
-    return `<div class="cl-row static pl" data-n="${esc(p.norm)}"><span class="pl-ph">${ph ? `<img src="${esc(ph)}" alt="">` : "·"}</span><span><b>${esc(p.name)}</b><small>${esc([a != null && a + " años", r && tname(r.team_id) + (r.number != null ? " #" + r.number : ""), r && r.status === "pending" && "Pendiente"].filter(Boolean).join(" · "))}</small></span>
+    return `<div class="cl-row static pl" data-n="${esc(p.norm)}"><span class="pl-ph">${ph ? `<img src="${esc(ph)}" alt="">` : "·"}</span><span><b>${esc(p.name)}</b><small>${esc([a != null && a + " años", r && tname(r.team_id) + (r.number != null ? " #" + r.number : ""), r && r.status === "pending" && "Pendiente", p.photo_path && p.photo_src === "player" && "Foto del jugador"].filter(Boolean).join(" · "))}</small></span>
       <span class="acts">${a != null && a < 18 ? chip("Menor", "due") : ""}${chip(st[1], st[0])}${btn("Editar", `data-la="edit" data-id="${esc(p.id)}"`, "ghost")}${btn("Plan", `data-la="plan" data-id="${esc(p.id)}"`, "ghost")}
       ${r && r.status === "active" ? btn("Credencial", `data-la="cred1" data-id="${esc(r.id)}"`, "ghost") : ""}${r ? btn("Baja", `data-la="rm" data-id="${esc(r.id)}"`, "ghost") : ""}</span></div>`; }).join("");
   const padron = card("Padrón de la liga", reg.players.length ? `<label class="fld-inline">Buscar<input type="search" data-search placeholder="Nombre del jugador" value="${esc(find)}"></label><div id="pl-list">${list}</div>` : empty("Todavía no hay jugadores."));
@@ -55,7 +59,7 @@ export async function render(ctx) {
 
   const inT = teams.filter((t) => t.tournament_id === tid);
   const credCard = card("Credenciales", tours.length ? `<label class="fld-inline">Torneo<select data-la-change="jtour">${tours.map((t) => `<option value="${esc(t.id)}"${t.id === tid ? " selected" : ""}>${esc(t.name)}</option>`).join("")}</select></label>
-    <p class="hint">Se imprimen con los colores y el logo de tu liga (en Ajustes). Llevan nombre, número, equipo, torneo, foto y un código; no llevan documento ni fecha de nacimiento.</p>
+    <p class="hint">Se imprimen con los colores y el logo de tu liga (en Ajustes). Llevan nombre, número, equipo, torneo, foto y un código; no llevan documento ni fecha de nacimiento. La foto que el jugador sube en su equipo sale también aquí; puedes cambiarla en Editar.</p>
     <div class="row-acts">${inT.map((t) => btn("Hoja: " + t.name, `data-la="credTeam" data-id="${esc(t.id)}"`, "ghost")).join("")}${inT.length ? btn("Todo el torneo", 'data-la="credAll"') + btn("Planillas para el partido (PDF)", 'data-la="rosters"', "ghost") : ""}</div>` : empty("Aún no hay torneos."));
 
   const rulesCard = card("Reglas de registro", canSet ? `<form data-lf="rules" class="fld"><div class="two"><label>Foto<select name="photo">${Object.entries(LEVEL).map(([k, v]) => `<option value="${k}"${k === rules.photo ? " selected" : ""}>${v}</option>`).join("")}</select></label>
@@ -63,7 +67,7 @@ export async function render(ctx) {
     <p class="hint">Todo lo que mandan los delegados y los enlaces espera tu aprobación antes de entrar a un equipo.</p><button class="btn" type="submit">Guardar reglas</button></form>
     <p class="hint">Si pides foto o documento, no se puede activar a un jugador que no lo tenga.</p>`
     : `<p>Foto: ${LEVEL[rules.photo]} · Documento: ${LEVEL[rules.doc]}</p>`);
-  return top + pendCard + padron + linkCard + credCard + rulesCard;
+  return top + pendCard + newCard + padron + linkCard + credCard + rulesCard;
 }
 
 const done = (ctx) => (ctx.reload(), undefined);
@@ -95,13 +99,16 @@ export const actions = {
       <button class="btn ghost" type="button" data-jj="forget" data-id="${esc(p.id)}">Borrar datos de ${esc(p.name)}</button></details>`);
   },
   async approve(ctx, el) {
-    const reg = S.regs.find((x) => x.id === el.dataset.id), p = S.players.find((x) => x.id === reg.player_id);
+    const reg = S.regs.find((x) => x.id === el.dataset.id), p = S.players.find((x) => x.id === reg.player_id), ph = p.photo_path && await api.playerPhotoUrl(p.photo_path).catch(() => null);
     sheet.open("Aprobar registro", `${p.name} · ${tname(reg.team_id)}`, `<form data-jform="approve" class="fld"><input type="hidden" name="id" value="${esc(reg.id)}"><input type="hidden" name="player" value="${esc(p.id)}">
       <label>Número de camiseta (opcional)<input name="number" type="number" min="0" max="99"></label>
+      ${ph ? `<div class="cl-row static pl"><span class="pl-ph gr"><img src="${esc(ph)}" alt=""></span><span><b>Foto de su credencial</b><small>${p.photo_src === "player" ? "La subió el jugador" : "La puso la liga"}</small></span></div>` : ""}
       ${S.rules.photo === "off" ? "" : `<label>${p.photo_path ? "Cambiar foto (opcional)" : "Foto" + (S.rules.photo === "required" ? " (obligatoria)" : " (opcional)")}<input type="file" name="photo" accept="image/*" capture="environment"${S.rules.photo === "required" && !p.photo_path ? " required" : ""}></label>`}
       ${S.rules.doc === "required" && !p.doc_norm ? `<label>Documento (obligatorio)<input name="doc" required maxlength="30"></label>` : ""}
       <button class="btn" type="submit">Aprobar y activar</button></form>`);
   },
+  async phnew(ctx, el) { await api.decidePlayerPhoto(ctx.id, el.dataset.id, true); toast("Foto cambiada en su credencial"); done(ctx); },
+  async phold(ctx, el) { await api.decidePlayerPhoto(ctx.id, el.dataset.id, false, (S.players.find((x) => x.id === el.dataset.id) || {}).photo_new); toast("Se queda la foto actual"); done(ctx); },
   async reject(ctx, el) { const why = prompt("Motivo (opcional, queda en el historial):"); if (why === null) return; await api.decideRegistration(ctx.id, el.dataset.id, false, null, why); toast("Registro rechazado"); done(ctx); },
   async rm(ctx, el) { const why = prompt("Motivo de la baja (queda en el historial):"); if (why === null) return; await api.removeRegistration(ctx.id, el.dataset.id, why); toast("Baja registrada"); done(ctx); },
   async cred1(ctx, el) { await printSel([S.regs.find((x) => x.id === el.dataset.id)]); },
