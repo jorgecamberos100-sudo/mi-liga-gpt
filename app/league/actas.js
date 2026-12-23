@@ -8,12 +8,14 @@ import * as sheet from "../sheet.js";
 import { parseActa } from "../ocr/parse.js";
 import { ENGINES, available, read } from "../ocr/engines.js";
 
+// Lo que salió de una lectura automática o de interpretar un texto se revisa punto por punto: cada dato lleva su casilla y sin todas no se confirma.
+const visto = (t) => (M.auto ? `<label class="opt rev"><input type="checkbox" name="visto"><span>${t}</span></label>` : "");
 let M = null;   // { ctx, match, home:{id,name}, away:{id,name}, acta, photo }
 const STATE = { pending: chip("Pendiente", "due"), confirmed: chip("Confirmada", "ok"), discarded: chip("Descartada", "na") };
 
 const evRow = (e = {}) => `<div class="ev"><select name="ev_team" aria-label="Equipo">${[M.home, M.away].map((t) => `<option value="${esc(t.id)}"${e.team === t.id ? " selected" : ""}>${esc(t.name)}</option>`).join("")}</select>
   <input name="ev_player" maxlength="60" placeholder="Jugador" aria-label="Jugador" value="${esc(e.player || "")}">
-  <select name="ev_kind" aria-label="Tipo">${[["goal", "Gol"], ["own_goal", "Autogol"], ["yellow", "Amarilla"], ["red", "Roja"]].map(([v, l]) => `<option value="${v}"${v === (e.kind || "goal") ? " selected" : ""}>${l}</option>`).join("")}</select></div>`;
+  <select name="ev_kind" aria-label="Tipo">${[["goal", "Gol"], ["own_goal", "Autogol"], ["yellow", "Amarilla"], ["red", "Roja"]].map(([v, l]) => `<option value="${v}"${v === (e.kind || "goal") ? " selected" : ""}>${l}</option>`).join("")}</select>${visto("Revisado")}</div>`;
 
 export async function openActas(ctx, match, home, away) {
   M = { ctx, match, home, away, acta: null, photo: null };
@@ -26,7 +28,7 @@ export async function openActas(ctx, match, home, away) {
 
 async function review(a) {
   M.acta = a; M.photo = await api.actaUrl(a.path);
-  const d = a.draft || {}, engines = available();
+  const d = a.draft || {}, engines = available(); M.auto = !!a.draft && (a.engine !== "manual" || !!(a.ocr_text || "").trim());
   sheet.open("Revisar acta", `${M.home.name} vs ${M.away.name}`, `${M.photo ? `<a href="${esc(M.photo)}" target="_blank" rel="noopener"><img class="acta-img" src="${esc(M.photo)}" alt="Foto del acta"></a>` : `<p class="hint">No se pudo cargar la foto.</p>`}
     <div class="row-acts">${engines.filter((x) => x !== "manual").map((x) => btn(ENGINES[x].label, `data-kj="read" data-v="${x}"`, "ghost")).join("")}</div>
     <p class="hint" id="eng-note">Puedes capturar mirando la foto${engines.length > 1 ? " o intentar la lectura automática (siempre revísala)" : ""}.</p>
@@ -35,6 +37,7 @@ async function review(a) {
     <p class="msg warn" id="warns" hidden></p>
     <form id="actaform" data-kform="draft" class="fld"><div class="two"><label>${esc(M.home.name)}<input name="hg" type="number" min="0" max="99" required value="${esc(d.hg ?? "")}"></label><label>${esc(M.away.name)}<input name="ag" type="number" min="0" max="99" required value="${esc(d.ag ?? "")}"></label></div>
       ${M.match.stage === "knockout" ? `<div class="two"><label>Penales ${esc(M.home.name)}<input name="hp" type="number" min="0" max="99" value="${esc(d.hp ?? "")}"></label><label>Penales ${esc(M.away.name)}<input name="ap" type="number" min="0" max="99" value="${esc(d.ap ?? "")}"></label></div><p class="hint">Eliminatoria: si empatan, escribe los penales.</p>` : ""}
+      <div id="vmar">${visto("El marcador es el de la foto")}</div>
       <h3>Goles y tarjetas</h3><div id="evs">${(d.events || []).map(evRow).join("")}</div><button type="button" class="btn sm ghost" data-kj="evadd">+ Agregar gol o tarjeta</button>
       <label>Nota<input name="notes" maxlength="500" value="${esc(d.note || "")}"></label>
       <p class="hint">Lo que ves aquí es un borrador. Al confirmar se registra como resultado oficial y queda en la bitácora con la foto de respaldo.</p>
@@ -49,6 +52,13 @@ function draftFrom(f) {
 }
 
 const form = () => document.getElementById("actaform");
+// Falta palomear: avisa qué, y lleva ahí.
+function falta() {
+  const c = [...form().querySelectorAll("[name=visto]")].filter((x) => !x.checked); if (!c.length) return false;
+  const n = c.filter((x) => x.closest(".ev")).length, m = c.length - n;
+  toast(`Antes de registrar, compara con la foto y marca ${[m ? "el marcador" : "", n ? (n === 1 ? "el renglón que falta" : `los ${n} renglones que faltan`) : ""].filter(Boolean).join(" y ")}.`, true);
+  c[0].closest(".rev").scrollIntoView({ block: "center", behavior: "smooth" }); return true;
+}
 async function saveDraft() {
   const { draft, text } = draftFrom(form());
   if (draft.hg === null || draft.ag === null) throw new Error("Falta el marcador en el borrador");
@@ -59,10 +69,12 @@ sheet.wireNs("k", (k, el) => {
   sheet.guard(async () => {
     if (k === "review") return review(M.list.find((a) => a.id === el.dataset.id));
     if (k === "view") { const u = await api.actaUrl(M.list.find((a) => a.id === el.dataset.id).path); if (u) window.open(u, "_blank", "noopener"); return; }
-    if (k === "evadd") { document.querySelector("#sheet #evs").insertAdjacentHTML("beforeend", evRow()); return; }
+    if (k === "evadd") { document.querySelector("#sheet #evs").insertAdjacentHTML("beforeend", (() => { const a = M.auto; M.auto = false; const h = evRow(); M.auto = a; return h; })()); return; }   // lo que se escribe a mano ya lo vio quien lo escribe
     if (k === "parse") {
       const t = document.querySelector("#sheet [name=text]").value, r = parseActa(t, M.home, M.away), f = form();
+      M.auto = r.hg !== null || r.events.length > 0;
       if (r.hg !== null) { f.hg.value = r.hg; f.ag.value = r.ag; }
+      document.getElementById("vmar").innerHTML = visto("El marcador es el de la foto");
       f.querySelector("#evs").innerHTML = r.events.map(evRow).join(""); M.engine = M.engine === "manual" && !t.trim() ? "manual" : M.engine;
       const w = document.getElementById("warns"); w.hidden = !r.warnings.length; w.textContent = r.warnings.join(" ");
       toast(r.hg === null ? "No se encontró el marcador" : "Texto interpretado: revisa todo antes de confirmar", r.hg === null); return;
@@ -74,6 +86,7 @@ sheet.wireNs("k", (k, el) => {
       document.querySelector("#sheet [data-kj=parse]").click(); return;
     }
     if (k === "confirm") {
+      if (falta()) return;
       if (!confirm(`¿Confirmar el acta? ${M.home.name} ${form().hg.value} - ${form().ag.value} ${M.away.name} pasa a ser el resultado oficial.`)) return;
       await saveDraft(); await api.confirmActa(M.ctx.id, M.acta.id); sheet.close(); toast("Resultado registrado desde el acta"); M.ctx.reload(); return;
     }
