@@ -17,7 +17,7 @@ async def main():
     async def finge(menu): await pg.evaluate(f"({FINGE})({'true' if menu else 'false'})")
     await pg.goto(R + "?modo=app#/w/inicio"); await pg.wait_for_selector(".ap-n a"); await pg.wait_for_function("(JSON.parse(localStorage.getItem('demo-db') || '{}').leagues || []).length > 0"); L = await pg.evaluate("JSON.parse(localStorage.getItem('demo-db')).leagues[0].id")
     # --- el público y el jugador no ven el botón
-    await sesion(None); await pg.goto(R + "?modo=web#/w/t/primera/tabla"); await pg.wait_for_selector("table"); await pg.wait_for_timeout(800)
+    await sesion(None); await pg.goto(R + "?modo=web#/w/t/primera/liga"); await pg.wait_for_selector("table"); await pg.wait_for_timeout(800)
     check("el público no ve el botón", await pg.locator("[data-fbk]").count() == 0)
     # --- la liga, desde su panel
     await sesion("liga"); await pg.goto(R + "?modo=app#/w/inicio"); await pg.wait_for_selector(".ap-n a")

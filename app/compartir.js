@@ -86,13 +86,13 @@ export const hayDatos = (tipo, T) => !!T && (tipo === "tabla" ? !!(T.tabla && T.
 export async function abrir(tipo, T) {
   if (!hayDatos(tipo, T)) return toast(tipo === "tabla" ? "Este torneo todavía no tiene tabla para compartir." : "Este torneo todavía no tiene goleo para compartir.", true);
   const L = await archivo(), nombre = `${tipo}-${T.id}.jpg`; S = null;
-  sheet.open("Compartir en Facebook", `${tipo === "tabla" ? "Tabla" : "Goleo"} · ${T.nombre}`, `<div class="fbk"><div class="fbk-v"><p class="hint">Armando la imagen…</p></div></div>`);
+  sheet.open("Compartir", `${tipo === "tabla" ? "Tabla" : "Goleo"} · ${T.nombre}`, `<div class="fbk"><div class="fbk-v"><p class="hint">Armando la imagen…</p></div></div>`);
   const c = await pintar(tipo, T), blob = await new Promise((ok) => c.toBlob(ok, "image/jpeg", .93)), file = new File([blob], nombre, { type: "image/jpeg" }), url = URL.createObjectURL(blob);
   // En el celular se abre el menú de compartir con la imagen puesta. Donde ese menú no existe (casi toda computadora) se guarda la imagen y se abre la página de la liga.
   let menu = false; try { menu = matchMedia("(pointer: coarse)").matches && !!navigator.canShare && navigator.canShare({ files: [file] }); } catch (e) { /* sin menú */ }
   S = { L, file, url, nombre, menu }; const caja = document.querySelector("#sheet .fbk"); if (!caja) return URL.revokeObjectURL(url);
   caja.innerHTML = `<div class="fbk-v"><img src="${url}" alt="${esc(texto(tipo, T, L))}"></div>
-    <div class="fbk-d"><label class="fld-t">Texto de la publicación<textarea name="fbtexto" rows="4" maxlength="600">${esc(texto(tipo, T, L))}</textarea></label>
+    <div class="fbk-d"><label class="fld-t">Texto de la publicación<textarea name="fbtexto" rows="3" maxlength="600">${esc(texto(tipo, T, L))}</textarea></label>
     <button type="button" class="btn" data-xj="publicar">${menu ? "Compartir en Facebook" : "Guardar imagen y abrir Facebook"}</button>
     <ol class="fbk-p">${menu ? `<li>Elige <b>Facebook</b> en el menú que se abre.</li><li>Deja el dedo donde se escribe y toca <b>Pegar</b>: el texto ya va copiado.</li><li>Toca <b>Publicar</b>.</li>` : `<li>Se guarda la imagen y se abre el Facebook de la liga.</li><li>Agrega la foto y pega el texto, que ya va copiado.</li><li>Toca <b>Publicar</b>.</li>`}</ol>
     <p class="hint">Para que salga en la página de la liga y no en tu perfil, cambia a la página dentro de Facebook antes de publicar. Nada se publica sin que tú lo toques.</p>
