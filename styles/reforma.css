@@ -115,6 +115,7 @@ body.compacta { --fw: 62vw; --alto: calc(var(--fw) * .5); --g: calc(var(--sa) + 
 .mc.pd { font: 700 13px/1.1 var(--texto); background: #26262e; white-space: normal; padding: 8px 13px; } .ct .gb { color: #fff; font-weight: 600; text-wrap: balance; }
 .jns { display: flex; flex-wrap: wrap; gap: 6px; padding: 14px 12px; justify-content: center; } .jns button { min-width: 46px; min-height: 42px; padding: 0 14px; border: 0; background: #1e1e25; color: #fff; font: 700 15px var(--texto); cursor: pointer; } .jns button[aria-pressed="true"] { background: var(--azul); }
 
+@media (max-width: 420px) { .pt { gap: 4px; padding-inline: 8px; } .pt .eq { gap: 7px; font-size: 13.8px; } .pt .es { width: 26px; height: 30px; } .pt .es.ini i { font-size: 11px !important; } }
 /* parche del equipo mientras no haya escudo */
 .es { flex: none; width: 30px; height: 34px; object-fit: contain; display: inline-grid; place-items: center; }
 .es.ini { background: var(--e); color: var(--t); clip-path: polygon(50% 0, 100% 12%, 100% 62%, 50% 100%, 0 62%, 0 12%); } .es.ini i { font: italic 900 12.5px/1 var(--letra) !important; font-stretch: 100%; transform: translateY(-1px); color: inherit; }
@@ -148,7 +149,7 @@ body.compacta { --fw: 62vw; --alto: calc(var(--fw) * .5); --g: calc(var(--sa) + 
 .eqs { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); } .ec { background: var(--panel); padding: 20px 10px 16px; display: grid; justify-items: center; gap: 7px; text-align: center; text-decoration: none; align-content: start; clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 0 100%); transition: background .2s; } .ec:hover { background: #1b1b21; } .ec[hidden] { display: none; } .ec b { font-weight: 750; font-size: 15.5px; line-height: 1.15; margin-top: 4px; } .ec small { color: var(--muted); font-size: 13px; }
 
 /* equipo */
-.ce { display: flex; align-items: center; gap: 12px; } .ce > div { min-width: 0; } .por .ce h1 { font-size: clamp(17px, 5vw, 60px); } .ce .es.xl { width: 58px; height: 66px; } .ce .es.ini.xl i { font-size: 22px !important; } @media (max-aspect-ratio: 1/1) { .por .ce { max-width: 60vw; } }
+.ce { display: flex; align-items: center; gap: 12px; } .ce > div { min-width: 0; } .por .ce h1 { font-size: clamp(14px, min(5.4vw, calc((60vw - 74px) / (var(--l, 9) * .86))), 60px); } .ce .es.xl { width: 58px; height: 66px; } .ce .es.ini.xl i { font-size: 22px !important; } @media (max-aspect-ratio: 1/1) { .por .ce { max-width: 60vw; } }
 .cu > .sts { margin-bottom: -6px; } .cu > .sts a { text-shadow: 0 1px 8px #000; }
 .up p { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 0 18px 10px; color: var(--muted); font-size: 13.5px; } .up p b { color: #fff; } .up div { display: flex; align-items: center; gap: 12px; padding: 12px 18px; background: #141419; } .up div b { font-weight: 700; font-size: 17px; flex: 1; } .up strong { font: italic 900 30px/1 var(--letra); } .up > small { display: block; padding: 10px 18px 16px; color: var(--naranja); font-size: 14px; }
 .lugar { display: flex; align-items: baseline; gap: 12px; padding: 2px 18px 20px; } .lugar b { font: italic 900 46px/1 var(--letra); font-stretch: 115%; } .lugar span { color: var(--muted); }

@@ -207,7 +207,7 @@ const vEquipos = (T) => `<section class="tj"><header class="tj-h"><h2>${T.equipo
 function vEquipo(T, e, sub) {
   const ps = T.partidos.filter((p) => p.local === e.nombre || p.visita === e.nombre), hechos = ps.filter((p) => jugado(p) || paso(p)), u = hechos[hechos.length - 1], prox = ps.filter((p) => !hechos.includes(p));
   const tabs = { resumen: "Resumen", plantilla: "Plantilla", calendario: "Calendario" }, S = tabs[sub] ? sub : "resumen", tf = T.tabla && T.tabla.filas.findIndex((f) => f.equipo === e.nombre), gs = T.goleo.filter((g) => g.equipo === e.nombre);
-  const tabsH = `<nav class="sts" aria-label="Secciones del equipo">${Object.entries(tabs).map(([k, v]) => `<a href="${rutaEq(T.id, e.nombre, k)}"${k === S ? ' aria-current="page"' : ""}>${v}</a>`).join("")}</nav>`, cab = `<div class="por-t ce">${escudo(T, e.nombre, "xl")}<div><h1>${esc(e.nombre)}</h1><p>${esc(T.nombre)}</p><p>${esc(T.temporada)}</p></div></div>`;
+  const tabsH = `<nav class="sts" aria-label="Secciones del equipo">${Object.entries(tabs).map(([k, v]) => `<a href="${rutaEq(T.id, e.nombre, k)}"${k === S ? ' aria-current="page"' : ""}>${v}</a>`).join("")}</nav>`, cab = `<div class="por-t ce" style="--l:${Math.max(...e.nombre.split(/\s+/).map((w) => w.length), 6)}">${escudo(T, e.nombre, "xl")}<div><h1>${esc(e.nombre)}</h1><p>${esc(T.nombre)}</p><p>${esc(T.temporada)}</p></div></div>`;
   let c;
   if (S === "calendario") c = tarjeta("Calendario", lista(T, ps, "Todavía no están cargados los partidos de este equipo."));
   else if (S === "plantilla") c = tarjeta("Plantilla", (e.jugadores || []).length ? `<ul class="plt">${e.jugadores.map((j) => `<li><i>${esc(j.numero || "")}</i>${esc(j.nombre)}</li>`).join("")}</ul>` : vacio("El equipo todavía no registra a sus jugadores."));
