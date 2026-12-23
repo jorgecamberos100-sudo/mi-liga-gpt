@@ -1,5 +1,7 @@
 // Sección Jugadores: padrón central de la liga, registro (oficina, delegado, enlace), aprobaciones, baja y credenciales.
 import { esc } from "../util.js";
+import * as camara from "../camara.js";
+import { marca } from "./identificacion.js";
 import { api } from "../cloud.js";
 import * as dup from "./duplicados.js";
 import { nacio } from "./persona.js";
@@ -53,6 +55,7 @@ export async function render(ctx) {
   const list = reg.players.map((p) => { const r = cur(p.id), a = age(p.birth_date), ph = photos.get(p.id), st = ST[p.status] || ["na", p.status || "—"];
     return `<div class="cl-row static pl" data-n="${esc(p.norm)}"><span class="pl-ph">${ph ? `<img src="${esc(ph)}" alt="">` : "·"}</span><span><b>${esc(p.name)}</b><small>${esc([a != null && a + " años", veces[p.norm] > 1 && "nació el " + nacio(p.birth_date), r && tname(r.team_id) + (r.number != null ? " #" + r.number : ""), r && r.status === "pending" && "Pendiente", p.photo_path && p.photo_src === "player" && "Foto del jugador"].filter(Boolean).join(" · "))}</small></span>
       <span class="acts">${a != null && a < 18 ? chip("Menor", "due") : ""}${chip(st[1], st[0])}
+      ${marca(p)}
       <a class="btn sm" href="#/liga/${esc(ctx.id)}/jugadores/${esc(p.id)}">Historial</a>
       ${btn("Editar", `data-la="edit" data-id="${esc(p.id)}"`, "ghost")}${btn("Plan", `data-la="plan" data-id="${esc(p.id)}"`, "ghost")}
       ${r && r.status === "active" ? btn("Credencial", `data-la="cred1" data-id="${esc(r.id)}"`, "ghost") : ""}${r ? btn("Baja", `data-la="rm" data-id="${esc(r.id)}"`, "ghost") : ""}</span></div>`; }).join("");
@@ -95,6 +98,7 @@ export const actions = {
       ${r.doc === "off" ? "" : `<label>Documento de identidad${r.doc === "required" ? " (obligatorio)" : " (opcional)"}<input name="doc" maxlength="30"${r.doc === "required" ? " required" : ""}></label>`}
       ${photoInput(r.photo)}<p class="hint">Si ya hay alguien parecido en la liga, te lo mostramos para que digas si es la misma persona.</p>
       ${consentFields(S.privacy, "attest")}<button class="btn" type="submit"${S.privacy ? "" : " disabled"}>Registrar</button></form>`);
+    camara.pon(document.querySelector("#sheet form"));
   },
   async edit(ctx, el) {
     const p = S.players.find((x) => x.id === el.dataset.id), r = S.rules;
@@ -106,6 +110,7 @@ export const actions = {
       <button class="btn" type="submit">Guardar</button></form>
       <details class="danger"><summary>Borrar sus datos personales</summary><p class="hint">Si el jugador (o su tutor) lo pide: se borran nombre, fecha de nacimiento, documento y foto, y se le da de baja. Queda un registro anónimo para no romper el historial. Los nombres escritos en actas y goles no se tocan. No se puede deshacer.</p>
       <button class="btn ghost" type="button" data-jj="forget" data-id="${esc(p.id)}">Borrar datos de ${esc(p.name)}</button></details>`);
+    camara.pon(document.querySelector("#sheet form"));
   },
   async approve(ctx, el) {
     if (dup.frena((S.regs.find((x) => x.id === el.dataset.id) || {}).player_id)) return;
@@ -116,6 +121,7 @@ export const actions = {
       ${S.rules.photo === "off" ? "" : `<label>${p.photo_path ? "Cambiar foto (opcional)" : "Foto" + (S.rules.photo === "required" ? " (obligatoria)" : " (opcional)")}<input type="file" name="photo" accept="image/*" capture="environment"${S.rules.photo === "required" && !p.photo_path ? " required" : ""}></label>`}
       ${S.rules.doc === "required" && !p.doc_norm ? `<label>Documento (obligatorio)<input name="doc" required maxlength="30"></label>` : ""}
       <button class="btn" type="submit">Aprobar y activar</button></form>`);
+    camara.pon(document.querySelector("#sheet form"));
   },
   async phnew(ctx, el) { await api.decidePlayerPhoto(ctx.id, el.dataset.id, true); toast("Foto cambiada en su credencial"); done(ctx); },
   async phold(ctx, el) { await api.decidePlayerPhoto(ctx.id, el.dataset.id, false, (S.players.find((x) => x.id === el.dataset.id) || {}).photo_new); toast("Se queda la foto actual"); done(ctx); },
