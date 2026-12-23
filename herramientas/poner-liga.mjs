@@ -27,8 +27,9 @@ pon(/(<link rel="icon" href=")[^"]*(">)/, C + "icons/favicon.png"); pon(/(<link 
 sale["index.html"] = x;
 const m = JSON.parse(lee("manifest.webmanifest")); Object.assign(m, { name: L.nombre, short_name: L.corto, description: `Torneos, resultados, tablas y equipos de la ${L.nombre}.` });
 m.icons = [192, 512].map((n) => ({ src: `${C}icons/icon-${n}.png`, sizes: `${n}x${n}`, type: "image/png", purpose: "any maskable" }));
-sale["manifest.webmanifest"] = JSON.stringify(m, null, 2) + "\n";
+sale["manifest.webmanifest"] = JSON.stringify(m, null, 2) + "\n"; sale["manifest-dia.webmanifest"] = JSON.stringify({ ...m, background_color: "#ffffff", theme_color: "#ffffff" }, null, 2) + "\n";
 const w = lee("sw.js"), linea = /^const LIGA = .*;$/m; if (!linea.test(w)) falla("la línea de la liga en sw.js");
 sale["sw.js"] = w.replace(linea, `const LIGA = "${C}", PROPIO = ${L.recorrido === "propio"}, COMUN = PROPIO ? LIGA : "";`);
 if (revisar) { const mal = Object.keys(sale).filter((f) => lee(f) !== sale[f]); if (mal.length) falla(`volver a correr poner-liga.mjs: ${mal.join(", ")} no está al día`); console.log("Liga al día: " + L.nombre); }
-else { for (const f in sale) writeFileSync(new URL(f, R), sale[f]); console.log("Lista: " + L.nombre); }
+else { for (const f in sale) writeFileSync(new URL(f, R), sale[f]); const D = await import("./dia.mjs"), con = !D.revisar().length; D.poner(con); // la versión clara solo se prende si esta liga tiene sus tomas de día
+  console.log("Lista: " + L.nombre + (con ? " (clara y oscura)" : " (oscura; faltan sus tomas de día)")); }

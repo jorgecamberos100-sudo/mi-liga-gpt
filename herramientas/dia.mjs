@@ -6,8 +6,10 @@ import { readFileSync, writeFileSync, existsSync, statSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 const R = join(dirname(fileURLToPath(import.meta.url)), ".."), lee = (f) => readFileSync(join(R, f));
-const FOTOS = ["dron.webp", "aerea.webp", "pasto.webp", "circulo.webp", "inscripcion.webp"].map((f) => ["img/entrada/" + f, "img/entrada/dia/" + f]);
-const VIDEO = ["dron-balon.mp4", "balon-dron.mp4", "cuadros-a.bin", "cuadros-b.bin"].map((f) => ["video/" + f, "video/dia/" + f]);
+// Con recorrido propio, la aérea con el escudo y el video viven en la carpeta de la liga (img/dia y video/dia).
+const lg = lee("app/liga.js").toString(), PROPIO = /"recorrido": "propio"/.test(lg), CARPETA = PROPIO ? "ligas/" + /"id": "([^"]+)"/.exec(lg)[1] + "/" : "";
+const FOTOS = ["dron.webp", "aerea.webp", "pasto.webp", "circulo.webp", "inscripcion.webp"].map((f) => { const c = f === "dron.webp" && PROPIO ? CARPETA + "img/" : "img/entrada/"; return [c + f, c + "dia/" + f]; });
+const VIDEO = ["dron-balon.mp4", "balon-dron.mp4", "cuadros-a.bin", "cuadros-b.bin"].map((f) => [CARPETA + "video/" + f, CARPETA + "video/dia/" + f]);
 export function medida(b) { // ancho y alto de un webp
   const t = b.toString("latin1", 12, 16);
   if (t === "VP8X") return [1 + b.readUIntLE(24, 3), 1 + b.readUIntLE(27, 3)];
@@ -25,7 +27,7 @@ export function revisar() {
   }
   return mal;
 }
-function poner(si) {
+export function poner(si) {
   const i = join(R, "index.html"), s = join(R, "sw.js"), lista = [...FOTOS, VIDEO[2], VIDEO[3]].map((x) => `"${x[1]}"`).join(", ");
   writeFileSync(i, readFileSync(i, "utf8").replace(/data-dia="\w+"/, `data-dia="${si ? "si" : "no"}"`));
   let t = readFileSync(s, "utf8").replace(/  \/\* de día \*\/.*\n/, ""); if (si) t = t.replace("const BASE = [\n", `const BASE = [\n  /* de día */ ${lista},\n`); writeFileSync(s, t);
