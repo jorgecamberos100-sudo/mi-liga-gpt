@@ -45,7 +45,7 @@ body { --tx: #fff; --tx2: #d6d6de; --muted: #bdbdc7; --velo: 5, 5, 6; --barra: #
 .esc-toma :is(video, canvas) { opacity: 0; } .esc-toma .ve { opacity: 1; }
 #escena:not([data-punto="balon"]) .esc-foto, #escena.rueda:not(.llega) .esc-foto, #escena.aguarda .esc-foto { opacity: .001; } .esc-foto, .esc-luz { will-change: opacity; } /* .001 y no 0: así el celular ya la tiene pintada cuando toca enseñarla */
 #escena:not([data-punto="dron"]):not(.rueda):not(.aguarda) .esc-toma { opacity: .001; } #escena.quieta, #escena.quieta * { transition: none !important; }
-#escena.fija.baja .esc-foto { opacity: 1; transition: opacity .5s .45s; } #escena.fija.baja .esc-toma { z-index: -1; }
+#escena.fija.baja .esc-foto { opacity: 1; transition: opacity .5s .45s; } #escena.fija.baja .esc-cerca { z-index: -1; }
 @media (min-aspect-ratio: 1/1) { .esc-toma { -webkit-mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent); mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent); } }
 [data-punto="dron"] .esc-luz { background: linear-gradient(180deg, transparent 38%, rgba(var(--velo), .5) 52%, rgba(var(--velo), .7) 72%, rgba(var(--velo), .76)); } [data-punto="dron"] .esc-luz::after { background: linear-gradient(180deg, rgba(var(--velo), .7) 38%, transparent 72%); }
 /* la alineación: la misma toma aérea, sin el escudo de la liga; la cancha de los jugadores es esa misma foto (.pitch::before) */
@@ -452,3 +452,11 @@ html.dia body.con-escena:not(.sitio) .view > .s[id]:not(.cl-card) { background: 
 @media (min-width: 350px) and (max-width: 480px) { .tb.pos th, .tb.pos td:not(.n) { padding-inline: 3px; } .tb.pos tr > :last-child { padding-right: 9px; } }
 .aerea .bench > .lbl { justify-self: start; padding: 5px 10px; border-radius: 6px; background: var(--panel); color: var(--tx); }
 .ev:has(.rev) { padding: 10px; margin-bottom: 8px; border-radius: 10px; background: var(--panel); box-shadow: inset 4px 0 0 var(--naranja); } .ev:has(.rev input:checked) { box-shadow: inset 4px 0 0 var(--ok); }
+
+/* ---- el inicio se acerca con el dedo: la cancha crece hacia el escudo a la par del desplazamiento, y se aleja al regresar (ver escena.js) ---- */
+.esc-cerca { position: absolute; inset: 0; will-change: transform; }
+@keyframes cerca { to { transform: scale(1.7); } } @keyframes velo { to { opacity: 1; } }
+@supports (animation-timeline: scroll()) { @media (max-aspect-ratio: 1/1) {
+  #escena[data-punto="dron"]:not(.rueda) .esc-cerca { animation: cerca linear both; animation-timeline: scroll(root block); animation-range: 0 100svh; }
+  #escena[data-punto="dron"]:not(.rueda) .esc-luz::after { opacity: 0; transition: none; animation: velo linear both; animation-timeline: scroll(root block); animation-range: 0 30svh; }
+} }

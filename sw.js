@@ -1,6 +1,6 @@
 // Guarda la página en el celular desde la primera visita, para que abra sin internet.
 // Con señal siempre pide la versión más nueva; la copia guardada solo se usa si no hay red o si tarda demasiado.
-const CACHE = "reforma-v50", LETRA = "letra-v1";
+const CACHE = "reforma-v53", LETRA = "letra-v1";
 // Lo que hace falta para abrir la página y la app. tests/unit/test_sinred.mjs comprueba que la lista esté completa.
 const BASE = [
   "./", "manifest.webmanifest", "manifest-dia.webmanifest", "styles/app.css", "styles/reforma.css",
@@ -50,7 +50,7 @@ async function responder(req) {
   const u = new URL(req.url), pagina = req.mode === "navigate", raiz = dir("./");
   u.search = ""; u.hash = "";
   const k = pagina && (u.href === raiz || u.href === dir("index.html")) ? raiz : u.href;
-  const copia = (await guardado(k)) || (pagina && /\.html$/.test(u.pathname) ? await guardado(raiz) : undefined); // sin red, las páginas de cada torneo abren con la principal
+  const copia = (await guardado(k)) || (pagina && /^[^/]+\.html$/.test(u.href.slice(raiz.length)) && u.href.startsWith(raiz) ? await guardado(raiz) : undefined); // sin red, las páginas de cada torneo (solo las de la raíz) abren con la principal
   if (copia && Date.now() < sinRed) return copia;
   const red = fetch(req, pagina ? {} : { cache: "no-cache" }).then(async (r) => { if (r.ok && !r.redirected) await (await caches.open(CACHE)).put(k, r.clone()); return r; });
   if (!copia) return red;

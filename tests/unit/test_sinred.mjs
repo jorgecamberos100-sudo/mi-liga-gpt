@@ -30,6 +30,7 @@ let p; oy.install({ waitUntil: (x) => { p = x; } }); await p; oy.activate({ wait
 const pide = async (u, mode = "cors") => { let r; oy.fetch({ request: { url: new URL(u, B).href, method: "GET", mode }, waitUntil: (x) => { p = x; }, respondWith: (x) => { r = x; } }); return r; };
 check("con red contesta la red", (await pide("app/main.js")).ok);
 red = false;
+{ const r = await pide("1ra-fuerza.html", "navigate").catch(() => null); check("sin red, la página de un torneo abre con la principal", r && /<main id="app"/.test(await r.text())); const q = await pide("tests/vista.html", "navigate").catch(() => null); check("sin red, una página de otra carpeta no recibe la principal", !q || !/<main id="app"/.test(await q.text())); }
 for (const u of ["", "?modo=web", "?modo=app", "index.html", "?_vercel_share=x&modo=app"]) { const r = await pide(u, "navigate").catch(() => null); check("sin red abre /" + u, r && /<main id="app"/.test(await r.text()), u); }
 for (const u of ["app/main.js", "styles/reforma.css", "data/liga/reforma.json", "data/liga/reforma.json?t=123", "img/entrada/dron.webp", "video/cuadros-a.bin"]) { const r = await pide(u).catch(() => null); check("sin red sale " + u, r && r.ok, u); }
 check("sin red sale la letra", (await pide("https://fonts.gstatic.com/s/a.woff2")).ok);
