@@ -8,6 +8,8 @@ import { card, chip, row, btn, empty, dshort, toast, copyText, waLink, appURL, s
 import * as sheet from "../sheet.js";
 import { printCredentials, credId } from "./credentials.js";
 import { consentFields, consentFrom } from "../consent.js";
+// El historial de cada quien es su propia pantalla.
+import * as historial from "./historial.js";
 import { printDoc, rosterSheet } from "./printout.js";
 
 const VIA = { office: "Oficina", delegate: "Delegado", link: "Enlace" };
@@ -21,6 +23,7 @@ const tour = (id) => S.tours.find((t) => t.id === id) || {};
 
 export async function render(ctx) {
   if (!ctx.can("registration")) return card("Jugadores", empty("Tu cuenta no tiene permiso para ver el registro de jugadores."));
+  if (ctx.parte) return historial.deLaLiga(ctx, ctx.parte);
   const [reg, teams, tours, rules, brand, links, priv] = await Promise.all([api.registry(ctx.id), api.leagueTeams(ctx.id), api.tournaments(ctx.id), api.registrationRules(ctx.id), api.leagueBrand(ctx.id), api.regLinks(ctx.id), api.privacyState(ctx.id)]);
   const privacy = priv && priv.notice ? { notice: priv.notice, contact: priv.contact, version: priv.version } : null;
   if (!tours.some((t) => t.id === tid)) tid = (tours[0] || {}).id || null;
@@ -40,7 +43,7 @@ export async function render(ctx) {
     return row(p.name, `${tname(r.team_id)} · ${VIA[r.via]} · ${dshort(r.created_at)}${r.consent && r.consent.minor ? " · Menor, autoriza: " + (r.consent.guardian_name || "tutor") : ""}${miss.length ? " · Falta: " + miss.join(" y ") : ""}`,
       dup.aviso(r.player_id) + btn("Aprobar", `data-la="approve" data-id="${esc(r.id)}"`) + btn("Rechazar", `data-la="reject" data-id="${esc(r.id)}"`, "ghost")); }).join("")) : "");
 
-  const act = reg.regs.filter((r) => r.status === "active").length;
+  const act = new Set(reg.regs.filter((r) => r.status === "active").map((r) => r.player_id)).size;
   const top = card("Registro de jugadores", `<p><b>${reg.players.length}</b> en el padrón · <b>${act}</b> activos en equipos${pend.length ? ` · <b>${pend.length}</b> por revisar` : ""}</p>
     <div class="row-acts">${enabled && teams.length ? btn("Registrar jugador", 'data-la="reg"') : ""}</div>
     ${enabled ? "" : '<p class="hint">Tu plan no incluye el registro de jugadores.</p>'}${enabled && !teams.length ? '<p class="hint">Primero inscribe equipos en un torneo.</p>' : ""}
@@ -50,6 +53,7 @@ export async function render(ctx) {
   const list = reg.players.map((p) => { const r = cur(p.id), a = age(p.birth_date), ph = photos.get(p.id), st = ST[p.status] || ["na", p.status || "—"];
     return `<div class="cl-row static pl" data-n="${esc(p.norm)}"><span class="pl-ph">${ph ? `<img src="${esc(ph)}" alt="">` : "·"}</span><span><b>${esc(p.name)}</b><small>${esc([a != null && a + " años", veces[p.norm] > 1 && "nació el " + nacio(p.birth_date), r && tname(r.team_id) + (r.number != null ? " #" + r.number : ""), r && r.status === "pending" && "Pendiente", p.photo_path && p.photo_src === "player" && "Foto del jugador"].filter(Boolean).join(" · "))}</small></span>
       <span class="acts">${a != null && a < 18 ? chip("Menor", "due") : ""}${chip(st[1], st[0])}
+      <a class="btn sm" href="#/liga/${esc(ctx.id)}/jugadores/${esc(p.id)}">Historial</a>
       ${btn("Editar", `data-la="edit" data-id="${esc(p.id)}"`, "ghost")}${btn("Plan", `data-la="plan" data-id="${esc(p.id)}"`, "ghost")}
       ${r && r.status === "active" ? btn("Credencial", `data-la="cred1" data-id="${esc(r.id)}"`, "ghost") : ""}${r ? btn("Baja", `data-la="rm" data-id="${esc(r.id)}"`, "ghost") : ""}</span></div>`; }).join("");
   const padron = card("Padrón de la liga", reg.players.length ? `<label class="fld-inline">Buscar<input type="search" data-search placeholder="Nombre del jugador" value="${esc(find)}"></label><div id="pl-list">${list}</div>` : empty("Todavía no hay jugadores."));
@@ -71,7 +75,8 @@ export async function render(ctx) {
     <p class="hint">Todo lo que mandan los delegados y los enlaces espera tu aprobación antes de entrar a un equipo.</p><button class="btn" type="submit">Guardar reglas</button></form>
     <p class="hint">Si pides foto o documento, no se puede activar a un jugador que no lo tenga.</p>`
     : `<p>Foto: ${LEVEL[rules.photo]} · Documento: ${LEVEL[rules.doc]}</p>`);
-  return top + pendCard + newCard + padron + linkCard + credCard + rulesCard;
+  const sueltos = await historial.sinDueno(ctx, reg.players);
+  return top + pendCard + newCard + padron + sueltos + linkCard + credCard + rulesCard;
 }
 
 const done = (ctx) => (ctx.reload(), undefined);
