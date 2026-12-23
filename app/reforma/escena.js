@@ -79,7 +79,8 @@ async function rodar(v, n) {
   try { x.currentTime = 0; await x.play(); } catch (e) { return false; }
   const dura = (x.duration || 1.1) * 1000; let anima = null, reloj = null;
   x.classList.add("ve"); caja.classList.add("rueda", v); body.add("viajando");
-  if (toma.animate) anima = toma.animate([{ transform: n === "dron" ? L.balon : L.dron }, { transform: n === "dron" ? L.dron : L.balon }], { duration: dura * .9, easing: "cubic-bezier(.45,.05,.35,1)", fill: "forwards" });
+  // El encuadre se acomoda solo mientras se ve la cancha desde arriba; el resto del camino el video llena la pantalla.
+  if (toma.animate) anima = toma.animate([{ transform: n === "dron" ? L.balon : L.dron }, { transform: n === "dron" ? L.dron : L.balon }], { duration: dura * .36, delay: n === "dron" ? dura * .62 : 0, easing: "cubic-bezier(.45,.05,.4,1)", fill: "both" });
   const fin = () => {
     if (yo !== turno) return; turno++; clearTimeout(reloj); clearTimeout(asoma); saltar = null; x.onended = null; poner(n);
     if (anima) anima.cancel(); body.remove("viajando"); caja.classList.remove("rueda"); caja.classList.add("asienta");
