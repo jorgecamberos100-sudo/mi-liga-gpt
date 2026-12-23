@@ -18,10 +18,11 @@ import * as sanciones from "./league/sanciones.js";
 import * as finanzas from "./league/finanzas.js";
 import * as ajustes from "./league/ajustes.js";
 import * as jugadores from "./league/jugadores.js";
+import * as credenciales from "./league/credenciales.js";
 import * as delegate from "./league/delegate.js";
 
 // Cada sección con módulo propio exporta render(ctx), actions y forms. Las demás muestran su descripción.
-const MODULES = { equipos, torneos, jugadores, sanciones, finanzas, ajustes };
+const MODULES = { equipos, torneos, jugadores, credenciales, sanciones, finanzas, ajustes };
 
 const THEME = {
   name: "Mi cuenta",
@@ -39,6 +40,7 @@ const SECTIONS = {
   torneos: { label: "Torneos", f: ["tournaments", "schedule", "standings"], txt: "Calendario, canchas, resultados, actas por foto, tablas y goleo. De fútbol 5 a fútbol 11." },
   equipos: { label: "Equipos", f: ["registration", "credentials", "team_pro_grant"], txt: "Los equipos de la liga y los códigos para invitarlos." },
   jugadores: { label: "Jugadores", f: ["registration", "credentials"], txt: "La lista de jugadores, su registro y sus credenciales para imprimir." },
+  credenciales: { label: "Credenciales", f: ["credentials"], txt: "La de cada jugador y la de cada equipo: míralas en grande, gíralas e imprímelas." },
   sanciones: { label: "Sanciones", f: ["sanctions"], txt: "Sanciones, objeciones y protestas: el motivo, las fechas y cómo se resolvieron." },
   finanzas: { label: "Finanzas", f: ["league_finance"], txt: "Lo que cobra la liga, lo que pagó cada equipo y lo que debe. Aquí se anota; la app no cobra." },
   ajustes: { label: "Ajustes", f: ["public_page"], txt: "Teléfono, horarios y fotos de tu página, escudo y colores, aviso de privacidad y administradores con permisos." },
