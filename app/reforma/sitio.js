@@ -12,6 +12,7 @@ import { mountChat } from "../chatbot.js";
 import { archivo, torneos, torneo, jugado, paso, slug, cuando } from "./datos.js";
 import { entrarComo, miPanel } from "./semilla.js";
 import { esApp } from "./modo.js";
+import { escudoDe, pasaLiguilla } from "./escudos.js";
 import * as escena from "./escena.js";
 
 export const TEMA = { bg: "#050506", panel: "#0e0e11", raise: "#18181d", line: "#2c2c34", text: "#ffffff", muted: "#b6b6c0", primary: "#ff7800", primarySoft: "#ff9a45", onPrimary: "#0a0a0a" };
@@ -32,16 +33,16 @@ const rutaEq = (t, e, s = "resumen") => `#/w/t/${encodeURIComponent(t)}/equipo/$
 const dia = (iso) => (iso ? new Date(iso).toLocaleDateString("es-MX", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "America/Tijuana" }).replace(/\//g, ".") : "");
 const hora = (iso) => (/T/.test(iso || "") ? new Date(iso).toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit", timeZone: "America/Tijuana" }) : "");
 const largo = (iso) => (iso ? new Date(iso).toLocaleDateString("es-MX", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "America/Tijuana" }) : "");
-const iniciales = (n) => { const w = String(n).replace(/\b(f\.?c\.?|dep\.?|deportivo|club)\b\.?/gi, " ").replace(/[^\p{L}\p{N}. ]/gu, "").trim().split(/\s+/).filter(Boolean); return ((w.length > 1 ? w[0][0] + w[1][0] : (w[0] || n).replace(/\./g, "").slice(0, 2)) || "").toUpperCase(); };
-const PAL = [["#0018d6", "#fff"], ["#ff7800", "#0a0a0a"], ["#f3f5fb", "#0018d6"], ["#33333f", "#ffa04d"]];
 // Escudo del equipo; si la liga aún no lo sube, un parche con sus iniciales.
 function escudo(T, nombre, cls = "") {
-  const e = T && T.equipos.find((x) => x.nombre === nombre); if (e && e.escudo) return `<img class="es ${cls}" src="${esc(e.escudo)}" alt="" loading="lazy">`;
-  const k = [...String(nombre)].reduce((s, c) => (s * 31 + c.charCodeAt(0)) >>> 0, 7) % PAL.length;
-  return `<span class="es ini ${cls}" style="--e:${PAL[k][0]};--t:${PAL[k][1]}" aria-hidden="true"><i>${esc(iniciales(nombre))}</i></span>`;
+  const e = escudoDe(T, nombre); if (e.foto) return `<img class="es ${cls}" src="${esc(e.foto)}" alt="" loading="lazy">`;
+  return `<span class="es ini ${cls}" style="--e:${e.fondo};--t:${e.letra}" aria-hidden="true"><i>${esc(e.iniciales)}</i></span>`;
 }
 const tarjeta = (t, cuerpo, { der = "", cls = "", h = "h2" } = {}) => `<section class="tj ${cls}"><header class="tj-h"><${h}>${esc(t)}</${h}>${der}</header>${cuerpo}</section>`;
 const mas = (href, txt = "Más info") => `<a class="mas" href="${href}">${txt}</a>`;
+// Solo para quien administra la liga y ya entró en este aparato: arma la imagen y abre Facebook (app/compartir.js).
+const fbk = (tipo, hay) => (hay && miPanel().startsWith("#/liga/") ? `<p class="fbk-b"><button type="button" class="btn" data-fbk="${tipo}">Compartir en Facebook</button></p>` : "");
+const compartirEnFacebook = async (tipo, T) => (await import("../compartir.js")).abrir(tipo, T);
 const vacio = (t) => `<p class="vacio">${esc(t)}</p>`;
 const fuente = (T) => (T.fuente ? `<p class="fte">${esc(T.fuente)}</p>` : "");
 
@@ -58,7 +59,7 @@ const lista = (T, ps, nada) => (ps.length ? `<ul class="pts">${ps.map((p) => fil
 
 function tabla(T, corta) {
   const t = T.tabla; if (!t || !t.filas.length) return "";
-  const todo = !corta && t.filas.some((f) => f.pj != null), n = (v) => (v == null ? "" : v), dg = (v) => (v == null ? "" : (v > 0 ? "+" : "") + v), conDG = t.filas.some((f) => f.dg != null), cruces = T.partidos.filter((p) => p.llave != null), pasa = (n, i) => (cruces.length ? cruces.some((p) => p.local === n || p.visita === n) : i < 8);
+  const todo = !corta && t.filas.some((f) => f.pj != null), n = (v) => (v == null ? "" : v), dg = (v) => (v == null ? "" : (v > 0 ? "+" : "") + v), conDG = t.filas.some((f) => f.dg != null), pasa = (n, i) => pasaLiguilla(T, n, i);
   const cab = todo ? ["PJ", "G", "E", "P", "GF", "GC", "DG", "PTS"] : conDG ? ["PTS", "DG"] : ["PTS"];
   const val = (f) => (todo ? [f.pj, f.g, f.e, f.p, f.gf, f.gc, dg(f.dg), f.pts] : conDG ? [f.pts, dg(f.dg)] : [f.pts]);
   return `${t.titulo ? `<p class="sub">${esc(t.titulo)}</p>` : ""}<div class="tb-w"><table class="tb"><thead><tr><th class="n">Equipos</th>${cab.map((c) => `<th>${c}</th>`).join("")}</tr></thead><tbody>${(corta ? t.filas.slice(0, 8) : t.filas).map((f, i) => `<tr class="${pasa(f.equipo, i) ? "z1" : "z2"}"><td class="n"><a href="${rutaEq(T.id, f.equipo)}"><i>${String(f.lugar || i + 1).padStart(2, "0")}</i>${escudo(T, f.equipo)}<span>${esc(f.equipo)}</span></a></td>${val(f).map((v, k) => `<td${cab[k] === "PTS" ? ' class="p"' : ""}>${esc(n(v))}</td>`).join("")}</tr>`).join("")}</tbody></table></div>${t.nota && !corta ? `<p class="sub">${esc(t.nota)}</p>` : ""}`;
@@ -197,7 +198,7 @@ function vResumen(T) {
 const jornada = (T, j) => lista(T, T.partidos.filter((p) => p.jornada === j), "Sin partidos en esta jornada.");
 function vLiga(T) {
   const ll = llaves(T), tb = tabla(T, false);
-  return (ll ? tarjeta(T.fase || "Eliminatoria", ll + fuente(T), {}) : "") + (tb || !ll ? tarjeta("Tabla general", (tb || vacio("Todavía no está cargada la tabla de este torneo.")) + fuente(T)) : "");
+  return (ll ? tarjeta(T.fase || "Eliminatoria", ll + fuente(T), {}) : "") + (tb || !ll ? tarjeta("Tabla general", (tb || vacio("Todavía no está cargada la tabla de este torneo.")) + fuente(T) + fbk("tabla", tb)) : "");
 }
 const esLiguilla = (p) => p.llave != null || p.ronda != null || p.ko;
 function vResultados(T) {
@@ -244,7 +245,7 @@ export async function renderSitio(app, partes) {
     if (!T || (b === "equipo" && !e)) { clave = "nada"; pon(vacio(T ? "Este equipo no está en el torneo." : "Este torneo no está publicado."), { por: porTitulo("No disponible") }, { titulo: "No disponible", atras: "#/w/inicio" }); }
     else if (e) { const v = vEquipo(T, e, dd); clave = "equipo:" + T.id + e.nombre; pon(v.tabsH + v.c, { sec: "equipos", T, por: v.cab }, { sec: "equipo", T, titulo: e.nombre, sub: T.nombre, atras: ruta(T.id, "equipos") }); }
     else {
-      const s = SEC[b] ? b : "resumen", v = { resumen: vResumen, liga: vLiga, resultados: vResultados, equipos: vEquipos, goleo: (t) => tarjeta("Goleadores", goleo(t) || vacio("Todavía no está cargado el goleo de este torneo.")) + "", sancionados: (t) => tarjeta("Jugadores sancionados", sanc(t) || vacio("Todavía no hay sanciones cargadas.")) }[s];
+      const s = SEC[b] ? b : "resumen", v = { resumen: vResumen, liga: vLiga, resultados: vResultados, equipos: vEquipos, goleo: (t) => tarjeta("Goleadores", (goleo(t) || vacio("Todavía no está cargado el goleo de este torneo.")) + fbk("goleo", t.goleo.length)), sancionados: (t) => tarjeta("Jugadores sancionados", sanc(t) || vacio("Todavía no hay sanciones cargadas.")) }[s];
       const seg = ["liga", "goleo", "sancionados"].includes(s) ? `<nav class="sts" aria-label="Tablas">${[["liga", "Tabla"], ["goleo", "Goleo"], ["sancionados", "Sancionados"]].map(([k, n]) => `<a href="${ruta(T.id, k)}"${k === s ? ' aria-current="page"' : ""}>${n}</a>`).join("")}</nav>` : "";
       clave = "t:" + s; pon((ap ? seg : "") + v(T), { sec: s, T, por: porTorneo(T) }, { sec: s, T, titulo: { resultados: "Partidos", liga: "Tabla", goleo: "Goleo" }[s] || SEC[s], sub: T.fase });
     }
@@ -277,6 +278,7 @@ function eventos(app, L, T) {
   const tor = W.querySelector(".tor"); if (tor && tor.matches(":hover")) { tor.classList.add("quieto"); tor.onpointerleave = () => tor.classList.remove("quieto"); } // recién elegido un torneo, su lista no se vuelve a abrir sola
   W.onkeydown = (e) => { if (e.key === "Escape") cerrar(); };
   W.onclick = async (e) => {
+    const f = e.target.closest("[data-fbk]"); if (f) return compartirEnFacebook(f.dataset.fbk, T);
     const w = e.target.closest("[data-w]"), r = e.target.closest("[data-rol]"), tb = e.target.closest("[data-tb]"), jn = e.target.closest("[data-jn]");
     if (w) { const k = w.dataset.w; if (k === "cerrar") return cerrar(); if (k === "compartir") { try { if (navigator.share) await navigator.share({ title: L.nombre, url: location.href }); else open("https://wa.me/?text=" + encodeURIComponent(L.nombre + " " + location.href), "_blank", "noopener"); } catch (err) { /* canceló */ } return; } return abrir(k, w); }
     if (r) { r.disabled = true; await entrarComo(r.dataset.rol); return; }
