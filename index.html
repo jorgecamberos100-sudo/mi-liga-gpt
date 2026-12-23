@@ -1,9 +1,13 @@
 <!doctype html>
-<html lang="es">
+<html lang="es" data-dia="no">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#050506">
+<script>
+// Versión clara u oscura según el aparato, desde antes de pintar. La clara se prende sola con data-dia="si" en <html> (ver app/reforma/tema.js).
+(function (r) { if (r.dataset.dia === "si" && matchMedia("(prefers-color-scheme: light)").matches) { r.classList.add("dia"); document.querySelector('meta[name="theme-color"]').content = "#ffffff"; } })(document.documentElement);
+</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Liga Reforma">
