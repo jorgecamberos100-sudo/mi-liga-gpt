@@ -413,3 +413,6 @@ html.dia body.con-escena:not(.sitio) .view > .s[id]:not(.cl-card) { background: 
 /* el nombre de la liga y las letras grandes conservan el naranja del escudo, no el tono de la letra chica */
 .dia .cab-e span { color: #c85100; } .dia .web .ban-e, .dia .tm > b, .dia .cab-a svg { color: #db5a00; } .dia .cab-e span small { color: var(--tx); }
 @media (min-width: 1024px) { .dia .pitch::before { --orilla: linear-gradient(transparent 10.5%, #000 13.5%, #000 91%, transparent), linear-gradient(90deg, transparent, #000 9%, #000 87.5%, transparent 91%); } }
+/* de día, los renglones sueltos sobre el pasto llevan su propia base clara */
+.dia :is(.cu > .nota, .view .updated, .view > .grp, .view > .s:not(.cl-card):not([id]) > .grp, .me-chg > summary, .ap .sts) { color: var(--tx); background: rgba(255, 255, 255, .74); padding: 5px 10px; border-radius: 6px; text-shadow: none; } .dia :is(.view .updated, .view > .grp, .view > .s > .grp, .me-chg > summary) { width: fit-content; } .dia .ap .sts { padding-block: 0; }
+.dia .modo-web:not(.sitio):not(.leyendo) .tabbar { background: rgba(var(--velo), .74); }
