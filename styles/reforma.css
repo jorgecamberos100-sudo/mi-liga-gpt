@@ -391,7 +391,7 @@ button.pick { display: flex; gap: 12px; } button.pick + button.pick { margin-top
 html.dia { color-scheme: light; --negro: #dfe8f0; }
 .dia body { --claro: 1; --tx: #0b0e17; --tx2: #2c313d; --muted: #3a4050; --velo: 255, 255, 255; --barra: #fff; --barra-2: #eef1f7; --panel: rgba(255, 255, 255, .84); --raise: rgba(233, 238, 247, .88); --ink: rgba(255, 255, 255, .92); --campo: rgba(224, 230, 241, .94); --campo-2: rgba(209, 217, 232, .96); --renglon: rgba(0, 24, 120, .055); --line: rgba(10, 20, 60, .2);
   --nar-t: #993d00; --red-soft: #993d00; --filo: #0a0a0a; --sel: #0b0e17; --sel-t: #fff; --ok: #0a5522; --ok-bg: rgba(13, 106, 42, .1); --due-bg: rgba(179, 74, 0, .08); --scrim: rgba(11, 14, 23, .5); --shadow-soft: rgba(11, 14, 23, .2);
-  --pasto: url("../img/entrada/dia/pasto.webp"); --aerea: url("../img/entrada/dia/aerea.webp"); --circulo: url("../img/entrada/dia/circulo.webp"); }
+  --pasto: url("../img/entrada/dia/pasto.webp"); --aerea: url("../img/entrada/dia/aerea.webp"); --circulo: url("../img/entrada/dia/circulo.webp"); --arboles: url("../img/entrada/dia/arboles.webp"); }
 .dia :is(.tor, .bn, .insc, .hero-match) { color: #fff; } .dia .tor-s { color: var(--tx); }
 .dia .pitch-c { left: 34.93%; top: 39.82%; width: 29.77%; } /* en la toma de día el círculo es un poco más grande */
 .dia #escena[data-punto="aerea"] .esc-luz { background: rgba(var(--velo), .78); }
@@ -418,5 +418,6 @@ html.dia body.con-escena:not(.sitio) .view > .s[id]:not(.cl-card) { background: 
 .dia :is(.cu > .nota, .view .updated, .view .lbl:has(+ .mts), .me-chg > summary, .ap .sts) { color: var(--tx); background: rgba(255, 255, 255, .74); padding: 5px 10px; border-radius: 6px; text-shadow: none; } .dia :is(.view .updated, .view .lbl:has(+ .mts), .me-chg > summary) { width: fit-content; } .dia .ap .sts { padding-block: 0; }
 @media (max-width: 1023px) { .dia .modo-web:not(.sitio):not(.leyendo) .tabbar { background: rgba(var(--velo), .74); } }
 .dia .me-chg > summary { padding: 12px 14px; }
-/* celular y tableta parados: mientras la cámara se mueve, abajo de la toma aérea siguen los árboles y no una franja clara */
-@media (max-aspect-ratio: 1/1) { .dia #escena.rueda { background: #1d2f12; } .dia #escena.rueda .esc-dron { -webkit-mask-image: linear-gradient(#000 94%, transparent); mask-image: linear-gradient(#000 94%, transparent); } }
+/* alrededor de la toma aérea siguen los árboles, quieta y en movimiento: de día no hay negro que esconda dónde se acaba la foto */
+.dia #escena:is([data-punto="dron"], .rueda) { background: #2a4417 var(--arboles) 50% 100% / 480px; }
+@media (max-aspect-ratio: 1/1) { .dia .esc-dron { -webkit-mask-image: linear-gradient(#000 93%, transparent); mask-image: linear-gradient(#000 93%, transparent); } }
