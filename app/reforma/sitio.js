@@ -116,7 +116,7 @@ function marco(L, TS, cuerpo, { sec = "", por = "", T = null, sub = {} } = {}) {
 }
 // Sobre la foto: el nombre del torneo o de la página.
 const porTorneo = (T) => `<div class="por-t"><h1>${esc(T.nombre)}</h1><p>${esc(T.temporada)}</p>${T.fase ? `<p>${esc(T.fase)}</p>` : ""}</div>`;
-const porTitulo = (h, p) => `<div class="por-t"><h1>${esc(h)}</h1>${p ? `<p>${esc(p)}</p>` : ""}</div>`;
+const porTitulo = (h, p) => `<div class="por-t"><h1${h.length > 13 ? ' class="lg"' : ""}>${esc(h)}</h1>${p ? `<p>${esc(p)}</p>` : ""}</div>`;
 
 // ---------- marco de la app instalada ----------
 function marcoApp(L, TS, cuerpo, { sec = "inicio", T = null, titulo = "", sub = "", atras = "" } = {}) {
@@ -152,18 +152,18 @@ function vInicio(L, todos) {
 const cLideres = (todos) => { const g = todos.filter((t) => t.goleo[0]); return g.length ? tarjeta("Líderes de goleo", `<ul class="lid">${g.map((t) => `<li><a href="${ruta(t.id, "goleo")}">${escudo(t, t.goleo[0].equipo)}<span><b>${esc(t.goleo[0].jugador)}</b>${esc(t.goleo[0].equipo)} · ${esc(t.nombre)}</span><strong>${esc(t.goleo[0].goles)}</strong></a></li>`).join("")}</ul>`) : ""; };
 // Espacios que llena la liga (campos "inscripciones" y "patrocinadores" de su archivo). Mientras no los llene, llevan a su Facebook.
 const fb = (L, t, cls = "btn") => `<a class="${cls}" href="${esc(L.facebook)}" target="_blank" rel="noopener">${t}</a>`;
-function cInscribe(L) {
+function cInscribe(L, foto = true) {
   const i = L.inscripciones || {};
-  return `<section class="insc"><img src="${new URL("../../img/entrada/inscripcion.webp", import.meta.url).href}" alt="" loading="lazy"><div><small>Inscripciones</small><h2>${esc(i.titulo || `Trae a tu equipo a la ${NOMBRE(L).a}`)}</h2><p>${esc(i.texto || "Pregunta a la liga por lugares, fechas y requisitos del siguiente torneo.")}</p>${i.enlace ? `<a class="btn" href="${esc(i.enlace)}" target="_blank" rel="noopener">Inscribir a mi equipo</a>` : fb(L, "Preguntar en Facebook")}</div></section>`;
+  return `<section class="insc${foto ? "" : " lisa"}">${foto ? `<img src="${new URL("../../img/entrada/inscripcion.webp", import.meta.url).href}" alt="" loading="lazy">` : ""}<div><small>Inscripciones</small><h2>${esc(i.titulo || `Trae a tu equipo a la ${NOMBRE(L).a}`)}</h2><p>${esc(i.texto || "Pregunta a la liga por lugares, fechas y requisitos del siguiente torneo.")}</p>${i.enlace ? `<a class="btn" href="${esc(i.enlace)}" target="_blank" rel="noopener">Inscribir a mi equipo</a>` : fb(L, "Preguntar en Facebook")}</div></section>`;
 }
-function cPatrocinios(L) {
+function cPatrocinios(L, titulo = true) {
   const ps = L.patrocinadores || [], libres = Math.max(0, 4 - ps.length);
-  return `<section class="sec patr"><h2 class="tit">${F3}Patrocinadores</h2><ul>${ps.map((p) => `<li><a href="${esc(p.enlace || L.facebook)}" target="_blank" rel="noopener">${p.logo ? `<img src="${esc(p.logo)}" alt="${esc(p.nombre)}" loading="lazy">` : `<b>${esc(p.nombre)}</b>`}</a></li>`).join("")}${Array.from({ length: libres }, () => `<li><a class="libre" href="${esc(L.facebook)}" target="_blank" rel="noopener">${F3}<b>Tu marca aquí</b></a></li>`).join("")}</ul></section>`;
+  return `<section class="sec patr">${titulo ? `<h2 class="tit">${F3}Patrocinadores</h2>` : ""}<ul>${ps.map((p) => `<li><a href="${esc(p.enlace || L.facebook)}" target="_blank" rel="noopener">${p.logo ? `<img src="${esc(p.logo)}" alt="${esc(p.nombre)}" loading="lazy">` : `<b>${esc(p.nombre)}</b>`}</a></li>`).join("")}${Array.from({ length: libres }, () => `<li><a class="libre" href="${esc(L.facebook)}" target="_blank" rel="noopener">${F3}<b>Tu marca aquí</b></a></li>`).join("")}</ul></section>`;
 }
-const vInscribe = (L, todos) => `${cInscribe(L)}
+const vInscribe = (L, todos) => `${cInscribe(L, false)}
   <section class="sec"><h2 class="tit">${F3}Categorías de la liga</h2>${cTorneos(todos)}</section>
   ${tarjeta("¿Ya estás en un equipo?", `<div class="lug"><p>Administradores y jugadores entran a su panel con su cuenta.</p><a class="btn" href="#/w/entrar">Entrar a mi panel</a></div>`)}`;
-const vPatrocinios = (L) => `${cPatrocinios(L)}${tarjeta("Anúnciate con la liga", `<div class="lug"><p>Tu marca puede aparecer aquí, a la vista de equipos, jugadores y afición. Pide informes directamente con la liga.</p>${fb(L, "Pedir informes en Facebook")}</div>`)}`;
+const vPatrocinios = (L) => `${cPatrocinios(L, false)}${tarjeta("Anúnciate con la liga", `<div class="lug"><p>Tu marca puede aparecer aquí, a la vista de equipos, jugadores y afición. Pide informes directamente con la liga.</p>${fb(L, "Pedir informes en Facebook")}</div>`)}`;
 const vTorneos = (todos) => cTorneos(todos);
 const instalar = () => (/iphone|ipad|ipod/i.test(navigator.userAgent) ? "En tu iPhone: toca Compartir y luego «Agregar a inicio»." : "En tu celular: abre el menú del navegador y toca «Instalar app» o «Agregar a pantalla principal».");
 const vInfo = (L, app) => `<div class="cols">${tarjeta("La cancha", `<div class="lug"><p class="gr">${esc(L.sede)}</p><p>Tijuana, Baja California</p><a class="btn" href="${esc(L.mapa)}" target="_blank" rel="noopener">Cómo llegar</a></div>`)}
@@ -269,6 +269,7 @@ function eventos(app, L, T) {
   const W = app.firstElementChild, vl = W.querySelector(".vl"); let abierto = null, boton = null;
   const cerrar = () => { if (!abierto) return; abierto.inert = true; abierto.classList.remove("ab"); vl.hidden = true; boton.setAttribute("aria-expanded", "false"); document.body.classList.remove("fijo"); boton.focus({ preventScroll: true }); abierto = null; };
   const abrir = (k, b) => { abierto = W.querySelector(`[data-cj="${k}"]`); boton = b; abierto.inert = false; abierto.classList.add("ab"); vl.hidden = false; b.setAttribute("aria-expanded", "true"); document.body.classList.add("fijo"); const f = abierto.querySelector("a"); if (f) f.focus({ preventScroll: true }); };
+  const tor = W.querySelector(".tor"); if (tor && tor.matches(":hover")) { tor.classList.add("quieto"); tor.onpointerleave = () => tor.classList.remove("quieto"); } // recién elegido un torneo, su lista no se vuelve a abrir sola
   W.onkeydown = (e) => { if (e.key === "Escape") cerrar(); };
   W.onclick = async (e) => {
     const w = e.target.closest("[data-w]"), r = e.target.closest("[data-rol]"), tb = e.target.closest("[data-tb]"), jn = e.target.closest("[data-jn]");
