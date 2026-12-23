@@ -23,7 +23,7 @@ import { ir, quitar } from "./reforma/escena.js";
 
 // Los colores de la liga mandan en toda la estética (styles/reforma.css los usa por nombre).
 Object.entries({ "--azul": MARCA.colores.principal, "--azul-3": MARCA.colores.principalClaro, "--naranja": MARCA.colores.acento,
-  "--flecha": `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='${MARCA.colores.acento}' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'><path d='M9 5l7 7-7 7'/></svg>`)}")` }).forEach(([k, v]) => document.documentElement.style.setProperty(k, v));
+  "--flecha": `url("${URL.createObjectURL(new Blob([`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='${MARCA.colores.acento}' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'><path d='M9 5l7 7-7 7'/></svg>`], { type: "image/svg+xml" }))}")` }).forEach(([k, v]) => document.documentElement.style.setProperty(k, v));
 
 // Orden de la barra inferior. Finanzas va al final: lo primero es el juego.
 const VIEWS = {
