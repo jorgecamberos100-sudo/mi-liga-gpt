@@ -10,6 +10,8 @@ import * as sheet from "./sheet.js";
 const W = 1080, M = 64, U = (f) => new URL(f, import.meta.url).href, ESCUDO = LIGA.carpeta ? LIGA.carpeta + "img/escudo.png" : U("../img/marca/escudo.png");
 const LETRA = (kg, px, ancho = "", it = "") => `${it} ${kg} ${ancho} ${px}px Archivo, Arial, sans-serif`.trim();
 const imagen = (src) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
+// Mezcla dos colores (#rrggbb), para que la imagen salga con los tonos de la liga que sea.
+const mez = (a, b, k) => "#" + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * k + parseInt(b.slice(i, i + 2), 16) * (1 - k)).toString(16).padStart(2, "0")).join("");
 const num = (v) => (v == null ? "" : String(v)), dg = (v) => (v == null ? "" : (v > 0 ? "+" : "") + v);
 
 // Escribe un texto que cabe siempre completo: primero baja de tamaño y, si aun así no cabe, se parte en dos renglones. Nunca se corta con puntos.
@@ -32,7 +34,7 @@ function parrafo(x, t, ancho) { const r = [""]; String(t).split(/\s+/).forEach((
 
 // tipo: "tabla" | "goleo". Devuelve el lienzo ya pintado.
 export async function pintar(tipo, T) {
-  const L = await archivo(), css = getComputedStyle(document.documentElement), azul = css.getPropertyValue("--azul").trim() || L.color, nar = css.getPropertyValue("--naranja").trim() || "#ff7800";
+  const L = await archivo(), css = getComputedStyle(document.documentElement), azul = css.getPropertyValue("--azul").trim() || L.color, nar = css.getPropertyValue("--naranja").trim() || "#ff7800", vivo = mez(azul, "#ffffff", .87), claro = mez(nar, "#ffffff", .72), hondo = mez(azul, "#04061a", .22), OSC = "#04061a";
   const filas = tipo === "tabla" ? T.tabla.filas : T.goleo.slice(0, 10), n = filas.length;
   const [fondo, esc0, ...ims] = await Promise.all([imagen(U("../img/entrada/aerea.webp")), imagen(ESCUDO), ...[...new Set(filas.map((f) => f.equipo))].map(async (e) => { const u = escudoDe(T, e).foto; return [e, u ? await imagen(u) : null]; })]);
   if (document.fonts && document.fonts.load) await Promise.all([LETRA(900, 60, "expanded", "italic"), LETRA(900, 40, "", "italic"), LETRA(700, 30), LETRA(500, 26)].map((f) => document.fonts.load(f, "ÁÑ09").catch(() => 0)));
@@ -43,9 +45,9 @@ export async function pintar(tipo, T) {
   // fondo: la cancha desde arriba, teñida con el azul de la liga
   x.fillStyle = "#04061a"; x.fillRect(0, 0, W, H);
   if (fondo) { const k = Math.max(W / fondo.width, H / fondo.height) * 1.32; x.globalAlpha = .6; x.drawImage(fondo, (W - fondo.width * k) / 2, (H - fondo.height * k) / 2, fondo.width * k, fondo.height * k); x.globalAlpha = 1; }
-  let g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, azul); g.addColorStop(.34, "#050a3c"); g.addColorStop(1, "#04061a"); x.globalAlpha = .86; x.fillStyle = g; x.fillRect(0, 0, W, H); x.globalAlpha = 1;
+  let g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, azul); g.addColorStop(.34, hondo); g.addColorStop(1, "#04061a"); x.globalAlpha = .86; x.fillStyle = g; x.fillRect(0, 0, W, H); x.globalAlpha = 1;
   // franjas del escudo, en la esquina
-  const t = 120; franja(x, W - 176, 0, 58, ARR - 44, t, nar); franja(x, W - 102, 0, 40, ARR - 44, t, "#fff"); franja(x, W - 46, 0, 170, ARR - 44, t, "#2038ff");
+  const t = 120; franja(x, W - 176, 0, 58, ARR - 44, t, nar); franja(x, W - 102, 0, 40, ARR - 44, t, "#fff"); franja(x, W - 46, 0, 170, ARR - 44, t, vivo);
   if (esc0) { const h = 196, w = h * esc0.width / esc0.height; x.drawImage(esc0, M - 10, 46, w, h); }
   // encabezado
   const X = M + 214, ANCHO = W - X - 178; x.fillStyle = nar; x.font = LETRA(900, 30, "expanded", "italic"); const et = T.nombre.toUpperCase(), wE = Math.min(ANCHO, x.measureText(et).width + 44); x.beginPath(); x.moveTo(X + 12, 56); x.lineTo(X + wE + 12, 56); x.lineTo(X + wE, 104); x.lineTo(X, 104); x.fill();
@@ -60,17 +62,17 @@ export async function pintar(tipo, T) {
   x.fillStyle = "rgba(255,255,255,.8)"; x.font = LETRA(700, 22); x.textAlign = "left"; x.fillText(tipo === "tabla" ? "EQUIPO" : "JUGADOR", M + 74, y0 + CAB / 2); x.textAlign = "center"; cols.forEach((k, i) => x.fillText(k[0], xs[i], y0 + CAB / 2));
   filas.forEach((f, i) => {
     const y = y0 + CAB + i * alto, m = y + alto / 2, pasa = tipo === "tabla" ? pasaLiguilla(T, f.equipo, i) : i === 0, s = Math.min(1, alto / 62);
-    x.fillStyle = i % 2 ? "rgba(3,6,30,.62)" : "rgba(28,44,150,.5)"; x.fillRect(M - 20, y, R - M + 20, alto - 4); x.fillStyle = pasa ? nar : "rgba(255,255,255,.22)"; x.fillRect(M - 20, y, 8, alto - 4);
+    x.fillStyle = i % 2 ? OSC : mez(azul, OSC, .42); x.globalAlpha = i % 2 ? .62 : .72; x.fillRect(M - 20, y, R - M + 20, alto - 4); x.globalAlpha = 1; x.fillStyle = pasa ? nar : "rgba(255,255,255,.22)"; x.fillRect(M - 20, y, 8, alto - 4);
     x.fillStyle = "#fff"; x.textAlign = "center"; x.font = LETRA(900, 28 * s + (alto > 100 ? 14 : 0), "", "italic"); x.fillText(num(f.lugar || i + 1), M + 14, m);
     const hE = Math.min(alto * .74, alto > 160 ? 112 : 84); parche(x, T, f.equipo, M + 38 + hE * .5, m - 1, hE, new Map(ims)); const xN = M + 38 + hE + 16; x.fillStyle = "#fff";
     if (tipo === "tabla") cabe(x, f.equipo, xN, m, hastaN - xN, Math.round(31 * s + (alto > 80 ? 5 : 0)), (p) => LETRA(700, p));
     else { const G = alto > 160 ? 52 : alto > 100 ? 42 : 32; cabe(x, f.jugador, xN, m - G * .46, hastaN - xN, G, (p) => LETRA(800, p)); x.fillStyle = "rgba(255,255,255,.76)"; cabe(x, f.equipo, xN, m + G * .56, hastaN - xN, G * .68, (p) => LETRA(500, p)); }
-    cols.forEach((k, q) => { const fuerte = q === cols.length - 1; x.textAlign = "center"; x.fillStyle = fuerte ? (tipo === "goleo" || pasa ? "#ffa04d" : "#fff") : "rgba(255,255,255,.88)"; x.font = fuerte ? LETRA(900, tipo === "goleo" ? (alto > 160 ? 92 : alto > 100 ? 72 : 46) : 36 * s + (alto > 80 ? 4 : 0), "", "italic") : LETRA(500, 28 * s); x.fillText(k[1](f), xs[q], m + 1); });
+    cols.forEach((k, q) => { const fuerte = q === cols.length - 1; x.textAlign = "center"; x.fillStyle = fuerte ? (tipo === "goleo" || pasa ? claro : "#fff") : "rgba(255,255,255,.88)"; x.font = fuerte ? LETRA(900, tipo === "goleo" ? (alto > 160 ? 92 : alto > 100 ? 72 : 46) : 36 * s + (alto > 80 ? 4 : 0), "", "italic") : LETRA(500, 28 * s); x.fillText(k[1](f), xs[q], m + 1); });
   });
   // pie
   let y = y0 + CAB + alto * n + 26; x.textAlign = "left"; x.font = LETRA(500, 24); x.fillStyle = "rgba(255,255,255,.78)"; pies.forEach((p, i) => x.fillText(p, M - 20, y + i * 32));
   x.fillStyle = "#fff"; cabe(x, L.nombre.toUpperCase(), M - 20, H - 58, 560, 30, (p) => LETRA(900, p, "expanded", "italic")); x.fillStyle = "rgba(255,255,255,.8)"; if (L.lema) cabe(x, L.lema, W - M + 20, H - 58, 380, 22, (p) => LETRA(500, p), "right");
-  x.fillStyle = nar; x.fillRect(0, H - 18, W * .4, 18); x.fillStyle = "#fff"; x.fillRect(W * .4, H - 18, W * .08, 18); x.fillStyle = "#2038ff"; x.fillRect(W * .48, H - 18, W, 18);
+  x.fillStyle = nar; x.fillRect(0, H - 18, W * .4, 18); x.fillStyle = "#fff"; x.fillRect(W * .4, H - 18, W * .08, 18); x.fillStyle = vivo; x.fillRect(W * .48, H - 18, W, 18);
   return c;
 }
 
