@@ -23,6 +23,7 @@ body { --sa: env(safe-area-inset-top, 0px); --tira: 34px; --cab: 58px; --tor: 44
 body.con-tm { --tm: 44px; }
 body.modo-app { --cy: calc(100lvh * .315); } body.modo-app, body:not(.sitio) { --g: calc(var(--sa) + 78px); }
 @media (min-aspect-ratio: 1/1) { body { --tit: 84px; --alto: calc(var(--gh) * .5); } }
+@media (min-aspect-ratio: 1/1) and (max-width: 1023px) { body.modo-web { --cy: calc(var(--enc) + max(196px, 100svh - var(--enc) - var(--peek)) * .4); } .ini .por { min-height: 196px; } } /* acostado: el escudo va al lado del menú, y el menú cabe completo */
 @media (min-width: 1024px) { body { --tira: 36px; --cab: 70px; --tor: 48px; --peek: 116px; --cy: calc(var(--enc) + (100vh - var(--enc) - var(--peek)) * .5); --tit: 148px; } body.con-tm { --tm: 50px; } body.modo-app { --cy: calc(100lvh * .47); } body.modo-web:not(.sitio) { --g: 176px; } }
 @media (min-width: 1024px) and (min-aspect-ratio: 1/1) { body { --alto: calc(var(--gh) * .42); } }
 /* la alineación va sobre la toma aérea: no hay foto que librar */
@@ -244,7 +245,7 @@ body { --tx: #fff; --tx2: #d6d6de; --muted: #bdbdc7; --velo: 5, 5, 6; --barra: #
 .ap-ini .cu { padding-top: 47svh; } .ap:not(.ap-ini) .cu { padding-top: calc(var(--g) + var(--alto) - var(--sa) - 64px); }
 @media (min-width: 1024px) and (min-aspect-ratio: 1/1) { .ap-ini .cu { padding-top: 58svh; } } /* que el nombre de la liga, pintado en el pasto, quede libre */
 .con-escena :is(.ap-h, .ap .cu, #app > .top, #view, .install) { transition: opacity .26s; } .viajando :is(.ap-h, .ap .cu, #app > .top, #view, .install, .modo-web .tabbar) { opacity: 0; pointer-events: none; transition: none; }
-@media (min-width: 700px) { .ap .cu, .ap-h { max-width: 760px; margin-inline: auto; } .ap .bns { grid-template-columns: 1fr; } }
+@media (min-width: 700px) { .ap .cu { max-width: 760px; margin-inline: auto; } .ap-h { padding-inline: max(14px, calc(50% - 366px)); } .ap .bns { grid-template-columns: 1fr; } }
 
 /* ==== paneles (liga y equipos): misma identidad ==== */
 body:not(.sitio) .top h1, body:not(.sitio) .s > h2 { font-family: var(--letra); font-stretch: 118%; font-weight: 900; font-style: italic; letter-spacing: -.01em; }
@@ -259,7 +260,7 @@ body { --display: var(--letra); --cond: var(--texto); --body: var(--texto); --dw
 @media (min-aspect-ratio: 1/1) { .con-escena:not(.sitio) .top-cr { width: 48px; height: 48px; } .con-escena:not(.sitio) .top h1 { font-size: 24px; } .con-escena:not(.sitio) .top p { font-size: 14px; } }
 .top-ac { margin-left: auto; display: flex; gap: 8px; flex: none; } .top-ac .top-acc { margin: 0; } .top-acc.liga { border: 0; } .top-acc.liga img { width: 42px; height: 42px; object-fit: contain; }
 /* en el navegador, el panel lleva sus secciones arriba, como página; en la app, abajo */
-.modo-web:not(.sitio) .tabbar { position: sticky; top: 0; bottom: auto; left: auto; right: auto; width: auto; transform: none; order: -1; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; margin-inline: -16px; padding: 6px 16px 0; border: 0; border-radius: 0; background: none; backdrop-filter: none; transition: background .3s; } .modo-web.leyendo:not(.sitio) .tabbar { background: rgba(var(--velo), .84); }
+.modo-web:not(.sitio) .tabbar { position: sticky; top: 0; bottom: auto; left: auto; right: auto; width: auto; transform: none; order: -1; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; margin-inline: -16px; padding: 6px 16px 0; border: 0; border-radius: 0; background: none; backdrop-filter: none; transition: background .3s; } .modo-web.leyendo:not(.sitio) .tabbar { background: rgba(var(--velo), .97); }
 .modo-web:not(.sitio) .top { order: -2; } .modo-web:not(.sitio) .tabbar svg { width: 19px; height: 19px; }
 .modo-web:not(.sitio) .tabbar a { flex: none; display: flex; align-items: center; gap: 7px; padding: 12px 11px; font: 650 15px var(--texto); border: 0; border-bottom: 3px solid transparent; box-shadow: none; background: none; } .modo-web:not(.sitio) .tabbar a[aria-current] { color: var(--tx); border-color: var(--naranja); } .modo-web:not(.sitio) .tabbar a::before, .modo-web:not(.sitio) .tabbar a::after { display: none; }
 .modo-web:not(.sitio) #app { padding-bottom: 40px; }
