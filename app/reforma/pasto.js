@@ -19,7 +19,9 @@ export function pintable(src) {
         }
         let x0 = w, y0 = h, x1 = -1, y1 = -1; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 24) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
         if (x1 < x0) return ok(src);
-        g.putImageData(im, 0, 0); const r = document.createElement("canvas"); r.width = x1 - x0 + 1; r.height = y1 - y0 + 1; r.getContext("2d").drawImage(c, x0, y0, r.width, r.height, 0, 0, r.width, r.height); ok(r.toDataURL("image/png"));
+        // Se entrega en un cuadro cuyo círculo interior toca el punto más salido del dibujo: así cualquier forma cabe completa en el círculo de la cancha.
+        const mx = (x0 + x1) / 2, my = (y0 + y1) / 2; let R = 1; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (d[(y * w + x) * 4 + 3] > 24) R = Math.max(R, Math.hypot(x - mx, y - my));
+        R += 0.5; g.putImageData(im, 0, 0); const r = document.createElement("canvas"); r.width = r.height = Math.ceil(2 * R); r.getContext("2d").drawImage(c, R - mx - 0.5, R - my - 0.5); ok(r.toDataURL("image/png"));
       } catch (e) { ok(src); } // imagen de otro sitio que no deja leerse: se usa tal cual
     };
     img.src = src;

@@ -95,13 +95,13 @@ function view(ctx) {
     ${(() => { const n = nextMatch(ctx.team); return n ? `<p class="next">${esc((n.jornada ? n.jornada + " · " : "") + versus(n, ctx.club.name) + " · " + whenText(n.date))}</p>` : ""; })()}
     <div class="forms" role="group" aria-label="Formación">${(canEdit(ctx) ? forms : [st.form]).map((k) => `<button type="button"${canEdit(ctx) ? "" : " disabled"} class="fm${k === st.form ? " on" : ""}" data-form="${k}" aria-pressed="${k === st.form}">${k}</button>`).join("")}</div>
     <div class="pitch">
-      ${ctx.escudoPropio ? `<img class="pitch-wm" data-escudo="${esc(ctx.crest)}" alt="">` : ""}
+      ${ctx.escudoPropio ? `<i class="pitch-c"></i><img class="pitch-wm" data-escudo="${esc(ctx.crest)}" alt="">` : ""}
       ${F.s.map((slot, i) => token(ctx, st.slots[i], slot, i, st.pos[i])).join("")}
     </div>
     ${canEdit(ctx) ? `<div class="esc-eq">${ctx.escudoPropio ? `<img src="${esc(ctx.crest)}" alt="Escudo de ${esc(ctx.club.name)}">` : ""}<span>${ctx.escudoPropio ? "El escudo de tu equipo va pintado en el centro de la cancha." : "Sube el escudo de tu equipo y se pinta en el centro de la cancha."}</span><label class="btn ghost">${ctx.escudoPropio ? "Cambiar escudo" : "Subir escudo"}<input type="file" accept="image/*" data-crest="1"></label>${ctx.escudoPropio && !ctx.team.db ? '<button type="button" class="btn ghost" data-nocrest="1">Quitar</button>' : ""}</div>` : ""}
     ${benchHtml(ctx, bench)}
     ${refHtml(ctx)}
-    <div class="row-acts"><span class="hint">${!canEdit(ctx) ? (filled ? "La arma el administrador de tu equipo." : "El administrador de tu equipo todavía no arma la alineación.") : "Toca una posición para elegir jugador o arrástrala para moverla. Se guarda solo en este celular."}</span>${canEdit(ctx) && st.pos.some(Boolean) ? '<button type="button" class="btn ghost" data-resetpos="1">Restablecer posiciones</button>' : ""}${canEdit(ctx) && filled ? '<button type="button" class="btn ghost" data-clear="1">Vaciar cancha</button>' : ""}</div></section>`;
+    <div class="row-acts"><span class="hint">${!canEdit(ctx) ? (filled ? "La arma el administrador de tu equipo." : "El administrador de tu equipo todavía no arma la alineación.") : "Toca una posición para elegir jugador o arrástrala para moverla. Si la sueltas sobre otra, cambian de lugar. Se guarda solo en este celular."}</span>${canEdit(ctx) && st.pos.some(Boolean) ? '<button type="button" class="btn ghost" data-resetpos="1">Restablecer posiciones</button>' : ""}${canEdit(ctx) && filled ? '<button type="button" class="btn ghost" data-clear="1">Vaciar cancha</button>' : ""}</div></section>`;
 }
 
 function picker(ctx, i) {
@@ -150,12 +150,14 @@ export function bind(root, ctx) {
   let drag = null, moved = false;
   const at = (e) => { const r = drag.pitch.getBoundingClientRect(), c = (v) => Math.max(4, Math.min(96, v)); return { x: c(((e.clientX - r.left) / r.width) * 100), y: c(((e.clientY - r.top) / r.height) * 100) }; };
   root.addEventListener("pointerdown", (e) => { const t = e.target.closest(".tk"); moved = false; if (t) drag = { t, pitch: t.closest(".pitch"), i: +t.dataset.slot, x: e.clientX, y: e.clientY }; });
+  // Si se suelta encima de otro, intercambian lugar: ninguno queda tapado.
+  const encima = (d) => { const a = d.t.getBoundingClientRect(); let m = null, mejor = 0.6; d.pitch.querySelectorAll(".tk").forEach((n) => { if (n === d.t) return; const b = n.getBoundingClientRect(), k = Math.max(Math.abs(a.left + a.width / 2 - b.left - b.width / 2) / a.width, Math.abs(a.top + a.height / 2 - b.top - b.height / 2) / a.height); if (k < mejor) { mejor = k; m = n; } }); return m; };
   root.addEventListener("pointermove", (e) => {
     if (!drag) return;
     if (!moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 6) { moved = true; drag.t.classList.add("dragging"); try { drag.t.setPointerCapture(e.pointerId); } catch (err) { /* sin captura */ } }
-    if (moved) { const p = at(e); drag.t.style.left = p.x + "%"; drag.t.style.top = p.y + "%"; }
+    if (moved) { const p = at(e); drag.t.style.left = p.x + "%"; drag.t.style.top = p.y + "%"; const n = encima(drag); drag.pitch.querySelectorAll(".cambia").forEach((x) => x !== n && x.classList.remove("cambia")); if (n) n.classList.add("cambia"); }
   });
-  root.addEventListener("pointerup", (e) => { if (!drag) return; const d = drag, p = moved && at(e); drag = null; if (p) { save((st) => { st.pos[d.i] = p; }); setTimeout(() => { moved = false; }, 0); } });
+  root.addEventListener("pointerup", (e) => { if (!drag) return; const d = drag, p = moved && at(e), n = p && encima(d); drag = null; if (p) { save((st) => { if (n) { const j = +n.dataset.slot; [st.slots[d.i], st.slots[j]] = [st.slots[j], st.slots[d.i]]; } else st.pos[d.i] = p; }); setTimeout(() => { moved = false; }, 0); } });
   root.addEventListener("pointercancel", () => { if (drag) { drag = null; moved = false; redraw(); } });
   root.addEventListener("click", (e) => {
     if (moved) { moved = false; return; }

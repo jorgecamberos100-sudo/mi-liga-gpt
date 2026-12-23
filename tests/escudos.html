@@ -9,6 +9,6 @@ const S = (w, h, fondo, d) => "data:image/svg+xml," + encodeURIComponent(`<svg x
  ["ancho, fondo blanco", S(640, 280, "#fff", '<rect x="30" y="40" width="580" height="200" rx="60" fill="#0a783c" stroke="#e6be28" stroke-width="16"/><path d="M150 80l45 110h-90zM320 80l45 110h-90zM490 80l45 110h-90z" fill="#fff"/>')],
  ["cuadrado, fondo negro", S(400, 400, "#000", '<circle cx="200" cy="200" r="150" fill="#ff7800" stroke="#fff" stroke-width="14"/>')],
  ["cuadrado, sin orilla lisa", S(300, 300, "", '<rect width="300" height="150" fill="#c00"/><rect y="150" width="300" height="150" fill="#fff"/>')]].forEach(async ([n, u]) => {
-  const c = document.createElement("div"); c.className = "c"; c.innerHTML = `<p style="color:#fff;margin:0 0 6px">${n}</p><div class="pitch"><img class="pitch-wm ya" alt=""></div>`; document.body.append(c); c.querySelector("img").src = await pintable(u);
+  const c = document.createElement("div"); c.className = "c"; c.innerHTML = `<p style="color:#fff;margin:0 0 6px">${n}</p><div class="pitch"><i class="pitch-c"></i><img class="pitch-wm ya" alt=""></div>`; document.body.append(c); c.querySelector("img").src = await pintable(u);
 });
 </script></body>
