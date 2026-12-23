@@ -33,7 +33,7 @@ export async function torneos() {
     if (p && p.tournaments) {
       const vivos = new Map(p.tournaments.map((t) => [t.id, t]));
       p.tournaments.slice().reverse().forEach((t) => { if (!out.some((o) => o.api === t.id)) out.push({ id: t.id, nombre: t.name, fase: t.season || "", api: t.id }); });
-      out.forEach((o) => { const v = vivos.get(o.api); if (v) o.nombre = v.name; });
+      out.forEach((o) => { const v = vivos.get(o.api); if (v) { o.nombre = v.name; o.reglas = !!v.rules; } });
     }
   }
   return out;
@@ -48,6 +48,7 @@ export async function torneo(id) {
   const nom = new Map(d.teams.map((x) => [x.id, x.name])), deArchivo = T.partidos, previo = (l, v, j) => deArchivo.find((p) => p.local === l && p.visita === v && (!j || p.jornada === j)) || {};
   const equipo = new Map(T.equipos.map((e) => [e.nombre, e]));
   T.nombre = d.tournament.name; T.formato = d.tournament.format || "league"; if (d.tournament.season) T.temporada = d.tournament.season; T.raw = d;
+  T.reglas = !!d.tournament.rules || Object.keys(d.tournament.conf || {}).length > 0;
   T.equipos = d.teams.filter((x) => x.status !== "withdrawn").map((x) => equipo.get(x.name) || { id: slug(x.name), nombre: x.name });
   T.partidos = d.matches.map((m) => { const l = nom.get(m.home_id) || "", v = nom.get(m.away_id) || "", p = previo(l, v, m.round);
     return { id: m.id, local: l, visita: v, fecha: m.starts_at, sede: m.venue, jornada: m.round || (m.stage === "knockout" ? p.jornada || "Eliminatoria" : ""), llave: m.ko_slot, ko: m.stage === "knockout", estado: m.status, gl: m.status === "played" ? m.home_goals : null, gv: m.status === "played" ? m.away_goals : null, pl: m.home_pens, pv: m.away_pens, global: p.global || null, cuando: m.starts_at ? null : p.cuando || null, pub: p.pub || null }; }).concat(deArchivo.filter((p) => p.aparte));
@@ -70,7 +71,7 @@ function cerrar(T) {
 // Teléfono, horarios y fotos que la liga pone desde su panel. Lo que no haya puesto no se enseña.
 export async function pagina() {
   if (!on) return {};
-  await init(); const p = await api.publicLeague((await archivo()).id).catch(() => null); return (p && p.page) || {};
+  await init(); const p = await api.publicLeague((await archivo()).id).catch(() => null); return p && !p.error ? { ...(p.page || {}), rulebook: p.rulebook || null, docs: p.docs || [], reglas: !!p.rulebook || (p.docs || []).length > 0 || (p.tournaments || []).some((t) => t.rules) } : {};
 }
 export const jugado = (p) => p.estado === "played";
 export const paso = (p) => !jugado(p) && (p.fecha || p.pub) && new Date(p.fecha || p.pub).getTime() < Date.now() - 2 * 3600e3;

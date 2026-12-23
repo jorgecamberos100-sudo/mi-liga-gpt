@@ -14,6 +14,13 @@
 .sn-f i { grid-column: 1 / -1; display: flex; gap: 4px; } .sn-f u { width: 13px; height: 5px; background: var(--naranja); transform: skewX(-24deg); }
 
 /* == 2. reglamento y documentos == */
+.rg-p { padding: 0 18px 10px; } .rg-p > div { grid-template-columns: minmax(110px, 30%) minmax(0, 1fr); } .rg-p b { font-variant-numeric: tabular-nums; }
+.rl-t { padding: 2px 18px 16px; color: var(--tx2); max-width: 72ch; } .rl-t p { margin: 0 0 12px; line-height: 1.6; overflow-wrap: anywhere; } .rl-t b { color: var(--tx); } .rl-t ul { margin: 0 0 12px; padding: 0; list-style: none; display: grid; gap: 8px; } .rl-t li { position: relative; padding-left: 20px; line-height: 1.5; } .rl-t li::before { content: ""; position: absolute; left: 0; top: .55em; width: 11px; height: 6px; background: var(--naranja); transform: skewX(-24deg); }
+.rl { border-top: 1px solid var(--line); } .rl details { border-bottom: 1px solid var(--line); } .rl summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 58px; padding: 10px 18px; box-sizing: border-box; font-weight: 750; font-size: 16.5px; line-height: 1.25; } .rl summary::-webkit-details-marker { display: none; }
+.rl summary::after { content: ""; flex: none; width: 9px; height: 9px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); margin: -5px 4px 0 0; transition: transform .2s; } .rl details[open] summary::after { transform: rotate(-135deg); margin-top: 5px; } .rl details[open] summary { box-shadow: inset 4px 0 0 var(--naranja); } .rl h3 { margin: 0; padding: 20px 18px 8px; font: italic 900 18px/1.1 var(--letra); font-stretch: 112%; text-transform: uppercase; }
+.dcs { list-style: none; margin: 0; padding: 0 0 8px; } .dcs a { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 14px; align-items: center; min-height: 68px; padding: 10px 18px; box-sizing: border-box; text-decoration: none; color: inherit; } .dcs li:nth-child(odd) { background: var(--renglon); } .dcs svg { width: 28px; height: 28px; fill: none; stroke: var(--naranja); stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
+.dcs span { display: grid; gap: 2px; min-width: 0; } .dcs b { font-size: 16px; font-weight: 750; line-height: 1.25; overflow-wrap: anywhere; } .dcs small { color: var(--muted); font-size: 13.5px; } .dcs i { font: italic 900 14px/1 var(--letra); font-stretch: 112%; text-transform: uppercase; } .dcs a:hover i { text-decoration: underline; text-underline-offset: 4px; }
+.rl-g { margin: 0; } @media (prefers-reduced-motion: reduce) { .rl summary::after { transition: none; } }
 
 /* == 3. liguilla == */
 

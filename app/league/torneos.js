@@ -154,7 +154,7 @@ function tournamentSheet(t) {
     <p class="hint">Grupos y pasan por grupo solo aplican si el formato los usa. El formato ya no se cambia cuando hay partidos.</p>
     <div class="three"><label>Pts. victoria<input name="pts_win" type="number" min="0" max="10" value="${x.pts_win}"></label><label>Pts. empate<input name="pts_draw" type="number" min="0" max="10" value="${x.pts_draw}"></label><label>Pts. derrota<input name="pts_loss" type="number" min="0" max="10" value="${x.pts_loss}"></label></div>
     ${[0, 1, 2, 3].map((i) => `<label>Desempate ${i + 1}<select name="tb${i}">${["", "dg", "gf", "wins", "gc_low", "h2h", "fairplay"].map((v) => opt(v, tb[i] || "")).join("")}</select></label>`).join("")}
-    <label>Reglamento<textarea name="rules" rows="5" maxlength="8000">${esc(x.rules || "")}</textarea></label>
+    <label>Reglamento de este torneo (sale en la página)<textarea name="rules" rows="5" maxlength="8000">${esc(x.rules || "")}</textarea></label>
     <button class="btn" type="submit">Guardar</button></form>`);
 }
 
