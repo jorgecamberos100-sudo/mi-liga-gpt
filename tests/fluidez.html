@@ -12,8 +12,10 @@ let ocupa = 0; const hilo = () => { if (!ocupa) return; const t = performance.no
 const frena = (x) => { W.forEach((w) => w.postMessage(x)); ocupa = x && carga ? 1 : 0; hilo(); };
 const filas = ["núcleos " + navigator.hardwareConcurrency + "  carga " + N, "caso                         cuadros  max  >34ms | final: max  >34ms | video perdidos | tareas largas (inicio+dura)"];
 const pinta = () => { r.textContent = filas.join("\n"); };
-for (const c of casos) for (let k = 0; k < veces; k++) {
-  const [tema, modo, medio] = c.split(":"), f = document.createElement("iframe"); f.width = 390; f.height = 844; f.src = `../index.html?modo=${modo}&tema=${tema}#/w/inicio`; document.body.append(f);
+const res = {}, dirs = (Q.get("dirs") || "../").split(","), media = (z) => [...z].sort((a, b) => a - b)[Math.floor((z.length - 1) / 2)]; // dirs=../antes/,../ : compara dos copias del proyecto, alternadas
+for (let k = 0; k < veces; k++) for (const c0 of casos) for (const dir of dirs) {
+  const c = c0, eti = dirs.length > 1 ? (dir === "../" ? "ahora " : "antes ") : ""; await espera(+(Q.get("descanso") || 0));
+  const [tema, modo, medio] = c.split(":"), f = document.createElement("iframe"); f.width = 390; f.height = 844; f.src = `${dir}index.html?modo=${modo}&tema=${tema}#/w/inicio`; document.body.append(f);
   if (medio === "cuadros") { const i = setInterval(() => { const v = f.contentWindow; if (/index/.test(v.location.pathname)) { clearInterval(i); v.HTMLMediaElement.prototype.play = () => Promise.reject(new v.DOMException("prueba", "NotAllowedError")); } }, 1); }
   await espera(6000);
   for (const [n, sel] of [["ida", modo === "app" ? '.ap-n a[href*="resultados"]' : '.ops a[href*="torneos"]'], ["vuelta", modo === "app" ? '.ap-n a[href*="inicio"]' : ".cab-e"]]) {
@@ -23,16 +25,17 @@ for (const c of casos) for (let k = 0; k < veces; k++) {
     const t0 = v.performance.now(); let sigue = true; const g = (t) => { T.push(t - t0); if (sigue) v.requestAnimationFrame(g); }; v.requestAnimationFrame(g); a.click(); let hubo = ""; setTimeout(() => { hubo = (d.querySelector("#escena .esc-toma video.ve") ? "video" : d.querySelector("#escena canvas.ve") ? "cuadros" : "otro"); }, 650);
     await espera(1700); sigue = false; frena(0); await espera(700); o.disconnect(); const q1 = x.getVideoPlaybackQuality ? x.getVideoPlaybackQuality() : {};
     const D = T.map((t, i) => [t, i ? t - T[i - 1] : 0]).filter((z) => z[0] > 0 && z[0] < 1600), F = D.filter((z) => z[0] > 700 && z[0] < 1500), mx = (z) => Math.round(Math.max(0, ...z.map((y) => y[1]))), mal = (z) => z.filter((y) => y[1] > 34).length;
-    filas.push(`${(c + " " + n).padEnd(26)} ${hubo.padEnd(8)}${String(D.length).padStart(4)} ${String(mx(D)).padStart(5)} ${String(mal(D)).padStart(5)}  | ${String(mx(F)).padStart(9)} ${String(mal(F)).padStart(5)}  | ${String((q1.droppedVideoFrames || 0) - (q0.droppedVideoFrames || 0)).padStart(4)}/${(q1.totalVideoFrames || 0) - (q0.totalVideoFrames || 0)} | ` + L.filter((e) => e.startTime > t0 - 20 && e.startTime < t0 + 1600).map((e) => `${Math.round(e.startTime - t0)}+${Math.round(e.duration)}${e.styleAndLayoutStart ? "(e" + Math.round(e.startTime + e.duration - e.styleAndLayoutStart) + ")" : ""}`).join(" ")); pinta();
+    ((res[eti + c + " " + n] ||= []).push([mx(F), mal(F), mx(D), mal(D)])); filas.push(`${(eti + c + " " + n).padEnd(32)} ${hubo.padEnd(8)}${String(D.length).padStart(4)} ${String(mx(D)).padStart(5)} ${String(mal(D)).padStart(5)}  | ${String(mx(F)).padStart(9)} ${String(mal(F)).padStart(5)}  | ${String((q1.droppedVideoFrames || 0) - (q0.droppedVideoFrames || 0)).padStart(4)}/${(q1.totalVideoFrames || 0) - (q0.totalVideoFrames || 0)} | ` + L.filter((e) => e.startTime > t0 - 20 && e.startTime < t0 + 1600).map((e) => `${Math.round(e.startTime - t0)}+${Math.round(e.duration)}${e.styleAndLayoutStart ? "(e" + Math.round(e.startTime + e.duration - e.styleAndLayoutStart) + ")" : ""}`).join(" ")); pinta();
     await espera(1200);
   }
   if (modo === "web") { // la bandera, de Torneos a un torneo
     const v = f.contentWindow, d = f.contentDocument; d.querySelector('.ops a[href*="torneos"]').click(); await espera(2600); frena(1); await espera(300);
     const T = [], t0 = v.performance.now(); let sigue = true, empieza = 0, acaba = 0; const g = (t) => { T.push(t - t0); const b = d.querySelector("#paso, #franjas.ve"); if (b && !empieza) empieza = t - t0; if (!b && empieza && !acaba) acaba = t - t0; if (sigue) v.requestAnimationFrame(g); }; v.requestAnimationFrame(g); d.querySelector('.cu a[href*="t/intermedia/"]').click();
     await espera(1700); sigue = false; frena(0); const D = T.map((t, i) => [t, i ? t - T[i - 1] : 0]).filter((z) => z[0] > 0 && z[0] < (acaba || 1000) + 100), mx = Math.round(Math.max(0, ...D.map((y) => y[1])));
-    filas.push(`${(c + " bandera").padEnd(26)}         ${String(D.length).padStart(4)} ${String(mx).padStart(5)} ${String(D.filter((y) => y[1] > 34).length).padStart(5)}  | de ${Math.round(empieza)} a ${Math.round(acaba)} ms`); pinta(); await espera(900);
+    ((res[eti + c + " bandera"] ||= []).push([mx, D.filter((y) => y[1] > 34).length, Math.round(acaba - empieza), 0])); filas.push(`${(eti + c + " bandera").padEnd(32)}         ${String(D.length).padStart(4)} ${String(mx).padStart(5)} ${String(D.filter((y) => y[1] > 34).length).padStart(5)}  | de ${Math.round(empieza)} a ${Math.round(acaba)} ms`); pinta(); await espera(900);
   }
   f.remove();
 }
+if (veces > 1) { filas.length = 1; filas.push("a la mitad de " + veces + " veces".padEnd(16) + "final: más largo   >34ms | todo: más largo   >34ms   (bandera: más largo, >34ms, cuánto dura)"); for (const [k, v] of Object.entries(res).sort()) filas.push(k.padEnd(38) + [0, 1, 2, 3].map((i) => String(media(v.map((x) => x[i]))).padStart(12)).join("") + "   " + v.map((x) => x[0]).join(" ")); }
 filas.push("FIN"); pinta(); document.title = "FIN";
 </script></body>
