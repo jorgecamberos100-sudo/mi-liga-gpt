@@ -1,5 +1,5 @@
 // Registro único: cuándo dos registros pueden ser la misma persona y cuándo no.
-import { normName, docKey, nivel, parecidos, dudas, dudosa, pareja } from "../../app/league/personas.js";
+import { normName, docKey, docHint, nivel, parecidos, dudas, dudosa, pareja } from "../../app/league/personas.js";
 let ok = 0, mal = 0; const t = (n, c, i = "") => { c ? ok++ : mal++; if (!c) console.log("  FALLA " + n + " " + JSON.stringify(i)); };
 const P = (id, name, birth_date, doc = null, o = {}) => ({ id, norm: normName(name), birth_date, doc_norm: docKey(doc), doc_id: doc, status: "active", created_at: "2026-01-0" + id, ...o }), q = (name, birth_date, doc) => ({ norm: normName(name), birth_date, doc: docKey(doc) });
 const juan = P(1, "Juan Pérez López", "1994-04-12"), N = (a, b) => nivel(q(...a), q(...b));
@@ -8,6 +8,7 @@ t("mismo nombre y otra fecha: solo aviso", N(["Juan Pérez López", "1994-04-12"
 t("mismo documento y mismo nombre: es la misma persona", N(["Juan Pérez", "1994-04-12", "ab-12"], ["Juan Pérez", "1990-01-01", "AB12"]) === "sure");
 t("mismo documento, nombre y fecha distintos: hay que preguntar", N(["Juan Pérez", "1994-04-12", "AB12"], ["Luis Soto", "1990-01-01", "AB12"]) === "doc");
 t("mismo nombre y fecha con documentos distintos: dos personas, pero se pregunta", N(["Juan Pérez", "1994-04-12", "A1"], ["Juan Pérez", "1994-04-12", "B2"]) === "twin");
+t("del documento solo se ven los tres últimos, y nada si es muy corto", docHint("xexx 920202 hbclrl09") === "•••L09" && docHint("AB12") === "•••" && docHint(" ") === null);
 t("misma fecha y nombre más corto: se avisa", N(["Juan Pérez", "1994-04-12"], ["Juan Pérez López", "1994-04-12"]) === "birth");
 t("misma fecha y otro nombre: nada", N(["Luis Soto Mar", "1994-04-12"], ["Juan Pérez López", "1994-04-12"]) === null);
 t("un solo nombre no basta para sospechar", N(["Juan", "1994-04-12"], ["Juan Pérez López", "1994-04-12"]) === null);

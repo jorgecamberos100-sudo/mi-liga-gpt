@@ -343,7 +343,7 @@ try:
     val("gus", f"""select set_registration_rules('{L}','{P(photo="optional", doc="required", delegate_approval=True)}')""")
     check("si la liga exige documento, no se registra sin él", fails("gus", f"""select office_register('{L}','{Ag}','{P(name="Ana Gómez", birth_date="1998-02-02")}')""", "documento"))
     r2 = val("gus", f"""select office_register('{L}','{Ag}','{P(name="Ana Gómez", birth_date="1998-02-02", doc_id="ab-123.456")}')""")
-    check("con documento sí, y se guarda normalizado", re.fullmatch(r"[0-9a-f-]{36}", r2) is not None and val("srv", "select doc_norm from league_players where norm='ana gomez'") == "AB123456")
+    check("con documento sí, y se guarda su huella, no el número", re.fullmatch(r"[0-9a-f-]{36}", r2) is not None and val("srv", "select doc_norm from league_players where norm='ana gomez'") == val("srv", "select doc_key('AB123456')") and val("srv", "select doc_id from league_players where norm='ana gomez'") == "•••456")
     check("el mismo documento con otro nombre es la misma persona", fails("gus", f"""select office_register('{L}','{Ag}','{P(name="Ana G.", birth_date="1998-02-03", doc_id="AB 123456")}')""", "ya está inscrito") and val("srv", "select count(*) from league_players") == "2")
     val("gus", f"""select set_registration_rules('{L}','{P(photo="required", doc="off", delegate_approval=True)}')""")
     check("si la liga exige foto, no se activa sin ella", fails("gus", f"""select office_register('{L}','{Lo}','{P(name="Beto Ruiz", birth_date="1997-03-03", number=7)}')""", "foto"))

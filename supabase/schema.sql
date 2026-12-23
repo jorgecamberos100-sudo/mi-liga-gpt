@@ -2083,13 +2083,13 @@ begin
   select * into cur from league_players where id = pid and league_id = l and status <> 'merged' for update;
   if cur.id is null then raise exception 'Jugador no encontrado'; end if;
   nm := case when p ? 'name' then left(trim(p->>'name'), 80) else cur.name end;
-  dn := case when p ? 'doc_id' then nullif(upper(regexp_replace(coalesce(p->>'doc_id', ''), '[^A-Za-z0-9]', '', 'g')), '') else cur.doc_norm end;
+  dn := case when p ? 'doc_id' then doc_key(p->>'doc_id') else cur.doc_norm end;
   if ph is not null and ph !~ ('^' || l || '/[0-9a-f-]{36}/[A-Za-z0-9._-]+$') then raise exception 'Datos no válidos'; end if;
   if exists (select 1 from player_match(l, nm, case when p ? 'birth_date' then nullif(p->>'birth_date', '')::date else cur.birth_date end, dn, pid) m where m.level in ('exact','twin') and not exists (select 1 from player_distinct where a = least(pid, m.player_id) and b = greatest(pid, m.player_id)))
     then raise exception 'Ya existe un jugador con esos datos'; end if;
   begin
     update league_players set name = nm, norm = norm_name(nm), birth_date = case when p ? 'birth_date' then nullif(p->>'birth_date', '')::date else birth_date end,
-      doc_id = case when p ? 'doc_id' then nullif(left(trim(p->>'doc_id'), 30), '') else doc_id end, doc_norm = dn, doc_dup = case when p ? 'doc_id' then false else doc_dup end, photo_path = coalesce(ph, photo_path), updated_at = now() where id = pid;
+      doc_id = case when p ? 'doc_id' then case when dn is not null then doc_hint(p->>'doc_id') end else doc_id end, doc_norm = dn, doc_dup = case when p ? 'doc_id' then false else doc_dup end, doc_try = case when p ? 'doc_id' then null else doc_try end, photo_path = coalesce(ph, photo_path), updated_at = now() where id = pid;
   exception when unique_violation then raise exception 'Ya existe un jugador con esos datos';
   end;
   perform log_action(l, 'player.update', jsonb_build_object('player', pid, 'before', jsonb_build_object('name', cur.name, 'birth_date', cur.birth_date, 'doc', cur.doc_norm is not null, 'photo', cur.photo_path is not null),
@@ -2491,9 +2491,9 @@ begin
   if pl.id is null then raise exception 'Jugador no encontrado'; end if;
   update player_registrations set status = 'removed', note = 'Datos eliminados a petición', consent = null where player_id = pid and status in ('pending','active');
   update player_registrations set consent = null where player_id = pid;
-  update league_players set name = 'Jugador eliminado', norm = 'eliminado-' || pid::text, birth_date = null, doc_id = null, doc_norm = 'ELIM' || replace(pid::text, '-', ''), doc_dup = false, photo_path = null, status = 'inactive', id_kind = null, id_checked_at = null, id_checked_by = null, updated_at = now() where id = pid;
+  update league_players set name = 'Jugador eliminado', norm = 'eliminado-' || pid::text, birth_date = null, doc_id = null, doc_norm = 'ELIM' || replace(pid::text, '-', ''), doc_dup = false, doc_try = null, photo_path = null, status = 'inactive', id_kind = null, id_checked_at = null, id_checked_by = null, updated_at = now() where id = pid;
   delete from player_merges where pid in (keep_id, gone_id); delete from gate_looks where player_id = pid;
-  update league_players set name = 'Jugador eliminado', norm = 'eliminado-' || id::text, birth_date = null, doc_id = null, doc_norm = 'ELIM' || replace(id::text, '-', ''), doc_dup = false, photo_path = null, photo_new = null where merged_into = pid;
+  update league_players set name = 'Jugador eliminado', norm = 'eliminado-' || id::text, birth_date = null, doc_id = null, doc_norm = 'ELIM' || replace(id::text, '-', ''), doc_dup = false, doc_try = null, photo_path = null, photo_new = null where merged_into = pid;
   perform log_action(l, 'player.forget', jsonb_build_object('player', pid));
   return pl.photo_path;
 end $$;
@@ -2691,8 +2691,22 @@ revoke all on public.match_players, public.player_distinct, public.player_merges
 drop policy if exists mp_read on public.match_players; create policy mp_read on public.match_players for select using (is_league_admin(league_id));
 grant select on public.match_players to authenticated;
 
-create or replace function public.doc_key(x text) returns text language sql immutable as $$
+-- Documento de identidad (CURP, INE, pasaporte): el número NO se guarda. Queda una huella hecha con el secreto de la base (sirve para reconocer
+-- el mismo documento, no para leerlo ni para adivinarlo probando números sin ese secreto) y, para la vista, solo los tres últimos caracteres.
+create or replace function public.doc_plain(x text) returns text language sql immutable as $$
   select nullif(upper(regexp_replace(coalesce(x, ''), '[^A-Za-z0-9]', '', 'g')), '') $$;
+create or replace function public.doc_key(x text) returns text language sql stable security definer set search_path = public as $$
+  select encode(sha256(convert_to((select salt from app_secret where id = 1) || ':documento:' || doc_plain(x), 'UTF8')), 'hex') $$;
+create or replace function public.doc_hint(x text) returns text language sql immutable as $$
+  select '•••' || case when length(doc_plain(x)) >= 8 then right(doc_plain(x), 3) else '' end $$;
+-- Con qué secreto se hicieron las huellas: el respaldo lo lleva para saber si en otra base todavía sirven.
+create or replace function public.doc_seal() returns text language sql stable security definer set search_path = public as $$
+  select left(encode(sha256(convert_to((select salt from app_secret where id = 1) || ':sello', 'UTF8')), 'hex'), 16) $$;
+revoke all on function public.doc_plain(text), public.doc_hint(text), public.doc_seal() from public, anon, authenticated;
+alter table public.league_players add column if not exists doc_try text;      -- huella del documento que mandó y que ya es de otro jugador (doc_dup)
+update public.league_players set doc_try = case when doc_dup then doc_key(doc_id) end, doc_norm = case when doc_norm is not null then doc_key(doc_id) end, doc_id = doc_hint(doc_id) where doc_id is not null and doc_id not like '•••%';
+alter table public.league_players drop constraint if exists lp_doc_oculto;
+alter table public.league_players add constraint lp_doc_oculto check (doc_id is null or doc_id ~ '^•••[A-Z0-9]{0,3}$');   -- nunca el número completo, venga de donde venga
 
 -- Qué tan probable es que dos registros sean la misma persona (nombre ya normalizado, nacimiento y documento de cada uno):
 --   sure = mismo documento y algo más coincide · doc = mismo documento pero nada más coincide · exact = mismo nombre y nacimiento
@@ -2711,7 +2725,7 @@ create or replace function public.level_rank(x text) returns int language sql im
 create or replace function public.player_match(l text, nm text, bd date, dn text, skip uuid default null) returns table (player_id uuid, level text)
 language sql stable security definer set search_path = public as $$
   select distinct on (r) r, lv from (
-    select coalesce(lp.merged_into, lp.id) as r, person_level(norm_name(nm), bd, dn, lp.norm, lp.birth_date, coalesce(lp.doc_norm, case when lp.doc_dup then doc_key(lp.doc_id) end)) as lv
+    select coalesce(lp.merged_into, lp.id) as r, person_level(norm_name(nm), bd, dn, lp.norm, lp.birth_date, coalesce(lp.doc_norm, case when lp.doc_dup then lp.doc_try end)) as lv
     from league_players lp where lp.league_id = l and lp.norm not like 'eliminado-%' and (lp.norm = norm_name(nm) or lp.birth_date = bd or lp.doc_norm = dn or lp.doc_dup)) x
   where lv is not null and r is distinct from skip order by r, level_rank(lv) $$;
 revoke all on function public.doc_key(text), public.person_level(text,date,text,text,date,text), public.level_rank(text), public.player_match(text,text,date,text,uuid) from public, anon, authenticated;
@@ -2720,7 +2734,7 @@ create or replace function public.mark_distinct(l text, x uuid, y uuid) returns 
   insert into player_distinct (a, b, league_id, decided_by) select least(x, y), greatest(x, y), l, auth.uid() where x <> y on conflict do nothing $$;
 -- ¿Este registro espera que el encargado diga si es la misma persona que otro?
 create or replace function public.open_doubt(l text, pid uuid) returns boolean language sql stable security definer set search_path = public as $$
-  select exists (select 1 from league_players p, player_match(l, p.name, p.birth_date, coalesce(p.doc_norm, case when p.doc_dup then doc_key(p.doc_id) end), p.id) m
+  select exists (select 1 from league_players p, player_match(l, p.name, p.birth_date, coalesce(p.doc_norm, case when p.doc_dup then p.doc_try end), p.id) m
     where p.id = pid and p.league_id = l and m.level in ('sure','doc','exact','twin') and not exists (select 1 from player_distinct where a = least(pid, m.player_id) and b = greatest(pid, m.player_id))) $$;
 revoke all on function public.mark_distinct(text,uuid,uuid), public.open_doubt(text,uuid) from public, anon, authenticated;
 
@@ -2757,13 +2771,13 @@ begin
     if cur.id is null then raise exception 'Jugador no encontrado'; end if;
     if same is not null and dn is not null and cur.doc_norm is not null and cur.doc_norm <> dn then raise exception 'El documento no coincide con el que tiene ese jugador'; end if;
     if p_update then
-      update league_players set doc_id = coalesce(doc_id, case when dn is not null then left(trim(p->>'doc_id'), 30) end), doc_norm = coalesce(doc_norm, dn), birth_date = coalesce(birth_date, bd), updated_at = now() where id = pid;
+      update league_players set doc_id = coalesce(doc_id, case when dn is not null then doc_hint(p->>'doc_id') end), doc_norm = coalesce(doc_norm, dn), birth_date = coalesce(birth_date, bd), updated_at = now() where id = pid;
     end if;
     return pid;
   end if;
   taken := dn is not null and exists (select 1 from league_players where league_id = l and doc_norm = dn);
-  insert into league_players (league_id, name, norm, birth_date, doc_id, doc_norm, doc_dup, status, created_by)
-  values (l, nm, norm_name(nm), bd, case when dn is not null then left(trim(p->>'doc_id'), 30) end, case when not taken then dn end, taken, st, auth.uid()) returning id into pid;
+  insert into league_players (league_id, name, norm, birth_date, doc_id, doc_norm, doc_dup, doc_try, status, created_by)
+  values (l, nm, norm_name(nm), bd, case when dn is not null then doc_hint(p->>'doc_id') end, case when not taken then dn end, taken, case when taken then dn end, st, auth.uid()) returning id into pid;
   if same = 'new' then for m in select player_id from player_match(l, nm, bd, dn, pid) loop perform mark_distinct(l, pid, m.player_id); end loop; end if;
   return pid;
 end $$;
@@ -2786,7 +2800,7 @@ language plpgsql stable security definer set search_path = public as $$
 begin
   if not is_league_admin(l, 'registration') then raise exception 'Sin permiso'; end if;
   return coalesce((select jsonb_agg(jsonb_build_object('a', x.a, 'b', x.b, 'level', x.lv) order by level_rank(x.lv), x.at desc) from (
-    select p.id as a, m.player_id as b, m.level as lv, p.created_at as at from league_players p, player_match(l, p.name, p.birth_date, coalesce(p.doc_norm, case when p.doc_dup then doc_key(p.doc_id) end), p.id) m
+    select p.id as a, m.player_id as b, m.level as lv, p.created_at as at from league_players p, player_match(l, p.name, p.birth_date, coalesce(p.doc_norm, case when p.doc_dup then p.doc_try end), p.id) m
     join league_players q on q.id = m.player_id and q.status <> 'merged'
     where p.league_id = l and p.status <> 'merged' and p.norm not like 'eliminado-%' and (p.created_at, p.id) > (q.created_at, q.id)   -- a = el más nuevo
       and not exists (select 1 from player_distinct where player_distinct.a = least(p.id, m.player_id) and player_distinct.b = greatest(p.id, m.player_id))) x), '[]');
@@ -3100,7 +3114,7 @@ begin
   end loop;
   update leagues set settings = jsonb_set(settings, '{backup_at}', to_jsonb(now())) where id = l;
   perform log_action(l, 'backup.export', jsonb_build_object('players', jsonb_array_length(o->'league_players'), 'matches', jsonb_array_length(o->'league_matches')));
-  return jsonb_build_object('formato', 'mi-liga/1', 'at', now(), 'league', (select to_jsonb(g) from leagues g where id = l), 'tables', o);
+  return jsonb_build_object('formato', 'mi-liga/1', 'sello', doc_seal(), 'at', now(), 'league', (select to_jsonb(g) from leagues g where id = l), 'tables', o);
 end $$;
 -- Regresa un respaldo a la base. Solo la corre quien administra la base (SQL Editor): select restore_league('<archivo>'::jsonb, '<cuenta del encargado>').
 -- No pisa nada: lo que ya existe se queda como está y solo se agrega lo que falta. Las cuentas que ya no existan se dejan en blanco.
@@ -3116,6 +3130,7 @@ begin
     n := 0;
     for r in select x from jsonb_array_elements(coalesce(d->'tables'->t, '[]')) x order by (x->>'merged_into') is not null, x->>'created_at' loop
       if r->>'league_id' is distinct from l then raise exception 'Datos no válidos'; end if;
+      if t = 'league_players' and d->>'sello' is distinct from doc_seal() and coalesce(r->>'doc_norm', '') not like 'ELIM%' then r := r || '{"doc_id":null,"doc_norm":null,"doc_dup":false,"doc_try":null}'; end if;   -- otra base, otro secreto: ese documento se vuelve a capturar
       foreach k in array array['created_by','requested_by','decided_by','updated_by','resolved_by','linked_by','merged_by','undone_by','id_checked_by'] loop
         if r->>k is not null and not exists (select 1 from auth.users where id = (r->>k)::uuid) then r := r || jsonb_build_object(k, null); end if;
       end loop;

@@ -84,6 +84,7 @@ export async function render(ctx) {
 }
 
 const done = (ctx) => (ctx.reload(), undefined);
+const NO_NUM = "El número no se guarda: solo una huella para reconocerlo y sus últimos tres caracteres.";
 const photoInput = (rule) => (rule === "off" ? "" : `<label>Foto${rule === "required" ? " (obligatoria)" : " (opcional)"}<input type="file" name="photo" accept="image/*" capture="environment"${rule === "required" ? " required" : ""}></label>`);
 
 export const actions = {
@@ -106,7 +107,8 @@ export const actions = {
     sheet.open("Editar jugador", p.name, `<form data-jform="edit" class="fld"><input type="hidden" name="id" value="${esc(p.id)}">
       <label>Nombre completo<input name="name" required minlength="2" maxlength="80" value="${esc(p.name)}"></label>
       <label>Fecha de nacimiento<input name="birth" type="date" value="${esc(p.birth_date || "")}"></label>
-      ${r.doc === "off" ? "" : `<label>Documento de identidad<input name="doc" maxlength="30" value="${esc(p.doc_id || "")}"></label>`}
+      ${r.doc === "off" ? "" : `<label>Documento de identidad<input name="doc" maxlength="30" autocomplete="off"${p.doc_norm ? ` placeholder="${esc(p.doc_id || "Guardado")}"` : ""}></label>
+      ${p.doc_norm ? `<label class="opt"><input type="checkbox" name="sindoc"><span>Quitar el documento guardado</span></label><p class="hint">Ya tiene uno guardado. Escríbelo solo si cambió. ${NO_NUM}</p>` : `<p class="hint">${NO_NUM}</p>`}`}
       ${r.photo === "off" ? "" : `<label>${p.photo_path ? "Cambiar foto" : "Agregar foto"}<input type="file" name="photo" accept="image/*" capture="environment"></label>`}
       <button class="btn" type="submit">Guardar</button></form>
       <details class="danger"><summary>Borrar sus datos personales</summary><p class="hint">Si el jugador (o su tutor) lo pide: se borran nombre, fecha de nacimiento, documento y foto, y se le da de baja. Queda un registro anónimo para no romper el historial. Los nombres escritos en actas y goles no se tocan. No se puede deshacer.</p>
@@ -166,7 +168,7 @@ sheet.wireNs("j", (k, el) => {
       if (has) p.photo_path = await upload(ctx, file);
       await api.officeRegister(ctx.id, fd.get("team"), p);
     } else if (k === "edit") {
-      const p = { name: fd.get("name").trim(), birth_date: fd.get("birth") || null }; if (fd.has("doc")) p.doc_id = fd.get("doc").trim(); if (has) p.photo_path = await upload(ctx, file);
+      const p = { name: fd.get("name").trim(), birth_date: fd.get("birth") || null }; if (fd.get("sindoc")) p.doc_id = ""; else if ((fd.get("doc") || "").trim()) p.doc_id = fd.get("doc").trim(); if (has) p.photo_path = await upload(ctx, file);
       await api.updateLeaguePlayer(ctx.id, fd.get("id"), p);
     } else if (k === "approve") {
       const upd = {}; if (has) upd.photo_path = await upload(ctx, file); if (fd.get("doc")) upd.doc_id = fd.get("doc").trim();

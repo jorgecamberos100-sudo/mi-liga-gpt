@@ -1,5 +1,7 @@
 // ¿Dos registros son la misma persona? Las mismas reglas que person_level y player_match en supabase/schema.sql. Funciones puras (tests/unit/test_personas.mjs).
 export const normName = (x) => String(x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+// El número completo no se guarda: la base real deja una huella con su secreto; en la muestra (datos inventados, en este aparato) queda el número junto a la misma vista.
+export const docHint = (x) => { const k = docKey(x); return k ? "•••" + (k.length >= 8 ? k.slice(-3) : "") : null; };
 export const docKey = (x) => String(x || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase() || null;
 
 // De la más segura a la menos: sure = mismo documento · doc = mismo documento y nada más coincide · exact = mismo nombre y nacimiento · twin = igual, con documentos distintos
@@ -14,7 +16,7 @@ export function nivel(a, b) {
   if (nombre) return "name";
   return fecha && Math.min(A.length, B.length) >= 2 && (dentro(A, B) || dentro(B, A)) ? "birth" : null;
 }
-const datos = (p) => ({ norm: p.norm, birth_date: p.birth_date, doc: p.doc_norm || (p.doc_dup ? docKey(p.doc_id) : null) });
+const datos = (p) => ({ norm: p.norm, birth_date: p.birth_date, doc: p.doc_norm || (p.doc_dup ? p.doc_try : null) });
 
 // A quién se parece «quien» ({norm, birth_date, doc}) entre los registros. Los ya unidos llevan a su registro vigente.
 export function parecidos(players, quien, menos) {
