@@ -104,7 +104,7 @@ async function barrer(n) {
   const b = franjas.firstChild; franjas.classList.add("ve"); ponFoto(); const lista = llega($(".esc-foto img"), 2500);
   await Promise.race([espera(700), b.animate([{ transform: "translateX(-100%) skewX(-34deg)" }, { transform: "translateX(-50%) skewX(-34deg)" }], { duration: 330, easing: "cubic-bezier(.5,0,.6,1)", fill: "forwards" }).finished]).catch(() => {}); // si el celular congela la animación, la página sigue
   await lista; poner(n); acercar();
-  return () => b.animate([{ transform: "translateX(-50%) skewX(-34deg)" }, { transform: "translateX(0%) skewX(-34deg)" }], { duration: 380, easing: "cubic-bezier(.3,.5,.2,1)", fill: "forwards" }).finished.then(() => franjas.classList.remove("ve"));
+  return () => Promise.race([espera(700), b.animate([{ transform: "translateX(-50%) skewX(-34deg)" }, { transform: "translateX(0%) skewX(-34deg)" }], { duration: 380, easing: "cubic-bezier(.3,.5,.2,1)", fill: "forwards" }).finished]).catch(() => {}).then(() => franjas.classList.remove("ve"));
 }
 const acercar = () => { const f = $(".esc-foto"); if (f.animate) f.animate([{ transform: "scale(1.16)" }, { transform: "none" }], { duration: 900, easing: "cubic-bezier(.2,.7,.2,1)" }); };
 

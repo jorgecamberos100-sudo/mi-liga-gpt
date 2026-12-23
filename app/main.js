@@ -86,7 +86,7 @@ const flechas = () => document.querySelectorAll(FILAS).forEach((n) => { if (!n.d
 addEventListener("resize", flechas); if (document.fonts) document.fonts.ready.then(flechas);
 const route = () => dibujar().then(centrar).then(flechas).then(() => { try { sessionStorage.removeItem("reintento"); } catch (e) { /* sin almacenamiento */ } });
 async function dibujar() {
-  let { club, team, view } = parse();
+  let { club, team, view } = parse(), abre = null; // abre: quita las franjas cuando la pantalla nueva ya está puesta
   document.body.classList.remove("sitio", "fijo", "compacta");
   document.body.classList.toggle("modo-app", esApp()); document.body.classList.toggle("modo-web", !esApp());
   try {
@@ -100,7 +100,7 @@ async function dibujar() {
     // Los paneles también van sobre la cancha: la cámara baja al entrar y sube al volver al inicio. En las pantallas de trabajo la toma va más chica.
     const partes = location.hash.replace(/^#\/?/, "").split("/"), portada = club === "cuenta" || club === "registro" || (club === "liga" ? !partes[2] || partes[2] === "inicio" : view === "inicio");
     document.body.classList.toggle("compacta", !portada); document.body.classList.remove("con-tm", "en-ini");
-    if (!["p", "embed", "mi-entrenamiento"].includes(club)) await ir("panel"); else quitar();
+    if (!["p", "embed", "mi-entrenamiento"].includes(club)) abre = await ir("panel"); else quitar();
     // Mi cuenta y panel de liga: rutas propias, fuera de los equipos.
     if (club === "mi-entrenamiento") {
       current = null;
@@ -154,7 +154,7 @@ async function dibujar() {
   } catch (err) {
     app.innerHTML = `<div class="error"><h1>No se pudo abrir</h1><p>Revisa tu conexión a internet y vuelve a abrir la app.</p><button type="button" class="btn" onclick="location.reload()">Intentar de nuevo</button></div>`;
     console.error(err);
-  }
+  } finally { if (abre) abre(); }
 }
 
 window.addEventListener("hashchange", () => { document.getElementById("sheet").hidden = true; route(); });
