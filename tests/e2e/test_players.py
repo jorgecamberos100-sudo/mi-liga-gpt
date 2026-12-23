@@ -8,6 +8,9 @@ IMG = {"name": "foto.png", "mimeType": "image/png", "buffer": PNG}
 async def tab(pg, name):
     await pg.click(f".tabbar >> text={name}"); await pg.wait_for_selector(f".tabbar a[aria-current=page]:has-text('{name}')"); await pg.wait_for_timeout(300); await pg.wait_for_selector(".cl-card")
 
+async def quedan(pg, n):   # la lista se vuelve a dibujar después del aviso
+    try: await pg.wait_for_function("(n) => [...document.querySelectorAll('button')].filter((b) => b.textContent.trim() === 'Aprobar').length === n", arg=n, timeout=8000)
+    except Exception: pass
 async def main():
     p, br, pg = await browser()
     # --- la liga, su torneo y una invitación para equipos
@@ -101,7 +104,7 @@ async def main():
     await pg.locator(".cl-row:has-text('Carlos Soto')").locator("button:text-is('Aprobar')").click(); await pg.wait_for_selector("#sheet input[name=photo][required]")
     await pg.fill("#sheet input[name=number]", "10"); await pg.set_input_files("#sheet input[name=photo]", IMG); await pg.click("#sheet button[type=submit]"); await pg.wait_for_selector(".pl:has-text('Carlos Soto'):has-text('#10')")
     check("aprobado con foto y número", True)
-    await pg.locator(".cl-row:has-text('Hugo Paz')").locator("button:text-is('Rechazar')").click(); await toast(pg, "Registro rechazado"); check("un pendiente se puede rechazar", await pg.locator("button:text-is('Aprobar')").count() == 1)
+    await pg.locator(".cl-row:has-text('Hugo Paz')").locator("button:text-is('Rechazar')").click(); await toast(pg, "Registro rechazado"); await quedan(pg, 1); check("un pendiente se puede rechazar", await pg.locator("button:text-is('Aprobar')").count() == 1)
 
     # --- baja y credenciales
     await pg.evaluate("window.__printed = null; window.print = () => { window.__printed = document.getElementById('print-root').innerHTML; }; 0")
