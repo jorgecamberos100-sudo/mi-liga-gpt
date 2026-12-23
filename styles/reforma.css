@@ -409,3 +409,6 @@ html.dia { color-scheme: light; --negro: #dfe8f0; }
 .dia .pitch { margin-top: 12px; } .dia .pitch::before { --orilla: linear-gradient(transparent 10.5%, #000 13.5%, #000 91%, transparent), linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); } /* arriba no se asoman los árboles: ahí va el texto del partido */
 html.dia body.con-escena:not(.sitio) .view > .s[id]:not(.cl-card) { background: var(--panel); padding: 18px 16px 20px; margin-inline: -4px; }
 @media (min-width: 640px) { html.dia body.con-escena:not(.sitio) .view > .s[id]:not(.cl-card) { padding: 20px 22px 22px; margin-inline: 0; } }
+/* el nombre de la liga y las letras grandes conservan el naranja del escudo, no el tono de la letra chica */
+.dia .web .ban-e, .dia .cab-e span, .dia .tm > b, .dia .cab-a svg { color: #db5a00; } .dia .cab-e span small { color: var(--tx); }
+@media (min-width: 1024px) { .dia .pitch::before { --orilla: linear-gradient(transparent 10.5%, #000 13.5%, #000 91%, transparent), linear-gradient(90deg, transparent, #000 9%, #000 87.5%, transparent 91%); } }
