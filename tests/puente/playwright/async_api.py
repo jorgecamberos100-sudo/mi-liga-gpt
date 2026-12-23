@@ -69,6 +69,7 @@ class _Espera:
 
 class Page:
     def __init__(self, viewport): self._on = {}; self.dialog_text = ""; v = viewport or {"width": 1280, "height": 720}; paso(self, "nueva", w=v["width"], h=v["height"])
+    def set_default_timeout(self, ms): pass
     def on(self, ev, f): self._on.setdefault(ev, []).append(f)
     def _avisa(self, t): [f(_Msg(t)) for f in self._on.get("console", [])]
     @property
