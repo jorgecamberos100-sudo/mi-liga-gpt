@@ -5,6 +5,7 @@
      fallas (se pueden juntar): p = el celular no deja correr el video · r = red lenta · d = ahorro de datos · n = no llega el recorrido · t = toque apenas aparece
      Ejemplo para ver el recorrido a la mitad: vista.html?p=390x844:web:w/inicio::1:500 -->
 <body><script>
+const Z = +new URLSearchParams(location.search).get("z"); if (Z) { document.body.style.zoom = Z; document.body.style.flexWrap = "wrap"; } // z=0.5: todo a la mitad, para que quepan más
 const estropear = (v, x) => {
   if (/p/.test(x)) v.HTMLMediaElement.prototype.play = () => Promise.reject(new v.DOMException("prueba", "NotAllowedError"));
   if (/d/.test(x)) Object.defineProperty(v.navigator, "connection", { value: { saveData: true } });
