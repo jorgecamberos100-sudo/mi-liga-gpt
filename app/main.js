@@ -129,7 +129,7 @@ async function dibujar() {
         <img class="top-cr" src="${esc(ctx.crest)}" alt="Escudo de ${esc(ctx.club.name)}">
         <div class="top-t"><h1>${esc(ctx.club.name)}</h1>
         <p>${esc(ctx.team.name)} · ${esc(ctx.team.competition || "")}</p></div>
-        <span class="top-ac"><a class="top-acc liga" href="#/w/inicio" aria-label="Página de la liga"><img src="img/marca/escudo-borde.png" alt=""></a>${on ? `<a class="top-acc" href="#/cuenta" aria-label="Mi cuenta">${icon.cuenta}</a>` : ""}</span>
+        <span class="top-ac"><a class="top-acc liga" href="#/w/inicio" aria-label="Página de la liga"><img src="img/marca/escudo-borde.webp" alt=""></a>${on ? `<a class="top-acc" href="#/cuenta" aria-label="Mi cuenta">${icon.cuenta}</a>` : ""}</span>
       </header>
       ${view === "inicio" ? installHint() : ""}
       <div id="view" class="view">${V.render(ctx)}</div>
