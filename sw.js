@@ -15,6 +15,7 @@ const BASE = [
   (PROPIO ? LIGA + "img/" : "img/entrada/") + "dron.webp", "img/entrada/pasto.webp", "img/entrada/aerea.webp", "img/entrada/circulo.webp",
   "app/chatbot.js", "app/cloud.js", "app/cloudui.js", "app/color.js", "app/compartir.js", "app/config.js", "app/consent.js", "app/data.js", "app/entrenamiento.js",
   "app/finance.js", "app/foto.js", "app/hora.js", "app/imagen.js", "app/liga.js", "app/league/actas.js", "app/league/ajustes.js", "app/league/audit.js", "app/league/bracket.js",
+  "app/league/historial.js",
   "app/league/credentials.js", "app/league/delegate.js", "app/league/equipos.js", "app/league/finanzas.js", "app/league/jugadores.js",
   "app/league/duplicados.js",
   "app/league/persona.js", "app/league/personas.js",

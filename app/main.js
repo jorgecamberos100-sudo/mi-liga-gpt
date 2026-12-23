@@ -106,7 +106,7 @@ async function dibujar() {
       return;
     }
     // Los paneles también van sobre la cancha: la cámara baja al entrar y sube al volver al inicio. La alineación va sobre la toma aérea.
-    const partes = location.hash.replace(/^#\/?/, "").split("/"), alta = view === "alineacion" && !["cuenta", "registro", "liga", "p", "embed", "mi-entrenamiento"].includes(club);
+    const partes = location.hash.replace(/^#\/?/, "").split("/"), alta = view === "alineacion" && !["cuenta", "registro", "liga", "p", "embed", "mi-entrenamiento", "mi-historial"].includes(club);
     document.body.classList.toggle("aerea", alta); document.body.classList.remove("con-tm", "en-ini");
     if (club !== "embed") abre = await ir(alta ? "aerea" : "panel"); else quitar();
     // Mi cuenta y panel de liga: rutas propias, fuera de los equipos.
@@ -123,7 +123,7 @@ async function dibujar() {
       return;
     }
     document.body.classList.remove("embed");
-    if (club === "cuenta" || club === "liga" || club === "registro") {
+    if (club === "cuenta" || club === "liga" || club === "registro" || club === "mi-historial") {
       current = null;
       await (await PLATAFORMA()).renderPlatform(app, location.hash.replace(/^#\/?/, "").split("/"));
       wireSheet(() => current);

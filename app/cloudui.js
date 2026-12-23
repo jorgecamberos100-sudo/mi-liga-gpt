@@ -40,7 +40,7 @@ function accountCard(ctx) {
   const todo = L.admin ? L.pendingPays.length + L.pendingMembers.length : 0;
   const alert = L.admin && todo ? `<button type="button" class="cl-alert" data-cl="admin"><b>${todo}</b><span>${[L.pendingPays.length ? L.pendingPays.length + (L.pendingPays.length === 1 ? " pago" : " pagos") + " por revisar" : "", L.pendingMembers.length ? L.pendingMembers.length + (L.pendingMembers.length === 1 ? " jugador" : " jugadores") + " por aprobar" : ""].filter(Boolean).join(" · ")}</span></button>` : "";
   return `<section class="s cl-card"><div class="cl-who"><b>${esc(L.member.display_name)}</b><span>${L.admin ? "Administrador" : "Jugador"}</span></div>${alert}
-    <div class="row-acts">${L.member.player_id ? '<button type="button" class="btn" data-cl="profile">Mi foto y posiciones</button>' : ""}${L.admin ? `<button type="button" class="btn" data-cl="admin">Panel de administrador${todo ? ` <span class="badge">${todo}</span>` : ""}</button>` : ""}<button type="button" class="btn ghost" data-cl="out">Salir</button></div></section>`;
+    <div class="row-acts">${L.member.player_id ? '<button type="button" class="btn" data-cl="profile">Mi foto y posiciones</button>' : ""}${L.member.player_id ? `<a class="btn ghost" href="#/mi-historial/${esc(ctx.clubId)}/${esc(ctx.team.id)}">Mi historial en la liga</a>` : ""}${L.admin ? `<button type="button" class="btn" data-cl="admin">Panel de administrador${todo ? ` <span class="badge">${todo}</span>` : ""}</button>` : ""}<button type="button" class="btn ghost" data-cl="out">Salir</button></div></section>`;
 }
 
 function availCard(ctx) {
