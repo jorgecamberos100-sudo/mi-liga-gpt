@@ -102,7 +102,7 @@ async function preparar() {
 
 async function barrer(n) {
   const b = franjas.firstChild; franjas.classList.add("ve"); ponFoto(); const lista = llega($(".esc-foto img"), 2500);
-  await b.animate([{ transform: "translateX(-100%) skewX(-34deg)" }, { transform: "translateX(-50%) skewX(-34deg)" }], { duration: 330, easing: "cubic-bezier(.5,0,.6,1)", fill: "forwards" }).finished;
+  await Promise.race([espera(700), b.animate([{ transform: "translateX(-100%) skewX(-34deg)" }, { transform: "translateX(-50%) skewX(-34deg)" }], { duration: 330, easing: "cubic-bezier(.5,0,.6,1)", fill: "forwards" }).finished]).catch(() => {}); // si el celular congela la animación, la página sigue
   await lista; poner(n); acercar();
   return () => b.animate([{ transform: "translateX(-50%) skewX(-34deg)" }, { transform: "translateX(0%) skewX(-34deg)" }], { duration: 380, easing: "cubic-bezier(.3,.5,.2,1)", fill: "forwards" }).finished.then(() => franjas.classList.remove("ve"));
 }
