@@ -3,7 +3,7 @@
 <!-- Para revisar varios tamaños juntos: vista.html?p=390x844:web:w/inicio,390x844:app:w/inicio
      ancho x alto : modo : ruta : bajar tantos píxeles : opción del menú que se toca : congelar a tantos milisegundos del toque : fallas
      fallas (se pueden juntar): s = congelar sin pausar lo que ya se movía (lo más fiel) · p = el celular no deja correr el video · r = red lenta · d = ahorro de datos · n = no llega el recorrido · t = toque apenas aparece · m = marcar en rojo lo que se sale de la pantalla
-     &rol=liga | admin | jugador: entra antes con ese acceso de muestra
+     &rol=liga | admin | jugador | nadie: entra antes con ese acceso de muestra. Con &pag=3 pone además teléfono, horarios y 3 fotos de prueba
      Ejemplo para ver el recorrido a la mitad: vista.html?p=390x844:web:w/inicio::1:500 -->
 <body><script type="module">
 const Z = +new URLSearchParams(location.search).get("z"); if (Z) { document.body.style.zoom = Z; document.body.style.flexWrap = "wrap"; } // z=0.5: todo a la mitad, para que quepan más
@@ -15,7 +15,7 @@ const estropear = (v, x) => {
 const Q = new URLSearchParams(location.search), rol = Q.get("rol");
 if (rol) { // deja sembrada la versión de muestra y entra con ese acceso
   const f = document.createElement("iframe"); f.style.cssText = "position:fixed;opacity:0"; f.src = "../index.html?modo=web#/w/inicio"; document.body.append(f);
-  for (let i = 0; i < 60; i++) { await new Promise((ok) => setTimeout(ok, 150)); const d = JSON.parse(localStorage.getItem("demo-db") || "null"); if (d && d.semilla) { d.session = "sr-u-" + rol; localStorage.setItem("demo-db", JSON.stringify(d)); break; } }
+  for (let i = 0; i < 60; i++) { await new Promise((ok) => setTimeout(ok, 150)); const d = JSON.parse(localStorage.getItem("demo-db") || "null"); if (d && d.semilla) { d.session = rol === "nadie" ? null : "sr-u-" + rol; const n = +Q.get("pag"); d.leagues[0].settings = { ...(d.leagues[0].settings || {}), page: Q.has("pag") ? { phone: "664 000 0000", whatsapp: true, play: "Domingos de 8 AM a 4 PM (texto de prueba)", office: "Martes y jueves de 6 a 9 PM (texto de prueba)", photos: ["img/entrada/pasto.webp", "img/entrada/aerea.webp", "img/entrada/dia/pasto.webp", "img/entrada/dia/aerea.webp", "img/entrada/pasto.webp"].slice(0, n).map((u, i) => ({ path: "p" + i, url: u, text: i % 2 ? "" : "Texto de prueba de la foto" })) } : undefined }; localStorage.setItem("demo-db", JSON.stringify(d)); break; } }
   f.remove();
 }
 // &enfila=1: abre una pantalla a la vez (cada una espera a que la anterior quede congelada), para que no se estorben. &luego=selector: tras el primer toque, toca eso, y el congelado cuenta desde ahí.
