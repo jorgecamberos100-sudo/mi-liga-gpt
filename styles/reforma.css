@@ -284,8 +284,9 @@ body:not(.sitio) .view > .cl-card { background: var(--panel); padding: 20px 18px
 .modo-web:not(.sitio) .tabbar { margin-top: -16px; }
 .tls { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); }
 .tl { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 4px 14px; align-items: center; padding: 18px; background: var(--panel); color: var(--tx); text-decoration: none; box-shadow: inset 5px 0 0 var(--naranja); transition: background .2s; } .tl:nth-child(3n+2) { box-shadow: inset 5px 0 0 var(--filo); } .tl:nth-child(3n) { box-shadow: inset 5px 0 0 var(--azul-3); } .tl:hover { background: var(--campo); }
-.tl svg { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; } .tl b { font: italic 900 19px/1.1 var(--letra); font-stretch: 118%; text-transform: uppercase; } .tl small { grid-column: 2; color: var(--muted); font-size: 14px; line-height: 1.35; } .modo-app .tl { border-radius: 12px; }
+.tl svg { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; } .tl b { font: italic 900 19px/1.1 var(--letra); font-stretch: 118%; text-transform: uppercase; } .tl small { grid-column: 2; color: var(--muted); font-size: 14px; line-height: 1.35; } .modo-app .tl { border-radius: 12px; } .tl { align-content: start; }
 @media (min-width: 1024px) { .tl { grid-template-columns: minmax(0, 1fr); align-content: start; gap: 12px; padding: 26px 24px 28px; min-height: 210px; } .tl svg { width: 38px; height: 38px; } .tl b { font-size: 23px; } .tl small { grid-column: 1; font-size: 15px; } .tls { gap: 16px; grid-template-columns: repeat(3, minmax(0, 1fr)); } .modo-web:not(.sitio) .tabbar { margin-top: 0; } }
+@media (min-width: 1024px) { .modo-app .tls { grid-template-columns: repeat(2, minmax(0, 1fr)); } .modo-app .tl { min-height: 0; } }
 
 body:not(.sitio) .row-acts { justify-content: flex-start; }
 @media (min-width: 1024px) { .install { display: none; } }
