@@ -3,7 +3,7 @@
 const http=require("http"),fs=require("fs"),path=require("path"),{execFile}=require("child_process");
 const R=process.argv[2],P=+process.argv[3],B=process.argv[4];
 const T={html:"text/html; charset=utf-8",js:"text/javascript",css:"text/css",json:"application/json",webmanifest:"application/manifest+json",webp:"image/webp",png:"image/png",svg:"image/svg+xml",mp4:"video/mp4",bin:"application/octet-stream"};
-const PRE='const __f=self.fetch.bind(self);self.fetch=async(...a)=>{if(await caches.has("CORTE"))throw new TypeError("sin red");return __f(...a)};\n';
+const PRE='const __f=self.fetch.bind(self);self.fetch=async(...a)=>{if(!/\\/corte|\\/tests\\//.test(a[0].url||a[0])&&await caches.has("CORTE"))throw new TypeError("sin red");return __f(...a)};\n';
 const CORTE=`<!doctype html><meta charset=utf-8><title>corte</title><body style="background:#777;margin:6px;zoom:.5;display:flex;flex-wrap:wrap;gap:12px"><script type=module>
 const e=ms=>new Promise(o=>setTimeout(o,ms)),q=new URLSearchParams(location.search);const h=document.createElement("h1");h.style.width="100%";document.body.append(h);const di=t=>h.textContent+=" · "+t;
 for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister();for(const k of await caches.keys())await caches.delete(k);
