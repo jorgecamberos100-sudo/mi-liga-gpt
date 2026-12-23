@@ -404,3 +404,8 @@ html.dia { color-scheme: light; --negro: #dfe8f0; }
 .seg-tabs button { min-height: 36px; } .sitio .cu > .sts a:not([aria-current]) { color: var(--tx); }
 /* app en computadora: dos columnas angostas, los nombres de los equipos no se enciman */
 @media (min-width: 1024px) { .modo-app .cols .pt { grid-template-columns: minmax(0, 1fr) 100px minmax(0, 1fr); padding-inline: 10px; } .modo-app .cols .pt .eq { font-size: 14px; font-stretch: 84%; gap: 6px; } .modo-app .cols .pt .es { width: 26px; height: 30px; } .modo-app .cols .pt .es.ini i { font-size: 11px !important; } }
+/* celular: las seis formaciones en un solo renglón, para que el portero alcance a verse completo sin bajar */
+@media (max-width: 699px) { .forms:has(> :nth-child(6)):not(:has(> :nth-child(7))) { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; } .forms:has(> :nth-child(6)):not(:has(> :nth-child(7))) .fm { padding: 12px 0; font-size: 13px; font-stretch: 86%; letter-spacing: 0; white-space: nowrap; } }
+.dia .pitch { margin-top: 12px; }
+html.dia body.con-escena:not(.sitio) .view > .s[id]:not(.cl-card) { background: var(--panel); padding: 18px 16px 20px; margin-inline: -4px; }
+@media (min-width: 640px) { html.dia body.con-escena:not(.sitio) .view > .s[id]:not(.cl-card) { padding: 20px 22px 22px; margin-inline: 0; } }
