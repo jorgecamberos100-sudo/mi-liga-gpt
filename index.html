@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es" data-dia="no">
+<html lang="es" data-dia="si">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <script>
 // Versión clara u oscura según el aparato, desde antes de pintar. La clara se prende sola con data-dia="si" en <html> (ver app/reforma/tema.js).
-(function (r) { if (r.dataset.dia === "si" && matchMedia("(prefers-color-scheme: light)").matches) { r.classList.add("dia"); document.querySelector('meta[name="theme-color"]').content = "#ffffff"; document.querySelector('link[rel="manifest"]').href = "manifest-dia.webmanifest"; } })(document.documentElement);
+(function (r) { var t = /[?&]tema=(clara|oscura)/.exec(location.search); if (r.dataset.dia === "si" && (t ? t[1] === "clara" : matchMedia("(prefers-color-scheme: light)").matches)) { r.classList.add("dia"); document.querySelector('meta[name="theme-color"]').content = "#ffffff"; document.querySelector('link[rel="manifest"]').href = "manifest-dia.webmanifest"; } })(document.documentElement);
 </script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">

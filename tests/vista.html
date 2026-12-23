@@ -20,7 +20,7 @@ if (rol) { // deja sembrada la versión de muestra y entra con ese acceso
 }
 (Q.get("p") || "390x844:web:w/inicio").split(",").forEach((x) => {
   const [t, m, r, y, op, ms, mal = ""] = x.split(":"), [w, h] = t.split("x"), f = document.createElement("iframe");
-  f.width = w; f.height = h; f.src = "../index.html?modo=" + m + "#/" + r; document.body.append(f);
+  f.width = w; f.height = h; f.src = "../index.html?modo=" + m + (Q.get("tema") ? "&tema=" + Q.get("tema") : "") + "#/" + r; document.body.append(f);
   if (mal) { const i = setInterval(() => { const v = f.contentWindow; if (/index/.test(v.location.pathname)) { clearInterval(i); estropear(v, mal); } }, 1); }
   if (/m/.test(mal)) setTimeout(() => { const v = f.contentWindow, W = v.document.documentElement.clientWidth, dentro = (n) => { for (let e = n.parentElement; e; e = e.parentElement) { const o = v.getComputedStyle(e); if (o.overflowX !== "visible" || o.position === "fixed") return true; } return false; };
     v.document.querySelectorAll("#app *").forEach((n) => { const b = n.getBoundingClientRect(); if (b.width && (b.right > W + 1 || b.left < -1) && !dentro(n)) n.style.outline = "3px solid red"; if (n.scrollWidth > n.clientWidth + 1 && n.clientWidth && v.getComputedStyle(n).overflowX === "hidden" && n.textContent.trim() && !n.children.length) n.style.outline = "2px dashed yellow";
