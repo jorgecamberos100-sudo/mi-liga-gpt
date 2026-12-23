@@ -158,6 +158,8 @@ body.compacta { --fw: 62vw; --alto: calc(var(--fw) * .5); --g: calc(var(--sa) + 
 .fil { display: grid; gap: 12px; } .fl { display: grid; gap: 14px; padding: 2px 18px 20px; } @media (min-width: 620px) { .fl { grid-template-columns: 1fr 1fr; } } .fl label { display: grid; gap: 6px; font-weight: 600; font-size: 14px; } .fl select { height: 48px; padding: 0 12px; background: #1e1e25; color: #fff; border: 0; font: 500 16px var(--texto); }
 .av > summary { list-style: none; cursor: pointer; } .av > summary::-webkit-details-marker { display: none; } .av > summary::after { content: ""; width: 10px; height: 10px; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg) translate(-3px, -3px); } .av[open] > summary::after { transform: rotate(225deg) translate(-3px, -3px); }
 
+.fil .fl { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } .fil .fl select { width: 100%; }
+
 /* menú que sale de la izquierda */
 .vl { position: fixed; inset: 0; z-index: 30; background: rgba(0, 0, 0, .7); }
 .cj { position: fixed; inset: 0 auto 0 0; z-index: 31; width: min(86vw, 360px); overflow-y: auto; background: #050506; border-right: 5px solid var(--naranja); transform: translateX(-104%); visibility: hidden; transition: transform .3s cubic-bezier(.2, .8, .2, 1), visibility 0s .3s; padding: calc(20px + env(safe-area-inset-top, 0px)) 22px calc(22px + env(safe-area-inset-bottom, 0px)); } .cj.ab { transform: none; visibility: visible; transition: transform .3s cubic-bezier(.2, .8, .2, 1); }
