@@ -1,0 +1,5 @@
+<!doctype html><meta charset=utf-8><pre id=r></pre><iframe id=f width=390 height=844 src="../index.html?modo=web&tema=oscura#/w/torneos"></iframe><script>
+const r=document.getElementById("r"),f=document.getElementById("f"),L=(x)=>r.textContent+=x+"\n";
+setTimeout(()=>{const v=f.contentWindow,d=f.contentDocument;v.onerror=(m,s,l,c,e)=>L("ERR "+m+" "+l+" "+(e&&e.stack));v.addEventListener("unhandledrejection",e=>L("REJ "+(e.reason&&e.reason.stack)));
+const t=v.performance.now();new v.MutationObserver(ms=>ms.forEach(m=>{m.addedNodes.forEach(n=>L("+ "+(n.id||n.className||n.nodeName)+" "+Math.round(v.performance.now()-t)));m.removedNodes.forEach(n=>L("- "+(n.id||n.nodeName)+" "+Math.round(v.performance.now()-t)))})).observe(d.body,{childList:true});
+L("punto "+d.getElementById("escena").dataset.punto+" clase "+d.body.className);d.querySelector('.cu a[href*="t/intermedia/"]').click();setTimeout(()=>L("fin "+d.body.className+" anim "+d.getAnimations().length),1500)},5000)</script>
