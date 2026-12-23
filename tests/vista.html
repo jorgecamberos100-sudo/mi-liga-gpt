@@ -2,7 +2,7 @@
 <style>body{margin:0;background:#777;display:flex;gap:14px;padding:6px;align-items:flex-start}iframe{border:0;background:#000;flex:none}</style>
 <!-- Para revisar varios tamaños juntos: vista.html?p=390x844:web:w/inicio,390x844:app:w/inicio
      ancho x alto : modo : ruta : bajar tantos píxeles : opción del menú que se toca : congelar a tantos milisegundos del toque : fallas
-     fallas (se pueden juntar): p = el celular no deja correr el video · r = red lenta · d = ahorro de datos · n = no llega el recorrido · t = toque apenas aparece · m = marcar en rojo lo que se sale de la pantalla
+     fallas (se pueden juntar): s = congelar sin pausar lo que ya se movía (lo más fiel) · p = el celular no deja correr el video · r = red lenta · d = ahorro de datos · n = no llega el recorrido · t = toque apenas aparece · m = marcar en rojo lo que se sale de la pantalla
      &rol=liga | admin | jugador: entra antes con ese acceso de muestra
      Ejemplo para ver el recorrido a la mitad: vista.html?p=390x844:web:w/inicio::1:500 -->
 <body><script type="module">
@@ -18,7 +18,9 @@ if (rol) { // deja sembrada la versión de muestra y entra con ese acceso
   for (let i = 0; i < 60; i++) { await new Promise((ok) => setTimeout(ok, 150)); const d = JSON.parse(localStorage.getItem("demo-db") || "null"); if (d && d.semilla) { d.session = "sr-u-" + rol; localStorage.setItem("demo-db", JSON.stringify(d)); break; } }
   f.remove();
 }
-(Q.get("p") || "390x844:web:w/inicio").split(",").forEach((x) => {
+// &enfila=1: abre una pantalla a la vez (cada una espera a que la anterior quede congelada), para que no se estorben. &luego=selector: tras el primer toque, toca eso, y el congelado cuenta desde ahí.
+const enfila = Q.get("enfila"), luego = Q.get("luego");
+for (const x of (Q.get("p") || "390x844:web:w/inicio").split(",")) {
   const [t, m, r, y, op, ms, mal = ""] = x.split(":"), [w, h] = t.split("x"), f = document.createElement("iframe");
   f.width = w; f.height = h; f.src = "../index.html?modo=" + m + (Q.get("tema") ? "&tema=" + Q.get("tema") : "") + "#/" + r; document.body.append(f);
   if (mal) { const i = setInterval(() => { const v = f.contentWindow; if (/index/.test(v.location.pathname)) { clearInterval(i); estropear(v, mal); } }, 1); }
@@ -28,9 +30,13 @@ if (rol) { // deja sembrada la versión de muestra y entra con ese acceso
   if (y) [3500, 6000, 9000].forEach((t) => setTimeout(() => f.contentWindow.scrollTo(0, +y), t)); // con muchas pantallas juntas, unas tardan más en estar listas
   const tocar = () => {
     const v = f.contentWindow, d = f.contentDocument, a = [...d.querySelectorAll(m === "app" ? ".ap-n a" : ".ops a, .cab-e")].filter((n) => n.offsetParent)[+op]; if (!a) return setTimeout(tocar, 20); a.click();
-    if (ms) setTimeout(() => { for (let i = 0; i < 9999; i++) { v.clearTimeout(i); v.cancelAnimationFrame(i); } d.querySelectorAll("video").forEach((n) => n.pause()); d.getAnimations().forEach((n) => n.pause()); }, +ms);
+    const otro = luego && !tocar.ya; if (otro) { tocar.ya = 1; setTimeout(() => { d.querySelector(luego).click(); congela(v, d); }, 2600); } else congela(v, d);
+  };
+  const congela = (v, d) => {
+    if (ms) setTimeout(() => { for (let i = 0; i < 9999; i++) { v.clearTimeout(i); v.cancelAnimationFrame(i); } d.querySelectorAll("video").forEach((n) => n.pause()); if (!/s/.test(mal)) d.getAnimations().forEach((n) => n.pause()); }, +ms);
   };
   const toca = Q.get("toca"); if (toca) setTimeout(() => { const n = f.contentDocument.querySelector(toca); if (n) n.click(); }, 4500); // &toca=selector: toca eso en cada pantalla (abrir el menú, elegir jugador…)
   if (op) setTimeout(tocar, /t/.test(mal) ? 0 : 5000);
-});
+  if (enfila) await new Promise((ok) => setTimeout(ok, 5400 + (luego ? 2600 : 0) + (+ms || 1500)));
+}
 </script></body>

@@ -18,7 +18,7 @@ import { renderSitio } from "./reforma/sitio.js";
 import { sembrar, miPanel } from "./reforma/semilla.js";
 import { esApp } from "./reforma/modo.js";
 import { LIGA, MARCA } from "./config.js";
-import { ir, quitar } from "./reforma/escena.js";
+import { ir, quitar, retratar } from "./reforma/escena.js";
 
 // Los colores de la liga mandan en toda la estética (styles/reforma.css los usa por nombre).
 Object.entries({ "--azul": MARCA.colores.principal, "--azul-3": MARCA.colores.principalClaro, "--naranja": MARCA.colores.acento,
@@ -94,6 +94,7 @@ addEventListener("resize", flechas); if (document.fonts) document.fonts.ready.th
 const route = () => dibujar().then(centrar).then(flechas).then(() => { try { sessionStorage.removeItem("reintento"); } catch (e) { /* sin almacenamiento */ } });
 async function dibujar() {
   let { club, team, view } = parse(), abre = null; // abre: quita las franjas cuando la pantalla nueva ya está puesta
+  retratar(); // cómo estaba la pantalla, para la bandera entre secciones
   document.body.classList.remove("sitio", "fijo", "aerea");
   document.body.classList.toggle("modo-app", esApp()); document.body.classList.toggle("modo-web", !esApp());
   try {

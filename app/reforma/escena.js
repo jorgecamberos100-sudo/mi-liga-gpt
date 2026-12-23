@@ -4,7 +4,7 @@
 //   aerea  la misma toma de arriba, puesta justo donde va la cancha de la alineación
 // Entre los dos va un recorrido de una sola toma: al entrar a una sección baja, al volver al inicio sube.
 // El recorrido ES el cambio de pantalla: arranca con el toque y la sección ya está puesta cuando termina.
-// Entre una sección y otra la cámara se queda abajo: en la página pasan las tres franjas del escudo y la toma se acerca un poco.
+// Entre una sección y otra la cámara se queda abajo: en la página pasa una bandera con las franjas del escudo, que va destapando la sección nueva.
 //
 // El recorrido no depende de que el celular quiera reproducir video (ahorro de batería, de datos, "menos movimiento"):
 //   1. video/dron-balon.mp4 y video/balon-dron.mp4   704 x 1248, 60 cuadros por segundo, 1.1 s
@@ -31,15 +31,14 @@ const JUEGO = { x: 107, y: 246.1, w: 505.3 };                                // 
 const ancho = matchMedia("(min-aspect-ratio: 1/1)");
 const enApp = () => document.body.classList.contains("modo-app"), ahorra = () => !!(navigator.connection && navigator.connection.saveData);
 let vid = {}, F = [], pide = {};
-let caja = null, franjas = null, punto = null, lugar = null, saltar = null, turno = 0, ultima = "", sinVideo = false;
+let caja = null, paso = null, retrato = null, punto = null, lugar = null, saltar = null, turno = 0, ultima = "", sinVideo = false;
 const $ = (s) => caja.querySelector(s), espera = (ms) => new Promise((ok) => setTimeout(ok, ms, false));
 
 function montar() {
   if (caja) return;
   caja = document.createElement("div"); caja.id = "escena"; caja.setAttribute("aria-hidden", "true");
-  caja.innerHTML = `<b class="esc-g"></b><div class="esc-alto"><img alt="" decoding="async"></div><div class="esc-foto"><img alt="" decoding="async"></div><div class="esc-toma"><img class="esc-piso" alt="" decoding="async"><img class="esc-dron" alt="" decoding="async" fetchpriority="high" width="${TOMA.w}" height="${TOMA.h}">${PROPIO ? "" : `<img class="esc-liga" alt="" src="${LIGA.carpeta}img/escudo.webp">`}<canvas width="360" height="638"></canvas><video data-v="baja" muted playsinline preload="none"></video><video data-v="sube" muted playsinline preload="none"></video></div><i class="esc-luz"></i>`;
-  franjas = document.createElement("div"); franjas.id = "franjas"; franjas.setAttribute("aria-hidden", "true"); franjas.innerHTML = "<i></i>";
-  document.body.prepend(caja); document.body.append(franjas);
+  caja.innerHTML = `<b class="esc-g"></b><div class="esc-alto"><img alt="" decoding="async"></div><div class="esc-foto"><img alt="" decoding="async"></div><div class="esc-toma"><img class="esc-dron" alt="" decoding="async" fetchpriority="high" width="${TOMA.w}" height="${TOMA.h}">${PROPIO ? "" : `<img class="esc-liga" alt="" src="${LIGA.carpeta}img/escudo.webp">`}<canvas width="360" height="638"></canvas><video data-v="baja" muted playsinline preload="none"></video><video data-v="sube" muted playsinline preload="none"></video><canvas class="esc-suelo" width="1344" height="845"></canvas></div><i class="esc-luz"></i>`;
+  document.body.prepend(caja);
   ancho.addEventListener("change", () => { if (punto) poner(punto); }); addEventListener("resize", acomodar);
   const baja = () => document.body.classList.toggle("leyendo", scrollY > 40); addEventListener("scroll", baja, { passive: true }); baja(); // al bajar por la página, la cancha se oscurece pareja
   alCambiar(cambiaTema);
@@ -78,7 +77,18 @@ function poner(p) {
 }
 const pone = (sel, f) => { const i = $(sel), s = IMG(f); if (i.getAttribute("src") !== s) i.src = s; };
 const poner1 = () => pone(".esc-dron", "dron.webp"), ponAlto = () => pone(".esc-alto img", "aerea.webp");
-const ponFoto = () => { pone(".esc-foto img", PASTO.f); pone(".esc-piso", PASTO.f); };
+const ponFoto = () => { pone(".esc-foto img", PASTO.f); ponSuelo(); };
+// El resto del pasto, que asoma debajo del video al final de la bajada: un pedazo de la misma foto, con la orilla de arriba desvanecida.
+// Se dibuja una sola vez, antes del toque: hacerlo a medio recorrido (foto entera y máscara sobre el video) es lo que lo trababa.
+const SUELO = { y: 2141, h: 845, orilla: .243 }; let suelo = "";
+async function ponSuelo() {
+  const i = $(".esc-foto img"), s = i.src; if (suelo === s) return; suelo = s;
+  if (!(await llega(i, 20000)) || i.src !== s) { if (suelo === s) suelo = ""; return; }
+  try { await i.decode(); } catch (e) { /* se pinta igual */ }
+  if (i.src !== s) return;
+  const c = $(".esc-suelo"), x = c.getContext("2d"), g = x.createLinearGradient(0, 0, 0, c.height * SUELO.orilla); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, "#000");
+  x.globalCompositeOperation = "copy"; x.drawImage(i, 0, SUELO.y, PASTO.w, SUELO.h, 0, 0, c.width, c.height); x.globalCompositeOperation = "destination-in"; x.fillStyle = g; x.fillRect(0, 0, c.width, c.height);
+}
 // El aparato pasó de claro a oscuro, o al revés, con la página abierta: mismas tomas, con la otra luz.
 function cambiaTema() { if (saltar) saltar(); vid = {}; F = []; pide = {}; caja.querySelectorAll("video").forEach((v) => { v.removeAttribute("src"); v.dataset.listo = ""; }); if (punto) { poner(punto); preparar(); } }
 const llega = (i, ms) => (i.complete && i.naturalWidth ? Promise.resolve(true) : Promise.race([new Promise((ok) => { i.addEventListener("load", () => ok(true), { once: true }); i.addEventListener("error", () => ok(false), { once: true }); }), espera(ms)]));
@@ -89,10 +99,10 @@ function cargar(v) {
   return vid[v] || (vid[v] = fetch(VID(VIDEO[v])).then((r) => (r.ok ? r.blob() : Promise.reject(new Error("video")))).then(async (b) => {
     const n = $(`[data-v="${v}"]`); n.muted = true; n.preload = "auto"; n.src = URL.createObjectURL(b.type ? b : new Blob([b], { type: "video/mp4" })); n.load();
     while (saltar) await espera(200); // ya va corriendo un recorrido: no estorbar
-    const ok = await Promise.race([n.play().then(() => true), espera(1500)]).catch(() => false);
+    let toque = false; const ok = await Promise.race([n.play().then(() => true), espera(1500)]).catch((e) => { toque = e && e.name === "NotAllowedError"; return false; });
     if (saltar && saltar.v === v) { n.dataset.listo = ok ? 1 : ""; return ok; }
     n.pause(); try { n.currentTime = 0; } catch (e) { /* sin cambio */ }
-    if (ok) n.dataset.listo = 1; else sinVideo = true;
+    if (ok || toque) n.dataset.listo = ok ? 1 : "toque"; else sinVideo = true; // con ahorro de batería no corre solo, pero con el toque de la persona sí
     return ok;
   }).catch(() => { delete vid[v]; return false; }));
 }
@@ -119,16 +129,43 @@ async function preparar() {
   await cuadros("a");
   if (ahorra()) sinVideo = true;                                      // con ahorro de datos: solo los cuadros, que sirven de ida y de regreso
   if (punto !== "balon") { ponFoto(); if (!sinVideo) await cargar("baja"); } else { poner1(); if (!sinVideo) await cargar("sube"); }
-  if (sinVideo) await cuadros("b");
+  if (sinVideo || caja.querySelector('[data-listo="toque"]')) await cuadros("b");
 }
 
-async function barrer(n) {
-  const b = franjas.firstChild; franjas.classList.add("ve"); ponFoto(); const lista = llega($(".esc-foto img"), 2500);
-  await Promise.race([espera(700), b.animate([{ transform: "translateX(-100%) skewX(-34deg)" }, { transform: "translateX(-50%) skewX(-34deg)" }], { duration: 330, easing: "cubic-bezier(.5,0,.6,1)", fill: "forwards" }).finished]).catch(() => {}); // si el celular congela la animación, la página sigue
-  await lista; poner(n); acercar();
-  return () => Promise.race([espera(700), b.animate([{ transform: "translateX(-50%) skewX(-34deg)" }, { transform: "translateX(0%) skewX(-34deg)" }], { duration: 380, easing: "cubic-bezier(.3,.5,.2,1)", fill: "forwards" }).finished]).catch(() => {}).then(() => franjas.classList.remove("ve"));
-}
+// En la app no hay bandera: la toma se acerca un poco.
 const acercar = () => { const f = $(".esc-foto"); if (f.animate) f.animate([{ transform: "scale(1.16)" }, { transform: "none" }], { duration: 900, easing: "cubic-bezier(.2,.7,.2,1)" }); };
+
+// ---------- la bandera, entre una sección y otra de la página ----------
+// Una sola, de corrido: delante sigue la sección anterior y detrás ya está la nueva. La anterior es una copia, encima de la nueva y con su mismo fondo,
+// recortada por una orilla inclinada que avanza con la bandera. Todo son desplazamientos, para que el celular los mueva sin volver a pintar.
+const INCLINA = 22, MEDIDAS = ["--tm", "--enc", "--g", "--gh", "--alto", "--cy", "--tit"];
+// Cómo estaba la pantalla justo antes de cambiar (al tocar, antes de que cambie nada).
+export function retratar() {
+  if (!caja || punto !== "balon" || enApp()) { retrato = null; return; }
+  const e = getComputedStyle(document.body);
+  retrato = { y: scrollY, clase: document.body.className.replace(/\b(viajando|llegando|fijo)\b/g, ""), foto: $(".esc-foto").style.cssText, luz: MEDIDAS.map((m) => `${m}:${e.getPropertyValue(m)}`).join(";") };
+}
+const quitaPaso = () => { if (paso) { paso.remove(); paso = null; } };
+function barrer(n) {
+  const app = document.getElementById("app"), r = retrato; retrato = null;
+  if (!r || !app || !app.firstElementChild || !app.animate) { poner(n); return () => {}; }
+  const copia = app.cloneNode(true); copia.querySelectorAll("[name]").forEach((x) => x.removeAttribute("name")); copia.querySelectorAll("video, iframe, .cj, .vl").forEach((x) => x.remove());
+  const m = document.createElement("div"); m.id = "paso"; m.setAttribute("aria-hidden", "true"); m.inert = true;
+  m.innerHTML = `<div class="ps-corte"><div class="ps-mira ${r.clase}" style="${r.luz}"><div class="ps-fondo"><div class="esc-foto" style="${r.foto}"></div><i class="esc-luz"></i></div><div class="ps-hoja"></div></div></div><i class="ps-bandera"></i>`;
+  m.querySelector(".esc-foto").append($(".esc-foto img").cloneNode()); const hoja = m.querySelector(".ps-hoja"); hoja.append(copia);
+  document.body.append(m); hoja.scrollTop = r.y; paso = m;
+  const W = document.documentElement.clientWidth, H = innerHeight, t = Math.tan(INCLINA * Math.PI / 180) * H, b = m.querySelector(".ps-bandera"), B = b.offsetWidth, corte = m.querySelector(".ps-corte"), mira = m.querySelector(".ps-mira");
+  corte.style.width = mira.style.width = hoja.style.width = W + "px"; corte.style.width = W + t + "px";
+  poner(n);
+  return () => requestAnimationFrame(() => requestAnimationFrame(() => { // la sección nueva ya quedó pintada debajo
+    if (paso !== m) return;
+    const o = { duration: W < 700 ? 620 : 760, easing: "linear", fill: "both" }, x0 = -B / 2, x1 = W + t + B / 2;
+    corte.animate([{ transform: `translateX(${x0}px) skewX(-${INCLINA}deg)` }, { transform: `translateX(${x1}px) skewX(-${INCLINA}deg)` }], o);
+    mira.animate([{ transform: `skewX(${INCLINA}deg) translateX(${-x0}px)` }, { transform: `skewX(${INCLINA}deg) translateX(${-x1}px)` }], o);
+    const a = b.animate([{ transform: `translateX(${x0 - B / 2}px) skewX(-${INCLINA}deg)` }, { transform: `translateX(${x1 - B / 2}px) skewX(-${INCLINA}deg)` }], o), ya = () => { if (paso === m) quitaPaso(); };
+    a.finished.then(ya, () => {}); setTimeout(ya, o.duration + 500); // si el celular congela la animación, la página sigue
+  }));
+}
 
 // Arranca el recorrido y regresa enseguida: la sección se pone debajo mientras la cámara se mueve.
 function rodar(v, n) {
@@ -139,21 +176,34 @@ function rodar(v, n) {
   // De día no hay negro que esconda la orilla de la foto: en celular la toma empieza a llenar la pantalla desde el toque, sin esperar al video.
   const claro = document.documentElement.classList.contains("dia") && !ancho.matches;
   if (claro && !sube && toma.animate) anima = toma.animate([{ transform: antes || de }, { transform: L.medio }], { duration: 170, easing: "ease-out", fill: "both" });
+  // Lo que pasa al final (el pasto de abajo, la foto real, la luz y el desvanecido del video) va en la misma línea de tiempo que la cámara y se
+  // deja programado desde el principio: el celular lo corre aparte, sin esperar a que la página termine de acomodarse.
+  const capas = [], foto2 = $(n === "balon" ? ".esc-foto img" : n === "dron" ? ".esc-dron" : ".esc-alto img"), SUAVE = 240, TODO = DURA + SUAVE;
+  const capa = (e, pasos) => { if (e.animate) capas.push(e.animate(pasos.map(([opacity, ms]) => ({ opacity, offset: ms / TODO })), { duration: TODO, fill: "both" })); };
   const fin = () => {
-    if (!sigo()) return; turno++; relojes.forEach(clearTimeout); saltar = null; if (con === "cuadros") dibuja(sube ? 0 : 1); poner(n);
-    if (anima) anima.cancel(); body.remove("viajando"); caja.classList.remove("rueda", "llega", "fija", "suelo"); caja.classList.add("asienta");
-    const mio = turno, limpia = () => { if (mio !== turno) return; caja.classList.remove("asienta", "aguarda", v); lienzo.classList.remove("ve"); x.classList.remove("ve"); x.pause(); try { x.currentTime = 0; } catch (e) { /* sin cambio */ } preparar(); };
-    const f = $(n === "balon" ? ".esc-foto img" : n === "dron" ? ".esc-dron" : ".esc-alto img");
-    if (f.complete && f.naturalWidth) setTimeout(limpia, 260); else { caja.classList.add("aguarda"); llega(f, 20000).then(limpia); } // con mala señal se queda el último cuadro hasta que llegue la foto
+    if (!sigo()) return; turno++; relojes.forEach(clearTimeout); saltar = null; if (con === "cuadros") dibuja(sube ? 0 : 1);
+    const lista = foto2.complete && foto2.naturalWidth, mio = turno; caja.classList.add("quieta"); poner(n);
+    body.remove("viajando"); caja.classList.remove("rueda", "llega", "fija"); if (!lista) caja.classList.add("aguarda"); // con mala señal se queda el último cuadro hasta que llegue la foto
+    if (anima) anima.cancel(); capas.forEach((a) => a.cancel());
+    const limpia = () => { if (mio !== turno) return; caja.classList.remove("aguarda", v); lienzo.classList.remove("ve"); x.classList.remove("ve"); x.pause(); try { x.currentTime = 0; } catch (e) { /* sin cambio */ } };
+    if (lista) limpia(); else llega(foto2, 20000).then(limpia);
+    setTimeout(() => { if (mio !== turno) return; caja.classList.remove("quieta"); body.remove("llegando"); preparar(); }, 300); // lo pesado, ya con todo quieto
   };
-  saltar = fin; saltar.v = v;
+  saltar = fin; saltar.v = v; caja.classList.remove("quieta"); body.add("llegando");
+  let junto = false;
   const cuadro = (t) => {
     if (!sigo() || !inicio) return; const p = (t - inicio) / DURA;
     if (con === "video" && p > .24 && p < .8 && x.currentTime < .06 && F[0]) { x.classList.remove("ve"); con = "cuadros"; lienzo.classList.add("ve"); } // dijo que sí, pero no avanza
     if (con === "cuadros") dibuja(sube ? 1 - p : p);
-    if (con !== "fija") caja.classList.toggle("suelo", sube ? p < .36 : p > .64);
-    requestAnimationFrame(cuadro);
+    if (!junto && p > .42) { // a media toma el encuadre está quieto: aquí se empareja con el reloj del video, para que los dos frenen juntos
+      junto = true; const tarde = con === "video" ? Math.min(260, Math.max(0, t - inicio - x.currentTime * 1000)) : 0;
+      if (tarde > 12) { inicio += tarde; [anima, ...capas].forEach((a) => { if (a && a.currentTime != null) a.currentTime = Math.max(0, a.currentTime - tarde); }); }
+      cierra(performance.now() - inicio); if (con === "video") return;
+    }
+    if (p < 1.02) requestAnimationFrame(cuadro);
   };
+  // La sección aparece junto con el freno de la cámara; luego el video se desvanece sobre la foto real, que ya está en su lugar.
+  let cerrado = false; const cierra = (va) => { if (cerrado) return; cerrado = true; if (con !== "fija") caja.dataset.punto = n; relojes.push(setTimeout(() => { if (sigo()) { body.remove("viajando"); if (!sube) caja.classList.add("llega"); } }, DURA - 260 - va), setTimeout(fin, (con === "fija" ? DURA : TODO) + 30 - va)); };
   const arranca = (medio) => {
     con = medio; if (con === "cuadros") { dibuja(sube ? 1 : 0); lienzo.classList.add("ve"); } else if (con === "video") x.classList.add("ve"); else caja.classList.add("fija");
     // El encuadre se acomoda solo mientras se ve la cancha desde arriba; el resto del camino la toma llena la pantalla.
@@ -162,9 +212,17 @@ function rodar(v, n) {
     const pasos = (L) => sube ? [[aqui, 0], [L.medio, .36], [L.medio, claro ? .85 : .6], [L[n], 1]] : con === "fija" ? [[aqui, 0], [T({ s: caja.clientHeight / TOMA.h * 2.6, x: caja.clientWidth / 2 - TOMA.cx * caja.clientHeight / TOMA.h * 2.6, y: -caja.clientHeight * 1.05 }), 1]] : [[aqui, 0], [L.medio, claro ? .14 : .36], [L.medio, .56], [L.balon, 1]];
     const suave = (L) => pasos(L).map(([transform, offset]) => ({ transform, offset, easing: "cubic-bezier(.45,.05,.45,1)" }));
     if (toma.animate) anima = toma.animate(suave(L), { duration: DURA, fill: "both" });
+    if (con !== "fija" && foto2.complete && foto2.naturalWidth) {
+      const N = .001, a = DURA * .5, b = a + 30, S = $(".esc-suelo"); // .001 y no 0: así el celular la tiene lista antes de que se vea
+      capa($(".esc-foto"), sube ? [[1, 0], [1, a], [N, b], [N, TODO]] : [[N, 0], [N, a], [1, b], [1, TODO]]);
+      capa(S, sube ? [[1, 0], [1, DURA * .34], [N, DURA * .36], [N, TODO]] : [[N, 0], [N, DURA * .62], [1, DURA * .64], [1, TODO]]);
+      if (n === "aerea") capa($(".esc-alto"), [[N, 0], [N, a], [1, b], [1, TODO]]);
+      capa(n === "dron" ? (con === "video" ? x : lienzo) : toma, [[1, 0], [1, DURA], [N, TODO]]);
+      capa($(".esc-luz"), [[1, 0], [0, DURA * .28], [0, DURA * .76], [1, DURA], [1, TODO]]);
+    }
     inicio = performance.now(); requestAnimationFrame(cuadro);
     if (n === "aerea") relojes.push(setTimeout(() => { if (sigo() && anima) try { anima.effect.setKeyframes(suave(lugares())); } catch (e) { /* se acomoda al llegar */ } }, DURA * .5)); // la cancha de la alineación ya está puesta: la cámara termina justo encima
-    relojes.push(setTimeout(() => { if (sigo()) { body.remove("viajando"); if (!sube) caja.classList.add("llega"); } }, DURA - 260), setTimeout(fin, DURA + 30)); // la sección aparece junto con el freno de la cámara
+    relojes.push(setTimeout(() => { if (sigo()) cierra(performance.now() - inicio); }, DURA * .6)); // por si el celular dejó de avisar los cuadros
   };
   (async () => {
     const hay = () => (x.dataset.listo && !sinVideo) || F[0];
@@ -187,7 +245,7 @@ function rodar(v, n) {
 //   La alineación es la excepción: ahí la cámara sube, porque la cancha se ve desde arriba.
 //   clave: a dónde se entra; si es el mismo lugar (cambiar de torneo o de pestaña) la cámara no se mueve.
 export async function ir(clave) {
-  montar(); if (saltar) saltar(); document.body.classList.add("con-escena");
+  montar(); if (saltar) saltar(); quitaPaso(); document.body.classList.add("con-escena");
   const app = enApp(), n = clave === "inicio" ? "dron" : clave === "aerea" ? "aerea" : "balon", primera = !punto, igual = lugar === clave; lugar = clave;
   if (primera) {
     if (app && n === "balon") { poner("dron"); rodar("baja", n); return () => {}; }
@@ -202,4 +260,4 @@ export async function ir(clave) {
   if (n !== "balon" && punto !== "balon") { poner(n); return acomodar; } // de una toma de arriba a la otra
   rodar(n === "balon" ? "baja" : "sube", n); return () => {};
 }
-export function quitar() { if (saltar) saltar(); document.body.classList.remove("con-escena", "viajando"); lugar = null; }
+export function quitar() { if (saltar) saltar(); quitaPaso(); document.body.classList.remove("con-escena", "viajando"); lugar = null; }
