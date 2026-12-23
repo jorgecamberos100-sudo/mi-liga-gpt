@@ -16,7 +16,7 @@ const SIGUE = { dron: "balon", balon: "cielo", cielo: "balon" };
 const TOMA = { w: 704, h: 1248, cx: 358.5, cy: 633 };                       // medidas del video y centro del círculo central
 const RECORTE = { x: 30.05, y: 59.97, w: 1289.72, ax: 0, ay: 1080, aw: 1344, ah: 840 }; // qué pedazo de la foto es el último cuadro (x, y, w) y cuál es la foto a lo ancho (a…)
 const ancho = matchMedia("(min-aspect-ratio: 1/1)"), calmado = matchMedia("(prefers-reduced-motion: reduce)");
-const enApp = () => document.body.classList.contains("modo-app"), ACERCA = 1.25; // igual que .modo-app .esc-foto en reforma.css
+const enApp = () => document.body.classList.contains("modo-app"), ACERCA = 1.42; // igual que .modo-app .esc-foto en reforma.css
 const vid = {};
 let caja = null, franjas = null, punto = null, lugar = null, saltar = null, turno = 0;
 
@@ -42,7 +42,7 @@ function lugares() {
   else { const s = Math.max(W / TOMA.w, b); a = { s, x: (W - TOMA.w * s) / 2, y: (H - TOMA.h * s) / 2 }; }
   if (enApp() && !ancho.matches) { const k = ACERCA; a = { s: a.s * k, x: W / 2 - (W / 2 - a.x) * k, y: H - (H - a.y) * k }; } // en la app la portería y el balón quedan más arriba
   const t = (p) => `translate(${p.x.toFixed(2)}px, ${p.y.toFixed(2)}px) scale(${p.s.toFixed(5)})`;
-  return { dron: t({ s: d.s, x: d.x - TOMA.cx * d.s, y: d.y - TOMA.cy * d.s }), balon: t(a), medio: ancho.matches ? t({ s: W / TOMA.w * 1.12, x: -W * .06, y: 0 }) : t(a) };
+  return { dron: t({ s: d.s, x: d.x - TOMA.cx * d.s, y: d.y - TOMA.cy * d.s }), balon: t(a), medio: ancho.matches ? t({ s: W / TOMA.w * 1.12, x: -W * .06, y: 0 }) : enApp() ? t({ ...a, y: 0 }) : t(a) };
 }
 function acomodar() { if (caja && caja.clientWidth) caja.querySelector(".esc-toma").style.transform = lugares()[punto === "dron" || !punto ? "dron" : "balon"]; }
 function poner(p) {

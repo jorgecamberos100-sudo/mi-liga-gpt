@@ -191,7 +191,7 @@ body.fijo { overflow: hidden; }
 /* la app sobre la cancha: arriba se ve la toma y las tarjetas van encima; la barra de abajo nunca se mueve */
 .modo-app.con-escena .ap { background: none; } .modo-app .ap-h { background: linear-gradient(#050506 55%, rgba(5, 5, 6, .72) 82%, transparent); }
 .ap-ini .cu { padding-top: 47svh; } .ap:not(.ap-ini) .cu { padding-top: 25svh; } .modo-app .ap .tj { background: rgba(14, 14, 17, .93); }
-@media (max-aspect-ratio: 1/1) { .modo-app .esc-foto { transform: scale(1.25); transform-origin: 50% 100%; } }
+@media (max-aspect-ratio: 1/1) { .modo-app .esc-foto { transform: scale(1.42); transform-origin: 50% 100%; } }
 .modo-app.viajando #app { opacity: 1; } .modo-app.con-escena :is(.ap-h, .ap .cu, #app > .top, #view, .install) { transition: opacity .26s; } .modo-app.viajando :is(.ap-h, .ap .cu, #app > .top, #view, .install) { opacity: 0; transition: none; }
 .modo-app:not(.sitio) .esc-luz { background: linear-gradient(180deg, rgba(5, 5, 6, .5), rgba(5, 5, 6, .74) 26%, rgba(5, 5, 6, .86) 60%, rgba(5, 5, 6, .92)); }
 @media (min-width: 700px) { .ap .cu, .ap-h { max-width: 760px; margin-inline: auto; } .ap .bns { grid-template-columns: 1fr; } }
