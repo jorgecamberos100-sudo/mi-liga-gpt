@@ -244,7 +244,7 @@ body { --tx: #fff; --tx2: #d6d6de; --muted: #bdbdc7; --velo: 5, 5, 6; --barra: #
 .ap-ini .cu { padding-top: 47svh; } .ap:not(.ap-ini) .cu { padding-top: calc(var(--g) + var(--alto) - var(--sa) - 64px); }
 @media (min-width: 1024px) and (min-aspect-ratio: 1/1) { .ap-ini .cu { padding-top: 58svh; } } /* que el nombre de la liga, pintado en el pasto, quede libre */
 .con-escena :is(.ap-h, .ap .cu, #app > .top, #view, .install) { transition: opacity .26s; } .viajando :is(.ap-h, .ap .cu, #app > .top, #view, .install, .modo-web .tabbar) { opacity: 0; pointer-events: none; transition: none; }
-@media (min-width: 700px) { .ap .cu, .ap-h { max-width: 760px; margin-inline: auto; } .ap .bns { grid-template-columns: 1fr; } }
+@media (min-width: 700px) { .ap .cu { max-width: 760px; margin-inline: auto; } .ap-h { padding-inline: max(14px, calc(50% - 366px)); } .ap .bns { grid-template-columns: 1fr; } }
 
 /* ==== paneles (liga y equipos): misma identidad ==== */
 body:not(.sitio) .top h1, body:not(.sitio) .s > h2 { font-family: var(--letra); font-stretch: 118%; font-weight: 900; font-style: italic; letter-spacing: -.01em; }
