@@ -95,7 +95,7 @@ function view(ctx) {
   const filled = st.slots.filter(Boolean).length;
   return `<section class="s"><h2>Alineación <small>${filled} de ${F.s.length}</small></h2>
     ${(() => { const n = nextMatch(ctx.team); return n ? `<p class="next">${esc((n.jornada ? n.jornada + " · " : "") + versus(n, ctx.club.name) + " · " + whenText(n.date))}</p>` : ""; })()}
-    <div class="forms" role="group" aria-label="Formación">${(canEdit(ctx) ? forms : [st.form]).map((k) => `<button type="button"${canEdit(ctx) ? "" : " disabled"} class="fm${k === st.form ? " on" : ""}" data-form="${k}" aria-pressed="${k === st.form}">${k}</button>`).join("")}</div>
+    <div class="forms" style="--n:${forms.length > 5 ? 3 : forms.length}" role="group" aria-label="Formación">${(canEdit(ctx) ? forms : [st.form]).map((k) => `<button type="button"${canEdit(ctx) ? "" : " disabled"} class="fm${k === st.form ? " on" : ""}" data-form="${k}" aria-pressed="${k === st.form}">${k}</button>`).join("")}</div>
     <div class="pitch">
       ${ctx.escudoPropio ? `<i class="pitch-c"></i><img class="pitch-wm" data-escudo="${esc(ctx.crest)}" alt="">` : ""}
       ${F.s.map((slot, i) => token(ctx, st.slots[i], slot, i, st.pos[i])).join("")}

@@ -45,7 +45,8 @@ const mas = (href, txt = "Más info") => `<a class="mas" href="${href}">${txt}</
 const vacio = (t) => `<p class="vacio">${esc(t)}</p>`;
 const fuente = (T) => (T.fuente ? `<p class="fte">${esc(T.fuente)}</p>` : "");
 
-const liga = (T, n, cls, dentro) => (T.equipos.some((x) => x.nombre === n) ? `<a class="${cls}" href="${rutaEq(T.id, n)}">${dentro}</a>` : `<span class="${cls}">${dentro}</span>`);
+const palabra = (n) => Math.max(...String(n).split(/\s+/).map((w) => w.length), 1); // la palabra más larga manda el tamaño, para que ningún nombre se parta
+const liga = (T, n, cls, dentro) => { const l = ` style="--l:${palabra(n)}"`; return T.equipos.some((x) => x.nombre === n) ? `<a class="${cls}"${l} href="${rutaEq(T.id, n)}">${dentro}</a>` : `<span class="${cls}"${l}>${dentro}</span>`; };
 function fila(T, p, cat) {
   const g = jugado(p) ? (p.gl > p.gv || (p.gl === p.gv && p.pl > p.pv) ? 1 : p.gl < p.gv || (p.gl === p.gv && p.pv > p.pl) ? 2 : 0) : 0, est = { postponed: "Pospuesto", canceled: "Cancelado" }[p.estado];
   const centro = jugado(p) ? `<b class="mc">${p.gl}-${p.gv}</b>${p.pl != null ? `<small>(${p.pl}-${p.pv} pen.)</small>` : ""}` : paso(p) ? `<b class="mc pd">Por confirmar</b>` : `<b class="mc">${esc(est || hora(p.fecha) || "vs")}</b>`;
@@ -123,7 +124,7 @@ function marcoApp(L, TS, cuerpo, { sec = "inicio", T = null, titulo = "", sub = 
   const t = (T && T.id) || actual(TS), P = miPanel(), on = { liga: "liga", goleo: "liga", sancionados: "liga", resumen: "resultados", equipo: "equipos", torneos: "inicio", info: "inicio" }[sec] || sec;
   const N = [["inicio", "#/w/inicio", "Inicio", icon.inicio], ["resultados", ruta(t, "resultados"), "Partidos", icon.partidos], ["liga", ruta(t, "liga"), "Tabla", icon.torneos], ["equipos", ruta(t, "equipos"), "Equipos", icon.plantel], ["entrar", P || "#/w/entrar", "Mi panel", icon.cuenta]];
   const eleg = sec === "entrar" || sec === "info" || sec === "equipo" ? "" : `<select class="ap-t" data-ap="${esc(sec)}" aria-label="Torneo">${TS.map((x) => `<option value="${esc(x.id)}"${x.id === t ? " selected" : ""}>${esc(x.nombre)}</option>`).join("")}</select>`;
-  return `<div class="ap${sec === "inicio" ? " ap-ini" : ""}"><header class="ap-h">${atras ? `<a class="ap-a" href="${atras}" aria-label="Volver"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>` : `<img src="${MARCA("escudo.webp")}" alt="">`}<div><h1>${esc(titulo)}</h1>${sub ? `<p>${esc(sub)}</p>` : ""}</div>${eleg}</header>
+  return `<div class="ap${sec === "inicio" ? " ap-ini" : ""}"><header class="ap-h">${atras ? `<a class="ap-a" href="${atras}" aria-label="Volver"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>` : `<img src="${MARCA("escudo.webp")}" alt="">`}<div><h1>${esc(titulo)}</h1>${[].concat(sub).filter(Boolean).map((x) => `<p>${esc(x)}</p>`).join("")}</div>${eleg}</header>
     <div class="cu">${cuerpo}</div>
     <nav class="ap-n" aria-label="Secciones">${N.map(([k, h, n, ic]) => `<a href="${h}"${k === on ? ' aria-current="page"' : ""}>${ic}<span>${n}</span></a>`).join("")}</nav></div>`;
 }
@@ -197,7 +198,7 @@ function vLiga(T) {
 const esLiguilla = (p) => p.llave != null || p.ronda != null || p.ko;
 function vResultados(T) {
   const js = [...new Set(T.partidos.map((p) => p.jornada).filter(Boolean))], op = (v) => `<option value="${esc(v)}">${esc(v)}</option>`, eq = T.equipos.map((e) => e.nombre).sort((a, b) => a.localeCompare(b, "es"));
-  return `<form class="fil" data-fil>${tarjeta("Grupos", `<div class="fl"><label>Fase<select name="fase"><option value="">Todas</option>${T.partidos.some((p) => !esLiguilla(p)) ? '<option value="r">Fase regular</option>' : ""}${T.partidos.some(esLiguilla) ? '<option value="l">Liguilla</option>' : ""}</select></label><label>Jornada<select name="j"><option value="">Todas</option>${js.map(op).join("")}</select></label></div>`)}
+  return `<form class="fil" data-fil>${tarjeta("Filtrar partidos", `<div class="fl"><label>Fase<select name="fase"><option value="">Todas</option>${T.partidos.some((p) => !esLiguilla(p)) ? '<option value="r">Fase regular</option>' : ""}${T.partidos.some(esLiguilla) ? '<option value="l">Liguilla</option>' : ""}</select></label><label>Jornada<select name="j"><option value="">Todas</option>${js.map(op).join("")}</select></label></div>`)}
     <details class="tj av"><summary class="tj-h"><h2>Avanzado</h2></summary><div class="fl"><label>Estado<select name="e"><option value="">Cualquiera</option><option value="j">Jugado</option><option value="p">Pendiente</option></select></label><label>Equipo<select name="q"><option value="">Todos</option>${eq.map(op).join("")}</select></label></div></details></form>
     ${tarjeta("Resultados", `<div data-res>${lista(T, T.partidos, "Todavía no están cargados los partidos de este torneo.")}</div>${fuente(T)}`, {})}`;
 }
@@ -245,7 +246,7 @@ export async function renderSitio(app, partes) {
     }
   } else if (sec === "entrar") pon(vEntrar(), { sec, por: porTitulo("Entrar", "Cada quien ve lo suyo: la liga, su equipo o su tarjeta.") }, { sec, titulo: "Mi panel", sub: L.nombre });
   else if (sec === "info") pon(vInfo(L, ap), { sec, por: porTitulo("Información", L.lema) }, { sec, titulo: "Información", sub: L.nombre, atras: "#/w/inicio" });
-  else if (ap) { clave = "inicio"; const t = await torneo(actual(TS)); pon(vHoy(L, t), {}, { sec: "inicio", titulo: "Liga Reforma", sub: [t.temporada, t.fase].filter(Boolean).join(" · ") }); }
+  else if (ap) { clave = "inicio"; const t = await torneo(actual(TS)); pon(vHoy(L, t), {}, { sec: "inicio", titulo: "Liga Reforma", sub: [t.temporada, t.fase] }); }
   else {
     const Ts = await todos();
     if (sec === "torneos") pon(vTorneos(Ts), { sec, por: porTitulo("Torneos", L.temporada) });

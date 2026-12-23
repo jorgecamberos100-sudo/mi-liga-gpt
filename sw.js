@@ -1,21 +1,77 @@
-// Siempre pide la versión más nueva a internet; la copia guardada solo se usa sin conexión.
-const CACHE = "reforma-v5";
+// Guarda la página en el celular desde la primera visita, para que abra sin internet.
+// Con señal siempre pide la versión más nueva; la copia guardada solo se usa si no hay red o si tarda demasiado.
+const CACHE = "reforma-v6", LETRA = "letra-v1";
+// Lo que hace falta para abrir la página y la app. tests/unit/test_sinred.mjs comprueba que la lista esté completa.
+const BASE = [
+  "./", "manifest.webmanifest", "styles/app.css", "styles/reforma.css",
+  "icons/favicon.png", "icons/icon-192.png", "icons/apple-touch-icon.png", "icons/escudo-generico.svg",
+  "data/clubs.json", "data/liga/reforma.json",
+  "data/clubs/muestra/club.json", "data/clubs/muestra/players.json", "data/clubs/muestra/escudo.svg", "data/clubs/muestra/teams/principal.json",
+  "img/marca/escudo.webp", "img/marca/escudo-borde.webp",
+  "img/entrada/dron.webp", "img/entrada/balon.webp", "img/entrada/balon-ancho.webp", "img/entrada/cancha.webp", "img/entrada/circulo.webp", "img/entrada/inscripcion.webp",
+  "app/chatbot.js", "app/cloud.js", "app/cloudui.js", "app/color.js", "app/config.js", "app/consent.js", "app/data.js", "app/entrenamiento.js",
+  "app/finance.js", "app/hora.js", "app/imagen.js", "app/league/actas.js", "app/league/ajustes.js", "app/league/audit.js", "app/league/bracket.js",
+  "app/league/credentials.js", "app/league/delegate.js", "app/league/equipos.js", "app/league/finanzas.js", "app/league/jugadores.js",
+  "app/league/printout.js", "app/league/report.js", "app/league/sanciones.js", "app/league/standings.js", "app/league/torneos.js",
+  "app/league/views.js", "app/live.js", "app/main.js", "app/matches.js", "app/ocr/engines.js", "app/ocr/parse.js", "app/plans.js", "app/platform.js",
+  "app/public.js", "app/rating.js", "app/reforma/datos.js", "app/reforma/escena.js", "app/reforma/modo.js", "app/reforma/pasto.js",
+  "app/reforma/semilla.js", "app/reforma/sitio.js", "app/sheet.js", "app/teamadmin.js", "app/theme.js", "app/ui.js", "app/util.js",
+  "app/views/alineacion.js", "app/views/cuentas.js", "app/views/entrenamiento.js", "app/views/inicio.js", "app/views/partidos.js",
+  "app/views/plantel.js",
+];
+// El recorrido de la cámara en cuadros: también sin señal. Si no alcanzan a bajar, la página abre igual.
+const DESPUES = ["video/cuadros-a.bin", "video/cuadros-b.bin", "img/marca/escudo.png"];
+const FUENTE = /^https:\/\/fonts\.(googleapis|gstatic)\.com\//;
+const HOJA = "https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,400..900;1,62..125,400..900&display=swap";
 
-self.addEventListener("install", () => self.skipWaiting());
+const dir = (u) => new URL(u, self.registration.scope).href;
+const traer = async (c, u) => { const r = await fetch(u, { cache: "no-cache" }); if (!r.ok) throw new Error(u + " " + r.status); await c.put(u, r); };
+async function letra() {
+  const c = await caches.open(LETRA), r = await fetch(HOJA); if (!r.ok) return;
+  const t = await r.clone().text(); await c.put(HOJA, r);
+  // Solo el alfabeto latino (los bloques traen su alcance); los demás no se usan.
+  const urls = t.split("@font-face").filter((b) => /unicode-range:\s*U\+0000-00FF/i.test(b)).map((b) => (/url\((https:[^)]+)\)/.exec(b) || [])[1]).filter(Boolean);
+  await Promise.all([...new Set(urls)].map(async (u) => { if (!(await c.match(u))) { const x = await fetch(u); if (x.ok) await c.put(u, x); } }));
+}
+
+self.addEventListener("install", (e) => {
+  self.skipWaiting();
+  e.waitUntil(caches.open(CACHE).then(async (c) => {
+    await Promise.all(BASE.map((u) => traer(c, dir(u))));
+    await Promise.allSettled([letra(), ...DESPUES.map((u) => traer(c, dir(u)))]);
+  }));
+});
 self.addEventListener("activate", (e) => {
-  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => /^(reforma|letra)-/.test(k) && k !== CACHE && k !== LETRA).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
 
+let sinRed = 0; // hasta cuándo servir primero lo guardado, para que todo salga de la misma versión
+const guardado = (k) => caches.open(CACHE).then((c) => c.match(k, { ignoreSearch: true }));
+async function responder(req) {
+  const u = new URL(req.url), pagina = req.mode === "navigate", raiz = dir("./");
+  u.search = ""; u.hash = "";
+  const k = pagina && (u.href === raiz || u.href === dir("index.html")) ? raiz : u.href;
+  const copia = await guardado(k);
+  if (copia && Date.now() < sinRed) return copia;
+  const red = fetch(req, pagina ? {} : { cache: "no-cache" }).then(async (r) => { if (r.ok && !r.redirected) await (await caches.open(CACHE)).put(k, r.clone()); return r; });
+  if (!copia) return red;
+  red.catch(() => {});
+  try {
+    const r = await Promise.race([red, new Promise((ok) => setTimeout(ok, pagina ? 6000 : 9000, null))]);
+    if (r && r.status < 500) return r;
+  } catch (err) { /* sin señal */ }
+  sinRed = Date.now() + 15000;
+  return copia;
+}
+async function tipo(req) {
+  const c = await caches.open(LETRA), v = await c.match(req.url); if (v) return v;
+  const r = await fetch(req.url); if (r.ok) await c.put(req.url, r.clone()); return r;
+}
+
 self.addEventListener("fetch", (e) => {
-  const req = e.request;
-  if (/\.mp4$/.test(new URL(req.url).pathname)) return; // los videos los maneja el navegador por partes
-  if (req.method !== "GET" || new URL(req.url).origin !== location.origin) return;
-  e.respondWith(
-    fetch(req, { cache: "no-store" })
-      .then((res) => {
-        if (res.ok) { const copy = res.clone(); const key = new URL(req.url); key.searchParams.delete("t"); caches.open(CACHE).then((c) => c.put(key.href, copy)); }
-        return res;
-      })
-      .catch(() => { const key = new URL(req.url); key.searchParams.delete("t"); return caches.match(key.href).then((r) => r || caches.match("./")); })
-  );
+  const req = e.request; if (req.method !== "GET") return;
+  if (FUENTE.test(req.url)) return e.respondWith(tipo(req).catch(() => fetch(req)));
+  const u = new URL(req.url);
+  if (u.origin !== location.origin || /\.mp4$/.test(u.pathname)) return; // los videos los maneja el navegador por partes
+  e.respondWith(responder(req));
 });

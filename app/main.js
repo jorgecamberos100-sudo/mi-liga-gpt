@@ -79,7 +79,12 @@ async function getCtx(clubId, teamId) {
 
 // Deja a la vista la pestaña en la que se está, aunque la fila sea más ancha que la pantalla.
 const centrar = () => document.querySelectorAll(".tabbar, .sts, .tts").forEach((n) => { const a = n.querySelector("[aria-current]"); if (a && n.scrollWidth > n.clientWidth) n.scrollLeft = a.offsetLeft - n.offsetLeft - (n.clientWidth - a.offsetWidth) / 2; });
-const route = () => dibujar().then(centrar);
+// En las filas que se deslizan de lado, una flecha en la orilla avisa que hay más.
+const FILAS = ".tabbar, .sts, .tts, .tor ul, .seg-tabs, .mrc, nav.jump";
+const orilla = (n) => { n.classList.toggle("sigue", n.scrollWidth - n.clientWidth - n.scrollLeft > 6); };
+const flechas = () => document.querySelectorAll(FILAS).forEach((n) => { if (!n.dataset.fl) { n.dataset.fl = 1; n.addEventListener("scroll", () => orilla(n), { passive: true }); } orilla(n); });
+addEventListener("resize", flechas); if (document.fonts) document.fonts.ready.then(flechas);
+const route = () => dibujar().then(centrar).then(flechas);
 async function dibujar() {
   let { club, team, view } = parse();
   document.body.classList.remove("sitio", "fijo", "compacta");
@@ -160,4 +165,6 @@ if (back && back.back && !location.hash) history.replaceState(null, "", location
 if (esApp() && !location.hash && miPanel()) history.replaceState(null, "", location.pathname + location.search + miPanel());
 route();
 
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).catch(() => {});
+// Se instala cuando la página ya se ve, para no quitarle velocidad a la primera carga.
+const guardarParaSinSenal = () => navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).catch(() => {});
+if ("serviceWorker" in navigator) { if (document.readyState === "complete") guardarParaSinSenal(); else addEventListener("load", guardarParaSinSenal, { once: true }); }
