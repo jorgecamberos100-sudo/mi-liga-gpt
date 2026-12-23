@@ -87,7 +87,10 @@ function poner(p) {
   acomodar();
 }
 const pone = (sel, f) => { const i = $(sel), s = IMG(f); if (i.getAttribute("src") !== s) i.src = s; };
-const poner1 = () => pone(".esc-dron", "dron.webp"), ponAlto = () => pone(".esc-alto img", "aerea.webp");
+const poner1 = () => { pone(".esc-dron", "dron.webp"); ponCentro(); }, ponAlto = () => pone(".esc-alto img", "aerea.webp");
+// El escudo y las letras del centro, con casi el doble de detalle: al deslizar en el inicio la cámara se acerca justo ahí. Va encima de la toma, en el mismo lugar,
+// y llega después de ella. Si no está (otra liga) o hay ahorro de datos, se ve la toma sola.
+const ponCentro = () => { const i = $(".esc-dron"), s = i.src; let c = $(".esc-centro"); if (ancho.matches || ahorra() || (c && c.dataset.de === s)) return; if (!c) { c = document.createElement("img"); c.className = "esc-centro"; c.alt = ""; c.decoding = "async"; i.after(c); } c.classList.remove("ve"); c.dataset.de = s; c.onload = () => c.classList.add("ve"); llega(i, 20000).then(() => { if (c.dataset.de === s) c.src = IMG("centro.webp"); }); };
 const ponFoto = () => { pone(".esc-foto img", PASTO.f); ponSuelo(); };
 // El resto del pasto, que asoma debajo del video al final de la bajada: un pedazo de la misma foto, con la orilla de arriba desvanecida.
 // Se dibuja una sola vez, antes del toque: hacerlo a medio recorrido (foto entera y máscara sobre el video) es lo que lo trababa.
