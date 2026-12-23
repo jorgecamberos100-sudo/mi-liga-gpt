@@ -9,7 +9,7 @@
   f.width = w; f.height = h; f.src = "../index.html?modo=" + m + "#/" + r; document.body.append(f);
   if (y) setTimeout(() => f.contentWindow.scrollTo(0, +y), 3500);
   if (op) setTimeout(() => {
-    const v = f.contentWindow, d = f.contentDocument, a = [...d.querySelectorAll(".ops a, .cab-e")].filter((n) => n.offsetParent)[+op]; a.click();
+    const v = f.contentWindow, d = f.contentDocument, a = [...d.querySelectorAll(m === "app" ? ".ap-n a" : ".ops a, .cab-e")].filter((n) => n.offsetParent)[+op]; a.click();
     if (ms) setTimeout(() => { for (let i = 0; i < 9999; i++) v.clearTimeout(i); d.querySelectorAll("video").forEach((n) => { n.onended = null; n.pause(); }); d.getAnimations().forEach((n) => n.pause()); }, +ms);
   }, 5000);
 });
