@@ -31,7 +31,7 @@ Cambios: si cambiamos este aviso, lo publicaremos aquí y te lo volveremos a ped
 
 Fecha de esta versión: [fecha].`;
 
-export const PERMS = { teams: "Equipos e invitaciones", tournaments: "Torneos", schedule: "Calendario", results: "Resultados", sanctions: "Sanciones y objeciones", finance: "Finanzas de la liga", registration: "Registro de jugadores", audit: "Ver la bitácora", settings: "Ajustes de la liga" };
+export const PERMS = { teams: "Equipos e invitaciones", tournaments: "Torneos", schedule: "Calendario", results: "Resultados", sanctions: "Sanciones y objeciones", finance: "Finanzas de la liga", registration: "Registro de jugadores", gate: "Cancha: revisar credenciales (árbitros)", audit: "Ver la bitácora", settings: "Ajustes de la liga" };
 const ROLE = { owner: "Encargado de la liga", admin: "Administrador" };
 let S = null, auditN = 30;
 

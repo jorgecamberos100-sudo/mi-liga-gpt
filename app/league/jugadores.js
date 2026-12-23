@@ -8,6 +8,7 @@ import { nacio } from "./persona.js";
 import { can as hasFeature } from "../plans.js";
 import { card, chip, row, btn, empty, dshort, toast, copyText, waLink, appURL, shrinkImage } from "../ui.js";
 import * as sheet from "../sheet.js";
+import { codigo } from "../verificar.js";
 import { printCredentials, credId } from "./credentials.js";
 import { consentFields, consentFrom } from "../consent.js";
 // El historial de cada quien es su propia pantalla.
@@ -139,7 +140,7 @@ export const actions = {
 async function printSel(regs) {
   regs = regs.filter(Boolean); if (!regs.length) return toast("No hay jugadores activos para imprimir.", true);
   const cards = await Promise.all(regs.map(async (r) => { const p = S.players.find((x) => x.id === r.player_id), t = tour(r.tournament_id);
-    return { id: r.id, name: p.name, number: r.number, team: tname(r.team_id), tournament: t.name, season: t.season, photo: await api.playerPhotoUrl(p.photo_path).catch(() => null) }; }));
+    return { id: r.id, name: p.name, number: r.number, team: tname(r.team_id), tournament: t.name, season: t.season, qr: codigo(r.token), photo: await api.playerPhotoUrl(p.photo_path).catch(() => null) }; }));
   await printCredentials(cards, S.brand, S.ctx.l.name);
 }
 
