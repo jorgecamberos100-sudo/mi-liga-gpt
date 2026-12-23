@@ -48,7 +48,7 @@ export async function render(ctx) {
   const top = card("", `<div class="row-acts"><button type="button" class="btn sm ghost" data-la="back">← Torneos</button></div>
     <div class="cl-who"><b>${esc(t.name)}</b><span>${chip(ST[t.status][1], ST[t.status][0])}</span></div>
     <p class="hint">${esc([t.season, t.category, "Fútbol " + t.modality, t.day && t.day + (t.shift ? " " + t.shift : "")].filter(Boolean).join(" · "))}</p>
-    ${may.t ? `<div class="row-acts">${btn(next[0], `data-la="status" data-v="${next[1]}"`)}${t.status !== "finished" ? btn("Terminar", 'data-la="status" data-v="finished"', "ghost") + btn("Editar", 'data-la="edit"', "ghost") : ""}</div>` : ""}
+    ${may.t ? `<div class="row-acts">${btn(next[0], `data-la="status" data-v="${next[1]}"`, t.status === "published" ? "ghost" : "")}${t.status !== "finished" ? btn("Terminar", 'data-la="status" data-v="finished"', "ghost") + btn("Editar", 'data-la="edit"', "ghost") : ""}</div>` : ""}
     <div class="row-acts">${btn("Imprimir / PDF", 'data-la="print"', "ghost")}${btn("Exportar CSV", 'data-la="csvt"', "ghost")}</div>`);
   const tabs = `<div class="seg-tabs" role="tablist">${TABS.map(([k, v]) => `<button type="button" role="tab" aria-selected="${k === tab}" data-la="tab" data-v="${k}">${v}</button>`).join("")}</div>`;
   let body = "";
@@ -239,6 +239,7 @@ export const actions = {
   async new() { tournamentSheet(null); },
   async edit() { tournamentSheet(S.t); },
   async status(ctx, el) {
+    if (el.dataset.v === "paused" && !confirm("¿Poner el torneo en pausa? Puedes reanudarlo cuando quieras.")) return;
     if (el.dataset.v === "finished" && !confirm("¿Terminar el torneo? Ya no se podrán cambiar partidos ni resultados (puedes reabrirlo después).")) return;
     await api.setTournamentStatus(ctx.id, sel, el.dataset.v); toast("Torneo actualizado"); done(ctx);
   },

@@ -36,7 +36,8 @@ export async function render(ctx) {
   const dBody = (disputes.length ? disputes.map(drow).join("") : empty("No hay objeciones ni protestas."))
     + (enabled ? `<div class="row-acts">${btn("Registrar objeción o protesta", 'data-la="newd"')}</div>` : "")
     + `<p class="hint">Una protesta no cambia el resultado por sí sola: si procede, se corrige el resultado en Torneos y el cambio queda en la bitácora.</p>`;
-  return card("Sanciones", sBody) + card("Objeciones y protestas", dBody);
+  const aBody = `<p>El acta se sube desde su partido: abre el torneo, entra a Calendario y toca «Acta» en el partido.</p><div class="row-acts"><a class="btn sm ghost" href="#/liga/${esc(ctx.id)}/torneos">Ir a Torneos</a></div>`;
+  return card("Sanciones", sBody) + card("Objeciones y protestas", dBody) + card("Actas de los partidos", aBody);
 }
 
 const done = (ctx) => (ctx.reload(), undefined);

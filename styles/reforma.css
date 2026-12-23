@@ -430,3 +430,21 @@ html.dia body.con-escena:not(.sitio) .view > .s[id]:not(.cl-card) { background: 
 .foto-g { width: 100%; max-height: 70vh; object-fit: contain; display: block; } .dos-b { display: flex; flex-wrap: wrap; gap: 10px; }
 @media (min-width: 900px) { .gal { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; } .gal li:first-child:nth-last-child(odd) { grid-column: auto; } .gal li:first-child:nth-last-child(odd) button { aspect-ratio: 4 / 3; } .gal.n1 { grid-template-columns: minmax(0, 760px); } .gal.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .gal.n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (prefers-reduced-motion: reduce) { .gal img { transition: none; } }
+
+/* ---- lo que salió del recorrido de quien abre la app por primera vez ---- */
+.sheet .sp, .sheet .cl-body { grid-template-columns: minmax(0, 1fr); } .sp-h > div { min-width: 0; } .sp-h h3 { overflow-wrap: anywhere; } /* la ventana nunca se sale de la pantalla */
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* las casillas se ven como casillas: vacías o con palomita */
+.opt input[type=checkbox] + span::before { content: ""; display: inline-block; box-sizing: border-box; width: 17px; height: 17px; margin-right: 9px; border: 2px solid currentColor; border-radius: 4px; vertical-align: -3px; font: 900 13px/13px system-ui, sans-serif; text-align: center; opacity: .6; }
+.opt input[type=checkbox]:checked + span::before { content: "✓"; opacity: 1; }
+.pasos { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; } .pasos a { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 12px; align-items: center; min-height: 52px; padding: 8px 12px; border-radius: 8px; background: var(--raise); color: var(--tx); text-decoration: none; }
+.pasos i { width: 24px; height: 24px; box-sizing: border-box; border: 2px solid var(--naranja); border-radius: 50%; } .pasos b { display: block; font-size: 15.5px; line-height: 1.25; } .pasos small { color: var(--muted); font-size: 13.5px; }
+.pasos .ok i { border-color: var(--ok); background: var(--ok); position: relative; } .pasos .ok i::after { content: ""; position: absolute; left: 6.5px; top: 2.5px; width: 5px; height: 10px; border: solid var(--barra); border-width: 0 2.5px 2.5px 0; transform: rotate(42deg); } .pasos .ok b { font-weight: 600; }
+.irs { padding-block: 2px; } .irs button { flex: none; min-height: 44px; padding: 8px 16px; border: 1px solid var(--line); border-radius: 99px; background: var(--panel); color: var(--tx); font-family: inherit; font-weight: 650; font-size: 15px; cursor: pointer; }
+[id^=aj-] { scroll-margin-top: 84px; } .enl { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; } .otra[open] summary { margin-bottom: 8px; }
+.cl-row.sub { max-width: calc(100% - 14px); box-sizing: border-box; }
+/* en el celular la tabla cabe completa: los puntos ya no quedan escondidos a la derecha */
+@media (max-width: 480px) {
+  .tb.pos th { padding: 9px 2px; font-size: 11.5px; } .tb.pos td { padding: 8px 2px; font-size: 13.5px; } .tb.pos .n { padding-left: 10px; } .tb.pos td.n a { gap: 6px; font-size: 13.5px; } .tb.pos td.n > a > i { min-width: 17px; font-size: 12.5px; }
+  .tb.pos .p { font-size: 16px; } .tb.pos tr > :last-child { padding-right: 9px; } .tb.pos td.n .es { zoom: .82; }
+}

@@ -33,6 +33,9 @@ export const PERMS = { teams: "Equipos e invitaciones", tournaments: "Torneos", 
 const ROLE = { owner: "Encargado de la liga", admin: "Administrador" };
 let S = null, auditN = 30;
 
+// Baja hasta una parte de Ajustes. También se llega con #/liga/<liga>/ajustes/<parte>.
+export function irA(k) { const n = document.getElementById("aj-" + k); if (n) n.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" }); }
+
 export async function render(ctx) {
   const mine = ctx.can("admins") || ctx.l?.me?.role === "owner";
   let admins = [], invites = [], log = null;
@@ -85,9 +88,9 @@ export async function render(ctx) {
       <label class="opt"><input type="checkbox" name="chat"${ps.chat ? " checked" : ""}><span>Asistente de preguntas en la página</span></label>
       <label>Preguntas al asistente por día (máximo)<input name="daily" type="number" min="0" max="5000" value="${ps.chat_daily}"></label>
       <p class="hint">El asistente contesta con lo que la liga ya publicó${ps.chat ? "; hoy lleva " + (await api.chatUsage(ctx.id)) + " pregunta(s) contadas" : ""}.</p><button class="btn" type="submit">Guardar</button></form>`
-      + (ps.enabled ? `<h3>Enlace</h3><div class="cl-row static"><span><b class="code" style="font-size:14px">${esc(link)}</b></span><span class="acts">${btn("Copiar", `data-la="copy" data-v="${esc(link)}"`, "ghost")}<a class="btn sm ghost" href="${esc(waLink("Tabla y calendario de " + ctx.l.name + ": " + link))}" target="_blank" rel="noopener">WhatsApp</a></span></div>
-        <h3>Para tu sitio web</h3>${ts.length ? ts.map((t) => `<p class="hint">${esc(t.name)}</p><textarea readonly rows="3" class="snip" aria-label="Código para ${esc(t.name)}">${esc(snip(t))}</textarea>${btn("Copiar código", `data-la="copy" data-v="${esc(snip(t))}"`, "ghost")}`).join("") : `<p class="hint">Publica un torneo para obtener su código.</p>`}
-        <p class="hint">Cambia «tabla» por «calendario» o «goleo» en el código para mostrar otra parte.</p>` : ""));
+      + (ps.enabled ? `<h3>Enlace</h3><div class="cl-row static"><span><b class="enl">${esc(link)}</b></span><span class="acts">${btn("Copiar", `data-la="copy" data-v="${esc(link)}"`, "ghost")}<a class="btn sm ghost" href="${esc(waLink("Tabla y calendario de " + ctx.l.name + ": " + link))}" target="_blank" rel="noopener">WhatsApp</a></span></div>
+        <details class="cl-list otra"><summary>Poner la tabla en otra página de internet</summary><p class="hint">Copia el código del torneo y dáselo a quien arma esa página.</p>${ts.length ? ts.map((t) => `<p class="hint">${esc(t.name)}</p><textarea readonly rows="3" class="snip" aria-label="Código para ${esc(t.name)}">${esc(snip(t))}</textarea>${btn("Copiar código", `data-la="copy" data-v="${esc(snip(t))}"`, "ghost")}`).join("") : `<p class="hint">Publica un torneo para obtener su código.</p>`}
+        <p class="hint">Cambia «tabla» por «calendario» o «goleo» en el código para mostrar otra parte.</p></details>` : ""));
   }
   let adm = "";
   if (mine) {
@@ -98,7 +101,7 @@ export async function render(ctx) {
       <fieldset class="perms"><legend>Qué podrá hacer</legend>${Object.entries(PERMS).map(([k, v]) => `<label class="opt"><input type="checkbox" name="perm" value="${k}"><span>${esc(v)}</span></label>`).join("")}</fieldset>
       <label>Vigencia en días<input name="days" type="number" min="1" max="60" value="7"></label><button class="btn" type="submit">Crear código</button></form>`
       + live.map((i) => {
-        const msg = `Te invito a administrar ${ctx.l.name}. Código: ${i.code}. Entra a ${appURL()}#/cuenta y escríbelo en «¿Te invitaron a administrar una liga?».`;
+        const msg = `Te invito a administrar ${ctx.l.name}. Código: ${i.code}. Entra a ${appURL()}#/cuenta y escríbelo en «¿Te invitaron a administrar la liga?».`;
         return `<div class="cl-row static inv"><span><b class="code">${esc(i.code)}</b><small>${esc(i.label || "Sin nombre")} · ${esc((i.perms || []).map((p) => PERMS[p]).join(", "))} · vence ${esc(dtime(i.expires_at))}</small></span><span class="acts">${btn("Copiar", `data-la="copy" data-v="${esc(i.code)}"`, "ghost")}<a class="btn sm ghost" href="${esc(waLink(msg))}" target="_blank" rel="noopener">WhatsApp</a>${btn("Revocar", `data-la="rinv" data-v="${esc(i.code)}"`, "ghost")}</span></div>`;
       }).join("")
       + `<p class="hint">Cada código sirve una sola vez. Quien lo use solo podrá hacer lo que marques; puedes cambiarlo o quitarle el acceso cuando quieras.</p>`);
@@ -106,11 +109,14 @@ export async function render(ctx) {
   const aud = log ? card("Bitácora", (log.length ? log.map((a) => row(actionLabel(a.action), `${a.actor || "—"} · ${dtime(a.at)}${detailText(a) ? " · " + detailText(a) : ""}`)).join("") : empty("Todavía no hay movimientos."))
     + (log.length >= auditN ? `<div class="row-acts">${btn("Ver más", 'data-la="more"', "ghost")}</div>` : "")
     + `<p class="hint">Cada cambio importante queda con quién lo hizo, cuándo y, en las correcciones, el valor anterior. No se puede borrar desde la app.</p>`) : "";
-  return info + brandCard + pagCard + privCard + pubCard + adm + aud;
+  const partes = [["escudo", "Escudo y colores", brandCard], ["datos", "Datos y fotos", pagCard], ["privacidad", "Privacidad", privCard], ["pagina", "Página pública", pubCard], ["administradores", "Administradores", adm], ["bitacora", "Bitácora", aud]].filter((x) => x[2]);
+  const ir = partes.length > 1 ? `<nav class="jump irs" aria-label="Partes de Ajustes">${partes.map(([k, t]) => `<button type="button" data-la="ir" data-v="${k}">${t}</button>`).join("")}</nav>` : "";
+  return info + ir + partes.map(([k, , h]) => h.replace("<section ", `<section id="aj-${k}" `)).join("");
 }
 
 const done = (ctx) => (ctx.reload(), undefined);
 export const actions = {
+  async ir(ctx, el) { irA(el.dataset.v); },
   async tpl(ctx) { const t = document.querySelector("form[data-lf=privacy] textarea[name=notice]"); if (t && !t.value.trim()) t.value = TEMPLATE(ctx.l.name); },
   async copy(ctx, el) { toast((await copyText(el.dataset.v)) ? "Código copiado" : "No se pudo copiar; selecciónalo y cópialo a mano.", false); },
   async rinv(ctx, el) { await api.revokeAdminInvite(ctx.id, el.dataset.v); toast("Código revocado"); done(ctx); },

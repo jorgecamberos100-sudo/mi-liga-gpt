@@ -200,6 +200,7 @@ async function supa() {
     // ----- cuenta, roles y ligas -----
     async account() { const u = await uid(); if (!u) return null; return ok(await sb.from("accounts").select("roles").eq("user_id", u).maybeSingle()) || { roles: [] }; },
     async setRoles(roles) { return ok(await sb.rpc("set_roles", { r: roles })); },
+    async misEquipos() { const u = await uid(); return u ? ok(await sb.from("members").select("club_id, team_id, role, status, display_name").eq("user_id", u).order("created_at")) : []; },
     async myTeams() { return ok(await sb.rpc("my_teams")) || []; },
     async myLeagues() { return ok(await sb.rpc("my_leagues")) || []; },
     async createLeague(name) { return ok(await sb.rpc("create_league", { nm: name })); },
@@ -645,6 +646,7 @@ function demo() {
       const d = db(); const u = cur(d); ensure(roles.every((r) => r === "team" || r === "league"));
       d.accounts = d.accounts.filter((a) => a.user_id !== u.id); d.accounts.push({ user_id: u.id, roles }); save(d); return roles;
     },
+    async misEquipos() { const d = db(); return d.members.filter((m) => m.user_id === d.session).map(({ club_id, team_id, role, status, display_name }) => ({ club_id, team_id, role, status, display_name })); },
     async myTeams() { const d = db(); return d.members.filter((m) => m.user_id === d.session && m.status === "approved" && m.role === "admin").map(({ club_id, team_id }) => ({ club_id, team_id })); },
     async myLeagues() {
       const d = db(); return d.ladmins.filter((a) => a.user_id === d.session && a.status === "active")
