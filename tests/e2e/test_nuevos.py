@@ -7,8 +7,9 @@ async def main():
     p, br, pg = await browser()
     async def sesion(rol):
         await pg.evaluate(f"""(() => {{ const d = JSON.parse(localStorage.getItem("demo-db")); d.session = {('"sr-u-' + rol + '"') if rol else 'null'}; localStorage.setItem("demo-db", JSON.stringify(d)); }})()""")
-    async def ve(ruta, espera, modo="app"):
-        await pg.goto(R + f"?modo={modo}#/w/inicio"); await pg.wait_for_selector(".ap-n a, .cab-e"); await pg.goto(R + f"?modo={modo}#/{ruta}"); await pg.wait_for_selector(espera); await pg.wait_for_timeout(900); return await pg.inner_text("#app")
+    vez = [0]
+    async def ve(ruta, espera, modo="app"):   # el número hace que cargue desde cero, como quien la abre
+        vez[0] += 1; await pg.goto(R + f"?modo={modo}&vez={vez[0]}#/{ruta}"); await pg.wait_for_selector(espera); await pg.wait_for_timeout(900); return await pg.inner_text("#app")
     await pg.goto(R + "?modo=app#/w/inicio"); await pg.wait_for_selector(".ap-n a"); await pg.wait_for_function("(JSON.parse(localStorage.getItem('demo-db') || '{}').leagues || []).length > 0"); L = await pg.evaluate("JSON.parse(localStorage.getItem('demo-db')).leagues[0].id")
     # --- visitante
     for m in ("web", "app"):
