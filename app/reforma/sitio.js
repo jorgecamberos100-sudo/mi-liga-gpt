@@ -106,9 +106,9 @@ function marco(L, TS, cuerpo, { sec = "", por = "", T = null, sub = {} } = {}) {
     <section class="por">${por}</section>
     <div class="cu" id="cu">${cuerpo}</div>
     <footer class="pie"><div class="pie-m"><img src="${MARCA("escudo.webp")}" alt="" loading="lazy"><div><p>${esc(L.nombre)}</p><p>${esc(L.lema)}</p><p>${esc(L.temporada)}</p></div></div>
-      <nav aria-label="Torneos, al pie"><h3>Torneos</h3>${TS.map((t) => `<a href="${ruta(t.id)}">${esc(t.nombre)}</a>`).join("")}<a href="#/w/torneos">Todos los torneos</a></nav>
-      <nav aria-label="La liga"><h3>La liga</h3><a href="#/w/info">Información</a><a href="#/w/inscripciones">Inscripciones</a><a href="#/w/patrocinios">Patrocinadores</a><a href="#/w/entrar">Entrar a mi panel</a></nav>
-      <div class="pie-c"><h3>Contacto</h3><p>${esc(L.sede)}<br>Tijuana, Baja California</p>${redes(L)}</div>
+      <nav aria-label="Torneos, al pie"><h3 aria-level="2">Torneos</h3>${TS.map((t) => `<a href="${ruta(t.id)}">${esc(t.nombre)}</a>`).join("")}<a href="#/w/torneos">Todos los torneos</a></nav>
+      <nav aria-label="La liga"><h3 aria-level="2">La liga</h3><a href="#/w/info">Información</a><a href="#/w/inscripciones">Inscripciones</a><a href="#/w/patrocinios">Patrocinadores</a><a href="#/w/entrar">Entrar a mi panel</a></nav>
+      <div class="pie-c"><h3 aria-level="2">Contacto</h3><p>${esc(L.sede)}<br>Tijuana, Baja California</p>${redes(L)}</div>
       <p class="pie-f">${hoy} · ${esc(L.nombre)}. Tablas, marcadores y goleo publicados por la liga.</p></footer>
     <div class="vl" data-w="cerrar" hidden></div>
     <nav class="cj" data-cj="menu" aria-label="Menú principal" inert><button type="button" class="cj-x" data-w="cerrar" aria-label="Cerrar menú"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button><a class="cj-e" href="#/w/inicio"><img src="${MARCA("escudo.webp")}" alt="${esc(L.nombre)}"></a>
