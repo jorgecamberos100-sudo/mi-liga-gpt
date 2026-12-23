@@ -28,10 +28,13 @@ export const api = new Proxy({}, { get: (_, k) => (...a) => B[k](...a) });
 const ERR = {
   "Revisa el teléfono": "Revisa el teléfono: solo números, con lada.", "Ya no caben más fotos": "Ya no caben más fotos en este aparato. Quita alguna y vuelve a intentar.",
   "members_one_claim": "Ese nombre ya lo tiene otra cuenta. Si eres tú, pídele al administrador que lo libere.",
+  "Solo se puede subir": "Solo se puede subir PDF o imagen (JPG, PNG o WebP).", "Ese archivo está dañado": "Ese archivo está dañado o no es lo que dice su nombre.", "Ponle un nombre": "Ponle un nombre al documento, de 2 a 80 letras.", "Ya están los 30": "Ya están los 30 documentos que caben. Quita alguno para subir otro.", "El reglamento es demasiado": "El reglamento es demasiado largo. Súbelo como PDF.", "Documento no encontrado": "Ese documento ya no está. Actualiza la página.",
   "Invalid login credentials": "Correo o contraseña incorrectos.",
   "confirmar_correo": "Te enviamos un correo para confirmar tu cuenta. Ábrelo, toca el enlace y vuelve a entrar con tu correo y contraseña.",
+  "Hay un equipo repetido": "Hay un equipo repetido en los cruces. Revisa que cada uno salga una sola vez.", "La vuelta debe ser": "La vuelta debe ser después de la ida.", "Elige cuántos equipos": "Elige cuántos equipos pasan.",
   "Email not confirmed": "Tu correo aún no está confirmado. Busca el correo de confirmación (revisa también spam) y toca el enlace.",
   "User already registered": "Ese correo ya tiene cuenta. Toca «Ya tengo cuenta».",
+  "ya se contestó": "Esa solicitud ya se contestó.", "Primero publica el aviso": "Primero publica el aviso de privacidad en Ajustes.", "Solicitud no encontrada": "Esa solicitud ya no está. Actualiza la página.", "Elige el torneo para": "Elige el torneo para anotarle la inscripción.",
   "Password should be at least": "La contraseña debe tener al menos 6 caracteres.",
   "Unable to validate email": "Escribe un correo válido.",
   "provider is not enabled": "La entrada con Google todavía no está activada. Avísale al administrador.",

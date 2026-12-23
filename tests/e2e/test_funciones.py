@@ -21,6 +21,7 @@ async def main():
     async def torneo(tid, tab): await ve(f"#/liga/{L}/torneos"); await pg.click(f'button[data-la=open][data-id="{tid}"]'); await pg.wait_for_timeout(350); await pg.click(f"[data-la=tab][data-v={tab}]"); await pg.wait_for_timeout(350)
     await pg.goto(R); await pg.wait_for_function("(JSON.parse(localStorage.getItem('demo-db')) || {}).semilla")
 
+    await ve("#/w/inicio", ".pie"); check("sin nada puesto no hay sección de reglamento", await pg.locator('a[href="#/w/reglamento"]').count() == 0)
     print("Reglas de la liga"); await soy("sr-u-liga"); P1 = "sr-primera"; await torneo(P1, "reglas")
     check("de entrada no hay ninguna regla puesta", "Todavía no hay reglas puestas" in await txt()); await pg.click("[data-la=conf]")
     await pg.fill("#sheet [name=yellow_every]", "2"); await pg.click("#sheet form[data-qform=conf] button[type=submit]"); await pg.wait_for_selector("#sheet .msg:not([hidden])"); check("amarillas a medias: explica qué falta", "amarillas" in (await txt("#sheet .msg")).lower(), await txt("#sheet .msg"))
@@ -34,7 +35,7 @@ async def main():
     await ve("#/w/t/primera/sancionados", ".snc"); s = await txt(".snc"); check("la página dice quién, de qué equipo y cuánto falta", "Rojo de Prueba" in s and AN in s and re.search(r"2\s*partidos", s), s); check("sin el motivo", "Jornada 20" not in await txt("#cu"))
     await api(f"(a) => a.recordResult('{L}', '{m2}', 0, 0, [], '')"); await ve("#/w/t/primera/sancionados", ".snc"); check("jugó su equipo: ya nada más le falta uno", re.search(r"1\s*partido\b", await txt(".snc")), await txt(".snc"))
 
-    print("Reglamento y documentos"); check("sin nada puesto no hay sección", await pg.locator('a[href="#/w/reglamento"]').count() == 0); await ve(f"#/liga/{L}/ajustes")
+    print("Reglamento y documentos"); await ve(f"#/liga/{L}/ajustes")
     await pg.fill("form[data-lf=rulebook] textarea", "CAPÍTULO DE PRUEBA\nArtículo 1. Regla de prueba\nTexto de prueba <b>uno</b>.\n- Punto de prueba"); await pg.click("form[data-lf=rulebook] button[type=submit]"); await pg.wait_for_timeout(700)
     pdf = {"name": "reglamento_prueba.pdf", "mimeType": "application/pdf", "buffer": b"%PDF-1.4 prueba"}; await pg.set_input_files("form[data-lf=docnew] [name=file]", pdf); await pg.click("form[data-lf=docnew] button[type=submit]"); await pg.wait_for_timeout(900); check("el archivo queda en la lista", "reglamento prueba" in await txt("#aj-reglamento"), await txt("#aj-reglamento"))
     await pg.set_input_files("form[data-lf=docnew] [name=file]", {"name": "malo.pdf", "mimeType": "application/pdf", "buffer": b"<html>no"}); await pg.click("form[data-lf=docnew] button[type=submit]"); await pg.wait_for_timeout(700); check("uno que no es de verdad PDF no entra", await db("(d) => d.ldocs.length") == 1)
@@ -55,9 +56,9 @@ async def main():
     await res("Semifinal, ida2", 2, 0); await cierra(); await res("Semifinal, vuelta2", 1, 0); await cierra(); await ve(f"#/w/t/{N}/liga", ".lls"); s = await txt(".lls"); check("la página enseña el global y quién pasó", "1 - 1" in s and "4-3 pen." in s and "1 - 2" in s and await pg.locator(".ll-e.gn").count() == 2, s)
     pj = await pg.evaluate("[...document.querySelectorAll('.tb.pos tbody tr')].map((r) => +r.cells[1].textContent).join()"); check("la liguilla no suma a la tabla", pj == "1,1,1,1,4", pj)
     await torneo(N, "calendario"); await pg.click('[data-la=liguilla][data-v="sigue"]'); await pg.check("#sheet [name=tercero]"); await pg.click("#sheet form[data-vform=arma] button[type=submit]"); await cierra(); ms = await db(f"(d) => Object.fromEntries(d.lmatches.filter((x) => x.tournament_id === '{N}' && x.stage === 'knockout').map((x) => [x.round + x.ko_slot, x.id]))"); check("arma final y tercer lugar", "Final1" in ms and "Tercer lugar1" in ms, ms)
-    r = await api(f"(a) => a.recordResult('{L}', '{ms['Semifinal, vuelta1']}', 0, 3, [], '')"); check("ya no deja cambiar quién pasó", "siguiente ronda" in str(r), r); await res("Final1", 3, 1); await cierra(); await ve(f"#/w/t/{N}/liga", ".cmp"); check("y sale el campeón", "Uno" in await txt(".cmp"), await txt(".cmp"))
+    r = await api(f"(a) => a.recordResult('{L}', '{ms['Semifinal, vuelta1']}', 0, 3, [], '')"); check("ya no deja cambiar quién pasó", "siguiente ronda" in str(r), r); await res("Final1", 3, 1); await cierra(); await ve(f"#/w/t/{N}/liga", ".cmp"); check("y sale el campeón", "uno" in (await txt(".cmp")).lower(), await txt(".cmp"))
 
-    print("Panel del equipo"); await soy("sr-u-admin"); await ve(EQ + "inicio", ".ofi"); s = await txt(); check("en inicio: su próximo partido, su suspendido y lo que debe", "Visita de muestra" in s and "Suspendido de muestra" in s and "$400" in s, s)
+    print("Panel del equipo"); await soy("sr-u-admin"); await ve(EQ + "inicio", ".ofi"); s = await txt(); check("en inicio: su próximo partido, su suspendido y lo que debe", "visita de muestra" in s.lower() and "Suspendido de muestra" in s and "$400" in s, s)
     await ve(EQ + "partidos", ".ofi"); s = await txt(".ofi"); check("en partidos: lo que viene y lo jugado", "Por jugar" in s and "Jugados" in s and "Rival de muestra" in s, s); check("sin partidos ajenos", "Visita de muestra vs Rival" not in s); check("lo que captura el equipo sigue ahí", await pg.locator("#view .mts").count() >= 1)
     await ve(EQ + "finanzas", ".ofi"); s = await txt(".ofi"); check("en finanzas: cargos, pagos y saldo", all(x in s for x in ("$400", "Cargo de muestra", "$1,000", "Pago de muestra", "$600")), s)
     await soy("sr-u-jugador"); r = await api("(a) => a.teamOfficial('muestra', 'principal')"); check("un jugador no recibe la cuenta", r[0]["charges"] is None and r[0]["balance"] is None, r); await soy(None); check("y sin entrar, nada", "ERROR" in str(await api("(a) => a.teamOfficial('muestra', 'principal')"))); await ve("#/w/torneos", ".bns"); check("el torneo de muestra no sale en la página", "Torneo de muestra" not in await pg.inner_text("body"))
@@ -72,5 +73,6 @@ async def main():
     print("Se ve completo en celular")
     await soy(None)
     for r, e in (("#/w/t/primera/sancionados", ".snc"), ("#/w/reglamento", ".dcs"), (f"#/w/t/{N}/liga", ".lls"), ("#/w/inscripciones", ".insc")): await ve(r, e); check(f"sin desbordarse: {r}", await pg.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"))
+    err = [e for e in err if not any(x in e for x in ("amarillas", "equipo repetido", "global quedó", "no es lo que dice"))]   # los avisos que se provocaron a propósito
     check("sin errores en la consola", not err, err[:3]); print(f"\n{ok} pruebas pasaron, {bad} fallaron"); return bad
 sys.exit(1 if asyncio.run(main()) else 0)
