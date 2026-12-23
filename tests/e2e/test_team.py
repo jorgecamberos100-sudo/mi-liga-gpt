@@ -1,10 +1,12 @@
 import asyncio, sys, os, json
 sys.path.insert(0, os.path.dirname(__file__))
 from lib import *
-from PIL import Image, ImageDraw
+import zlib, struct
 
 CREST = "/tmp/crest.png"
-im = Image.new("RGBA", (200, 200), (0, 0, 0, 0)); ImageDraw.Draw(im).ellipse((20, 20, 180, 180), fill=(200, 30, 120, 255)); im.save(CREST)   # círculo magenta
+_px = b"".join(b"\0" + b"".join(bytes((200, 30, 120, 255)) if (x - 100) ** 2 + (y - 100) ** 2 < 6400 else bytes(4) for x in range(200)) for y in range(200))
+_ch = lambda t, d: struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d))
+open(CREST, "wb").write(b"\x89PNG\r\n\x1a\n" + _ch(b"IHDR", struct.pack(">IIBBBBB", 200, 200, 8, 6, 0, 0, 0)) + _ch(b"IDAT", zlib.compress(_px)) + _ch(b"IEND", b""))   # círculo magenta
 
 async def sheet_btn(pg, text): await pg.click(f"#sheet >> text={text}")
 async def go(pg, v): await pg.goto(B + f"#/los-halcones/principal/{v}"); await pg.wait_for_selector(".tabbar")

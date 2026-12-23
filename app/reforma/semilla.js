@@ -1,6 +1,7 @@
 // Solo en la versión de presentación (modo demo): deja en este navegador la liga con sus torneos ya cargados
 // y tres accesos de prueba, para entrar como encargado de la liga, administrador de equipo o jugador.
 import { mode, init } from "../cloud.js";
+import { MUESTRA } from "../config.js";
 import { archivo, slug, SEMBRADO } from "./datos.js";
 
 const K = "demo-db", EQ = { club_id: "muestra", team_id: "principal" };
@@ -13,7 +14,7 @@ const leer = () => { try { return JSON.parse(localStorage.getItem(K)) || {}; } c
 const guardar = (d) => { try { localStorage.setItem(K, JSON.stringify(d)); } catch (e) { /* sin almacenamiento */ } };
 
 export async function sembrar() {
-  if (mode !== "demo") return;
+  if (mode !== "demo" || !MUESTRA) return;
   const L = await archivo(), d = leer();
   if (d.semilla === L.version) return;
   const no = (k, f) => { d[k] = (d[k] || []).filter((x) => !f(x)); }, sr = (v) => String(v || "").startsWith(SEMBRADO), ya = new Date().toISOString();

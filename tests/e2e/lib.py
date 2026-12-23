@@ -1,7 +1,9 @@
-"""Ayudas para pruebas en navegador (modo demo). Requiere: python3 -m http.server 8765 desde la raíz del repositorio."""
+"""Ayudas para pruebas en navegador (modo demo). Requiere: sh tests/e2e/serve.sh (sirve el proyecto en el puerto 8765)."""
 import re
 from playwright.async_api import async_playwright
-B = "http://localhost:8765/?demo"
+R = "http://localhost:8765/"            # la página como la ve la gente
+B = R + "con-planes/?demo"              # sin la liga cargada y con los planes encendidos (ver tests/puente/LEEME.md)
+S = R + "sin-cuentas/"                  # sin base de datos
 IGNORE = ("ERR_TUNNEL_CONNECTION_FAILED", "fonts.g")
 
 async def browser():

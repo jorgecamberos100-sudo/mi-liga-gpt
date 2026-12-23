@@ -4,6 +4,9 @@
 // Versión de presentación de la Liga Reforma: "demo". Al conectar la base real se cambia por la url y la clave pública.
 export const CLOUD = { url: "demo", key: "" };
 
+// Versión de presentación: deja cargada la liga con sus torneos y tres accesos de muestra. Con las cuentas reales se pone en false.
+export const MUESTRA = true;
+
 // Liga dueña de esta página (sus datos publicados están en data/liga/reforma.json).
 export const LIGA = { id: "liga-reforma-tijuana", archivo: "reforma.json" };
 
