@@ -43,6 +43,7 @@ class Locator:
         self._p("archivos", fs=l, **k)
     async def wait_for(self, state="visible", **k): self._p("espera", estado=state, **k)
     async def count(self): return self._p("cuenta")
+    async def all(self): return [self.nth(i) for i in range(await self.count())]
     async def all_inner_texts(self): return self._p("textos")
     async def inner_text(self, **k): return self._p("lee", que="innerText", **k)
     async def text_content(self, **k): return self._p("lee", que="textContent", **k)

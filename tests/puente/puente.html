@@ -34,7 +34,12 @@ function busca(pasos) {
 }
 const hasta = async (f, ms, que) => { const t = performance.now(); let u; for (;;) { try { const v = await f(); if (v) return v; } catch (x) { u = x; } if (performance.now() - t > ms) throw new Error("tiempo agotado: " + que + (u ? " · " + u.message : "")); await e(40); } };
 const uno = (d, cond = () => true) => hasta(() => busca(d.sel).find((n, i) => (d.sel.length && i === 0 ? true : true) && cond(n)), d.ms, JSON.stringify(d.sel));
-const ev = async (x, a) => { let v; try { v = W().eval("(" + x + "\n)"); } catch (er) { if (er.name !== "SyntaxError") throw er; v = W().eval(x); } if (typeof v === "function") v = v(a); return await v; };
+// Se evalúa desde un guion puesto dentro del marco, para que import('./…') salga de la página y no del puente.
+const ev = async (x, a) => {
+  let c = "return (" + x + "\n)"; try { new (W().Function)("import_", c.replace(/\bimport\(/g, "import_(")); } catch (er) { if (er.name !== "SyntaxError") throw er; c = x; }
+  const n = D().createElement("script"); n.textContent = "window.__ev=function(){" + c + "\n}"; D().documentElement.append(n); n.remove();
+  let v = W().__ev(); if (typeof v === "function") v = v(a); return await v;
+};
 const listo = (n) => ve(n) && !n.disabled && !n.closest("[inert]");
 async function toca(d) {
   const n = await uno(d, listo); n.scrollIntoView({ block: "center" }); await e(20);
