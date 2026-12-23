@@ -35,17 +35,16 @@ body { --tx: #fff; --tx2: #d6d6de; --muted: #bdbdc7; --velo: 5, 5, 6; --barra: #
 .con-escena #escena { display: block; }
 .esc-g { position: absolute; left: 0; top: var(--g); width: 1px; height: var(--cy); visibility: hidden; }
 .esc-luz { position: absolute; inset: 0; transition: opacity .4s; background: linear-gradient(180deg, rgba(var(--velo), .5), rgba(var(--velo), .12) calc(var(--g) - 20px), transparent var(--g), transparent calc(var(--g) + var(--alto) - 34px), rgba(var(--velo), .48) calc(var(--g) + var(--alto) + 60px)); }
-@media (min-width: 1024px) { .sitio.modo-web #escena[data-punto="balon"] .esc-luz::before { content: ""; position: absolute; inset: 0; height: calc(var(--g) + var(--gh) + 60px); background: linear-gradient(90deg, rgba(var(--velo), .62), transparent 46%); -webkit-mask: linear-gradient(#000 75%, transparent); mask: linear-gradient(#000 75%, transparent); } } /* en computadora el título va a la izquierda: ahí se oscurece un poco */
+@media (min-width: 1024px) { .sitio.modo-web :is(#escena[data-punto="balon"], .ps-fondo) .esc-luz::before { content: ""; position: absolute; inset: 0; height: calc(var(--g) + var(--gh) + 60px); background: linear-gradient(90deg, rgba(var(--velo), .62), transparent 46%); -webkit-mask: linear-gradient(#000 75%, transparent); mask: linear-gradient(#000 75%, transparent); } } /* en computadora el título va a la izquierda: ahí se oscurece un poco */
 /* al bajar por la página se oscurece pareja, y la cancha se sigue viendo entre las tarjetas y detrás de ellas */
 .esc-luz::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(var(--velo), .56) calc(var(--g) + var(--alto) - 34px), rgba(var(--velo), .1) calc(var(--g) + var(--alto) + 60px)); opacity: 0; transition: opacity .35s; } .leyendo .esc-luz::after { opacity: 1; }
 .esc-foto { position: absolute; transform-origin: 50% 45%; transition: opacity .16s; } .esc-foto img { width: 100%; height: 100%; display: block; }
 .esc-toma { position: absolute; left: 0; top: 0; width: 704px; height: 1248px; transform-origin: 0 0; will-change: transform; } .esc-toma :is(img, video, canvas) { position: absolute; inset: 0; width: 100%; height: 100%; }
-/* al final de la bajada (y al principio de la subida) el resto del pasto asoma debajo del video: es la misma foto, en su lugar */
-.esc-toma .esc-piso { inset: auto; left: -16.4px; top: -32.74px; width: 733.63px; height: 1629.9px; opacity: 0; max-width: none; } .suelo .esc-piso { opacity: 1; }
-.suelo .esc-toma :is(video, canvas) { -webkit-mask-image: linear-gradient(0deg, transparent, #000 9%); mask-image: linear-gradient(0deg, transparent, #000 9%); }
-.esc-toma :is(video, canvas) { opacity: 0; } .esc-toma .ve { opacity: 1; } .suelo .esc-toma .esc-dron { opacity: 0; }
-#escena:not([data-punto="balon"]) .esc-foto, #escena.rueda:not(.llega) .esc-foto, #escena.aguarda .esc-foto { opacity: 0; }
-#escena:not([data-punto="dron"]):not(.rueda):not(.aguarda) .esc-toma { opacity: 0; } #escena.asienta .esc-toma { transition: opacity .24s; }
+/* al final de la bajada (y al principio de la subida) el resto del pasto asoma debajo del video: un pedazo de la misma foto, ya dibujado desde antes */
+.esc-toma .esc-suelo { inset: auto; left: -16.4px; top: 1135.9px; width: 733.63px; height: 461.24px; max-width: none; }
+.esc-toma :is(video, canvas) { opacity: 0; } .esc-toma .ve { opacity: 1; }
+#escena:not([data-punto="balon"]) .esc-foto, #escena.rueda:not(.llega) .esc-foto, #escena.aguarda .esc-foto { opacity: .001; } .esc-foto, .esc-luz { will-change: opacity; } /* .001 y no 0: así el celular ya la tiene pintada cuando toca enseñarla */
+#escena:not([data-punto="dron"]):not(.rueda):not(.aguarda) .esc-toma { opacity: .001; } #escena.quieta, #escena.quieta * { transition: none !important; }
 #escena.fija.baja .esc-foto { opacity: 1; transition: opacity .5s .45s; } #escena.fija.baja .esc-toma { z-index: -1; }
 @media (min-aspect-ratio: 1/1) { .esc-toma { -webkit-mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent); mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent); } }
 [data-punto="dron"] .esc-luz { background: linear-gradient(180deg, transparent 38%, rgba(var(--velo), .5) 52%, rgba(var(--velo), .7) 72%, rgba(var(--velo), .76)); } [data-punto="dron"] .esc-luz::after { background: linear-gradient(180deg, rgba(var(--velo), .7) 38%, transparent 72%); }
@@ -55,10 +54,12 @@ body { --tx: #fff; --tx2: #d6d6de; --muted: #bdbdc7; --velo: 5, 5, 6; --barra: #
 #escena.rueda .esc-luz { opacity: 0; }
 .con-escena #app { position: relative; z-index: 1; } .con-escena::before { display: none; }
 /* durante el recorrido el encabezado se queda puesto; lo demás aparece cuando la cámara frena */
-.sitio.con-escena .web > :is(.por, .cu, .pie) { transition: opacity .26s; } .sitio.viajando .web > :is(.por, .cu, .pie) { opacity: 0; pointer-events: none; transition: none; }
-#franjas { position: fixed; inset: 0; z-index: 60; overflow: hidden; pointer-events: none; visibility: hidden; } #franjas.ve { visibility: visible; pointer-events: auto; }
-#franjas i { position: absolute; top: -5%; height: 110%; left: 50vw; width: calc(440vw + 220vh); transform: translateX(-100%) skewX(-34deg);
-  background: linear-gradient(90deg, transparent 0 22%, var(--azul) 22% 26%, #000 26% 27%, #fff 27% 30%, #000 30% 31%, var(--naranja) 31% 35%, #000 35% 65%, var(--azul) 65% 69%, #000 69% 70%, #fff 70% 73%, #000 73% 74%, var(--naranja) 74% 78%, transparent 78%); }
+.sitio.con-escena .web > :is(.por, .cu, .pie) { transition: opacity .26s; } .sitio.llegando .web > :is(.por, .cu, .pie) { will-change: opacity; } .sitio.viajando .web > :is(.por, .cu, .pie) { opacity: .001; pointer-events: none; transition: none; }
+/* la bandera entre secciones: una sola, que va destapando la nueva (escena.js, barrer) */
+#paso { position: fixed; inset: 0; z-index: 60; overflow: hidden; pointer-events: none; }
+.ps-corte, .ps-mira, .ps-bandera { position: absolute; left: 0; top: 0; height: 100%; transform-origin: 0 0; will-change: transform; } .ps-corte { overflow: hidden; } .ps-hoja { position: relative; z-index: 1; height: 100%; overflow: hidden; }
+.ps-fondo { position: fixed; left: 0; top: 0; width: 100%; height: 100lvh; overflow: hidden; background: var(--negro); } .ps-fondo :is(.esc-foto, .esc-luz) { will-change: auto; transition: none; } .ps-fondo .esc-luz::after { transition: none; }
+.ps-bandera { width: clamp(64px, 9vw, 128px); background: linear-gradient(90deg, var(--azul) 0 30%, #050506 30% 35%, #fff 35% 65%, #050506 65% 70%, var(--naranja) 70%); }
 
 /* ---- encabezado: redes, escudo y cuenta, torneos, y el menú del torneo ---- */
 .tira { position: relative; z-index: 13; display: flex; align-items: center; justify-content: center; height: calc(var(--tira) + var(--sa)); padding: var(--sa) 16px 0; background: var(--barra); } .tira p, .tira-c { display: none; }
@@ -243,7 +244,7 @@ body { --tx: #fff; --tx2: #d6d6de; --muted: #bdbdc7; --velo: 5, 5, 6; --barra: #
 .modo-app .ap-h::before { content: ""; position: absolute; z-index: -1; inset: 0; background: rgba(var(--velo), .97); box-shadow: inset 0 -1px 0 var(--line); opacity: 0; transition: opacity .18s; } .modo-app.leyendo .ap-h::before { opacity: 1; }
 .ap-ini .cu { padding-top: 47svh; } .ap:not(.ap-ini) .cu { padding-top: calc(var(--g) + var(--alto) - var(--sa) - 64px); }
 @media (min-width: 1024px) and (min-aspect-ratio: 1/1) { .ap-ini .cu { padding-top: 58svh; } } /* que el nombre de la liga, pintado en el pasto, quede libre */
-.con-escena :is(.ap-h, .ap .cu, #app > .top, #view, .install) { transition: opacity .26s; } .viajando :is(.ap-h, .ap .cu, #app > .top, #view, .install, .modo-web .tabbar) { opacity: 0; pointer-events: none; transition: none; }
+.con-escena :is(.ap-h, .ap .cu, #app > .top, #view, .install) { transition: opacity .26s; } .llegando :is(.ap-h, .ap .cu, #app > .top, #view, .install) { will-change: opacity; } .viajando :is(.ap-h, .ap .cu, #app > .top, #view, .install, .modo-web .tabbar) { opacity: .001; pointer-events: none; transition: none; }
 @media (min-width: 700px) { .ap .cu { max-width: 760px; margin-inline: auto; } .ap-h { padding-inline: max(14px, calc(50% - 366px)); } .ap .bns { grid-template-columns: 1fr; } }
 
 /* ==== paneles (liga y equipos): misma identidad ==== */
