@@ -51,7 +51,7 @@ async def main():
     await pg.wait_for_selector("#sheet .msg:has-text('resolución')"); check("resolver exige texto de resolución", True); pg.errors[:] = [e for e in pg.errors if "resolución" not in e.lower()]
     await pg.fill("#sheet textarea[name=res]", "Sin pruebas"); await pg.click("#sheet button[type=submit]"); await pg.wait_for_selector(".cl-row:has-text('Improcedente')"); check("la protesta queda resuelta", True)
     async with pg.expect_download() as dl:
-        await pg.click("text=Exportar CSV")
+        await pg.click("text=Descargar para Excel")
     d = await dl.value; txt = open(await d.path(), encoding="utf-8-sig").read()
     check("exporta sanciones a CSV", "Motivo" in txt and "No se presentó" in txt and "Alineación indebida" in txt, txt[:200])
     check("quien no tiene permiso de bitácora no ve Historial", await pg.locator("button:text-is('Historial')").count() == 0)
@@ -66,7 +66,7 @@ async def main():
     await pg.wait_for_selector(".cl-row:has-text('Lobos'):has-text('Debe $1,800')"); check("repetir el cargo no lo duplica", True)
     await pg.click("text=Registrar ingreso o gasto"); await pg.fill("#sheet input[name=concept]", "Pago a árbitros"); await pg.fill("#sheet input[name=amount]", "400"); await pg.click("#sheet button[type=submit]"); await pg.wait_for_selector(".cl-row:has-text('Pago a árbitros')")
     async with pg.expect_download() as dl:
-        await pg.click("text=Exportar saldos")
+        await pg.click("text=Descargar saldos")
     d = await dl.value; txt = open(await d.path(), encoding="utf-8-sig").read()
     check("exporta saldos a CSV", "Saldo" in txt and "Lobos" in txt and "1800" in txt, txt)
     await signout(pg)

@@ -49,7 +49,7 @@ export async function render(ctx) {
     <div class="cl-who"><b>${esc(t.name)}</b><span>${chip(ST[t.status][1], ST[t.status][0])}</span></div>
     <p class="hint">${esc([t.season, t.category, "Fútbol " + t.modality, t.day && t.day + (t.shift ? " " + t.shift : "")].filter(Boolean).join(" · "))}</p>
     ${may.t ? `<div class="row-acts">${btn(next[0], `data-la="status" data-v="${next[1]}"`, t.status === "published" ? "ghost" : "")}${t.status !== "finished" ? btn("Terminar", 'data-la="status" data-v="finished"', "ghost") + btn("Editar", 'data-la="edit"', "ghost") : ""}</div>` : ""}
-    <div class="row-acts">${btn("Imprimir / PDF", 'data-la="print"', "ghost")}${btn("Exportar CSV", 'data-la="csvt"', "ghost")}</div>`);
+    <div class="row-acts">${btn("Imprimir / PDF", 'data-la="print"', "ghost")}${btn("Descargar para Excel", 'data-la="csvt"', "ghost")}</div>`);
   const tabs = `<div class="seg-tabs" role="tablist">${TABS.map(([k, v]) => `<button type="button" role="tab" aria-selected="${k === tab}" data-la="tab" data-v="${k}">${v}</button>`).join("")}</div>`;
   let body = "";
   if (tab === "tabla") body = tabla(t, data);
@@ -119,7 +119,7 @@ function equipos(t, d, may, closed, links) {
         <label>Nombre<input name="name" maxlength="60" placeholder="Solo si no eliges uno vinculado"></label>
         <label>Contacto del delegado (privado)<input name="contact" maxlength="120" placeholder="Teléfono o correo"></label>
         <button class="btn" type="submit">Inscribir</button></form>
-        ${t.fee != null ? `<p class="hint">Cuota de inscripción: $${esc(t.fee)}${t.fee_note ? " — " + esc(t.fee_note) : ""}. El cobro y su seguimiento llegan con las finanzas de la liga.</p>` : ""}` : "")) + gruposCard(t, d, may, closed);
+        ${t.fee != null ? `<p class="hint">Cuota de inscripción: $${esc(t.fee)}${t.fee_note ? " — " + esc(t.fee_note) : ""}. Los pagos se anotan en Finanzas.</p>` : ""}` : "")) + gruposCard(t, d, may, closed);
 }
 
 function goleo(d) {

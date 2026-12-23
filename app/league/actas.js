@@ -33,7 +33,7 @@ async function review(a) {
     <div class="row-acts">${engines.filter((x) => x !== "manual").map((x) => btn(ENGINES[x].label, `data-kj="read" data-v="${x}"`, "ghost")).join("")}</div>
     <p class="hint" id="eng-note">Puedes capturar mirando la foto${engines.length > 1 ? " o intentar la lectura automática (siempre revísala)" : ""}.</p>
     <label>Texto del acta (opcional: pégalo o escríbelo, o aparece al leer la foto)<textarea name="text" form="actaform" rows="4" maxlength="8000" placeholder="Marcador: 2 - 1&#10;Gol: Pepe (${esc(M.home.name)})&#10;Amarilla: Tito (${esc(M.away.name)})">${esc(a.ocr_text || "")}</textarea></label>
-    <div class="row-acts">${btn("Interpretar texto", 'data-kj="parse"', "ghost")}</div>
+    <div class="row-acts">${btn("Llenar con este texto", 'data-kj="parse"', "ghost")}</div>
     <p class="msg warn" id="warns" hidden></p>
     <form id="actaform" data-kform="draft" class="fld"><div class="two"><label>${esc(M.home.name)}<input name="hg" type="number" min="0" max="99" required value="${esc(d.hg ?? "")}"></label><label>${esc(M.away.name)}<input name="ag" type="number" min="0" max="99" required value="${esc(d.ag ?? "")}"></label></div>
       ${M.match.stage === "knockout" ? `<div class="two"><label>Penales ${esc(M.home.name)}<input name="hp" type="number" min="0" max="99" value="${esc(d.hp ?? "")}"></label><label>Penales ${esc(M.away.name)}<input name="ap" type="number" min="0" max="99" value="${esc(d.ap ?? "")}"></label></div><p class="hint">Eliminatoria: si empatan, escribe los penales.</p>` : ""}
@@ -77,7 +77,7 @@ sheet.wireNs("k", (k, el) => {
       document.getElementById("vmar").innerHTML = visto("El marcador es el de la foto");
       f.querySelector("#evs").innerHTML = r.events.map(evRow).join(""); M.engine = M.engine === "manual" && !t.trim() ? "manual" : M.engine;
       const w = document.getElementById("warns"); w.hidden = !r.warnings.length; w.textContent = r.warnings.join(" ");
-      toast(r.hg === null ? "No se encontró el marcador" : "Texto interpretado: revisa todo antes de confirmar", r.hg === null); return;
+      toast(r.hg === null ? "No se encontró el marcador" : "Listo: compáralo con la foto antes de confirmar", r.hg === null); return;
     }
     if (k === "read") {
       const eng = el.dataset.v, note = document.getElementById("eng-note"); note.textContent = ENGINES[eng].note + " Leyendo…";

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="es" data-dia="si">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#050506">
+<link rel="manifest" href="manifest.webmanifest">
+<script>
+// Versión clara u oscura según el aparato, desde antes de pintar. La clara se prende sola con data-dia="si" en <html> (ver app/reforma/tema.js).
+(function (r) { var t = /[?&]tema=(clara|oscura)/.exec(location.search); if (r.dataset.dia === "si" && (t ? t[1] === "clara" : matchMedia("(prefers-color-scheme: light)").matches)) { r.classList.add("dia"); document.querySelector('meta[name="theme-color"]').content = "#ffffff"; document.querySelector('link[rel="manifest"]').href = "manifest-dia.webmanifest"; } })(document.documentElement);
+</script>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Liga Reforma">
+<title>2da Fuerza | Liga Reforma Tijuana</title>
+<meta name="description" content="Tabla general, resultados, goleo y equipos de 2da Fuerza de la Liga Reforma Tijuana, Clausura 2026.">
+<!-- google: lo escribe herramientas/google.mjs -->
+<link rel="canonical" href="https://liga-reforma-tijuana.vercel.app/2da-fuerza.html">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_MX">
+<meta property="og:site_name" content="Liga Reforma Tijuana">
+<meta property="og:title" content="2da Fuerza | Liga Reforma Tijuana">
+<meta property="og:description" content="Tabla general, resultados, goleo y equipos de 2da Fuerza de la Liga Reforma Tijuana, Clausura 2026.">
+<meta property="og:url" content="https://liga-reforma-tijuana.vercel.app/2da-fuerza.html">
+<meta property="og:image" content="https://liga-reforma-tijuana.vercel.app/img/marca/compartir.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Escudo de la Liga Reforma Tijuana sobre la cancha">
+<meta name="twitter:card" content="summary_large_image">
+<script>if (!location.hash) history.replaceState(null, "", location.pathname + location.search + "#/w/t/segunda/resumen");</script>
+<!-- /google -->
+<link rel="icon" href="icons/favicon.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,400..900;1,62..125,400..900&display=swap">
+<link rel="stylesheet" href="styles/app.css">
+<link rel="stylesheet" href="styles/reforma.css">
+</head>
+<body>
+<main id="app" class="wrap"><p class="hint" style="padding-top:40px">Cargando…</p></main>
+<div id="sheet" class="sheet" hidden></div>
+<script>
+// Si un archivo no alcanzó a bajar (señal mala), se vuelve a intentar sola una vez; si tampoco, avisa en lugar de quedarse en «Cargando».
+function noAbrio() {
+  var k = "reintento", ya = false; try { ya = sessionStorage.getItem(k); sessionStorage.setItem(k, 1); } catch (e) { ya = true; }
+  if (!ya) return location.reload();
+  document.getElementById("app").innerHTML = '<div class="error"><h1>No se pudo abrir</h1><p>La señal está débil. Revisa tu internet y vuelve a intentar.</p><button type="button" class="btn" onclick="location.reload()">Intentar de nuevo</button></div>';
+}
+setTimeout(function () { if (/^\s*Cargando…\s*$/.test(document.getElementById("app").textContent)) noAbrio(); }, 20000);
+</script>
+<script type="module" src="app/main.js" onerror="noAbrio()"></script>
+<noscript><p style="padding:16px">Para ver esta app, activa JavaScript en tu navegador.</p></noscript>
+</body>
+</html>

@@ -31,16 +31,16 @@ const THEME = {
   },
 };
 const ROLES = {
-  team: ["Organizador de equipo", FUNCIONES.asistencia ? "Plantel, asistencia, alineación, partidos, calificaciones y finanzas de tu equipo." : "Plantel, alineación, partidos, calificaciones y finanzas de tu equipo."],
+  team: ["Administrador de equipo", FUNCIONES.asistencia ? "Plantel, asistencia, alineación, partidos, calificaciones y finanzas de tu equipo." : "Plantel, alineación, partidos, calificaciones y finanzas de tu equipo."],
   league: ["Organizador de liga", "Torneos, roles, tablas, sanciones, credenciales y la página de tu liga."],
 };
 const SECTIONS = {
   inicio: { label: "Inicio" },
-  torneos: { label: "Torneos", f: ["tournaments", "schedule", "standings"], txt: "Temporadas, torneos, categorías y modalidades de fútbol 5 a 11; jornadas, horarios, canchas, resultados, actas por foto, tablas y goleo." },
-  equipos: { label: "Equipos", f: ["registration", "credentials", "team_pro_grant"], txt: "Equipos inscritos, invitaciones con código, registro de jugadores por el delegado o en oficina, y credenciales para imprimir." },
-  jugadores: { label: "Jugadores", f: ["registration", "credentials"], txt: "Padrón de jugadores de la liga, registro por delegado, enlace o en oficina, y credenciales para imprimir." },
-  sanciones: { label: "Sanciones", f: ["sanctions"], txt: "Sanciones con motivo, fechas y evidencia; objeciones y protestas con su resolución." },
-  finanzas: { label: "Finanzas", f: ["league_finance"], txt: "Conceptos de cobro configurables y qué debe y ha pagado cada equipo. Son registros administrativos, no cobros dentro de la app." },
+  torneos: { label: "Torneos", f: ["tournaments", "schedule", "standings"], txt: "Calendario, canchas, resultados, actas por foto, tablas y goleo. De fútbol 5 a fútbol 11." },
+  equipos: { label: "Equipos", f: ["registration", "credentials", "team_pro_grant"], txt: "Los equipos de la liga y los códigos para invitarlos." },
+  jugadores: { label: "Jugadores", f: ["registration", "credentials"], txt: "La lista de jugadores, su registro y sus credenciales para imprimir." },
+  sanciones: { label: "Sanciones", f: ["sanctions"], txt: "Sanciones, objeciones y protestas: el motivo, las fechas y cómo se resolvieron." },
+  finanzas: { label: "Finanzas", f: ["league_finance"], txt: "Lo que cobra la liga, lo que pagó cada equipo y lo que debe. Aquí se anota; la app no cobra." },
   ajustes: { label: "Ajustes", f: ["public_page"], txt: "Teléfono, horarios y fotos de tu página, escudo y colores, aviso de privacidad y administradores con permisos." },
 };
 const ROLE_NAME = { owner: "Encargado de la liga", admin: "Administrador" };
@@ -115,7 +115,7 @@ async function teamsCard() {
   const rows = mine.map((m, i) => {
     const e = ents[i], act = links[i].filter((x) => ["pending", "approved"].includes(x.status));
     const why = FUNCIONES.planes && e && e.source === "league" ? " · Pro de la liga" : "";
-    return `<a class="cl-row" href="#/${esc(m.club_id)}/${esc(m.team_id)}/inicio"><span><b>${esc(name(m.club_id))}</b><small>${esc(m.team_id)}${esc(why)}</small></span>${FUNCIONES.planes ? `<span class="chip ok">${esc(e ? e.name : "")}</span>` : ""}</a>`
+    return `<a class="cl-row" href="#/${esc(m.club_id)}/${esc(m.team_id)}/inicio"><span><b>${esc(name(m.club_id))}</b><small>${m.team_id === "principal" ? "Abrir su panel" : esc(m.team_id)}${esc(why)}</small></span>${FUNCIONES.planes ? `<span class="chip ok">${esc(e ? e.name : "")}</span>` : ""}</a>`
       + act.map((x) => `<div class="cl-row static sub"><span><b>${esc(x.league_name || x.league_id)}</b><small>${FUNCIONES.planes && x.status === "approved" && x.pro ? "Pro cubierto por la liga" : ""}</small></span><span class="acts">${chip(LST[x.status][1], LST[x.status][0])}${x.status === "approved" ? `<button type="button" class="btn sm" data-cl="regleague" data-c="${esc(m.club_id)}" data-t="${esc(m.team_id)}">Registrar jugadores</button>` : ""}<button type="button" class="btn sm ghost" data-cl="unlink" data-id="${esc(x.id)}">${x.status === "pending" ? "Cancelar" : "Dejar la liga"}</button></span></div>`).join("");
   }).join("");
   const linkForm = mine.length ? `<form data-pf="link" class="fld"><label>Vincular con la liga<input name="code" placeholder="Código de la liga" autocomplete="off" autocapitalize="characters" required></label>

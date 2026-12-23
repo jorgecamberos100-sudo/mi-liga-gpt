@@ -29,7 +29,7 @@ async def main():
 
     # texto → borrador (con un error a propósito para ver el aviso)
     await pg.fill("#sheet textarea[name=text]", "Marcador: 2 - 1\nGol: Pepe Pérez (Rayos)\nGol: Pepe Pérez (Rayos)\nGol: Tito (Lobos)\nAmarilla: Beto")
-    await pg.click("#sheet button:text-is('Interpretar texto')"); await pg.wait_for_selector("#sheet .ev")
+    await pg.click("#sheet button:text-is('Llenar con este texto')"); await pg.wait_for_selector("#sheet .ev")
     check("el texto llena marcador y eventos", await pg.input_value("#sheet input[name=hg]") == "2" and await pg.input_value("#sheet input[name=ag]") == "1" and await pg.locator("#sheet .ev").count() == 4)
     check("avisa del dato dudoso (jugador sin equipo)", "Beto" in await pg.inner_text("#sheet #warns"))
     # el borrador no cambia nada oficial

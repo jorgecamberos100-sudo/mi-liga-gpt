@@ -8,6 +8,8 @@ import * as sheet from "../sheet.js";
 import { actionLabel, detailText } from "./audit.js";
 
 const TZS = ["America/Tijuana", "America/Mexico_City", "America/Monterrey", "America/Cancun", "America/Hermosillo", "America/Chihuahua", "America/Los_Angeles", "America/Bogota", "America/Lima", "America/Santiago", "America/Argentina/Buenos_Aires", "Europe/Madrid"];
+const CIUDAD = { "America/Mexico_City": "Ciudad de México", "America/Cancun": "Cancún", "America/Los_Angeles": "Los Ángeles", "America/Bogota": "Bogotá" }, ciudad = (z) => CIUDAD[z] || z.split("/").pop().replace(/_/g, " ");
+const enPlural = (n) => n + (+n === 1 ? " pregunta" : " preguntas");
 // Plantilla de partida. NO es asesoría legal: la liga completa lo que está entre corchetes y lo revisa con quien la asesore.
 const TEMPLATE = (liga) => `Aviso de privacidad de ${liga}
 
@@ -69,7 +71,7 @@ export async function render(ctx) {
     const pv = await api.privacyState(ctx.id);
     privCard = card("Privacidad", `<p>Antes de registrar jugadores, la liga publica su aviso de privacidad: lo ven y lo aceptan quienes se registran (o su madre, padre o tutor, si son menores). Cada cambio crea una versión nueva.</p>
       <form data-lf="privacy" class="fld"><label>Aviso de privacidad${pv.version ? ` (versión ${pv.version})` : ""}<textarea name="notice" rows="8" maxlength="8000" placeholder="Escribe aquí tu aviso o usa la plantilla">${esc(pv.notice || "")}</textarea></label>
-      ${pv.notice ? "" : btn("Usar plantilla para revisar", 'data-la="tpl"', "ghost")}
+      ${pv.notice ? "" : btn("Usar un aviso de ejemplo", 'data-la="tpl"', "ghost")}
       <label>Contacto para dudas de privacidad o para pedir que se borren datos<input name="contact" maxlength="160" value="${esc(pv.contact || "")}" placeholder="correo o teléfono de la liga"></label>
       <label class="opt"><input type="checkbox" name="minors"${pv.minors ? " checked" : ""}><span>En esta liga juegan menores de edad (no se publican nombres de jugadores)</span></label>
       <button class="btn" type="submit">Guardar aviso</button></form>
@@ -84,10 +86,10 @@ export async function render(ctx) {
       <label>Nombres de goleadores<select name="names"${ps.minors ? " disabled" : ""}>${Object.entries(NAMES).map(([k, v]) => `<option value="${k}"${k === ps.names ? " selected" : ""}>${v}</option>`).join("")}</select></label>
       ${ps.minors ? `<p class="hint">Marcaste que hay menores de edad: los nombres no se publican.</p>` : ""}
       <label class="opt"><input type="checkbox" name="details"${ps.details ? " checked" : ""}><span>Mostrar hora y cancha de los partidos (si no, solo la fecha)</span></label>
-      <label>Zona horaria de la liga<select name="tz">${TZS.map((z) => `<option${z === ps.tz ? " selected" : ""}>${z}</option>`).join("")}</select></label>
+      <label>Zona horaria de la liga<select name="tz">${TZS.map((z) => `<option value="${z}"${z === ps.tz ? " selected" : ""}>${ciudad(z)}</option>`).join("")}</select></label>
       <label class="opt"><input type="checkbox" name="chat"${ps.chat ? " checked" : ""}><span>Asistente de preguntas en la página</span></label>
       <label>Preguntas al asistente por día (máximo)<input name="daily" type="number" min="0" max="5000" value="${ps.chat_daily}"></label>
-      <p class="hint">El asistente contesta con lo que la liga ya publicó${ps.chat ? "; hoy lleva " + (await api.chatUsage(ctx.id)) + " pregunta(s) contadas" : ""}.</p><button class="btn" type="submit">Guardar</button></form>`
+      <p class="hint">El asistente contesta con lo que la liga ya publicó${ps.chat ? "; hoy lleva " + enPlural(await api.chatUsage(ctx.id)) : ""}.</p><button class="btn" type="submit">Guardar</button></form>`
       + (ps.enabled ? `<h3>Enlace</h3><div class="cl-row static"><span><b class="enl">${esc(link)}</b></span><span class="acts">${btn("Copiar", `data-la="copy" data-v="${esc(link)}"`, "ghost")}<a class="btn sm ghost" href="${esc(waLink("Tabla y calendario de " + ctx.l.name + ": " + link))}" target="_blank" rel="noopener">WhatsApp</a></span></div>
         <details class="cl-list otra"><summary>Poner la tabla en otra página de internet</summary><p class="hint">Copia el código del torneo y dáselo a quien arma esa página.</p>${ts.length ? ts.map((t) => `<p class="hint">${esc(t.name)}</p><textarea readonly rows="3" class="snip" aria-label="Código para ${esc(t.name)}">${esc(snip(t))}</textarea>${btn("Copiar código", `data-la="copy" data-v="${esc(snip(t))}"`, "ghost")}`).join("") : `<p class="hint">Publica un torneo para obtener su código.</p>`}
         <p class="hint">Cambia «tabla» por «calendario» o «goleo» en el código para mostrar otra parte.</p></details>` : ""));
@@ -102,7 +104,7 @@ export async function render(ctx) {
       <label>Vigencia en días<input name="days" type="number" min="1" max="60" value="7"></label><button class="btn" type="submit">Crear código</button></form>`
       + live.map((i) => {
         const msg = `Te invito a administrar ${ctx.l.name}. Código: ${i.code}. Entra a ${appURL()}#/cuenta y escríbelo en «¿Te invitaron a administrar la liga?».`;
-        return `<div class="cl-row static inv"><span><b class="code">${esc(i.code)}</b><small>${esc(i.label || "Sin nombre")} · ${esc((i.perms || []).map((p) => PERMS[p]).join(", "))} · vence ${esc(dtime(i.expires_at))}</small></span><span class="acts">${btn("Copiar", `data-la="copy" data-v="${esc(i.code)}"`, "ghost")}<a class="btn sm ghost" href="${esc(waLink(msg))}" target="_blank" rel="noopener">WhatsApp</a>${btn("Revocar", `data-la="rinv" data-v="${esc(i.code)}"`, "ghost")}</span></div>`;
+        return `<div class="cl-row static inv"><span><b class="code">${esc(i.code)}</b><small>${esc(i.label || "Sin nombre")} · ${esc((i.perms || []).map((p) => PERMS[p]).join(", "))} · vence ${esc(dtime(i.expires_at))}</small></span><span class="acts">${btn("Copiar", `data-la="copy" data-v="${esc(i.code)}"`, "ghost")}<a class="btn sm ghost" href="${esc(waLink(msg))}" target="_blank" rel="noopener">WhatsApp</a>${btn("Anular", `data-la="rinv" data-v="${esc(i.code)}"`, "ghost")}</span></div>`;
       }).join("")
       + `<p class="hint">Cada código sirve una sola vez. Quien lo use solo podrá hacer lo que marques; puedes cambiarlo o quitarle el acceso cuando quieras.</p>`);
   }
@@ -119,7 +121,7 @@ export const actions = {
   async ir(ctx, el) { irA(el.dataset.v); },
   async tpl(ctx) { const t = document.querySelector("form[data-lf=privacy] textarea[name=notice]"); if (t && !t.value.trim()) t.value = TEMPLATE(ctx.l.name); },
   async copy(ctx, el) { toast((await copyText(el.dataset.v)) ? "Código copiado" : "No se pudo copiar; selecciónalo y cópialo a mano.", false); },
-  async rinv(ctx, el) { await api.revokeAdminInvite(ctx.id, el.dataset.v); toast("Código revocado"); done(ctx); },
+  async rinv(ctx, el) { await api.revokeAdminInvite(ctx.id, el.dataset.v); toast("Código anulado"); done(ctx); },
   async more(ctx) { auditN += 50; done(ctx); },
   async revoke(ctx, el) {
     if (!confirm("¿Quitarle el acceso a este administrador? Pierde todos sus permisos de inmediato; su historial se conserva.")) return;

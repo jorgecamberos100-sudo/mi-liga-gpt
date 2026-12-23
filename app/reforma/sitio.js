@@ -244,6 +244,12 @@ function vEntrar() {
 }
 
 // ---------- dibujo y eventos ----------
+// El nombre de la pestaña dice dónde estás: sirve para el historial, para compartir y para los buscadores.
+function tituloDe(L, T, sec, b, c) {
+  const e = T && b === "equipo" && T.equipos.find((x) => slug(x.nombre) === decodeURIComponent(c || ""));
+  const p = e ? `${e.nombre}, ${T.nombre}` : T ? (SEC[b] && b !== "resumen" ? `${SEC[b]} de ${T.nombre}` : T.nombre) : { torneos: "Torneos", info: "Cancha y contacto", inscripciones: "Inscribe a tu equipo", patrocinios: "Patrocinadores", entrar: "Entrar" }[sec];
+  return p ? `${p} | ${L.nombre}` : `${L.nombre} | Tablas, resultados y goleo`;
+}
 export async function renderSitio(app, partes) {
   const L = { ...(await archivo()), pag: await pagina() }, [, s0, a, b, c, dd] = partes, sec = s0 || "inicio", ap = esApp(), aqui = location.hash; document.body.classList.remove("embed");
   applyTheme({ name: L.nombre, theme: { colors: TEMA, card: "escudo", pattern: "franjas" } }, new URL("../../icons/favicon.png", import.meta.url).href);
@@ -271,7 +277,7 @@ export async function renderSitio(app, partes) {
     else if (sec === "patrocinios") pon(vPatrocinios(L), { sec, por: porTitulo("Patrocinadores", L.nombre) });
     else {
       clave = "inicio"; const ta = Ts.find((t) => t.id === actual(TS)) || Ts[0], g = ta && ta.goleo[0]; // el dato es del torneo que abre esa opción
-      pon(vInicio(L, Ts), { sec: "inicio", por: `<div class="ban"><a class="ban-e" href="#/w/inicio" aria-hidden="true" tabindex="-1">${esc(NOMBRE(L).a.split(" ")[0])}<br>${esc(NOMBRE(L).a.split(" ")[1] || "")}<small>${esc(NOMBRE(L).r)}</small></a><nav aria-label="Secciones">${opciones(TS, "inicio", { torneos: `${Ts.length} en juego`, resultados: ta && `${ta.nombre} · ${ta.fase}`, equipos: ta && `${ta.nombre} · ${Math.max(ta.total, ta.equipos.length)} equipos`, goleo: g ? `${ta.nombre} · ${g.jugador}, ${g.goles} goles` : "", info: "Cancha, fechas y contacto", entrar: "Liga, equipos y jugadores" })}</nav></div>` });
+      pon(vInicio(L, Ts), { sec: "inicio", por: `<h1 class="sr">${esc(L.nombre)}: tablas, resultados y goleo</h1><div class="ban"><a class="ban-e" href="#/w/inicio" aria-hidden="true" tabindex="-1">${esc(NOMBRE(L).a.split(" ")[0])}<br>${esc(NOMBRE(L).a.split(" ")[1] || "")}<small>${esc(NOMBRE(L).r)}</small></a><nav aria-label="Secciones">${opciones(TS, "inicio", { torneos: `${Ts.length} en juego`, resultados: ta && `${ta.nombre} · ${ta.fase}`, equipos: ta && `${ta.nombre} · ${Math.max(ta.total, ta.equipos.length)} equipos`, goleo: g ? `${ta.nombre} · ${g.jugador}, ${g.goles} goles` : "", info: "Cancha, fechas y contacto", entrar: "Liga, equipos y jugadores" })}</nav></div>` });
       chat = Ts.find((t) => t.raw);
     }
   }
@@ -279,6 +285,7 @@ export async function renderSitio(app, partes) {
   const llega = await escena.ir(clave);
   if (location.hash !== aqui) return llega();
   app.innerHTML = html; window.scrollTo(0, 0); llega();
+  document.title = tituloDe(L, T, sec, b, c);
   const pc = document.getElementById("pub-chat"); if (pc && chat) mountChat(pc, L.id, { ...chat.raw, goleo: chat.goleo });
   eventos(app, L, T);
 }
