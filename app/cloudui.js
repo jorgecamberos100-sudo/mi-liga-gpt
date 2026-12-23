@@ -8,6 +8,8 @@ import * as teamadmin from "./teamadmin.js";
 import { POS, ATTRS } from "./views/plantel.js";
 import { nextMatch, sorted, versus, whenText } from "./matches.js";
 import { calc } from "./finance.js";
+import { toast } from "./ui.js";
+import * as foto from "./foto.js";
 
 const sheet = () => document.getElementById("sheet");
 const ANS = [["va", "Voy"], ["duda", "Duda"], ["no", "No voy"]];
@@ -131,11 +133,13 @@ function act(ctx, a, el) {
     await api.join(c, t, pid, nm); close(); reload();
   });
   if (a === "avail") return guard(async () => { await api.setAvail(c, t, nextMatch(ctx.team).id, el.dataset.v); reload(); });
-  if (a === "profile") return profileSheet(ctx);
+  if (a === "profile") return guard(() => profileSheet(ctx));
   if (a === "submit-profile") return guard(async () => {
     const f = new FormData(el), file = el.querySelector("input[type=file]").files[0];
     const photo = file ? await shrink(file) : null;
-    await api.saveProfile(c, ctx.live.member.player_id, { positions: f.getAll("pos"), photo }); close(); reload();
+    const pid = ctx.live.member.player_id, ligas = await foto.unir(c, t, pid, f);   // primero la liga: si el nombre no coincide, se avisa antes de guardar
+    await api.saveProfile(c, pid, { positions: f.getAll("pos"), photo });
+    const r = await foto.mandar(c, t, pid, ligas, photo, (ctx.playersById[pid] || {}).photo); close(); reload(); if (photo || r) toast(r || "Foto guardada en tu tarjeta", r === foto.FALLO);
   });
   const admin = async () => adminSheet(ctx, ...(await Promise.all([api.pending(c, t), ctx.team.finance ? api.pendingPayments(c, t) : []])));
   if (a === "admin") return guard(admin);
@@ -206,10 +210,11 @@ function joinSheet(ctx, claimed) {
     <button class="btn" type="submit">Pedir entrada</button></form>`);
 }
 
-function profileSheet(ctx) {
-  const p = ctx.playersById[ctx.live.member.player_id] || {};
-  open("Mi perfil", "Tu foto sale en tu tarjeta. Al subirla aceptas que la vea tu equipo.", `<form data-form="profile" class="fld">
+async function profileSheet(ctx) {
+  const p = ctx.playersById[ctx.live.member.player_id] || {}, ligas = await api.photoRosters(ctx.clubId, ctx.team.id, ctx.live.member.player_id).catch(() => []);
+  open("Mi perfil", foto.aviso(ligas), `<form data-form="profile" class="fld">
     <label>Foto (de frente, cuadrada)<input type="file" accept="image/*"></label>
+    ${foto.campos(ligas)}
     <span class="lbl">Posiciones donde juegas</span>
     <div class="pickgrid">${Object.entries(POS).map(([k, n]) => `<label class="opt"><input type="checkbox" name="pos" value="${k}"${(p.positions || []).includes(k) ? " checked" : ""}><span>${esc(n)}</span></label>`).join("")}</div>
     <button class="btn" type="submit">Guardar</button></form>`);

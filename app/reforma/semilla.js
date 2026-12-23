@@ -17,7 +17,7 @@ const guardar = (d) => { try { localStorage.setItem(K, JSON.stringify(d)); } cat
 export async function sembrar() {
   if (mode !== "demo" || !MUESTRA) return;
   const L = await archivo(), d = leer();
-  if (d.semilla === L.version) return;
+  const VERSION = L.version + "+foto"; if (d.semilla === VERSION) return;
   const no = (k, f) => { d[k] = (d[k] || []).filter((x) => !f(x)); }, sr = (v) => String(v || "").startsWith(SEMBRADO), ya = new Date().toISOString();
   no("users", (x) => sr(x.id)); no("accounts", (x) => sr(x.user_id)); no("members", (x) => sr(x.user_id)); no("ladmins", (x) => x.league_id === L.id && sr(x.user_id));
   no("subs", (x) => x.subject_id === L.id); no("tourn", (x) => sr(x.id)); no("ttems", (x) => sr(x.tournament_id));
@@ -30,6 +30,18 @@ export async function sembrar() {
   lg.name = L.nombre; lg.settings = { public: { enabled: true, names: "full", details: true, chat: true, chat_daily: 100, tz: ZONA }, brand: { color: L.color, logo: LIGA.carpeta + "img/escudo.png" }, ...lg.settings };
   d.ladmins.push({ league_id: L.id, user_id: ACCESOS.liga.id, role: "owner", perms: ["*"], status: "active" });
   d.subs.push({ subject_type: "league", subject_id: L.id, plan_id: "league-plus", status: "active", source: "own", ends_at: null });
+  // El equipo de muestra, dentro de la liga: un torneo en borrador (no sale en la página pública) con sus dos accesos ya registrados,
+  // para recorrer el camino de la foto: el jugador la sube en su perfil y la liga la ve en su credencial.
+  const TM = SEMBRADO + "muestra", pid = (n) => `00000000-0000-4000-8000-00000000000${n}`;
+  no("lteams", (x) => sr(x.id)); no("lregs", (x) => sr(x.tournament_id)); no("rlk", (x) => x.club_id === EQ.club_id); no("lplayers", (x) => [pid(1), pid(7)].includes(x.id));
+  d.lteams.push({ id: SEMBRADO + "lt", league_id: L.id, ...EQ, team_name: "Equipo de muestra", status: "approved", pro: false, requested_at: ya });
+  d.tourn.push({ id: TM, league_id: L.id, status: "draft", created_at: ya, updated_at: ya, name: "Torneo de muestra", season: L.temporada, category: null, modality: 11, day: null, shift: null, fee: null, fee_note: null, rules: null, pts_win: 3, pts_draw: 1, pts_loss: 0, tiebreakers: ["dg", "gf", "h2h", "fairplay"], format: "league", groups: 0, advance: 2 });
+  d.ttems.push({ base: null, id: TM + "-eq", tournament_id: TM, league_id: L.id, name: "Equipo de muestra", link_id: SEMBRADO + "lt", contact: null, status: "active", created_at: ya });
+  [[1, "p1", "Andrés Muestra", "andres muestra", 1, "1994-04-12"], [7, "p7", "Gabo Muestra", "gabo muestra", 9, "1998-09-03"]].forEach(([n, mp, name, norm, number, birth_date]) => {
+    d.lplayers.push({ id: pid(n), league_id: L.id, name, norm, birth_date, doc_id: null, doc_norm: null, photo_path: null, photo_src: "league", photo_new: null, status: "active", created_at: ya, updated_at: ya });
+    d.lregs.push({ id: `a${n}000000-0000-4000-8000-00000000000${n}`, league_id: L.id, player_id: pid(n), tournament_id: TM, team_id: TM + "-eq", number, status: "active", via: "office", requested_by: ACCESOS.liga.id, decided_by: ACCESOS.liga.id, decided_at: ya, note: null, consent: null, created_at: ya });
+    d.rlk.push({ league_id: L.id, player_id: pid(n), ...EQ, member_player: mp });
+  });
   // En la base el último creado sale primero: se cargan al revés para conservar el orden de la liga.
   L.torneos.slice().reverse().forEach((t) => {
     const tid = SEMBRADO + t.id, eid = (n) => tid + "-" + slug(n), ko = (p) => t.formato === "knockout" || p.ronda != null;
@@ -39,7 +51,7 @@ export async function sembrar() {
   });
   // Una alineación ya puesta, para que el jugador vea la formación desde la primera vez.
   const KA = "app:muestra/principal:lineup"; try { if (!localStorage.getItem(KA)) localStorage.setItem(KA, JSON.stringify({ form: "4-3-3", slots: ["p7", "p9", "p6", "p5", "p11", "p4", "p3", "p13", "p2", "p10", "p1"] })); } catch (e) { /* sin almacenamiento */ }
-  d.semilla = L.version; guardar(d);
+  d.semilla = VERSION; guardar(d);
 }
 
 // Entra con un acceso de prueba y va a su pantalla.

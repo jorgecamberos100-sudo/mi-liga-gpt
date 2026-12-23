@@ -2443,6 +2443,141 @@ begin
 end $$;
 grant execute on function public.set_privacy(text,jsonb), public.privacy_state(text), public.forget_player(text,uuid) to authenticated;
 
+-- =====================================================================================================
+-- Una sola foto: la que el jugador sube en su perfil del equipo sirve también para su credencial de la liga.
+-- Se agrega sin quitar nada: la liga sigue pudiendo tomar o cambiar la foto en oficina.
+-- Reglas: si la credencial no tiene foto, la del jugador entra directo. Si ya tiene una y el jugador está activo (o la foto la tomó la liga),
+-- la nueva se queda esperando el visto bueno de la liga: nadie cambia la cara de una credencial activa sin que la liga lo vea.
+-- =====================================================================================================
+alter table public.league_players add column if not exists photo_src text not null default 'league' check (photo_src in ('league','player'));   -- quién puso la foto
+alter table public.league_players add column if not exists photo_new text check (photo_new is null or length(photo_new) <= 300);               -- la que mandó el jugador y falta revisar
+
+-- Quién es, en el padrón de la liga, cada jugador del equipo.
+create table if not exists public.roster_links (
+  league_id text not null references public.leagues(id) on delete cascade,
+  player_id uuid not null references public.league_players(id) on delete cascade,
+  club_id text not null, team_id text not null, member_player text not null check (length(member_player) between 1 and 60),
+  linked_by uuid references auth.users(id) on delete set null, created_at timestamptz not null default now(),
+  primary key (league_id, club_id, team_id, member_player),
+  unique (league_id, club_id, team_id, player_id)
+);
+alter table public.roster_links enable row level security;
+drop policy if exists rlink_read on public.roster_links;
+create policy rlink_read on public.roster_links for select using (is_league_admin(league_id, 'registration'));
+revoke all on public.roster_links from anon, authenticated;
+grant select on public.roster_links to authenticated;
+
+-- Toda foto que no llegue por share_player_photo es de la liga, y con ella ya no queda nada por revisar.
+create or replace function public.league_photo_src() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.photo_path is distinct from old.photo_path and coalesce(current_setting('app.foto_jugador', true), '') <> '1' then new.photo_src := 'league'; new.photo_new := null; end if;
+  if new.norm like 'eliminado-%' then new.photo_new := null; delete from roster_links where player_id = new.id; end if;
+  return new;
+end $$;
+revoke all on function public.league_photo_src() from public, anon, authenticated;
+drop trigger if exists league_photo_src on public.league_players;
+create trigger league_photo_src before update on public.league_players for each row execute function public.league_photo_src();
+
+-- ¿Puede esta cuenta mover la foto de ese jugador del equipo? El propio jugador o el administrador del equipo (igual que en el perfil).
+create or replace function public.can_photo(c text, t text, mp text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce(mp, '') <> '' and (coalesce(my_player(c, t) = mp, false) or is_admin(c, t)) $$;
+revoke all on function public.can_photo(text,text,text) from public, anon, authenticated;
+
+-- Las ligas donde juega el equipo y cómo está ahí la credencial de este jugador.
+create or replace function public.photo_rosters(c text, t text, mp text) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not can_photo(c, t, mp) then raise exception 'Sin permiso'; end if;
+  return coalesce((select jsonb_agg(jsonb_build_object('league_id', x.league_id, 'league', lg.name, 'linked', lp.id is not null, 'player_id', lp.id, 'name', lp.name,
+      'photo', case when lp.id is null then null when lp.photo_new is not null then 'review' when lp.photo_path is null then 'none' else lp.photo_src end) order by lg.name)
+    from (select distinct lt.league_id from league_teams lt join tournament_teams tt on tt.link_id = lt.id and tt.status = 'active' join tournaments tn on tn.id = tt.tournament_id and tn.status <> 'finished'
+          where lt.club_id = c and lt.team_id = t and lt.status = 'approved') x
+    join leagues lg on lg.id = x.league_id
+    left join roster_links rl on rl.league_id = x.league_id and rl.club_id = c and rl.team_id = t and rl.member_player = mp
+    left join league_players lp on lp.id = rl.player_id
+    where league_feature(x.league_id, 'registration') and reg_rules(x.league_id)->>'photo' <> 'off'), '[]');
+end $$;
+
+-- El jugador dice quién es en el padrón con su nombre completo y su fecha de nacimiento, solo dentro de su propio equipo.
+create or replace function public.link_roster(c text, t text, mp text, l text, nm text, bd date) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare pid uuid;
+begin
+  if not can_photo(c, t, mp) then raise exception 'Sin permiso'; end if;
+  if not rate_ok('roster-link', auth.uid()::text, 10, 3600) then return jsonb_build_object('error', 'rate'); end if;
+  select lp.id into pid from league_players lp where lp.league_id = l and lp.norm = norm_name(nm) and lp.birth_date = bd
+    and exists (select 1 from player_registrations pr join tournament_teams tt on tt.id = pr.team_id join league_teams lt on lt.id = tt.link_id and lt.club_id = c and lt.team_id = t and lt.status = 'approved'
+                where pr.player_id = lp.id and pr.status in ('pending','active'));
+  if pid is null then return jsonb_build_object('error', 'not_found'); end if;
+  if exists (select 1 from roster_links where league_id = l and club_id = c and team_id = t and player_id = pid and member_player <> mp) then return jsonb_build_object('error', 'taken'); end if;
+  insert into roster_links (league_id, player_id, club_id, team_id, member_player, linked_by) values (l, pid, c, t, mp, auth.uid())
+    on conflict (league_id, club_id, team_id, member_player) do update set player_id = excluded.player_id, linked_by = excluded.linked_by, created_at = now();
+  return jsonb_build_object('ok', true, 'player_id', pid);
+end $$;
+
+-- El administrador del equipo lo deja unido al registrar a su jugador, sin que nadie tenga que escribir nada más.
+create or replace function public.delegate_link(c text, t text, rid uuid, mp text) returns void
+language plpgsql security definer set search_path = public as $$
+declare r player_registrations;
+begin
+  if not is_admin(c, t) or not can_photo(c, t, mp) then raise exception 'Sin permiso'; end if;
+  select pr.* into r from player_registrations pr join tournament_teams tt on tt.id = pr.team_id join league_teams lt on lt.id = tt.link_id and lt.club_id = c and lt.team_id = t and lt.status = 'approved'
+   where pr.id = rid and pr.status in ('pending','active');
+  if r.id is null then raise exception 'Registro no encontrado'; end if;
+  delete from roster_links where league_id = r.league_id and club_id = c and team_id = t and (member_player = mp or player_id = r.player_id);
+  insert into roster_links (league_id, player_id, club_id, team_id, member_player, linked_by) values (r.league_id, r.player_id, c, t, mp, auth.uid());
+end $$;
+
+-- La foto se sube al almacén PRIVADO de la liga, solo a la carpeta del jugador ya unido.
+create or replace function public.member_can_photo(p text) returns boolean
+language plpgsql stable security definer set search_path = public as $$
+declare f text[] := string_to_array(coalesce(p, ''), '/');
+begin
+  return p ~ '^[a-z0-9-]{1,45}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/jugador-[0-9]{1,15}\.jpg$' and league_feature(f[1], 'registration')
+    and exists (select 1 from roster_links rl where rl.league_id = f[1] and rl.player_id::text = f[2] and can_photo(rl.club_id, rl.team_id, rl.member_player));
+end $$;
+revoke all on function public.member_can_photo(text) from public, anon;
+grant execute on function public.member_can_photo(text) to authenticated;
+drop policy if exists pphotos_jugador on storage.objects;
+create policy pphotos_jugador on storage.objects for insert with check (bucket_id = 'player-photos' and member_can_photo(name));
+
+create or replace function public.share_player_photo(c text, t text, mp text, l text, p_path text) returns text
+language plpgsql security definer set search_path = public as $$
+declare pl league_players; direct boolean;
+begin
+  if not can_photo(c, t, mp) then raise exception 'Sin permiso'; end if;
+  if not rate_ok('roster-photo', auth.uid()::text, 20, 3600) then raise exception 'Demasiados intentos; espera unos minutos'; end if;
+  select lp.* into pl from league_players lp join roster_links rl on rl.player_id = lp.id and rl.league_id = l and rl.club_id = c and rl.team_id = t and rl.member_player = mp where lp.league_id = l for update of lp;
+  if pl.id is null then raise exception 'Jugador no encontrado'; end if;
+  if reg_rules(l)->>'photo' = 'off' or p_path is null or p_path not like l || '/' || pl.id::text || '/jugador-%' or not member_can_photo(p_path)
+     or not exists (select 1 from storage.objects o where o.bucket_id = 'player-photos' and o.name = p_path) then raise exception 'Datos no válidos'; end if;
+  direct := pl.photo_path is null or (pl.photo_src = 'player' and pl.status <> 'active');
+  perform set_config('app.foto_jugador', '1', true);
+  if direct then update league_players set photo_path = p_path, photo_src = 'player', photo_new = null, updated_at = now() where id = pl.id;
+  else update league_players set photo_new = p_path, updated_at = now() where id = pl.id; end if;
+  perform set_config('app.foto_jugador', '', true);
+  perform log_action(l, 'player.photo', jsonb_build_object('player', pl.id, 'direct', direct));
+  return case when direct then 'player' else 'review' end;
+end $$;
+
+-- La liga decide con las dos fotos a la vista: usar la nueva o quedarse con la que está.
+create or replace function public.decide_player_photo(l text, pid uuid, use_new boolean) returns void
+language plpgsql security definer set search_path = public as $$
+declare pl league_players;
+begin
+  if not is_league_admin(l, 'registration') then raise exception 'Sin permiso'; end if;
+  select * into pl from league_players where id = pid and league_id = l and photo_new is not null for update;
+  if pl.id is null then raise exception 'No hay foto nueva por revisar'; end if;
+  perform set_config('app.foto_jugador', '1', true);
+  update league_players set photo_path = case when use_new then pl.photo_new else photo_path end, photo_src = case when use_new then 'player' else photo_src end, photo_new = null, updated_at = now() where id = pid;
+  perform set_config('app.foto_jugador', '', true);
+  perform log_action(l, 'player.photo_decide', jsonb_build_object('player', pid, 'used', coalesce(use_new, false)));
+end $$;
+grant execute on function public.photo_rosters(text,text,text), public.link_roster(text,text,text,text,text,date), public.delegate_link(text,text,uuid,text),
+  public.share_player_photo(text,text,text,text,text), public.decide_player_photo(text,uuid,boolean) to authenticated;
+
 -- Finanzas de los equipos creados en la app: privadas por omisión (solo miembros aprobados). El administrador puede abrirlas a quien tenga el enlace.
 -- Los equipos de archivo (Diablos y el ejemplo) siguen como siempre: su dueño publica sus propios archivos.
 create or replace function public.finance_public(c text, t text) returns boolean
