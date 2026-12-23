@@ -36,7 +36,7 @@ function montar() {
 function lugares() {
   const W = caja.clientWidth, H = caja.clientHeight, b = H / TOMA.h; let d, a;
   if (matchMedia("(min-width: 1024px)").matches) d = { s: b * 1.4, x: W * .735, y: H * .47 };
-  else { const s = Math.max(b, W / TOMA.w) * (W >= 640 ? .82 : 1.02); d = { s, x: W * (W >= 640 ? .66 : .565), y: H * (W >= 640 ? .36 : .315) }; }
+  else { const s = Math.max(b, W / TOMA.w) * (W >= 640 ? .82 : 1.02); d = { s, x: W * (W >= 640 ? .66 : .51), y: H * (W >= 640 ? .32 : .315) }; }
   if (ancho.matches) { const f = Math.max(W / RECORTE.aw, H / RECORTE.ah), ox = (W - RECORTE.aw * f) / 2, oy = (H - RECORTE.ah * f) / 2; a = { s: RECORTE.w * f / TOMA.w, x: ox + (RECORTE.x - RECORTE.ax) * f, y: oy + (RECORTE.y - RECORTE.ay) * f }; }
   else { const s = Math.max(W / TOMA.w, b); a = { s, x: (W - TOMA.w * s) / 2, y: (H - TOMA.h * s) / 2 }; }
   const t = (p) => `translate(${p.x.toFixed(2)}px, ${p.y.toFixed(2)}px) scale(${p.s.toFixed(5)})`;
