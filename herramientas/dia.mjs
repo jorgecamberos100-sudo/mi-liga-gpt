@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 const R = join(dirname(fileURLToPath(import.meta.url)), ".."), lee = (f) => readFileSync(join(R, f));
 // Con recorrido propio, la aérea con el escudo y el video viven en la carpeta de la liga (img/dia y video/dia).
 const lg = lee("app/liga.js").toString(), PROPIO = /"recorrido": "propio"/.test(lg), CARPETA = PROPIO ? "ligas/" + /"id": "([^"]+)"/.exec(lg)[1] + "/" : "";
-const FOTOS = ["dron.webp", "aerea.webp", "pasto.webp", "circulo.webp", "inscripcion.webp"].map((f) => { const c = f === "dron.webp" && PROPIO ? CARPETA + "img/" : "img/entrada/"; return [c + f, c + "dia/" + f]; });
+const FOTOS = ["dron.webp", "aerea.webp", "pasto.webp", "circulo.webp"].map((f) => { const c = f === "dron.webp" && PROPIO ? CARPETA + "img/" : "img/entrada/"; return [c + f, c + "dia/" + f]; });
 const VIDEO = ["dron-balon.mp4", "balon-dron.mp4", "cuadros-a.bin", "cuadros-b.bin"].map((f) => [CARPETA + "video/" + f, CARPETA + "video/dia/" + f]);
 export function medida(b) { // ancho y alto de un webp
   const t = b.toString("latin1", 12, 16);

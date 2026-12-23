@@ -1,7 +1,7 @@
 // Versión oscura y versión clara, según el ajuste del aparato de cada persona. También si lo cambia con la página abierta.
 //
 // HAY_DIA prende la versión clara. Está apagada mientras no estén las tomas de la cancha con luz de sol, y todos ven la oscura.
-// Para prenderla: poner las tomas de día en img/entrada/dia (dron.webp, aerea.webp, pasto.webp, circulo.webp, inscripcion.webp) y en video/dia
+// Para prenderla: poner las tomas de día en img/entrada/dia (dron.webp, aerea.webp, pasto.webp, circulo.webp) y en video/dia
 // (dron-balon.mp4, balon-dron.mp4, cuadros-a.bin, cuadros-b.bin), con las mismas medidas que las de noche, y correr
 // node herramientas/dia.mjs, que revisa que estén completas y prende la versión en index.html.
 // index.html pone la clase antes de pintar nada, para que al abrir no parpadee en el otro color.
