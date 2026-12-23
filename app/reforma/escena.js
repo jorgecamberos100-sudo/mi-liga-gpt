@@ -136,6 +136,9 @@ function rodar(v, n) {
   const sigo = () => yo === turno, de = sube ? L.balon : L[punto === "aerea" ? "aerea" : "dron"], relojes = []; let anima = null, inicio = 0, con = "";
   ponFoto(); poner1(); if (n === "aerea") ponAlto(); acomodar(); toma.style.transform = antes || de;
   caja.classList.add("rueda", v); body.add("viajando");
+  // De día no hay negro que esconda la orilla de la foto: en celular la toma empieza a llenar la pantalla desde el toque, sin esperar al video.
+  const claro = document.documentElement.classList.contains("dia") && !ancho.matches;
+  if (claro && !sube && toma.animate) anima = toma.animate([{ transform: antes || de }, { transform: L.medio }], { duration: 170, easing: "ease-out", fill: "both" });
   const fin = () => {
     if (!sigo()) return; turno++; relojes.forEach(clearTimeout); saltar = null; if (con === "cuadros") dibuja(sube ? 0 : 1); poner(n);
     if (anima) anima.cancel(); body.remove("viajando"); caja.classList.remove("rueda", "llega", "fija", "suelo"); caja.classList.add("asienta");
@@ -156,7 +159,7 @@ function rodar(v, n) {
     // El encuadre se acomoda solo mientras se ve la cancha desde arriba; el resto del camino la toma llena la pantalla.
     const aqui = getComputedStyle(toma).transform;
     if (anima) anima.cancel();
-    const pasos = (L) => sube ? [[aqui, 0], [L.medio, .36], [L.medio, .6], [L[n], 1]] : con === "fija" ? [[aqui, 0], [T({ s: caja.clientHeight / TOMA.h * 2.6, x: caja.clientWidth / 2 - TOMA.cx * caja.clientHeight / TOMA.h * 2.6, y: -caja.clientHeight * 1.05 }), 1]] : [[aqui, 0], [L.medio, .36], [L.medio, .56], [L.balon, 1]];
+    const pasos = (L) => sube ? [[aqui, 0], [L.medio, .36], [L.medio, claro ? .85 : .6], [L[n], 1]] : con === "fija" ? [[aqui, 0], [T({ s: caja.clientHeight / TOMA.h * 2.6, x: caja.clientWidth / 2 - TOMA.cx * caja.clientHeight / TOMA.h * 2.6, y: -caja.clientHeight * 1.05 }), 1]] : [[aqui, 0], [L.medio, claro ? .14 : .36], [L.medio, .56], [L.balon, 1]];
     const suave = (L) => pasos(L).map(([transform, offset]) => ({ transform, offset, easing: "cubic-bezier(.45,.05,.45,1)" }));
     if (toma.animate) anima = toma.animate(suave(L), { duration: DURA, fill: "both" });
     inicio = performance.now(); requestAnimationFrame(cuadro);
