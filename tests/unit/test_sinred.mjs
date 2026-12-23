@@ -26,13 +26,15 @@ for (const css of ["styles/app.css", "styles/reforma.css"]) for (const m of fs.r
 
 // ---- instalar, cortar la red y volver a abrir
 let p; oy.install({ waitUntil: (x) => { p = x; } }); await p; oy.activate({ waitUntil: (x) => { p = x; } }); await p;
-const pide = async (u, mode = "cors") => { let r; oy.fetch({ request: { url: new URL(u, B).href, method: "GET", mode }, respondWith: (x) => { r = x; } }); return r; };
+const pide = async (u, mode = "cors") => { let r; oy.fetch({ request: { url: new URL(u, B).href, method: "GET", mode }, waitUntil: (x) => { p = x; }, respondWith: (x) => { r = x; } }); return r; };
 check("con red contesta la red", (await pide("app/main.js")).ok);
 red = false;
 for (const u of ["", "?modo=web", "?modo=app", "index.html", "?_vercel_share=x&modo=app"]) { const r = await pide(u, "navigate").catch(() => null); check("sin red abre /" + u, r && /<main id="app"/.test(await r.text()), u); }
 for (const u of ["app/main.js", "styles/reforma.css", "data/liga/reforma.json", "data/liga/reforma.json?t=123", "img/entrada/dron.webp", "video/cuadros-a.bin"]) { const r = await pide(u).catch(() => null); check("sin red sale " + u, r && r.ok, u); }
 check("sin red sale la letra", (await pide("https://fonts.gstatic.com/s/a.woff2")).ok);
 check("lo que nunca se guardó no se disfraza de página", await pide("img/no-existe.webp").then(() => false, () => true));
+red = true; await (await pide("?modo=app", "navigate")); almacen.delete(self.__cache); await (await pide("?modo=app", "navigate")); await p; red = false;
+check("si el celular borró lo guardado, se vuelve a guardar al abrir", await pide("app/main.js").then((r) => r.ok, () => false));
 red = true; codigo = 503; check("si el servidor está caído usa la copia", (await pide("?modo=web", "navigate")).ok);
 check("los videos no pasan por aquí", (await pide("video/dron-balon.mp4")) === undefined);
 console.log(`${ok} de ${ok + mal} pruebas pasaron`); process.exit(mal ? 1 : 0);

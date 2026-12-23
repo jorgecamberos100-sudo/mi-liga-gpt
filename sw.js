@@ -1,6 +1,6 @@
 // Guarda la página en el celular desde la primera visita, para que abra sin internet.
 // Con señal siempre pide la versión más nueva; la copia guardada solo se usa si no hay red o si tarda demasiado.
-const CACHE = "reforma-v6", LETRA = "letra-v1";
+const CACHE = "reforma-v8", LETRA = "letra-v1";
 // Lo que hace falta para abrir la página y la app. tests/unit/test_sinred.mjs comprueba que la lista esté completa.
 const BASE = [
   "./", "manifest.webmanifest", "styles/app.css", "styles/reforma.css",
@@ -34,13 +34,12 @@ async function letra() {
   await Promise.all([...new Set(urls)].map(async (u) => { if (!(await c.match(u))) { const x = await fetch(u); if (x.ok) await c.put(u, x); } }));
 }
 
-self.addEventListener("install", (e) => {
-  self.skipWaiting();
-  e.waitUntil(caches.open(CACHE).then(async (c) => {
-    await Promise.all(BASE.map((u) => traer(c, dir(u))));
-    await Promise.allSettled([letra(), ...DESPUES.map((u) => traer(c, dir(u)))]);
-  }));
-});
+async function guardarTodo() {
+  const c = await caches.open(CACHE);
+  await Promise.all(BASE.map((u) => traer(c, dir(u))));
+  await Promise.allSettled([letra(), ...DESPUES.map((u) => traer(c, dir(u)))]);
+}
+self.addEventListener("install", (e) => { self.skipWaiting(); e.waitUntil(guardarTodo()); });
 self.addEventListener("activate", (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => /^(reforma|letra)-/.test(k) && k !== CACHE && k !== LETRA).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
@@ -73,5 +72,7 @@ self.addEventListener("fetch", (e) => {
   if (FUENTE.test(req.url)) return e.respondWith(tipo(req).catch(() => fetch(req)));
   const u = new URL(req.url);
   if (u.origin !== location.origin || /\.mp4$/.test(u.pathname)) return; // los videos los maneja el navegador por partes
+  // Si el celular borró lo guardado (poco espacio), al abrir la página se vuelve a guardar.
+  if (req.mode === "navigate") e.waitUntil(guardado(dir("styles/reforma.css")).then((r) => r || guardarTodo()).catch(() => {}));
   e.respondWith(responder(req));
 });
