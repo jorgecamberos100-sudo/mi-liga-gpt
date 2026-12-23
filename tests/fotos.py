@@ -1,8 +1,8 @@
 """Toma capturas de las pantallas del registro y el historial, en claro y oscuro, celular y computadora.
-Uso (con el proyecto en http://localhost:8765): python3 tests/fotos.py <carpeta> [pantalla ...]"""
+Uso (con el proyecto en http://localhost:8765, o BASE=<otra>): python3 tests/fotos.py <carpeta> [pantalla ...]"""
 import asyncio, sys, os
 from playwright.async_api import async_playwright
-B = "http://localhost:8765/"; OUT = sys.argv[1]; SOLO = sys.argv[2:]; L = "liga-reforma-tijuana"
+B = os.environ.get("BASE", "http://localhost:8765/"); OUT = sys.argv[1]; SOLO = sys.argv[2:]; L = "liga-reforma-tijuana"
 P = lambda n: f"00000000-0000-4000-8000-{n:012d}"
 async def clic(pg, s): await pg.locator(s).first.click(); await pg.wait_for_timeout(500)
 async def pick(pg, s): await pg.locator(s).first.scroll_into_view_if_needed(); await clic(pg, s)
