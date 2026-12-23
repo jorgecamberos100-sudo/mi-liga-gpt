@@ -2,6 +2,7 @@
 import { esc } from "../util.js";
 import { api, mode } from "../cloud.js";
 import { FUNCIONES } from "../config.js";
+import * as respaldo from "./respaldo.js";
 import { FEATURES, can as hasFeature } from "../plans.js";
 import { card, chip, row, btn, empty, dtime, toast, copyText, waLink, appURL, shrinkImage } from "../ui.js";
 import * as sheet from "../sheet.js";
@@ -111,7 +112,7 @@ export async function render(ctx) {
   const aud = log ? card("Bitácora", (log.length ? log.map((a) => row(actionLabel(a.action), `${a.actor || "—"} · ${dtime(a.at)}${detailText(a) ? " · " + detailText(a) : ""}`)).join("") : empty("Todavía no hay movimientos."))
     + (log.length >= auditN ? `<div class="row-acts">${btn("Ver más", 'data-la="more"', "ghost")}</div>` : "")
     + `<p class="hint">Cada cambio importante queda con quién lo hizo, cuándo y, en las correcciones, el valor anterior. No se puede borrar desde la app.</p>`) : "";
-  const partes = [["escudo", "Escudo y colores", brandCard], ["datos", "Datos y fotos", pagCard], ["privacidad", "Privacidad", privCard], ["pagina", "Página pública", pubCard], ["administradores", "Administradores", adm], ["bitacora", "Bitácora", aud]].filter((x) => x[2]);
+  const partes = [["escudo", "Escudo y colores", brandCard], ["datos", "Datos y fotos", pagCard], ["privacidad", "Privacidad", privCard], ["pagina", "Página pública", pubCard], ["administradores", "Administradores", adm], ["respaldo", "Respaldo", mine ? respaldo.tarjeta(ctx) : ""], ["bitacora", "Bitácora", aud]].filter((x) => x[2]);
   const ir = partes.length > 1 ? `<nav class="jump irs" aria-label="Partes de Ajustes">${partes.map(([k, t]) => `<button type="button" data-la="ir" data-v="${k}">${t}</button>`).join("")}</nav>` : "";
   return info + ir + partes.map(([k, , h]) => h.replace("<section ", `<section id="aj-${k}" `)).join("");
 }
@@ -119,6 +120,7 @@ export async function render(ctx) {
 const done = (ctx) => (ctx.reload(), undefined);
 export const actions = {
   async ir(ctx, el) { irA(el.dataset.v); },
+  async respaldo(ctx) { await respaldo.descargar(ctx); },
   async tpl(ctx) { const t = document.querySelector("form[data-lf=privacy] textarea[name=notice]"); if (t && !t.value.trim()) t.value = TEMPLATE(ctx.l.name); },
   async copy(ctx, el) { toast((await copyText(el.dataset.v)) ? "Código copiado" : "No se pudo copiar; selecciónalo y cópialo a mano.", false); },
   async rinv(ctx, el) { await api.revokeAdminInvite(ctx.id, el.dataset.v); toast("Código anulado"); done(ctx); },
