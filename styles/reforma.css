@@ -336,3 +336,4 @@ button.tk { touch-action: none; }
   .modo-app .esc-foto { -webkit-mask-image: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent); mask-image: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent); }
   .modo-app .larga .esc-foto::after { background: linear-gradient(0deg, var(--negro) 1%, transparent 14%), linear-gradient(180deg, var(--negro), transparent 12%); }
 }
+@media (max-width: 380px) { .modo-app .tabbar a { font-size: 10px; font-stretch: 72%; padding-inline: 1px; } }
