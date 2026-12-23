@@ -95,11 +95,24 @@ export function mount(root, ctx, view) {
   { const ta = teamadmin.cards(ctx, view); if (ta && view !== "inicio") root.insertAdjacentHTML("afterbegin", ta); }
   if (view === "partidos" && !ctx.live.user) root.insertAdjacentHTML("afterbegin", `<section class="s cl-card"><p class="hint">Entra desde Inicio para calificar los partidos.</p></section>`);
   root.addEventListener("click", (e) => { const t = e.target.closest("[data-cl]"); if (t && !t.closest("#sheet")) act(ctx, t.dataset.cl, t); });
+  ligaCard(root, ctx, view);
   const L = ctx.live;
   if (view === "inicio" && L.user && !L.member && !L.error) {
     let shown = false; try { shown = sessionStorage.getItem("join:shown") === L.user.id; sessionStorage.setItem("join:shown", L.user.id); } catch (e) { /* nada */ }
     if (!shown) act(ctx, "join");
   }
+}
+
+// Quien administra el equipo encuentra aquí lo que hace con la liga: escribir su código o registrar a sus jugadores.
+async function ligaCard(root, ctx, view) {
+  if (!ctx.live.admin || !["inicio", "plantel"].includes(view)) return;
+  const l = (await api.teamLinks(ctx.clubId, ctx.team.id).catch(() => [])).filter((x) => ["pending", "approved"].includes(x.status)), ok = l.find((x) => x.status === "approved");
+  if ((ok && view === "inicio") || !root.isConnected) return;
+  const t = ok ? ["Registro en la liga", `Manda los datos de cada jugador a ${ok.league_name || "la liga"}. Cuando ella los apruebe, salen sus credenciales.`, `<button type="button" class="btn" data-cl="regliga">Registrar en la liga</button>`]
+    : l.length ? ["Tu liga", "Ya pediste unirte. Falta que la liga te acepte.", ""]
+    : ["Tu liga", "¿La liga te dio un código? Escríbelo para unir tu equipo.", `<a class="btn" href="#/cuenta">Escribir el código</a>`];
+  const h = `<section class="s cl-card con-liga"><h2>${t[0]}</h2><p>${esc(t[1])}</p>${t[2] ? `<div class="row-acts">${t[2]}</div>` : ""}</section>`, tras = root.querySelector(".cl-card");
+  if (tras) tras.insertAdjacentHTML("afterend", h); else root.insertAdjacentHTML("afterbegin", h);
 }
 
 // ---------- Acciones ----------
@@ -116,6 +129,7 @@ export function wireSheet(ctxGet) {
 
 
 function act(ctx, a, el) {
+  if (a === "regliga") return import("./league/delegate.js").then((m) => m.open(ctx.clubId, ctx.team.id)).catch((e) => toast(friendly(e), true));
   const c = ctx && ctx.clubId, t = ctx && ctx.team && ctx.team.id;
   if (ctx && teamadmin.handle(ctx, a, el)) return;
   if (a === "close") return close();
@@ -227,7 +241,7 @@ function payRow(ctx, p) {
 }
 
 async function adminSheet(ctx, pending, pays = []) {
-  const miss = sorted(ctx.team).filter((m) => !m.cloud && new Date(m.date) < new Date());
+  const miss = sorted(ctx.team).filter((m) => !m.cloud && !m.score && new Date(m.date) < new Date());
   const fin = ctx.team.finance;
   open("Panel de administrador", ctx.team.name, `${fin ? `<span class="lbl">Pagos por revisar (${pays.length})</span>
     ${pays.map((p) => payRow(ctx, p)).join("") || '<p class="hint">No hay pagos por revisar.</p>'}

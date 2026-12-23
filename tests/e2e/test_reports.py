@@ -12,7 +12,7 @@ async def main():
     await signup(pg, "ana@liga.com", ["league"])
     await pg.fill("input[name=nm]", "Liga Reforma"); await pg.click("text=Crear liga"); await pg.wait_for_selector(".tabbar")
     await set_league_plan(pg, "liga-reforma"); await pg.reload(); await pg.wait_for_selector(".tabbar")   # la liga demo necesita Liga Pro para finanzas y sanciones
-    await tab(pg, "Ajustes"); await pg.click("button:text-is('Usar plantilla para revisar')"); await pg.fill("form[data-lf=privacy] input[name=contact]", "privacidad@liga.mx"); await pg.click("form[data-lf=privacy] button[type=submit]"); await toast(pg, "versión 1")
+    await tab(pg, "Ajustes"); await pg.click("button:text-is('Usar un aviso de ejemplo')"); await pg.fill("form[data-lf=privacy] input[name=contact]", "privacidad@liga.mx"); await pg.click("form[data-lf=privacy] button[type=submit]"); await toast(pg, "versión 1")
     await tab(pg, "Torneos"); await pg.click("text=Nuevo torneo"); await pg.fill("#sheet input[name=name]", "Apertura"); await pg.click("#sheet button[type=submit]"); await pg.wait_for_selector("text=Inscribir equipo")
     for n in ["Rayos", "Lobos"]:
         await pg.fill("form[data-lf=addteam] input[name=name]", n); await pg.click("form[data-lf=addteam] button[type=submit]"); await pg.wait_for_selector(f".cl-row:has-text('{n}')")
@@ -24,11 +24,11 @@ async def main():
     html = await pg.evaluate("window.__printed")
     check("PDF del torneo: tabla, calendario y goleo con encabezado de la liga", all(x in html for x in ["Liga Reforma", "Torneo Apertura", "Calendario", "Goleo", "Pepe", "3 - 1", "Generado el"]), html[:300])
     async with pg.expect_download() as dl:
-        await pg.click("button:text-is('Exportar CSV')"); await pg.click("#sheet button:text-is('Calendario')")
+        await pg.click("button:text-is('Descargar para Excel')"); await pg.click("#sheet button:text-is('Calendario')")
     txt = open(await (await dl.value).path(), encoding="utf-8-sig").read()
     check("CSV del calendario", "Local" in txt and "Rayos" in txt and ",3,1," in txt, txt[:200])
     async with pg.expect_download() as dl:
-        await pg.click("button:text-is('Exportar CSV')"); await pg.click("#sheet button:text-is('Tabla')")
+        await pg.click("button:text-is('Descargar para Excel')"); await pg.click("#sheet button:text-is('Tabla')")
     txt = open(await (await dl.value).path(), encoding="utf-8-sig").read()
     check("CSV de la tabla", txt.splitlines()[1].startswith("1,Rayos"), txt[:200])
     # finanzas

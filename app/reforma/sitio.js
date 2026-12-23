@@ -17,7 +17,7 @@ import * as escena from "./escena.js";
 import { MARCA, LIGA, ZONA } from "../config.js";
 
 export const TEMA = { bg: "#050506", panel: "#0e0e11", raise: "#18181d", line: "#2c2c34", text: "#ffffff", muted: "#b6b6c0", primary: MARCA.colores.acento, primarySoft: MARCA.colores.acentoClaro, onPrimary: MARCA.colores.sobreAcento };
-const SEC = { resumen: "Resumen", liga: "Liga", resultados: "Resultados", goleo: "Goleo", equipos: "Equipos", sancionados: "Sancionados" };
+const SEC = { resumen: "Resumen", liga: "Tabla", resultados: "Resultados", goleo: "Goleo", equipos: "Equipos", sancionados: "Sancionados" };
 const IMG = (f) => LIGA.carpeta + "img/" + f;
 const I = {
   tel: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h3.500l1.600 4.600-2.200 1.700a12 12 0 0 0 5.800 5.800l1.700-2.200L21 14.500V18a3 3 0 0 1-3.200 3A16.500 16.500 0 0 1 3 6.200 3 3 0 0 1 6 3z"/></svg>',
@@ -65,7 +65,7 @@ function tabla(T, corta) {
   const todo = !corta && t.filas.some((f) => f.pj != null), n = (v) => (v == null ? "" : v), dg = (v) => (v == null ? "" : (v > 0 ? "+" : "") + v), conDG = t.filas.some((f) => f.dg != null), pasa = (n, i) => pasaLiguilla(T, n, i);
   const cab = todo ? ["PJ", "G", "E", "P", "GF", "GC", "DG", "PTS"] : conDG ? ["PTS", "DG"] : ["PTS"];
   const val = (f) => (todo ? [f.pj, f.g, f.e, f.p, f.gf, f.gc, dg(f.dg), f.pts] : conDG ? [f.pts, dg(f.dg)] : [f.pts]);
-  return `${t.titulo ? `<p class="sub">${esc(t.titulo)}</p>` : ""}<div class="tb-w"><table class="tb"><thead><tr><th class="n">Equipos</th>${cab.map((c) => `<th>${c}</th>`).join("")}</tr></thead><tbody>${(corta ? t.filas.slice(0, 8) : t.filas).map((f, i) => `<tr class="${pasa(f.equipo, i) ? "z1" : "z2"}"><td class="n"><a href="${rutaEq(T.id, f.equipo)}"><i>${String(f.lugar || i + 1).padStart(2, "0")}</i>${escudo(T, f.equipo)}<span>${esc(f.equipo)}</span></a></td>${val(f).map((v, k) => `<td${cab[k] === "PTS" ? ' class="p"' : ""}>${esc(n(v))}</td>`).join("")}</tr>`).join("")}</tbody></table></div>${t.nota && !corta ? `<p class="sub">${esc(t.nota)}</p>` : ""}`;
+  return `${t.titulo ? `<p class="sub">${esc(t.titulo)}</p>` : ""}<div class="tb-w"><table class="tb${todo ? " pos" : ""}"><thead><tr><th class="n">Equipos</th>${cab.map((c) => `<th>${c}</th>`).join("")}</tr></thead><tbody>${(corta ? t.filas.slice(0, 8) : t.filas).map((f, i) => `<tr class="${pasa(f.equipo, i) ? "z1" : "z2"}"><td class="n"><a href="${rutaEq(T.id, f.equipo)}"><i>${String(f.lugar || i + 1).padStart(2, "0")}</i>${escudo(T, f.equipo)}<span>${esc(f.equipo)}</span></a></td>${val(f).map((v, k) => `<td${cab[k] === "PTS" ? ' class="p"' : ""}>${esc(n(v))}</td>`).join("")}</tr>`).join("")}</tbody></table></div>${t.nota && !corta ? `<p class="sub">${esc(t.nota)}</p>` : ""}`;
 }
 function goleo(T, max) {
   const g = max ? T.goleo.slice(0, max) : T.goleo; if (!g.length) return "";
@@ -217,7 +217,7 @@ const esLiguilla = (p) => p.llave != null || p.ronda != null || p.ko;
 function vResultados(T) {
   const js = [...new Set(T.partidos.map((p) => p.jornada).filter(Boolean))], op = (v) => `<option value="${esc(v)}">${esc(v)}</option>`, eq = T.equipos.map((e) => e.nombre).sort((a, b) => a.localeCompare(b, "es"));
   return `<form class="fil" data-fil>${tarjeta("Filtrar partidos", `<div class="fl"><label>Fase<select name="fase"><option value="">Todas</option>${T.partidos.some((p) => !esLiguilla(p)) ? '<option value="r">Fase regular</option>' : ""}${T.partidos.some(esLiguilla) ? '<option value="l">Liguilla</option>' : ""}</select></label><label>Jornada<select name="j"><option value="">Todas</option>${js.map(op).join("")}</select></label></div>`)}
-    <details class="tj av"><summary class="tj-h"><h2>Avanzado</h2></summary><div class="fl"><label>Estado<select name="e"><option value="">Cualquiera</option><option value="j">Jugado</option><option value="p">Pendiente</option></select></label><label>Equipo<select name="q"><option value="">Todos</option>${eq.map(op).join("")}</select></label></div></details></form>
+    <details class="tj av"><summary class="tj-h"><h2>Más filtros</h2></summary><div class="fl"><label>Estado<select name="e"><option value="">Cualquiera</option><option value="j">Jugado</option><option value="p">Pendiente</option></select></label><label>Equipo<select name="q"><option value="">Todos</option>${eq.map(op).join("")}</select></label></div></details></form>
     ${tarjeta("Resultados", `<div data-res>${lista(T, T.partidos, "Todavía no están cargados los partidos de este torneo.")}</div>${fuente(T)}`, {})}`;
 }
 const vEquipos = (T) => `<section class="tj"><header class="tj-h"><h2>${T.equipos.length} equipos</h2>${T.equipos.length ? `<label class="bus"><input type="search" placeholder="Buscar" aria-label="Buscar equipo" data-bus>${I.lupa}</label>` : ""}</header>${T.equipos.length ? "" : vacio("Todavía no están cargados los equipos de este torneo.")}</section>
@@ -245,6 +245,12 @@ function vEntrar() {
 }
 
 // ---------- dibujo y eventos ----------
+// El nombre de la pestaña dice dónde estás: sirve para el historial, para compartir y para los buscadores.
+function tituloDe(L, T, sec, b, c) {
+  const e = T && b === "equipo" && T.equipos.find((x) => slug(x.nombre) === decodeURIComponent(c || ""));
+  const p = e ? `${e.nombre}, ${T.nombre}` : T ? (SEC[b] && b !== "resumen" ? `${SEC[b]} de ${T.nombre}` : T.nombre) : { torneos: "Torneos", info: "Cancha y contacto", inscripciones: "Inscribe a tu equipo", patrocinios: "Patrocinadores", entrar: "Entrar" }[sec];
+  return p ? `${p} | ${L.nombre}` : `${L.nombre} | Tablas, resultados y goleo`;
+}
 export async function renderSitio(app, partes) {
   const L = { ...(await archivo()), pag: await pagina() }, [, s0, a, b, c, dd] = partes, sec = s0 || "inicio", ap = esApp(), aqui = location.hash; document.body.classList.remove("embed");
   applyTheme({ name: L.nombre, theme: { colors: TEMA, card: "escudo", pattern: "franjas" } }, LIGA.carpeta + "icons/favicon.png");
@@ -272,7 +278,7 @@ export async function renderSitio(app, partes) {
     else if (sec === "patrocinios") pon(vPatrocinios(L), { sec, por: porTitulo("Patrocinadores", L.nombre) });
     else {
       clave = "inicio"; const ta = Ts.find((t) => t.id === actual(TS)) || Ts[0], g = ta && ta.goleo[0]; // el dato es del torneo que abre esa opción
-      pon(vInicio(L, Ts), { sec: "inicio", por: `<div class="ban"><a class="ban-e" href="#/w/inicio" aria-hidden="true" tabindex="-1">${NOMBRE(L).l.map(esc).join("<br>")}<small>${esc(NOMBRE(L).r)}</small></a><nav aria-label="Secciones">${opciones(TS, "inicio", { torneos: `${Ts.length} en juego`, resultados: ta && `${ta.nombre} · ${ta.fase}`, equipos: ta && `${ta.nombre} · ${Math.max(ta.total, ta.equipos.length)} equipos`, goleo: g ? `${ta.nombre} · ${g.jugador}, ${g.goles} goles` : "", info: "Cancha, fechas y contacto", entrar: "Liga, equipos y jugadores" })}</nav></div>` });
+      pon(vInicio(L, Ts), { sec: "inicio", por: `<h1 class="sr">${esc(L.nombre)}: tablas, resultados y goleo</h1><div class="ban"><a class="ban-e" href="#/w/inicio" aria-hidden="true" tabindex="-1">${NOMBRE(L).l.map(esc).join("<br>")}<small>${esc(NOMBRE(L).r)}</small></a><nav aria-label="Secciones">${opciones(TS, "inicio", { torneos: `${Ts.length} en juego`, resultados: ta && `${ta.nombre} · ${ta.fase}`, equipos: ta && `${ta.nombre} · ${Math.max(ta.total, ta.equipos.length)} equipos`, goleo: g ? `${ta.nombre} · ${g.jugador}, ${g.goles} goles` : "", info: "Cancha, fechas y contacto", entrar: "Liga, equipos y jugadores" })}</nav></div>` });
       chat = Ts.find((t) => t.raw);
     }
   }
@@ -280,6 +286,7 @@ export async function renderSitio(app, partes) {
   const llega = await escena.ir(clave);
   if (location.hash !== aqui) return llega();
   app.innerHTML = html; window.scrollTo(0, 0); llega();
+  document.title = tituloDe(L, T, sec, b, c);
   const pc = document.getElementById("pub-chat"); if (pc && chat) mountChat(pc, L.id, { ...chat.raw, goleo: chat.goleo });
   eventos(app, L, T);
 }

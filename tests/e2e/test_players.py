@@ -37,7 +37,7 @@ async def main():
     check("sin aviso de privacidad se avisa que no se puede registrar", await pg.locator(".msg:has-text('aviso de privacidad')").count() >= 1)
     await pg.click("button:text-is('Registrar jugador')"); await pg.wait_for_selector("#sheet input[name=name]")
     check("y el botón de registrar está apagado", await pg.locator("#sheet button[type=submit][disabled]").count() == 1); await pg.click("#sheet button.x")
-    await tab(pg, "Ajustes"); await pg.wait_for_selector("form[data-lf=privacy]"); await pg.click("button:text-is('Usar plantilla para revisar')")
+    await tab(pg, "Ajustes"); await pg.wait_for_selector("form[data-lf=privacy]"); await pg.click("button:text-is('Usar un aviso de ejemplo')")
     check("la plantilla trae partes por completar entre corchetes", "[" in await pg.input_value("form[data-lf=privacy] textarea[name=notice]"))
     await pg.fill("form[data-lf=privacy] input[name=contact]", "privacidad@liga.mx"); await pg.click("form[data-lf=privacy] button[type=submit]"); await toast(pg, "versión 1")
     # --- registro en oficina con foto

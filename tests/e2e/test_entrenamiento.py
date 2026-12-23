@@ -37,7 +37,7 @@ async def main():
     await set_league_plan(pg, "liga-reforma"); await pg.reload(); await pg.wait_for_selector(".tabbar")   # la liga demo necesita Liga Pro para el registro de jugadores
     await tab(pg, "Torneos"); await pg.click("text=Nuevo torneo"); await pg.fill("#sheet input[name=name]", "Apertura"); await pg.fill("#sheet input[name=season]", "Otoño 2026"); await pg.click("#sheet button[type=submit]"); await pg.wait_for_selector("text=Inscribir equipo")
     await pg.fill("form[data-lf=addteam] input[name=name]", "Lobos"); await pg.click("form[data-lf=addteam] button[type=submit]"); await pg.wait_for_selector(".cl-row:has-text('Lobos')")
-    await tab(pg, "Ajustes"); await pg.wait_for_selector("form[data-lf=privacy]"); await pg.click("button:text-is('Usar plantilla para revisar')")
+    await tab(pg, "Ajustes"); await pg.wait_for_selector("form[data-lf=privacy]"); await pg.click("button:text-is('Usar un aviso de ejemplo')")
     await pg.fill("form[data-lf=privacy] input[name=contact]", "privacidad@liga.mx"); await pg.click("form[data-lf=privacy] button[type=submit]"); await toast(pg, "versión 1")
     await tab(pg, "Jugadores"); await pg.wait_for_selector("text=Registrar jugador")
     await pg.click("button:text-is('Registrar jugador')"); await pg.wait_for_selector("#sheet input[name=name]")

@@ -48,7 +48,7 @@ async def main():
     await signout(pg)
 
     # 4. registro por ambas vías y credenciales (con aviso de privacidad)
-    await liga(pg); await tab(pg, "Ajustes"); await pg.click("button:text-is('Usar plantilla para revisar')"); await pg.fill("form[data-lf=privacy] input[name=contact]", "privacidad@liga.mx")
+    await liga(pg); await tab(pg, "Ajustes"); await pg.click("button:text-is('Usar un aviso de ejemplo')"); await pg.fill("form[data-lf=privacy] input[name=contact]", "privacidad@liga.mx")
     await pg.click("form[data-lf=privacy] button[type=submit]"); await toast(pg, "versión 1")
     await tab(pg, "Torneos"); await pg.click("text=Nuevo torneo"); await pg.fill("#sheet input[name=name]", "Apertura"); await pg.click("#sheet button[type=submit]"); await pg.wait_for_selector("text=Inscribir equipo")
     for n in ["Rayos", "Lobos"]:
@@ -116,7 +116,7 @@ async def main():
     await pg.locator(".cl-row:has-text(' vs ')").first.locator("button:text-is('Acta')").click(); await pg.wait_for_selector("#sheet input[type=file]")
     await pg.set_input_files("#sheet input[name=photo]", IMG); await pg.click("#sheet button:text-is('Subir foto')"); await pg.wait_for_selector("#sheet img.acta-img")
     home = (await pg.inner_text("#sheet .sp-h p")).split(" vs ")[0]
-    await pg.fill("#sheet textarea[name=text]", f"Marcador: 1 - 1\nGol: Pepe ({home})"); await pg.click("#sheet button:text-is('Interpretar texto')"); await pg.wait_for_selector("#sheet .ev")
+    await pg.fill("#sheet textarea[name=text]", f"Marcador: 1 - 1\nGol: Pepe ({home})"); await pg.click("#sheet button:text-is('Llenar con este texto')"); await pg.wait_for_selector("#sheet .ev")
     check("9. el acta propone marcador y goleador para revisar", await pg.input_value("#sheet input[name=hg]") == "1" and await pg.locator("#sheet .ev").count() == 1)
     await pg.click("#sheet button:text-is('Confirmar y registrar resultado')"); await toast(pg, "Resultado registrado desde el acta")
     await pg.wait_for_selector(".cl-row:has-text('1 - 1')"); check("9. al confirmar, el resultado del acta es oficial", True)

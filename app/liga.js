@@ -6,6 +6,7 @@ export const MARCA = {
  "temporada": "Clausura 2026",
  "sede": "Campo Reforma",
  "mapa": "https://maps.app.goo.gl/EGWLb3m3EqYhN1Qs7",
+ "dominio": "https://liga-reforma-tijuana.vercel.app",
  "facebook": "https://www.facebook.com/people/Tijuana-Liga-Reforma/100092198312758/",
  "color": "#0018d6",
  "corto": "Liga Reforma",

@@ -19,15 +19,15 @@ export async function render(ctx) {
     ${mode === "demo" ? `<form data-lf="contract" class="fld"><label>Cupos de Pro para probar<input name="slots" type="number" min="0" max="500" value="2" required></label><button class="btn ghost" type="submit">Activar contrato de prueba</button><p class="hint">Solo en modo de prueba. En Supabase el contrato lo activa la plataforma.</p></form>` : ""}`);
 
   const invCard = card("Invitaciones", `
-    <p>Crea un código y mándalo a los delegados. Cada delegado lo escribe en su cuenta y tú apruebas la solicitud.</p>
+    <p>Crea un código y mándalo a los delegados, que son quienes administran cada equipo. Cada uno crea su equipo, escribe el código en su cuenta y tú lo apruebas aquí.</p>
     <form data-lf="invite" class="fld"><label>Nombre (opcional)<input name="label" maxlength="60" placeholder="Ej. Temporada otoño"></label>
       <div class="two"><label>Usos máximos<input name="max" type="number" min="1" max="1000" placeholder="Sin límite"></label><label>Vigencia en días<input name="days" type="number" min="1" max="365" placeholder="Sin vencimiento"></label></div>
       <button class="btn" type="submit">Crear código</button></form>
     ${invites.map((i) => {
       const dead = !i.active || (i.expires_at && new Date(i.expires_at) < new Date()) || (i.max_uses && i.uses >= i.max_uses);
-      const msg = `Te invito a vincular tu equipo con ${ctx.l.name}. Código: ${i.code}. Entra a ${appURL()}#/cuenta, abre «Vincular con la liga» y escríbelo.`;
-      return `<div class="cl-row static inv${dead ? " off" : ""}"><span><b class="code">${esc(i.code)}</b><small>${esc(i.label || "Sin nombre")} · ${i.uses}${i.max_uses ? "/" + i.max_uses : ""} usos${i.expires_at ? " · vence " + esc(dshort(i.expires_at)) : ""}${dead ? " · " + (i.active ? "agotado o vencido" : "revocado") : ""}</small></span>
-        ${dead ? "" : `<span class="acts">${btn("Copiar", `data-la="copy" data-v="${esc(i.code)}"`, "ghost")}<a class="btn sm ghost" href="${esc(waLink(msg))}" target="_blank" rel="noopener">WhatsApp</a>${btn("Revocar", `data-la="revoke" data-v="${esc(i.code)}"`, "ghost")}</span>`}</div>`;
+      const msg = `Une a tu equipo a ${ctx.l.name}:\n1. Entra a ${appURL()}#/cuenta/equipo\n2. Crea tu cuenta y tu equipo\n3. En Mi cuenta, donde dice «Vincular con la liga», escribe este código: ${i.code}`;
+      return `<div class="cl-row static inv${dead ? " off" : ""}"><span><b class="code">${esc(i.code)}</b><small>${esc(i.label || "Sin nombre")} · ${i.uses}${i.max_uses ? "/" + i.max_uses : ""} usos${i.expires_at ? " · vence " + esc(dshort(i.expires_at)) : ""}${dead ? " · " + (i.active ? "agotado o vencido" : "anulado") : ""}</small></span>
+        ${dead ? "" : `<span class="acts">${btn("Copiar", `data-la="copy" data-v="${esc(i.code)}"`, "ghost")}<a class="btn sm ghost" href="${esc(waLink(msg))}" target="_blank" rel="noopener">WhatsApp</a>${btn("Anular", `data-la="revoke" data-v="${esc(i.code)}"`, "ghost")}</span>`}</div>`;
     }).join("")}`);
 
   const pendCard = pend.length ? card("Solicitudes por revisar", pend.map((x) => row(x.team_name, "Pidió vincularse el " + dshort(x.requested_at), btn("Aprobar", `data-la="approve" data-id="${esc(x.id)}"`) + btn("Rechazar", `data-la="reject" data-id="${esc(x.id)}"`, "ghost"))).join("")) : "";
@@ -43,7 +43,7 @@ export async function render(ctx) {
 const done = (ctx) => (ctx.reload(), undefined);
 export const actions = {
   async copy(ctx, el) { toast((await copyText(el.dataset.v)) ? "Código copiado" : "No se pudo copiar; selecciónalo y cópialo a mano.", false); },
-  async revoke(ctx, el) { await api.revokeInvite(ctx.id, el.dataset.v); toast("Código revocado"); done(ctx); },
+  async revoke(ctx, el) { await api.revokeInvite(ctx.id, el.dataset.v); toast("Código anulado"); done(ctx); },
   async approve(ctx, el) {
     const r = await api.decideLink(ctx.id, el.dataset.id, true);
     toast(!FUNCIONES.planes ? "Equipo vinculado" : r.pro ? "Equipo vinculado con Pro" : "Equipo vinculado. No recibió Pro: no hay cupo o contrato vigente."); done(ctx);

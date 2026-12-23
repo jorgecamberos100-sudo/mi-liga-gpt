@@ -656,6 +656,7 @@ function demo() {
       const d = db(); const u = cur(d); ensure(roles.every((r) => r === "team" || r === "league"));
       d.accounts = d.accounts.filter((a) => a.user_id !== u.id); d.accounts.push({ user_id: u.id, roles }); save(d); return roles;
     },
+    async misEquipos() { const d = db(); return d.members.filter((m) => m.user_id === d.session).map(({ club_id, team_id, role, status, display_name }) => ({ club_id, team_id, role, status, display_name })); },
     async myTeams() { const d = db(); return d.members.filter((m) => m.user_id === d.session && m.status === "approved" && m.role === "admin").map(({ club_id, team_id }) => ({ club_id, team_id })); },
     async myLeagues() {
       const d = db(); return d.ladmins.filter((a) => a.user_id === d.session && a.status === "active")
@@ -686,7 +687,6 @@ function demo() {
       if (r.data.finance_public) { const { lineup, ...rest } = r.data; return rest; }
       const { finance, lineup, ...rest } = r.data; return rest;
     },
-    async misEquipos() { const d = db(); return d.members.filter((m) => m.user_id === d.session).map(({ club_id, team_id, role, status, display_name }) => ({ club_id, team_id, role, status, display_name })); },
     async setLineup(c, t, lu) { const d = db(); ensure(isAdmin(d, c, t)); const r = d.teamdocs.find((x) => x.club_id === c && x.team_id === t); ensure(r, "Equipo no encontrado"); r.data.lineup = { form: lu.form, slots: lu.slots, pos: lu.pos }; save(d); },
     async setFinancePublic(c, t, on) { const d = db(); ensure(isAdmin(d, c, t)); const r = d.teamdocs.find((x) => x.club_id === c && x.team_id === t); ensure(r, "Este equipo se administra desde archivos"); r.data.finance_public = !!on; save(d); },
     async createTeam(name, format) {

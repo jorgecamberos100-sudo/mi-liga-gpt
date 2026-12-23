@@ -31,23 +31,25 @@ const THEME = {
   },
 };
 const ROLES = {
-  team: ["Organizador de equipo", FUNCIONES.asistencia ? "Plantel, asistencia, alineación, partidos, calificaciones y finanzas de tu equipo." : "Plantel, alineación, partidos, calificaciones y finanzas de tu equipo."],
+  team: ["Administrador de equipo", FUNCIONES.asistencia ? "Plantel, asistencia, alineación, partidos, calificaciones y finanzas de tu equipo." : "Plantel, alineación, partidos, calificaciones y finanzas de tu equipo."],
   league: ["Organizador de liga", "Torneos, roles, tablas, sanciones, credenciales y la página de tu liga."],
 };
 const SECTIONS = {
   inicio: { label: "Inicio" },
-  torneos: { label: "Torneos", f: ["tournaments", "schedule", "standings"], txt: "Temporadas, torneos, categorías y modalidades de fútbol 5 a 11; jornadas, horarios, canchas, resultados, tablas y goleo." },
-  equipos: { label: "Equipos", f: ["registration", "credentials", "team_pro_grant"], txt: "Equipos inscritos, invitaciones con código, registro de jugadores por el delegado o en oficina, y credenciales para imprimir." },
-  jugadores: { label: "Jugadores", f: ["registration", "credentials"], txt: "Padrón de jugadores de la liga, registro por delegado, enlace o en oficina, y credenciales para imprimir." },
-  sanciones: { label: "Sanciones", f: ["sanctions"], txt: "Sanciones con motivo, fechas y evidencia; objeciones, actas (también por foto) e incidencias con su resolución." },
-  finanzas: { label: "Finanzas", f: ["league_finance"], txt: "Conceptos de cobro configurables y qué debe y ha pagado cada equipo. Son registros administrativos, no cobros dentro de la app." },
-  ajustes: { label: "Ajustes", f: ["public_page"], txt: "Reglamento, cuotas, escudo y colores de la liga, página pública y administradores con permisos." },
+  torneos: { label: "Torneos", f: ["tournaments", "schedule", "standings"], txt: "Calendario, canchas, resultados, actas por foto, tablas y goleo. De fútbol 5 a fútbol 11." },
+  equipos: { label: "Equipos", f: ["registration", "credentials", "team_pro_grant"], txt: "Los equipos de la liga y los códigos para invitarlos." },
+  jugadores: { label: "Jugadores", f: ["registration", "credentials"], txt: "La lista de jugadores, su registro y sus credenciales para imprimir." },
+  sanciones: { label: "Sanciones", f: ["sanctions"], txt: "Sanciones, objeciones y protestas: el motivo, las fechas y cómo se resolvieron." },
+  finanzas: { label: "Finanzas", f: ["league_finance"], txt: "Lo que cobra la liga, lo que pagó cada equipo y lo que debe. Aquí se anota; la app no cobra." },
+  ajustes: { label: "Ajustes", f: ["public_page"], txt: "Teléfono, horarios y fotos de tu página, escudo y colores, aviso de privacidad y administradores con permisos." },
 };
 const ROLE_NAME = { owner: "Encargado de la liga", admin: "Administrador" };
 
-const shell = (title, sub, body, extra = "") => `<header class="top"><div class="top-t"><h1>${esc(title)}</h1>${sub ? `<p>${esc(sub)}</p>` : ""}</div>${extra}</header><div id="view" class="view">${body}</div>`;
+// En «Mi cuenta» no hay menú: el escudo es el camino de regreso a la página de la liga.
+const AL_INICIO = `<span class="top-ac"><a class="top-acc liga" href="#/w/inicio" aria-label="Página de la liga"><img src="${LIGA.carpeta}img/escudo-borde.webp" alt=""></a></span>`;
+const shell = (title, sub, body, extra = AL_INICIO) => `<header class="top"><div class="top-t"><h1>${esc(title)}</h1>${sub ? `<p>${esc(sub)}</p>` : ""}</div>${extra}</header><div id="view" class="view">${body}</div>`;
 
-export async function renderPlatform(app, [kind, id, sec]) {
+export async function renderPlatform(app, [kind, id, sec, parte]) {
   applyTheme(THEME);
   document.title = kind === "liga" ? "Liga" : kind === "registro" ? "Registro de jugadores" : "Mi cuenta";
   if (!on) {
@@ -61,6 +63,7 @@ export async function renderPlatform(app, [kind, id, sec]) {
     app.innerHTML = shell("Mi cuenta", "", card(QUIEN[id] ? QUIEN[id][0] : "Entra para organizar", `<p>${QUIEN[id] ? QUIEN[id][1] : "Con tu cuenta administras tu equipo o la liga desde un solo lugar."}</p>${entrarBtns()}`));
   } else if (kind === "liga") {
     await league(app, user, id, SECTIONS[sec] ? sec : "inicio");
+    if (sec === "ajustes" && parte) setTimeout(() => ajustes.irA(parte), 450);
   } else {
     await hub(app, user, id);
   }
@@ -76,8 +79,8 @@ const QUIEN = {
 };
 const TUS = { approved: ["ok", "Listo"], pending: ["due", "Esperando aprobación"], rejected: ["na", "No aprobada"] };
 async function jugadorCard(mios) {
-  const js = mios.filter((m) => m.role !== "admin"), n = await Promise.all(js.map((m) => api.dbClub(m.club_id).then((r) => (r ? r.club.name : m.club_id)).catch(() => m.club_id)));
-  return card("Tu equipo", js.length ? js.map((m, i) => `<a class="cl-row" href="#/${esc(m.club_id)}/${esc(m.team_id)}/inicio"><span><b>${esc(n[i])}</b><small>${esc(m.display_name)}</small></span>${chip(TUS[m.status][1], TUS[m.status][0])}</a>`).join("")
+  const js = mios.filter((m) => m.role !== "admin"), clubs = await loadClubs().catch(() => []), n = await Promise.all(js.map((m) => api.dbClub(m.club_id).then((r) => (r ? r.club.name : "")).catch(() => ""))).then((x) => x.map((t, i) => t || (clubs.find((c) => c.id === js[i].club_id) || {}).name || js[i].club_id));
+  return card("Tu equipo", js.length ? js.map((m, i) => `<a class="cl-row" href="#/${esc(m.club_id)}/${esc(m.team_id)}/inicio"><span><b>${esc(n[i])}</b><small>${esc(m.display_name)}</small></span>${chip(TUS[m.status][1], TUS[m.status][0])}</a>`).join("") + (js.some((m) => m.status === "approved") ? `<p class="hint">Ahí están tu tarjeta, tu foto, tus partidos y tu cuenta.</p>` : "")
     : `<p>Abre el enlace que te mandó el administrador de tu equipo y elige tu nombre. Cuando te apruebe, tu equipo sale aquí.</p>`);
 }
 const codigoCard = () => card(FUNCIONES.planes ? "¿Te invitaron a administrar una liga?" : "¿Te invitaron a administrar la liga?", `<form data-pf="adminjoin" class="fld"><label>Código de administrador<input name="code" placeholder="XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" required></label>
@@ -89,7 +92,7 @@ async function hub(app, user, quien) {
   const esJugador = quien === "jugador" || mios.some((m) => m.role !== "admin");
   const demoNote = mode === "demo" ? `<p class="hint">Lo que cambies se guarda solo en este navegador.</p>` : "";
   const out = `<div class="row-acts"><button type="button" class="btn ghost" data-cl="out">Salir</button></div>`;
-  if (!roles.length && (esJugador || quien === "liga")) {
+  if ((!roles.length && (esJugador || quien === "liga")) || (esJugador && quien !== "equipo" && quien !== "liga" && !mios.some((m) => m.role === "admin"))) {
     app.innerHTML = shell("Mi cuenta", user.email, (quien === "liga" ? codigoCard() : await jugadorCard(mios)) + demoNote + out);
     return;
   }
@@ -126,7 +129,7 @@ async function teamsCard() {
   const rows = mine.map((m, i) => {
     const e = ents[i], act = links[i].filter((x) => ["pending", "approved"].includes(x.status));
     const why = FUNCIONES.planes && e && e.source === "league" ? " · Pro de la liga" : "";
-    return `<a class="cl-row" href="#/${esc(m.club_id)}/${esc(m.team_id)}/inicio"><span><b>${esc(name(m.club_id))}</b><small>${esc(m.team_id)}${esc(why)}</small></span>${FUNCIONES.planes ? `<span class="chip ok">${esc(e ? e.name : "")}</span>` : ""}</a>`
+    return `<a class="cl-row" href="#/${esc(m.club_id)}/${esc(m.team_id)}/inicio"><span><b>${esc(name(m.club_id))}</b><small>${m.team_id === "principal" ? "Abrir su panel" : esc(m.team_id)}${esc(why)}</small></span>${FUNCIONES.planes ? `<span class="chip ok">${esc(e ? e.name : "")}</span>` : ""}</a>`
       + act.map((x) => `<div class="cl-row static sub"><span><b>${esc(x.league_name || x.league_id)}</b><small>${FUNCIONES.planes && x.status === "approved" && x.pro ? "Pro cubierto por la liga" : ""}</small></span><span class="acts">${chip(LST[x.status][1], LST[x.status][0])}${x.status === "approved" ? `<button type="button" class="btn sm" data-cl="regleague" data-c="${esc(m.club_id)}" data-t="${esc(m.team_id)}">Registrar jugadores</button>` : ""}<button type="button" class="btn sm ghost" data-cl="unlink" data-id="${esc(x.id)}">${x.status === "pending" ? "Cancelar" : "Dejar la liga"}</button></span></div>`).join("");
   }).join("");
   const linkForm = mine.length ? `<form data-pf="link" class="fld"><label>Vincular con la liga<input name="code" placeholder="Código de la liga" autocomplete="off" autocapitalize="characters" required></label>
@@ -135,7 +138,7 @@ async function teamsCard() {
   const form = `<form data-pf="team" class="fld"><label>${mine.length ? "Crear otro equipo" : "Crea tu equipo"}<input name="nm" placeholder="Nombre del equipo" maxlength="60" required></label>
     <div class="pickgrid fmts">${[5, 6, 7, 8, 9, 11].map((n) => `<label class="opt"><input type="radio" name="fmt" value="${n}"${n === 7 ? " checked" : ""}><span>Fútbol ${n}</span></label>`).join("")}</div>
     <button class="btn" type="submit">Crear equipo</button><p class="msg" role="alert" hidden></p></form>`;
-  return card("Mis equipos", `${rows}${rows ? "" : `<p>Todavía no administras ningún equipo. Si ya existe, abre su enlace y entra con esta cuenta.</p>`}${linkForm}${form}`);
+  return card("Mis equipos", `${rows}${rows ? "" : `<p>Todavía no administras ningún equipo. Si ya existe, abre su enlace y entra con esta cuenta. Si la liga te dio un código, crea primero tu equipo y aquí mismo te lo pide.</p>`}${linkForm}${form}`);
 }
 
 async function leaguesCard() {
@@ -182,6 +185,20 @@ async function registro(app, code) {
 
 // ---------- Panel de liga ----------
 let curLeague = null;
+// Los primeros pasos de una liga, con lo que ya está hecho palomeado. Cuando están todos, la tarjeta ya no sale.
+async function empezar(ctx) {
+  const L = `#/liga/${esc(ctx.id)}/`, si = (p, f, mal) => (ctx.can(p) ? f().catch(() => mal) : Promise.resolve(null));
+  const [g, pv, tt, li, reg] = await Promise.all([si("settings", () => api.leaguePage(ctx.id), {}), si("settings", () => api.privacyState(ctx.id), {}), si("tournaments", () => api.tournaments(ctx.id), []), si("teams", () => api.leagueLinks(ctx.id), []), si("registration", () => api.registry(ctx.id), { players: [] })]);
+  const P = [
+    g && [!!(g.phone || g.play || g.office), "Pon el teléfono y los horarios", "Salen en la página de la liga.", "ajustes/datos"],
+    tt && [tt.some((t) => t.status !== "draft"), "Publica un torneo", "Con sus equipos, su tabla y sus partidos.", "torneos"],
+    li && [li.some((x) => x.status === "approved"), "Invita a los equipos", "Con un código que mandas por WhatsApp.", "equipos"],
+    pv && [!!pv.notice, "Publica el aviso de privacidad", "Se necesita antes de registrar jugadores.", "ajustes/privacidad"],
+    reg && [reg.players.length > 0, "Registra a los jugadores", "Tú, su delegado o ellos mismos con un enlace.", "jugadores"],
+  ].filter(Boolean), n = P.filter((p) => p[0]).length;
+  if (P.length < 2 || n === P.length) return "";
+  return card("Para empezar", `<p>Llevas ${n} de ${P.length} pasos.</p><ol class="pasos">${P.map(([ok, t, s, h]) => `<li${ok ? ' class="ok"' : ""}><a href="${L}${h}"><i aria-hidden="true"></i><span><b>${t}${ok ? '<span class="sr"> (hecho)</span>' : ""}</b><small>${s}</small></span></a></li>`).join("")}</ol>`);
+}
 async function league(app, user, id, sec) {
   const [l, ent] = await Promise.all([api.league(id), api.entitlement("league", id).catch(() => null)]);
   const acc = `<span class="top-ac"><a class="top-acc liga" href="#/w/inicio" aria-label="Página de la liga"><img src="${LIGA.carpeta}img/escudo-borde.webp" alt=""></a><a class="top-acc" href="#/cuenta" aria-label="Mi cuenta">${icon.cuenta}</a></span>`;
@@ -198,7 +215,7 @@ async function league(app, user, id, sec) {
   if (MODULES[sec]) {
     try { body = await MODULES[sec].render(curLeague); } catch (e) { console.error(e); body = card(S.label, `<p class="hint">${esc(friendly(e))}</p>`); }
   } else if (sec === "inicio") {
-    body = `<div class="tls">${Object.entries(SECTIONS).filter(([k]) => k !== "inicio").map(([k, x]) => `<a class="tl" href="#/liga/${esc(id)}/${k}">${icon[k] || icon.inicio}<b>${esc(x.label)}</b><small>${esc(x.txt)}</small></a>`).join("")}</div>`
+    body = await empezar(curLeague).catch(() => "") + `<div class="tls">${Object.entries(SECTIONS).filter(([k]) => k !== "inicio").map(([k, x]) => `<a class="tl" href="#/liga/${esc(id)}/${k}">${icon[k] || icon.inicio}<b>${esc(x.label)}</b><small>${esc(x.txt)}</small></a>`).join("")}</div>`
       + (FUNCIONES.planes ? card("Tu plan", `<p class="hint">Plan: ${esc(ent ? ent.name : "—")}${ent ? ` · ${esc(priceLine(ent))}` : ""}</p>`) : "") + (await plansCard({ league: ent ? ent.id : null }));
   } else {
     body = card(S.label, `<p>${esc(S.txt)}</p><p class="hint">Esta sección se construye en las siguientes etapas.</p>

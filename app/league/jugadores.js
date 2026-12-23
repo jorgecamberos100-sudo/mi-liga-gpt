@@ -41,7 +41,7 @@ export async function render(ctx) {
   const top = card("Registro de jugadores", `<p><b>${reg.players.length}</b> en el padrón · <b>${act}</b> activos en equipos${pend.length ? ` · <b>${pend.length}</b> por revisar` : ""}</p>
     <div class="row-acts">${enabled && teams.length ? btn("Registrar jugador", 'data-la="reg"') : ""}</div>
     ${enabled ? "" : '<p class="hint">Tu plan no incluye el registro de jugadores.</p>'}${enabled && !teams.length ? '<p class="hint">Primero inscribe equipos en un torneo.</p>' : ""}
-    ${privacy ? "" : `<p class="msg" role="alert">Antes de registrar jugadores publica el aviso de privacidad de tu liga en Ajustes${canSet ? "" : " (lo hace quien tiene permiso de ajustes)"}.</p>`}
+    ${privacy ? "" : `<p class="msg" role="alert">Antes de registrar jugadores publica el aviso de privacidad de tu liga en Ajustes${canSet ? "" : " (lo hace quien tiene permiso de ajustes)"}.</p>${canSet ? `<div class="row-acts"><a class="btn sm" href="#/liga/${esc(ctx.id)}/ajustes/privacidad">Publicar el aviso</a></div>` : ""}`}
     <p class="hint">Un jugador existe una sola vez en el padrón de la liga (mismo documento, o mismo nombre y fecha de nacimiento) y solo puede estar en un equipo por torneo.</p>`);
 
   const list = reg.players.map((p) => { const r = cur(p.id), a = age(p.birth_date), ph = photos.get(p.id), st = ST[p.status] || ["na", p.status || "—"];
@@ -55,7 +55,7 @@ export async function render(ctx) {
     ${enabled && teams.length ? `<form data-lf="mklink" class="fld"><label>Equipo<select name="team">${teams.map((t) => `<option value="${esc(t.id)}">${esc(t.name)} · ${esc(tour(t.tournament_id).name || "")}</option>`).join("")}</select></label>
     <div class="two"><label>Usos máximos<input name="max" type="number" min="1" max="200" value="30"></label><label>Vigencia en días<input name="days" type="number" min="1" max="90" value="14"></label></div><button class="btn" type="submit">Crear enlace</button></form>` : ""}
     ${live.map((l) => { const url = appURL() + "#/registro/" + l.code, msg = `Registra a los jugadores de ${tname(l.team_id)} en ${ctx.l.name}: ${url}`;
-      return `<div class="cl-row static inv"><span><b class="code">${esc(l.code)}</b><small>${esc(tname(l.team_id))} · ${l.uses}/${l.max_uses} usos · vence ${esc(dshort(l.expires_at))}</small></span><span class="acts">${btn("Copiar", `data-la="copy" data-v="${esc(url)}"`, "ghost")}<a class="btn sm ghost" href="${esc(waLink(msg))}" target="_blank" rel="noopener">WhatsApp</a>${btn("Revocar", `data-la="rlink" data-v="${esc(l.code)}"`, "ghost")}</span></div>`; }).join("")}`);
+      return `<div class="cl-row static inv"><span><b class="code">${esc(l.code)}</b><small>${esc(tname(l.team_id))} · ${l.uses}/${l.max_uses} usos · vence ${esc(dshort(l.expires_at))}</small></span><span class="acts">${btn("Copiar", `data-la="copy" data-v="${esc(url)}"`, "ghost")}<a class="btn sm ghost" href="${esc(waLink(msg))}" target="_blank" rel="noopener">WhatsApp</a>${btn("Anular", `data-la="rlink" data-v="${esc(l.code)}"`, "ghost")}</span></div>`; }).join("")}`);
 
   const inT = teams.filter((t) => t.tournament_id === tid);
   const credCard = card("Credenciales", tours.length ? `<label class="fld-inline">Torneo<select data-la-change="jtour">${tours.map((t) => `<option value="${esc(t.id)}"${t.id === tid ? " selected" : ""}>${esc(t.name)}</option>`).join("")}</select></label>
