@@ -1,0 +1,11 @@
+<!doctype html><meta charset="utf-8"><title>Imágenes para compartir</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,400..900;1,62..125,400..900&display=swap"><link rel="stylesheet" href="../styles/reforma.css">
+<!-- Las imágenes que arma app/compartir.js, juntas: imagenes.html?p=tabla:primera,goleo:intermedia   &z=0.4   &largo=1 (nombres muy largos y goleo de diez) -->
+<style>body{margin:0!important;background:#777!important;display:flex!important;flex-wrap:wrap;gap:12px;padding:8px!important}figure{margin:0}figcaption{font:15px sans-serif;color:#fff;max-width:430px;padding:4px 0}</style><body><div id="sheet" hidden></div><script type="module">
+import { pintar, texto } from "../app/compartir.js"; import { torneo, archivo } from "../app/reforma/datos.js";
+const Q = new URLSearchParams(location.search), z = +Q.get("z") || .4, L = await archivo();
+for (const x of (Q.get("p") || "tabla:primera,tabla:intermedia,tabla:segunda,goleo:primera,goleo:intermedia,goleo:segunda").split(",")) {
+  const [tipo, id] = x.split(":"), T = structuredClone(await torneo(id));
+  if (Q.get("largo")) { const N = ["Deportivo Independiente Universidad de Baja California", "Real Sociedad Deportiva de la Colonia Reforma", "Constitución"], P = ["Maximiliano Alejandro Hernández de la Garza", "José Guadalupe Villavicencio Montemayor", "Christopher Emmanuel Betancourt"]; T.tabla.filas.forEach((f, i) => { if (i < 3) f.equipo = N[i]; }); while (T.goleo.length < 10) T.goleo.push({ jugador: P[T.goleo.length % 3], equipo: N[T.goleo.length % 3], goles: 20 - T.goleo.length }); }
+  const c = await pintar(tipo, T), f = document.createElement("figure"), d = document.createElement("figcaption"); c.style.width = c.width * z + "px"; d.textContent = `${c.width}x${c.height} · ${texto(tipo, T, L)}`; f.append(c, d); document.body.append(f);
+}
+</script></body>

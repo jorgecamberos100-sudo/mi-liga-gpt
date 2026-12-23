@@ -57,7 +57,9 @@ export async function render(ctx) {
   else if (tab === "equipos") body = equipos(t, data, may, closed, links);
   else if (tab === "goleo") body = goleo(data);
   else body = reglas(t);
-  return top + tabs + body;
+  // La imagen sale de los mismos datos que la página pública, así que hace falta que el torneo esté publicado.
+  const fbk = ["tabla", "goleo"].includes(tab) && t.status !== "draft" ? card("", `<p>Comparte ${tab === "tabla" ? "la tabla" : "el goleo"} en Facebook: se arma la imagen con el escudo de la liga y tú le das publicar.</p><div class="row-acts">${btn("Compartir en Facebook", `data-la="fbk" data-v="${tab}"`)}</div>`) : "";
+  return top + tabs + fbk + body;
 }
 
 function tabla(t, d) {
@@ -228,6 +230,10 @@ const done = (ctx) => (ctx.reload(), undefined);
 const find = (id) => S && S.matches.find((m) => m.id === id);
 export const actions = {
   async open(ctx, el) { sel = el.dataset.id; tab = "tabla"; done(ctx); },
+  async fbk(ctx, el) {
+    const { torneos, torneo } = await import("../reforma/datos.js"), x = (await torneos()).find((y) => y.api === S.t.id || (S.t.ref && y.id === S.t.ref)), { abrir } = await import("../compartir.js");
+    await abrir(el.dataset.v, x ? await torneo(x.id) : null);
+  },
   async back(ctx) { sel = null; done(ctx); },
   async tab(ctx, el) { tab = el.dataset.v; done(ctx); },
   async new() { tournamentSheet(null); },
