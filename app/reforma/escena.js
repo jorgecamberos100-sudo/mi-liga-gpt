@@ -74,7 +74,7 @@ function cargar(v) {
     return ok;
   }).catch(() => { delete vid[v]; return false; }));
 }
-// Los cuadros: a trae uno de cada cuatro (llega muy pronto), b los demás. Entre cuadro y cuadro se mezclan.
+// Los cuadros: a trae uno de cada cuatro (llega muy pronto), b los demás. 
 function cuadros(k) {
   return pide[k] || (pide[k] = fetch(CUADROS[k]).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error("cuadros")))).then(async (b) => {
     const d = new DataView(b), n = d.getUint8(0); let o = 1 + n * 5;
@@ -88,8 +88,9 @@ function dibuja(p) {
   const c = $("canvas"), x = c.getContext("2d"), q = Math.max(0, Math.min(1, p)) * ULTIMO; let a = Math.floor(q), z = Math.ceil(q);
   while (a > 0 && !F[a]) a--; while (z < ULTIMO && !F[z]) z++;
   if (!F[a] && !F[z]) return false;
-  x.globalAlpha = 1; x.drawImage(F[a] || F[z], 0, 0, c.width, c.height);
-  if (F[z] && z > a) { x.globalAlpha = (q - a) / (z - a); x.drawImage(F[z], 0, 0, c.width, c.height); }
+  const junto = z - a < 2; // con todos los cuadros va uno tras otro, nítido; con pocos, se mezclan
+  x.globalAlpha = 1; x.drawImage((junto && q - a > .5 ? F[z] : F[a]) || F[z] || F[a], 0, 0, c.width, c.height);
+  if (F[a] && F[z] && !junto) { x.globalAlpha = (q - a) / (z - a); x.drawImage(F[z], 0, 0, c.width, c.height); }
   return true;
 }
 async function preparar() {
