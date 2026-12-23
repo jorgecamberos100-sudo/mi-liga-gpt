@@ -1,6 +1,6 @@
 // Sección Ajustes: administradores con permisos por función, y bitácora de cambios.
 import { esc } from "../util.js";
-import { api } from "../cloud.js";
+import { api, mode } from "../cloud.js";
 import { FUNCIONES } from "../config.js";
 import { FEATURES, can as hasFeature } from "../plans.js";
 import { card, chip, row, btn, empty, dtime, toast, copyText, waLink, appURL, shrinkImage } from "../ui.js";
@@ -49,6 +49,18 @@ export async function render(ctx) {
       <form data-lf="brand" class="fld"><div class="crest-prev">${b.logo ? `<img src="${esc(b.logo)}" alt="Logo actual" width="56" height="56">` : ""}<label>Logo<input type="file" name="logo" accept="image/*"></label></div>
       <label>Color principal<input type="color" name="color" value="${esc(b.color)}"></label><button class="btn" type="submit">Guardar escudo y colores</button></form>`);
   }
+  let pagCard = "";
+  if (ctx.can("settings") && hasFeature(ctx.ent, "public_page")) {
+    const g = await api.leaguePage(ctx.id), fs = g.photos || [];
+    pagCard = card("Datos y fotos de tu página", `<p>Lo que escribas aquí sale en la página de la liga para todo el público. Lo que dejes vacío no aparece.</p>
+      <form data-lf="page" class="fld"><label>Teléfono de la liga<input name="phone" type="tel" inputmode="tel" autocomplete="off" maxlength="24" value="${esc(g.phone || "")}" placeholder="Con lada, 10 dígitos"></label>
+      <label class="opt"><input type="checkbox" name="whatsapp"${g.whatsapp ? " checked" : ""}><span>Ese número también recibe WhatsApp</span></label>
+      <label>Días y horas de juego<textarea name="play" rows="2" maxlength="300" placeholder="Ej. Domingos de 8 AM a 4 PM">${esc(g.play || "")}</textarea></label>
+      <label>Horario para atender dudas<textarea name="office" rows="2" maxlength="300" placeholder="Ej. Martes y jueves de 6 a 9 PM">${esc(g.office || "")}</textarea></label>
+      <fieldset class="fts"><legend>Fotos de la liga (${fs.length} de 8)</legend>${fs.map((x, i) => `<div class="ft"><img src="${esc(x.url)}" alt="${esc(x.text || "Foto " + (i + 1))}"><input type="hidden" name="path${i}" value="${esc(x.path)}"><label>Qué se ve<input name="text${i}" maxlength="90" value="${esc(x.text || "")}" placeholder="Opcional"></label><label class="opt"><input type="checkbox" name="fuera${i}"><span>Quitar esta foto</span></label></div>`).join("")}
+      ${fs.length < 8 ? `<label>Agregar fotos<input type="file" name="nuevas" accept="image/*" multiple></label><p class="hint">Puedes elegir varias. Sube solo fotos que sean de la liga o que tengas permiso de usar. Si se reconoce a menores de edad, pide antes la autorización de su madre, padre o tutor.</p>` : `<p class="hint">Ya están las 8. Quita alguna para poner otra.</p>`}</fieldset>
+      <button class="btn" type="submit">Guardar en la página</button></form><div class="row-acts"><a class="btn sm ghost" href="#/w/info">Ver cómo se ve</a></div>`);
+  }
   let pubCard = "", privCard = "";
   if (ctx.can("settings")) {
     const pv = await api.privacyState(ctx.id);
@@ -64,7 +76,7 @@ export async function render(ctx) {
     const ps = await api.publicState(ctx.id), ts = (await api.tournaments(ctx.id)).filter((t) => ["published", "paused", "finished"].includes(t.status));
     const link = appURL(), snip = (t) => `<iframe src="${appURL()}#/embed/${ctx.id}/${t.id}/tabla" title="${esc(ctx.l.name + " - " + t.name)}" width="100%" height="520" style="border:0" loading="lazy" referrerpolicy="no-referrer"></iframe>`;
     const NAMES = { off: "No mostrar nombres (recomendado)", initials: "Solo nombre e inicial del apellido", full: "Nombre completo" };
-    pubCard = card("Página pública", `<p>Cualquiera con el enlace puede ver la tabla, el calendario y, si lo permites, el goleo. Solo se muestran torneos publicados. Nunca aparecen fotos, documentos, fechas de nacimiento, contactos, notas, finanzas ni motivos de sanciones.</p>
+    pubCard = card("Página pública", `<p>Cualquiera con el enlace puede ver la tabla, el calendario y, si lo permites, el goleo. Solo se muestran torneos publicados. De los jugadores nunca aparecen fotos, documentos, fechas de nacimiento ni contactos; tampoco notas, finanzas ni motivos de sanciones.</p>
       <form data-lf="pub" class="fld"><label class="opt"><input type="checkbox" name="enabled"${ps.enabled ? " checked" : ""}><span>Página pública activa</span></label>
       <label>Nombres de goleadores<select name="names"${ps.minors ? " disabled" : ""}>${Object.entries(NAMES).map(([k, v]) => `<option value="${k}"${k === ps.names ? " selected" : ""}>${v}</option>`).join("")}</select></label>
       ${ps.minors ? `<p class="hint">Marcaste que hay menores de edad: los nombres no se publican.</p>` : ""}
@@ -94,7 +106,7 @@ export async function render(ctx) {
   const aud = log ? card("Bitácora", (log.length ? log.map((a) => row(actionLabel(a.action), `${a.actor || "—"} · ${dtime(a.at)}${detailText(a) ? " · " + detailText(a) : ""}`)).join("") : empty("Todavía no hay movimientos."))
     + (log.length >= auditN ? `<div class="row-acts">${btn("Ver más", 'data-la="more"', "ghost")}</div>` : "")
     + `<p class="hint">Cada cambio importante queda con quién lo hizo, cuándo y, en las correcciones, el valor anterior. No se puede borrar desde la app.</p>`) : "";
-  return info + brandCard + privCard + pubCard + adm + aud;
+  return info + brandCard + pagCard + privCard + pubCard + adm + aud;
 }
 
 const done = (ctx) => (ctx.reload(), undefined);
@@ -115,6 +127,12 @@ export const actions = {
 export const forms = {
   async brand(ctx, f, fd) {
     const file = fd.get("logo"); await api.setLeagueBrand(ctx.id, fd.get("color"), file && file.size ? await shrinkImage(file, 400, 0.9, "image/png") : null); toast("Marca guardada"); done(ctx);
+  },
+  async page(ctx, f, fd) {
+    const photos = []; for (let i = 0; fd.get("path" + i); i++) if (!fd.get("fuera" + i)) photos.push({ path: fd.get("path" + i), text: fd.get("text" + i) || "" });
+    const files = fd.getAll("nuevas").filter((x) => x && x.size); if (photos.length + files.length > 8) return toast(`Caben 8 fotos: puedes agregar ${8 - photos.length} más.`, true);
+    const nuevas = []; for (const x of files) nuevas.push({ blob: await shrinkImage(x, mode === "demo" ? 960 : 1500, mode === "demo" ? 0.7 : 0.82), text: "" });
+    await api.setLeaguePage(ctx.id, { phone: fd.get("phone"), whatsapp: fd.get("whatsapp") === "on", office: fd.get("office"), play: fd.get("play"), photos }, nuevas); toast("Listo, ya se ve en la página"); done(ctx);
   },
   async pub(ctx, f, fd) {
     const s = { enabled: fd.get("enabled") === "on", details: fd.get("details") === "on", chat: fd.get("chat") === "on", chat_daily: Math.max(0, Math.min(5000, Math.round(+fd.get("daily") || 0))), tz: fd.get("tz") };

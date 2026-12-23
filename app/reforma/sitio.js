@@ -9,7 +9,7 @@ import { esc, icon, norm, store } from "../util.js";
 import { applyTheme } from "../theme.js";
 import { mode } from "../cloud.js";
 import { mountChat } from "../chatbot.js";
-import { archivo, torneos, torneo, jugado, paso, slug, cuando } from "./datos.js";
+import { archivo, torneos, torneo, pagina, jugado, paso, slug, cuando } from "./datos.js";
 import { entrarComo, miPanel } from "./semilla.js";
 import { esApp } from "./modo.js";
 import { escudoDe, pasaLiguilla } from "./escudos.js";
@@ -20,6 +20,8 @@ export const TEMA = { bg: "#050506", panel: "#0e0e11", raise: "#18181d", line: "
 const SEC = { resumen: "Resumen", liga: "Liga", resultados: "Resultados", goleo: "Goleo", equipos: "Equipos", sancionados: "Sancionados" };
 const IMG = (f) => LIGA.carpeta + "img/" + f;
 const I = {
+  tel: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h3.500l1.600 4.600-2.200 1.700a12 12 0 0 0 5.800 5.800l1.700-2.200L21 14.500V18a3 3 0 0 1-3.200 3A16.500 16.500 0 0 1 3 6.200 3 3 0 0 1 6 3z"/></svg>',
+  wa: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.300-4.200A8.200 8.200 0 1 1 8.400 18.800z"/><path d="M8.500 11.500h7M8.500 8.800h7M8.500 14.200h4"/></svg>',
   menu: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>',
   fb: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 8.5h2.6V5H14c-2.5 0-4 1.6-4 4v2H7.6v3.5H10V21h3.6v-6.5h2.6l.6-3.5h-3.2V9.300c0-.5.2-.8.4-.8z" fill="currentColor" stroke="none"/></svg>',
   pin: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s6.500-6 6.500-11a6.500 6.500 0 1 0-13 0c0 5 6.500 11 6.500 11z"/><circle cx="12" cy="10" r="2.300"/></svg>',
@@ -86,7 +88,15 @@ function llaves(T) {
 const F3 = '<i class="f3" aria-hidden="true"></i>';
 const actual = (TS) => (TS.find((t) => t.id === store("liga:torneo")) || TS[0] || {}).id;
 const NOMBRE = () => ({ a: MARCA.corto, r: MARCA.lugar, l: MARCA.renglones || [MARCA.corto] });
-const redes = (L) => `<div class="rd"><a href="${esc(L.facebook)}" target="_blank" rel="noopener" aria-label="Facebook de la liga">${I.fb}</a><button type="button" data-w="compartir" aria-label="Compartir esta página">${I.comp}</button><a href="${esc(L.mapa)}" target="_blank" rel="noopener" aria-label="Cómo llegar a la cancha">${I.pin}</a></div>`;
+// Teléfono, horarios y fotos los pone la liga en su panel (Ajustes). Lo que no haya puesto no deja hueco.
+const digitos = (t) => { const d = String(t).replace(/\D/g, ""); return d.length === 10 ? (MARCA.lada || "52") + d : d; };
+const tel = (L) => (L.pag && L.pag.phone ? "tel:+" + digitos(L.pag.phone) : ""), wa = (L, txt = "") => (L.pag && L.pag.phone && L.pag.whatsapp ? `https://wa.me/${digitos(L.pag.phone)}${txt ? "?text=" + encodeURIComponent(txt) : ""}` : "");
+const enRenglones = (t) => String(t).split(/\n+/).map((x) => x.trim()).filter(Boolean).map((x) => `<p>${esc(x)}</p>`).join("");
+function cFotos(L) {
+  const f = (L.pag && L.pag.photos) || []; if (!f.length) return "";
+  return `<section class="sec"><h2 class="tit">${F3}La liga en fotos</h2><ul class="gal n${Math.min(f.length, 4)}">${f.map((x, i) => `<li><button type="button" data-foto="${i}" aria-label="Ver ${esc(x.text || "foto " + (i + 1))} en grande"><img src="${esc(x.url)}" alt="${esc(x.text || "")}" loading="lazy">${x.text ? `<span>${esc(x.text)}</span>` : ""}</button></li>`).join("")}</ul></section>`;
+}
+const redes = (L) => `<div class="rd">${tel(L) ? `<a href="${tel(L)}" aria-label="Llamar a la liga">${I.tel}</a>` : ""}${wa(L) ? `<a href="${wa(L)}" target="_blank" rel="noopener" aria-label="WhatsApp de la liga">${I.wa}</a>` : ""}<a href="${esc(L.facebook)}" target="_blank" rel="noopener" aria-label="Facebook de la liga">${I.fb}</a><button type="button" data-w="compartir" aria-label="Compartir esta página">${I.comp}</button><a href="${esc(L.mapa)}" target="_blank" rel="noopener" aria-label="Cómo llegar a la cancha">${I.pin}</a></div>`;
 function opciones(TS, sec, sub = {}) {
   const t = actual(TS), O = [["torneos", "#/w/torneos", "Torneos"], ["resultados", ruta(t, "resultados"), "Resultados"], ["equipos", ruta(t, "equipos"), "Equipos"], ["goleo", ruta(t, "goleo"), "Goleo"], ["info", "#/w/info", "Información"], ["entrar", "#/w/entrar", "Entrar"]];
   const on = { resumen: "torneos", liga: "torneos", sancionados: "torneos" }[sec] || sec;
@@ -110,7 +120,7 @@ function marco(L, TS, cuerpo, { sec = "", por = "", T = null, sub = {} } = {}) {
     <footer class="pie"><div class="pie-m"><img src="${IMG("escudo.webp")}" alt="" loading="lazy"><div><p>${esc(L.nombre)}</p><p>${esc(L.lema)}</p><p>${esc(L.temporada)}</p></div></div>
       <nav aria-label="Torneos, al pie"><h3 aria-level="2">Torneos</h3>${TS.map((t) => `<a href="${ruta(t.id)}">${esc(t.nombre)}</a>`).join("")}<a href="#/w/torneos">Todos los torneos</a></nav>
       <nav aria-label="La liga"><h3 aria-level="2">La liga</h3><a href="#/w/info">Información</a><a href="#/w/inscripciones">Inscripciones</a><a href="#/w/patrocinios">Patrocinadores</a><a href="#/w/entrar">Entrar a mi panel</a></nav>
-      <div class="pie-c"><h3 aria-level="2">Contacto</h3><p>${esc(L.sede)}<br>${esc(MARCA.ciudad || MARCA.lugar)}</p>${redes(L)}</div>
+      <div class="pie-c"><h3 aria-level="2">Contacto</h3><p>${esc(L.sede)}<br>${esc(MARCA.ciudad || MARCA.lugar)}</p>${tel(L) ? `<p><a href="${tel(L)}">${esc(L.pag.phone)}</a></p>` : ""}${L.pag && L.pag.office ? enRenglones(L.pag.office) : ""}${redes(L)}</div>
       <p class="pie-f">${hoy} · ${esc(L.nombre)}. Tablas, marcadores y goleo publicados por la liga.</p></footer>
     <div class="vl" data-w="cerrar" hidden></div>
     <nav class="cj" data-cj="menu" aria-label="Menú principal" inert><button type="button" class="cj-x" data-w="cerrar" aria-label="Cerrar menú"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button><a class="cj-e" href="#/w/inicio"><img src="${IMG("escudo.webp")}" alt="${esc(L.nombre)}"></a>
@@ -150,7 +160,7 @@ function vInicio(L, todos) {
   return `${tablero(todos)}
     <div class="dos">${cResultados(L, todos, mas(ruta(actual(todos), "resultados"), "Ver todos"))}<div class="dos-d">${cInscribe(L)}${cLideres(todos)}${tarjeta("Tu lugar en la liga", `<div class="lug"><p>Encargados, administradores de equipo y jugadores entran desde aquí a su panel.</p><a class="btn" href="#/w/entrar">Entrar a mi panel</a></div>`)}</div></div>
     <section class="sec"><h2 class="tit">${F3}Torneos y categorías</h2>${cTorneos(todos)}</section>
-    ${cPatrocinios(L)}<div id="pub-chat"></div>`;
+    ${cFotos(L)}${cPatrocinios(L)}<div id="pub-chat"></div>`;
 }
 // El líder de goleo de cada torneo, de más a menos goles.
 const cLideres = (todos) => {
@@ -161,7 +171,7 @@ const cLideres = (todos) => {
 const fb = (L, t, cls = "btn") => `<a class="${cls}" href="${esc(L.facebook)}" target="_blank" rel="noopener">${t}</a>`;
 function cInscribe(L) {
   const i = L.inscripciones || {};
-  return `<section class="insc lisa"><div><small>Inscripciones</small><h2>${esc(i.titulo || `Trae a tu equipo a la ${NOMBRE(L).a}`)}</h2><p>${esc(i.texto || "Pregunta a la liga por lugares, fechas y requisitos del siguiente torneo.")}</p>${i.enlace ? `<a class="btn" href="${esc(i.enlace)}" target="_blank" rel="noopener">Inscribir a mi equipo</a>` : fb(L, "Preguntar en Facebook")}</div></section>`;
+  return `<section class="insc lisa"><div><small>Inscripciones</small><h2>${esc(i.titulo || `Trae a tu equipo a la ${NOMBRE(L).a}`)}</h2><p>${esc(i.texto || "Pregunta a la liga por lugares, fechas y requisitos del siguiente torneo.")}</p>${i.enlace ? `<a class="btn" href="${esc(i.enlace)}" target="_blank" rel="noopener">Inscribir a mi equipo</a>` : wa(L) ? `<a class="btn" href="${esc(wa(L, `Hola, quiero inscribir a mi equipo en la ${L.nombre}.`))}" target="_blank" rel="noopener">Preguntar por WhatsApp</a>` : tel(L) ? `<a class="btn" href="${tel(L)}">Llamar a la liga</a>` : fb(L, "Preguntar en Facebook")}</div></section>`;
 }
 function cPatrocinios(L, titulo = true) {
   const ps = L.patrocinadores || [], libres = Math.max(0, 4 - ps.length);
@@ -175,8 +185,10 @@ const vTorneos = (todos) => cTorneos(todos);
 const instalar = () => (/iphone|ipad|ipod/i.test(navigator.userAgent) ? "En tu iPhone: toca Compartir y luego «Agregar a inicio»." : "En tu celular: abre el menú del navegador y toca «Instalar app» o «Agregar a pantalla principal».");
 const vInfo = (L, app) => `<div class="cols">${tarjeta("La cancha", `<div class="lug"><p class="gr">${esc(L.sede)}</p><p>${esc(MARCA.ciudad || MARCA.lugar)}</p><a class="btn" href="${esc(L.mapa)}" target="_blank" rel="noopener">Cómo llegar</a></div>`)}
   ${L.calendario ? tarjeta("Fechas que vienen", `<div class="lug">${L.calendario.split(/(?<=\.)\s+/).map((x) => `<p>${esc(x)}</p>`).join("")}</div>`) : ""}
-  ${tarjeta("Contacto", `<div class="lug"><p>La liga publica avisos, roles de juego y fotos en su página de Facebook.</p><a class="btn" href="${esc(L.facebook)}" target="_blank" rel="noopener">Abrir Facebook</a></div>`)}
-  ${app ? "" : tarjeta("Llévala en tu celular", `<div class="lug"><p>${instalar()}</p><button type="button" class="btn" data-w="compartir">Compartir la página</button></div>`)}</div>`;
+  ${L.pag && L.pag.play ? tarjeta("Días y horas de juego", `<div class="lug">${enRenglones(L.pag.play)}</div>`) : ""}
+  ${tel(L) || (L.pag && L.pag.office) ? tarjeta("Habla con la liga", `<div class="lug">${tel(L) ? `<p class="gr">${esc(L.pag.phone)}</p>` : ""}${L.pag.office ? enRenglones(L.pag.office) : ""}${tel(L) ? `<div class="dos-b"><a class="btn" href="${tel(L)}">Llamar</a>${wa(L) ? `<a class="btn" href="${wa(L)}" target="_blank" rel="noopener">WhatsApp</a>` : ""}</div>` : ""}</div>`) : ""}
+  ${tarjeta(tel(L) ? "Avisos de la liga" : "Contacto", `<div class="lug"><p>La liga publica avisos, roles de juego y fotos en su página de Facebook.</p><a class="btn" href="${esc(L.facebook)}" target="_blank" rel="noopener">Abrir Facebook</a></div>`)}
+  ${app ? "" : tarjeta("Llévala en tu celular", `<div class="lug"><p>${instalar()}</p><button type="button" class="btn" data-w="compartir">Compartir la página</button></div>`)}</div>${cFotos(L)}`;
 
 // La app abre en lo de hoy: partidos, tabla y goleo del torneo elegido.
 function vHoy(L, T) {
@@ -234,7 +246,7 @@ function vEntrar() {
 
 // ---------- dibujo y eventos ----------
 export async function renderSitio(app, partes) {
-  const L = await archivo(), [, s0, a, b, c, dd] = partes, sec = s0 || "inicio", ap = esApp(), aqui = location.hash; document.body.classList.remove("embed");
+  const L = { ...(await archivo()), pag: await pagina() }, [, s0, a, b, c, dd] = partes, sec = s0 || "inicio", ap = esApp(), aqui = location.hash; document.body.classList.remove("embed");
   applyTheme({ name: L.nombre, theme: { colors: TEMA, card: "escudo", pattern: "franjas" } }, LIGA.carpeta + "icons/favicon.png");
   document.body.classList.add("sitio");
   const TS = await torneos(), todos = async () => (await Promise.all(TS.map((t) => torneo(t.id)))).filter(Boolean);
@@ -279,6 +291,7 @@ function eventos(app, L, T) {
   const tor = W.querySelector(".tor"); if (tor && tor.matches(":hover")) { tor.classList.add("quieto"); tor.onpointerleave = () => tor.classList.remove("quieto"); } // recién elegido un torneo, su lista no se vuelve a abrir sola
   W.onkeydown = (e) => { if (e.key === "Escape") cerrar(); };
   W.onclick = async (e) => {
+    const ft = e.target.closest("[data-foto]"); if (ft) { const x = L.pag.photos[+ft.dataset.foto]; return (await import("../sheet.js")).open(x.text || "La liga en fotos", L.nombre, `<img class="foto-g" src="${esc(x.url)}" alt="${esc(x.text || "Foto de la liga")}">`); }
     const f = e.target.closest("[data-fbk]"); if (f) return compartirEnFacebook(f.dataset.fbk, T);
     const w = e.target.closest("[data-w]"), r = e.target.closest("[data-rol]"), tb = e.target.closest("[data-tb]"), jn = e.target.closest("[data-jn]");
     if (w) { const k = w.dataset.w; if (k === "cerrar") return cerrar(); if (k === "compartir") { try { if (navigator.share) await navigator.share({ title: L.nombre, url: location.href }); else open("https://wa.me/?text=" + encodeURIComponent(L.nombre + " " + location.href), "_blank", "noopener"); } catch (err) { /* canceló */ } return; } return abrir(k, w); }

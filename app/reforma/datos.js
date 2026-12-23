@@ -32,11 +32,11 @@ export async function torneos() {
 }
 // Lo que la liga tiene publicado en su panel. Cada torneo del archivo se reconoce por su nombre corto (ref). Si la base no contesta, la página sigue con el archivo.
 let pub = null, cuandoPub = 0;
-async function publicados(l) {
-  if (!on) return [];
-  if (!pub || Date.now() - cuandoPub > 4000) { cuandoPub = Date.now(); pub = init().then(() => api.publicLeague(l)).then((p) => (p && p.tournaments) || []).catch(() => []); }
+function publica(l) {
+  if (!pub || Date.now() - cuandoPub > 4000) { cuandoPub = Date.now(); pub = init().then(() => api.publicLeague(l)).catch(() => null); }
   return pub;
 }
+const publicados = async (l) => (on && ((await publica(l)) || {}).tournaments) || [];
 
 export async function torneo(id) {
   const L = await archivo(), f = L.torneos.find((t) => t.id === id), T = f ? base(f) : base({ id, nombre: "" });
@@ -65,5 +65,10 @@ function cerrar(T) {
   return T;
 }
 
+// Teléfono, horarios y fotos que la liga pone desde su panel. Lo que no haya puesto no se enseña.
+export async function pagina() {
+  if (!on) return {};
+  const p = await publica((await archivo()).id); return (p && p.page) || {};
+}
 export const jugado = (p) => p.estado === "played";
 export const paso = (p) => !jugado(p) && (p.fecha || p.pub) && new Date(p.fecha || p.pub).getTime() < Date.now() - 2 * 3600e3;
