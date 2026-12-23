@@ -227,7 +227,7 @@ body.compacta { --fw: 100vw; --alto: calc(var(--fw) * .5); } @media (min-aspect-
 
 /* ==== la app instalada: barra abajo, sin encabezado ni pie de página web ==== */
 .ap { min-height: 100dvh; background: var(--negro); padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px)); }
-.ap-h { position: sticky; top: 0; z-index: 12; display: flex; align-items: center; gap: 12px; padding: calc(10px + env(safe-area-inset-top, 0px)) 14px 10px; background: #050506; } .ap-h img { height: 44px; } .ap-h > div { flex: 1; min-width: 0; } .ap-h h1 { margin: 0; font-size: clamp(13.5px, 3.9vw, 16px); font-stretch: 112%; line-height: 1.05; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ap-h p { margin: 2px 0 0; color: #d2d2da; font-size: 12.5px; line-height: 1.2; } .ap-h p + p { margin-top: 0; }
+.ap-h { position: sticky; top: 0; z-index: 12; display: flex; align-items: center; gap: 12px; padding: calc(10px + env(safe-area-inset-top, 0px)) 14px 10px; background: #050506; } .ap-h img { height: 44px; } .ap-h > div { flex: 1; min-width: 0; } .ap-h h1 { margin: 0; font-size: clamp(12px, 3.75vw, 16px); font-stretch: 110%; line-height: 1.05; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ap-h p { margin: 2px 0 0; color: #d2d2da; font-size: 12.5px; line-height: 1.2; } .ap-h p + p { margin-top: 0; } @media (max-width: 359px) { .ap-h { gap: 9px; padding-inline: 10px; } .ap-h p { font-size: 12px; letter-spacing: -.01em; } } @media (max-width: 389px) { .ap .ap-t { font-size: 13px; letter-spacing: -.01em; padding: 0 2px 0 7px; max-width: 108px; } }
 .ap-a { width: 40px; height: 44px; display: grid; place-items: center; margin-left: -8px; }
 .ap-t { flex: none; max-width: 118px; height: 40px; border-radius: 10px; padding: 0 8px; border: 0; background: var(--naranja); color: #0a0a0a; font: 800 14.5px var(--texto); }
 .ap .cu { padding: 8px 12px 20px; gap: 12px; } .ap .cols { gap: 12px; } .ap .tj { clip-path: none; border-radius: 14px; } .ap .tj-h { min-height: 52px; padding: 12px 16px 8px; } .ap .tj-h h2 { font-size: 17px; } .ap .ec { clip-path: none; border-radius: 14px; } .ap .eqs { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); } .ap .ec small { display: none; } .ap .ec .es { width: 58px; height: 66px; } .ap .ec .es.ini i { font-size: 21px !important; } .ap .ec b { font-size: 13.5px; }
@@ -268,7 +268,7 @@ body { --display: var(--letra); --cond: var(--texto); --body: var(--texto); --dw
 }
 
 /* ---- paneles: nada se sale de la pantalla, y al bajar el contenido tapa la toma ---- */
-body:not(.sitio) #app.wrap, body:not(.sitio) :is(.view, .view > *, .view .s, #lineup) { grid-template-columns: minmax(0, 1fr); }
+:where(body:not(.sitio)) :where(#app.wrap, .view, .view > .s, .view .s, #lineup, .tls) { grid-template-columns: minmax(0, 1fr); }
 body:not(.sitio) .view > * { min-width: 0; }
 .con-escena:not(.sitio) #view { position: relative; z-index: 1; background: #050506; box-shadow: 0 0 0 100vmax #050506; clip-path: inset(-14px -100vmax 0); }
 .con-escena:not(.sitio) .install { position: relative; z-index: 2; }
