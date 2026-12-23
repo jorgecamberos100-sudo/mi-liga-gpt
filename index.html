@@ -14,14 +14,23 @@
 <link rel="apple-touch-icon" href="ligas/liga-reforma-tijuana/icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,400..900;1,62..125,400..900&family=Saira+Extra+Condensed:wght@700;800&family=Saira+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,400..900;1,62..125,400..900&display=swap">
 <link rel="stylesheet" href="styles/app.css">
 <link rel="stylesheet" href="styles/reforma.css">
 </head>
 <body>
 <main id="app" class="wrap"><p class="hint" style="padding-top:40px">Cargando…</p></main>
 <div id="sheet" class="sheet" hidden></div>
-<script type="module" src="app/main.js"></script>
+<script>
+// Si un archivo no alcanzó a bajar (señal mala), se vuelve a intentar sola una vez; si tampoco, avisa en lugar de quedarse en «Cargando».
+function noAbrio() {
+  var k = "reintento", ya = false; try { ya = sessionStorage.getItem(k); sessionStorage.setItem(k, 1); } catch (e) { ya = true; }
+  if (!ya) return location.reload();
+  document.getElementById("app").innerHTML = '<div class="error"><h1>No se pudo abrir</h1><p>La señal está débil. Revisa tu internet y vuelve a intentar.</p><button type="button" class="btn" onclick="location.reload()">Intentar de nuevo</button></div>';
+}
+setTimeout(function () { if (/^\s*Cargando…\s*$/.test(document.getElementById("app").textContent)) noAbrio(); }, 20000);
+</script>
+<script type="module" src="app/main.js" onerror="noAbrio()"></script>
 <noscript><p style="padding:16px">Para ver esta app, activa JavaScript en tu navegador.</p></noscript>
 </body>
 </html>

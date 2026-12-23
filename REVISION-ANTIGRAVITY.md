@@ -34,13 +34,15 @@ Entrar con cuentas de prueba, con un toque y sin contraseña: `#/w/entrar`, y lu
 
 Haz todo en tres tamaños: celular (390 x 844), tableta (820 x 1180) y computadora (1440 x 900). En celular, también con `?modo=app`.
 
-1. **Recorrido completo.** Toca cada botón, opción, pestaña y enlace de la página: Torneos, Resultados, Equipos, Goleo, Información y Entrar; los tres torneos; la ficha de un equipo; compartir, ubicación y menú. Anota lo que no responda, lleve a otro lado o se vea cortado.
-2. **La transición de video.**
+1. **Recorrido completo.** Toca cada botón, opción, pestaña y enlace de la página: Torneos, Resultados, Equipos, Goleo, Información y Entrar; la barra azul con los tres torneos y, en computadora, la lista que despliega cada uno; el menú propio de cada torneo (Resumen, Liga, Resultados, Goleo, Equipos, Sancionados); la ficha de un equipo; Inscripciones, Patrocinadores, pie de página, compartir, ubicación y menú de tres rayas. Anota lo que no responda, lleve a otro lado o se vea cortado.
+2. **El recorrido de la cámara** (`app/reforma/escena.js`).
    - Al tocar una opción en el inicio, la cámara baja de la cancha al balón y la sección aparece al llegar. Al volver al inicio, sube. Dura poco más de un segundo.
    - Revisa que no brinque al arrancar ni al terminar, que no se quede en negro, que tocar la pantalla lo adelante y que tocar varias opciones muy rápido no lo trabe.
    - En la página web, entre una sección y otra no hay video: pasan tres franjas de color. En la app la cámara se queda en el pasto.
    - Si la app abre directo en un panel, primero se ve la cancha desde arriba y de ahí baja.
-   - Con «reducir movimiento» activado en el aparato no debe haber recorrido.
+   - Al llegar a cada sección y a cada panel deben verse la portería y el balón completos y con luz, arriba del contenido. En las pantallas de trabajo de los paneles la toma va más chica, junto al título.
+   - El recorrido debe correr completo también con «reducir movimiento», con ahorro de batería y con ahorro de datos. Si el aparato no deja reproducir el video, la página dibuja los mismos cuadros desde `video/cuadros-a.bin` y `cuadros-b.bin`. Pruébalo sobre todo en Chrome de Android.
+   - Fallas a propósito con `tests/vista.html`: la última parte de cada pantalla acepta `p` (no deja correr el video), `r` (red lenta), `d` (ahorro de datos), `n` (no llega el recorrido) y `t` (toque apenas aparece). Ejemplo: `tests/vista.html?p=390x844:web:w/inicio::1::rpt`
 3. **Cada tipo de cuenta.** Entra como liga, como equipo y como jugador. Usa cada sección de su panel: crear, editar y borrar lo que se pueda. Recarga y revisa que se haya guardado.
 4. **Alineación** (`#/muestra/principal/alineacion`).
    - Como administrador: cambia de formación, mueve jugadores con el dedo o el ratón, cambia un jugador por otro, vacía la cancha, restablece posiciones y recarga.
@@ -60,6 +62,8 @@ Haz todo en tres tamaños: celular (390 x 844), tableta (820 x 1180) y computado
 
 ## Lo que no es una falla
 
+- Los espacios de Inscripciones y Patrocinadores que llevan al Facebook de la liga: están listos para que la liga los llene (campos `inscripciones` y `patrocinadores` de `data/liga/reforma.json`).
+- «Reducir movimiento» no quita el recorrido: es a propósito.
 - Datos que la liga todavía no ha publicado: partidos de vuelta, sancionados, plantillas y escudos de los equipos. Donde faltan salen avisos o iniciales.
 - Que se entre sin contraseña con cuentas de prueba, y que el equipo «Equipo de muestra» y sus jugadores no sean reales.
 - Que lo capturado se guarde solo en ese navegador.

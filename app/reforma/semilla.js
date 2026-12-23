@@ -3,7 +3,7 @@
 import { mode, init } from "../cloud.js";
 import { store } from "../util.js";
 import { archivo, slug, SEMBRADO } from "./datos.js";
-import { LIGA, ZONA } from "../config.js";
+import { LIGA, ZONA, MUESTRA } from "../config.js";
 
 const K = "demo-db", EQ = { club_id: "muestra", team_id: "principal" };
 export const ACCESOS = {
@@ -15,7 +15,7 @@ const leer = () => { try { return JSON.parse(localStorage.getItem(K)) || {}; } c
 const guardar = (d) => { try { localStorage.setItem(K, JSON.stringify(d)); } catch (e) { /* sin almacenamiento */ } };
 
 export async function sembrar() {
-  if (mode !== "demo") return;
+  if (mode !== "demo" || !MUESTRA) return;
   const L = await archivo(), d = leer();
   if (d.semilla === L.version) return;
   const no = (k, f) => { d[k] = (d[k] || []).filter((x) => !f(x)); }, sr = (v) => String(v || "").startsWith(SEMBRADO), ya = new Date().toISOString();

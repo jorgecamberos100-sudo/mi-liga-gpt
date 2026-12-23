@@ -1,16 +1,34 @@
 <!doctype html><meta charset="utf-8"><title>Revisión de tamaños</title>
 <style>body{margin:0;background:#777;display:flex;gap:14px;padding:6px;align-items:flex-start}iframe{border:0;background:#000;flex:none}</style>
 <!-- Para revisar varios tamaños juntos: vista.html?p=390x844:web:w/inicio,390x844:app:w/inicio
-     ancho x alto : modo : ruta : bajar tantos píxeles : opción del menú que se toca : congelar a tantos milisegundos del toque
+     ancho x alto : modo : ruta : bajar tantos píxeles : opción del menú que se toca : congelar a tantos milisegundos del toque : fallas
+     fallas (se pueden juntar): p = el celular no deja correr el video · r = red lenta · d = ahorro de datos · n = no llega el recorrido · t = toque apenas aparece · m = marcar en rojo lo que se sale de la pantalla
+     &rol=liga | admin | jugador: entra antes con ese acceso de muestra
      Ejemplo para ver el recorrido a la mitad: vista.html?p=390x844:web:w/inicio::1:500 -->
-<body><script>
-(new URLSearchParams(location.search).get("p") || "390x844:web:w/inicio").split(",").forEach((x) => {
-  const [t, m, r, y, op, ms] = x.split(":"), [w, h] = t.split("x"), f = document.createElement("iframe");
+<body><script type="module">
+const Z = +new URLSearchParams(location.search).get("z"); if (Z) { document.body.style.zoom = Z; document.body.style.flexWrap = "wrap"; } // z=0.5: todo a la mitad, para que quepan más
+const estropear = (v, x) => {
+  if (/p/.test(x)) v.HTMLMediaElement.prototype.play = () => Promise.reject(new v.DOMException("prueba", "NotAllowedError"));
+  if (/d/.test(x)) Object.defineProperty(v.navigator, "connection", { value: { saveData: true } });
+  if (/[rn]/.test(x)) { const f = v.fetch.bind(v); v.fetch = (u, o) => (/video\//.test(u) ? new Promise((ok, no) => v.setTimeout(() => (/n/.test(x) ? no(new Error("prueba")) : f(u, o).then(ok, no)), 3000)) : f(u, o)); }
+};
+const Q = new URLSearchParams(location.search), rol = Q.get("rol");
+if (rol) { // deja sembrada la versión de muestra y entra con ese acceso
+  const f = document.createElement("iframe"); f.style.cssText = "position:fixed;opacity:0"; f.src = "../index.html?modo=web#/w/inicio"; document.body.append(f);
+  for (let i = 0; i < 60; i++) { await new Promise((ok) => setTimeout(ok, 150)); const d = JSON.parse(localStorage.getItem("demo-db") || "null"); if (d && d.semilla) { d.session = "sr-u-" + rol; localStorage.setItem("demo-db", JSON.stringify(d)); break; } }
+  f.remove();
+}
+(Q.get("p") || "390x844:web:w/inicio").split(",").forEach((x) => {
+  const [t, m, r, y, op, ms, mal = ""] = x.split(":"), [w, h] = t.split("x"), f = document.createElement("iframe");
   f.width = w; f.height = h; f.src = "../index.html?modo=" + m + "#/" + r; document.body.append(f);
+  if (mal) { const i = setInterval(() => { const v = f.contentWindow; if (/index/.test(v.location.pathname)) { clearInterval(i); estropear(v, mal); } }, 1); }
+  if (/m/.test(mal)) setTimeout(() => { const v = f.contentWindow, W = v.document.documentElement.clientWidth, dentro = (n) => { for (let e = n.parentElement; e; e = e.parentElement) { const o = v.getComputedStyle(e); if (o.overflowX !== "visible" || o.position === "fixed") return true; } return false; };
+    v.document.querySelectorAll("#app *").forEach((n) => { const b = n.getBoundingClientRect(); if (b.width && (b.right > W + 1 || b.left < -1) && !dentro(n)) n.style.outline = "3px solid red"; if (n.scrollWidth > n.clientWidth + 1 && n.clientWidth && v.getComputedStyle(n).overflowX === "hidden" && n.textContent.trim() && !n.children.length) n.style.outline = "2px dashed yellow"; }); }, 5200);
   if (y) setTimeout(() => f.contentWindow.scrollTo(0, +y), 3500);
-  if (op) setTimeout(() => {
-    const v = f.contentWindow, d = f.contentDocument, a = [...d.querySelectorAll(m === "app" ? ".ap-n a" : ".ops a, .cab-e")].filter((n) => n.offsetParent)[+op]; a.click();
-    if (ms) setTimeout(() => { for (let i = 0; i < 9999; i++) v.clearTimeout(i); d.querySelectorAll("video").forEach((n) => { n.onended = null; n.pause(); }); d.getAnimations().forEach((n) => n.pause()); }, +ms);
-  }, 5000);
+  const tocar = () => {
+    const v = f.contentWindow, d = f.contentDocument, a = [...d.querySelectorAll(m === "app" ? ".ap-n a" : ".ops a, .cab-e")].filter((n) => n.offsetParent)[+op]; if (!a) return setTimeout(tocar, 20); a.click();
+    if (ms) setTimeout(() => { for (let i = 0; i < 9999; i++) { v.clearTimeout(i); v.cancelAnimationFrame(i); } d.querySelectorAll("video").forEach((n) => n.pause()); d.getAnimations().forEach((n) => n.pause()); }, +ms);
+  };
+  if (op) setTimeout(tocar, /t/.test(mal) ? 0 : 5000);
 });
 </script></body>

@@ -1,0 +1,79 @@
+<!doctype html><meta charset="utf-8"><title>puente</title>
+<style>body{margin:0;background:#777;font:14px system-ui}p{margin:4px}iframe{border:0;background:#000}</style><p id="q">esperando</p><iframe id="m" width="390" height="844"></iframe>
+<script type="module">
+const m = document.getElementById("m"), q = document.getElementById("q"), P = (window.__puente = { errores: [], bajadas: [], dialogo: "" });
+const W = () => m.contentWindow, D = () => m.contentDocument, e = (ms) => new Promise((ok) => setTimeout(ok, ms)), N = (t) => (t || "").replace(/\s+/g, " ").trim();
+const txt = (n) => (n.tagName === "INPUT" && /submit|button/.test(n.type) ? n.value : [...n.childNodes].map((c) => (c.nodeType === 3 ? c.data : c.nodeType === 1 && !/^(SCRIPT|STYLE|NOSCRIPT)$/.test(c.tagName) ? txt(c) : "")).join(""));
+const ve = (n) => { const b = n.getBoundingClientRect(), s = W().getComputedStyle(n); return b.width > 0 && b.height > 0 && s.visibility !== "hidden" && s.display !== "none"; };
+const unq = (a) => [...new Set(a)];
+// Selectores: CSS, más :has-text(), :text-is(), :visible, "text=", "nth=" y ">>".
+function css(raices, s) {
+  const re = /:(has-text|text-is)\((['"])((?:(?!\2\)).)*)\2\)|:visible/, k = re.exec(s);
+  const dentro = (c) => unq(raices.flatMap((r) => [...r.querySelectorAll(c)]));
+  if (!k) return dentro(s);
+  const a = s.slice(0, k.index), b = s.slice(k.index + k[0].length), t = k[3] && k[3].replace(/\\(.)/g, "$1");
+  let l = dentro(/[\s>+~]$/.test(a) || !a ? a + "*" : a);
+  l = l.filter((n) => (k[0] === ":visible" ? ve(n) : k[1] === "text-is" ? N(txt(n)) === N(t) : N(txt(n)).toLowerCase().includes(N(t).toLowerCase())));
+  if (!b) return l;
+  if (/^\s/.test(b)) return css(l, b.trim());
+  const r2 = re.exec(b); if (r2 && r2.index === 0) { const x = new Set(css(raices, a + b)); return l.filter((n) => x.has(n)); }
+  const [, c, d] = /^(\S+)(.*)$/.exec(b); l = l.filter((n) => n.matches(c)); return d.trim() ? css(l, d.trim()) : l;
+}
+function texto(raices, t) {
+  const k = /^(['"])(.*)\1$/.exec(t), v = N(k ? k[2] : t), ig = (n) => (k ? N(txt(n)) === v : N(txt(n)).toLowerCase().includes(v.toLowerCase()));
+  return unq(raices.flatMap((r) => [...r.querySelectorAll("body, body *")].filter((n) => !/^(SCRIPT|STYLE|NOSCRIPT|OPTION)$/.test(n.tagName)).concat(r.nodeType === 1 ? [r, ...r.querySelectorAll("*")] : []))).filter((n) => ig(n) && ![...n.children].some(ig));
+}
+function busca(pasos) {
+  let l = [D()];
+  for (const p of pasos) {
+    if (p.nth != null) { l = [l.at(p.nth)].filter(Boolean); continue; }
+    for (const s of p.s.split(/\s*>>\s*/)) { const n = /^nth=(-?\d+)$/.exec(s); l = n ? [l.at(+n[1])].filter(Boolean) : s.startsWith("text=") ? texto(l, s.slice(5)) : css(l, s); }
+    if (p.has) l = l.filter((n) => N(txt(n)).toLowerCase().includes(N(p.has).toLowerCase()));
+  }
+  return l;
+}
+const hasta = async (f, ms, que) => { const t = performance.now(); let u; for (;;) { try { const v = await f(); if (v) return v; } catch (x) { u = x; } if (performance.now() - t > ms) throw new Error("tiempo agotado: " + que + (u ? " · " + u.message : "")); await e(40); } };
+const uno = (d, cond = () => true) => hasta(() => busca(d.sel).find((n, i) => (d.sel.length && i === 0 ? true : true) && cond(n)), d.ms, JSON.stringify(d.sel));
+// Se evalúa desde un guion puesto dentro del marco, para que import('./…') salga de la página y no del puente.
+const ev = async (x, a) => {
+  let c = "return (" + x + "\n)"; try { new (W().Function)("import_", c.replace(/\bimport\(/g, "import_(")); } catch (er) { if (er.name !== "SyntaxError") throw er; c = x; }
+  const n = D().createElement("script"); n.textContent = "window.__ev=function(){" + c + "\n}"; D().documentElement.append(n); n.remove();
+  let v = W().__ev(); if (typeof v === "function") v = v(a); return await v;
+};
+const listo = (n) => ve(n) && !n.disabled && !n.closest("[inert]");
+async function toca(d) {
+  const n = await uno(d, listo); n.scrollIntoView({ block: "center" }); await e(20); let tapa = null;
+  await hasta(() => { const b = n.getBoundingClientRect(), x = D().elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); tapa = x; return !n.isConnected || !x || n.contains(x) || x.contains(n) || (x.closest("label") && x.closest("label").contains(n)); }, Math.min(d.ms, 6000), "algo tapa " + JSON.stringify(d.sel)).catch((er) => { throw new Error(er.message + " · " + (tapa ? tapa.outerHTML.slice(0, 160) : "")); });
+  const b = n.getBoundingClientRect(), o = { bubbles: true, cancelable: true, view: W(), clientX: b.x + b.width / 2, clientY: b.y + b.height / 2, pointerId: 1, isPrimary: true };
+  n.dispatchEvent(new (W().PointerEvent)("pointerdown", o)); n.dispatchEvent(new (W().MouseEvent)("mousedown", o)); if (n.focus) n.focus({ preventScroll: true });
+  n.dispatchEvent(new (W().PointerEvent)("pointerup", o)); n.dispatchEvent(new (W().MouseEvent)("mouseup", o)); n.click();
+}
+const carga = (f) => new Promise((ok) => { m.addEventListener("load", ok, { once: true }); f(); });
+const avisa = (n) => { n.dispatchEvent(new (W().Event)("input", { bubbles: true })); n.dispatchEvent(new (W().Event)("change", { bubbles: true })); };
+const H = {
+  async nueva(d) { await carga(() => { m.src = "about:blank"; }); localStorage.clear(); sessionStorage.clear(); for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); for (const k of await caches.keys()) await caches.delete(k); P.errores.length = 0; P.bajadas.length = 0; m.width = d.w; m.height = d.h; },
+  tam(d) { m.width = d.w; m.height = d.h; },
+  async ir(d) { const u = new URL(d.url, location.origin); let a = null; try { a = new URL(W().location.href); } catch (x) { /* otra */ } if (a && a.pathname === u.pathname && a.search === u.search && u.hash) { W().location.hash = u.hash; await e(30); } else await carga(() => W().location.replace(u.href)); },
+  recarga: () => carga(() => W().location.reload()),
+  toca,
+  async llena(d) { const n = await uno(d, listo); n.focus(); const p = n.tagName === "TEXTAREA" ? W().HTMLTextAreaElement : W().HTMLInputElement; Object.getOwnPropertyDescriptor(p.prototype, "value").set.call(n, d.v); avisa(n); },
+  async elige(d) { const n = await uno(d, (x) => listo(x) && [...x.options].some((o, i) => (d.label != null ? N(o.label) === N(d.label) : d.index != null ? i === d.index : o.value === d.v || N(o.label) === N(d.v)))); const i = [...n.options].findIndex((o, j) => (d.label != null ? N(o.label) === N(d.label) : d.index != null ? j === d.index : o.value === d.v || N(o.label) === N(d.v))); n.selectedIndex = i; avisa(n); },
+  async marca(d) { const n = await uno(d); if (n.checked !== d.v) { if (ve(n)) await toca(d); else n.click(); } if (n.isConnected && n.checked !== d.v) throw new Error("no cambió la casilla"); },
+  async archivos(d) { const n = await uno(d), t = new DataTransfer(); d.fs.forEach((f) => t.items.add(new File([Uint8Array.from(atob(f.b), (c) => c.charCodeAt(0))], f.n, { type: f.t }))); n.files = t.files; avisa(n); },
+  async espera(d) { if (d.estado === "hidden" || d.estado === "detached") return hasta(() => !busca(d.sel).some((n) => d.estado === "detached" || ve(n)), d.ms, "que se quite " + JSON.stringify(d.sel)); await uno(d, d.estado === "attached" ? () => true : ve); },
+  cuenta: (d) => busca(d.sel).length,
+  textos: (d) => busca(d.sel).map((n) => n.innerText),
+  async lee(d) { const n = await uno(d); return d.que === "attr" ? n.getAttribute(d.v) : d.que === "visible" ? ve(n) : n[d.que]; },
+  evalua: (d) => ev(d.x, d.a),
+  funcion: (d) => hasta(async () => !!(await ev(d.x, d.a)), d.ms, d.x).then(() => null),
+  html: () => D().documentElement.outerHTML,
+  baja: async (d) => { await hasta(() => P.bajadas.length, d.ms, "la descarga"); return P.bajadas.shift(); },
+};
+for (;;) {
+  let d; try { const t = await (await fetch("/pb/sigue", { cache: "no-store" })).text(); if (!t) continue; d = JSON.parse(t); } catch (x) { await e(500); continue; }
+  P.dialogo = d.dialogo || ""; q.textContent = d.op + " " + JSON.stringify(d.sel || d.url || d.x || "").slice(0, 160); const r = { id: d.id };
+  try { r.v = await H[d.op](d); if (r.v === undefined) r.v = null; } catch (x) { r.error = x.message; }
+  r.errores = P.errores.splice(0); try { r.url = W().location.href; } catch (x) { r.url = ""; }
+  await fetch("/pb/listo", { method: "POST", body: JSON.stringify(r) });
+}
+</script>

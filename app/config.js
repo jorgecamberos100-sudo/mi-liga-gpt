@@ -13,6 +13,9 @@ export const CLOUD = { alta: false, google: false, ...MARCA.conexion };
 export const LIGA = { id: MARCA.id, carpeta: new URL("../ligas/" + MARCA.id + "/", import.meta.url).href };
 export { MARCA };
 
+// Versión de presentación (url "demo"): deja cargada la liga con sus torneos y tres accesos de muestra. Con las cuentas reales no se usa.
+export const MUESTRA = true;
+
 // Zona horaria de la cancha: en ella se muestran y se capturan las fechas y horas.
 export const ZONA = MARCA.zona;
 

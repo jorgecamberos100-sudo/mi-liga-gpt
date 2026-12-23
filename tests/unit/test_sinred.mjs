@@ -1,0 +1,39 @@
+// La copia para abrir sin internet: que la lista esté completa y que, sin red, conteste con lo guardado.
+import fs from "node:fs"; import path from "node:path"; import vm from "node:vm"; import { fileURLToPath } from "node:url";
+const R = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../.."), src = fs.readFileSync(R + "/sw.js", "utf8");
+let ok = 0, mal = 0; const check = (n, c, i = "") => { c ? ok++ : mal++; if (!c) console.log("  FALLA " + n + " -> " + JSON.stringify(i)); };
+
+// ---- un navegador de mentiras
+const B = "https://liga.prueba/"; let red = true, codigo = 200, pedidos = 0;
+class Resp { constructor(b, o = {}) { this.b = b; this.status = o.status || 200; this.ok = this.status < 400; this.redirected = false; } clone() { return new Resp(this.b, { status: this.status }); } async text() { return String(this.b); } }
+const almacen = new Map();
+const cache = () => { const m = new Map(); return { m, async put(k, r) { m.set(k.url || k, r); }, async match(k) { const r = m.get(k.url || k); return r && r.clone(); }, async keys() { return [...m.keys()]; } }; };
+const caches = { async open(n) { if (!almacen.has(n)) almacen.set(n, cache()); return almacen.get(n); }, async keys() { return [...almacen.keys()]; }, async delete(n) { return almacen.delete(n); } };
+const fetchM = async (q) => {
+  const u = new URL(q.url || q); pedidos++; if (!red) throw new TypeError("Failed to fetch"); if (codigo !== 200) return new Resp("caído", { status: codigo });
+  if (u.origin + "/" !== B) return new Resp("@font-face{src:url(https://fonts.gstatic.com/s/a.woff2);unicode-range: U+0000-00FF}");
+  const f = R + "/" + (u.pathname.slice(1) || "index.html"); return fs.existsSync(f) ? new Resp(fs.readFileSync(f)) : new Resp("no", { status: 404 });
+};
+const oy = {}, self = { registration: { scope: B }, addEventListener: (k, f) => { oy[k] = f; }, skipWaiting() {}, clients: { claim: async () => {} } };
+const ctx = vm.createContext({ self, caches, fetch: fetchM, URL, location: { origin: B.slice(0, -1) }, setTimeout, Promise, Date, console, BASE_: null });
+vm.runInContext(src + "\nself.__base = BASE; self.__despues = DESPUES; self.__cache = CACHE;", ctx);
+
+// ---- la lista
+const base = self.__base; base.concat(self.__despues).forEach((f) => check("existe " + f, fs.existsSync(path.join(R, f === "./" ? "index.html" : f)), f));
+const vistos = new Set(), sigue = (f) => { if (vistos.has(f)) return; vistos.add(f); for (const m of fs.readFileSync(path.join(R, f), "utf8").matchAll(/(?:from\s*|import\s*\(?\s*)["'](\.[^"']+)["']/g)) sigue(path.posix.normalize(path.posix.join(path.posix.dirname(f), m[1]))); };
+sigue("app/main.js"); [...vistos].forEach((f) => check("la lista trae el módulo " + f, base.includes(f), f));
+for (const css of ["styles/app.css", "styles/reforma.css"]) for (const m of fs.readFileSync(path.join(R, css), "utf8").matchAll(/url\(["']?(\.\.\/[^"')]+)/g)) check("la lista trae " + m[1], base.includes(m[1].slice(3)), m[1]);
+
+const L = "ligas/" + /"id": "([^"]+)"/.exec(fs.readFileSync(R + "/app/liga.js", "utf8"))[1] + "/";
+// ---- instalar, cortar la red y volver a abrir
+let p; oy.install({ waitUntil: (x) => { p = x; } }); await p; oy.activate({ waitUntil: (x) => { p = x; } }); await p;
+const pide = async (u, mode = "cors") => { let r; oy.fetch({ request: { url: new URL(u, B).href, method: "GET", mode }, respondWith: (x) => { r = x; } }); return r; };
+check("con red contesta la red", (await pide("app/main.js")).ok);
+red = false;
+for (const u of ["", "?modo=web", "?modo=app", "index.html", "?_vercel_share=x&modo=app"]) { const r = await pide(u, "navigate").catch(() => null); check("sin red abre /" + u, r && /<main id="app"/.test(await r.text()), u); }
+for (const u of ["app/main.js", "styles/reforma.css", L + "liga.json", L + "liga.json?t=123", L + "img/dron.webp", L + "video/cuadros-a.bin"]) { const r = await pide(u).catch(() => null); check("sin red sale " + u, r && r.ok, u); }
+check("sin red sale la letra", (await pide("https://fonts.gstatic.com/s/a.woff2")).ok);
+check("lo que nunca se guardó no se disfraza de página", await pide("img/no-existe.webp").then(() => false, () => true));
+red = true; codigo = 503; check("si el servidor está caído usa la copia", (await pide("?modo=web", "navigate")).ok);
+check("los videos no pasan por aquí", (await pide("video/dron-balon.mp4")) === undefined);
+console.log(`${ok} de ${ok + mal} pruebas pasaron`); process.exit(mal ? 1 : 0);

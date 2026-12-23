@@ -83,10 +83,15 @@ async function getCtx(clubId, teamId) {
 
 // Deja a la vista la pestaña en la que se está, aunque la fila sea más ancha que la pantalla.
 const centrar = () => document.querySelectorAll(".tabbar, .sts, .tts").forEach((n) => { const a = n.querySelector("[aria-current]"); if (a && n.scrollWidth > n.clientWidth) n.scrollLeft = a.offsetLeft - n.offsetLeft - (n.clientWidth - a.offsetWidth) / 2; });
-const route = () => dibujar().then(centrar);
+// En las filas que se deslizan de lado, una flecha en la orilla avisa que hay más.
+const FILAS = ".tabbar, .sts, .tts, .tor ul, .seg-tabs, .mrc, nav.jump";
+const orilla = (n) => { n.classList.toggle("sigue", n.scrollWidth - n.clientWidth - n.scrollLeft > 6); };
+const flechas = () => document.querySelectorAll(FILAS).forEach((n) => { if (!n.dataset.fl) { n.dataset.fl = 1; n.addEventListener("scroll", () => orilla(n), { passive: true }); } orilla(n); });
+addEventListener("resize", flechas); if (document.fonts) document.fonts.ready.then(flechas);
+const route = () => dibujar().then(centrar).then(flechas).then(() => { try { sessionStorage.removeItem("reintento"); } catch (e) { /* sin almacenamiento */ } });
 async function dibujar() {
-  let { club, team, view } = parse();
-  document.body.classList.remove("sitio", "fijo");
+  let { club, team, view } = parse(), abre = null; // abre: quita las franjas cuando la pantalla nueva ya está puesta
+  document.body.classList.remove("sitio", "fijo", "compacta");
   document.body.classList.toggle("modo-app", esApp()); document.body.classList.toggle("modo-web", !esApp());
   try {
     await sembrar();
@@ -96,8 +101,10 @@ async function dibujar() {
       await renderSitio(app, location.hash.replace(/^#\/?/, "").split("/"));
       return;
     }
-    // En la app los paneles también van sobre la cancha: la cámara baja al entrar y sube al volver al inicio.
-    if (esApp() && !["p", "embed", "mi-entrenamiento"].includes(club)) await ir("panel"); else quitar();
+    // Los paneles también van sobre la cancha: la cámara baja al entrar y sube al volver al inicio. En las pantallas de trabajo la toma va más chica.
+    const partes = location.hash.replace(/^#\/?/, "").split("/"), portada = club === "cuenta" || club === "registro" || (club === "liga" ? !partes[2] || partes[2] === "inicio" : view === "inicio");
+    document.body.classList.toggle("compacta", !portada); document.body.classList.remove("con-tm", "en-ini");
+    if (!["p", "embed", "mi-entrenamiento"].includes(club)) abre = await ir("panel"); else quitar();
     // Mi cuenta y panel de liga: rutas propias, fuera de los equipos.
     if (club === "mi-entrenamiento") {
       current = null;
@@ -152,7 +159,7 @@ async function dibujar() {
   } catch (err) {
     app.innerHTML = `<div class="error"><h1>No se pudo abrir</h1><p>Revisa tu conexión a internet y vuelve a abrir la app.</p><button type="button" class="btn" onclick="location.reload()">Intentar de nuevo</button></div>`;
     console.error(err);
-  }
+  } finally { if (abre) abre(); }
 }
 
 window.addEventListener("hashchange", () => { document.getElementById("sheet").hidden = true; route(); });
@@ -163,4 +170,6 @@ if (back && back.back && !location.hash) history.replaceState(null, "", location
 if (esApp() && !location.hash && miPanel()) history.replaceState(null, "", location.pathname + location.search + miPanel());
 route();
 
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).catch(() => {});
+// Se instala cuando la página ya se ve, para no quitarle velocidad a la primera carga.
+const guardarParaSinSenal = () => navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).catch(() => {});
+if ("serviceWorker" in navigator) { if (document.readyState === "complete") guardarParaSinSenal(); else addEventListener("load", guardarParaSinSenal, { once: true }); }

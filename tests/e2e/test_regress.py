@@ -1,22 +1,41 @@
-"""Regresión: Diablos y el club de ejemplo siguen funcionando igual, con y sin cuentas (?demo)."""
+"""Regresión: la página de la liga abre primero y los equipos siguen funcionando igual, con cuentas y sin ellas."""
 import asyncio, sys, os
 sys.path.insert(0, os.path.dirname(__file__))
 from lib import *
 
 async def main():
     p, br, pg = await browser()
-    for base, label in (("http://localhost:8765/", "sin cuentas"), ("http://localhost:8765/?demo", "demo")):
-        await pg.goto(base); await pg.wait_for_selector(".top h1")
-        check(f"[{label}] raíz abre Diablos", "diablos" in pg.url and "CLUB DIABLOS" in (await pg.inner_text(".top h1")).upper())
-        for v, txt in (("inicio", "Próximo"), ("partidos", "Partidos"), ("plantel", "Plantel"), ("alineacion", "Alineación"), ("finanzas", "Finanzas")):
-            await pg.goto(base + f"#/diablos/domingos/{v}"); await pg.wait_for_selector(".tabbar")
-            check(f"[{label}] Diablos {v}", await pg.locator("#view").inner_text() != "")
-        await pg.goto(base + "#/ejemplo/primera/plantel")
+    for base, label in ((S, "sin cuentas"), (R, "presentación")):
+        # la página: portada, torneos y su menú
+        await pg.goto(base + "?modo=web"); await pg.wait_for_selector(".ban .ops")
+        check(f"[{label}] la raíz abre la página de la liga", "LIGA REFORMA" in (await pg.inner_text(".cab-e")).upper())
+        check(f"[{label}] los tres torneos son el menú principal", await pg.locator(".tor li").count() == 3)
+        check(f"[{label}] la portada tiene resultados, inscripciones, categorías y patrocinadores", all([await pg.locator(x).count() for x in ("h2:text-is('Resultados')", ".insc", ".bn", ".patr")]))
+        await pg.click(".ops .op-resultados"); await pg.wait_for_selector("h2:text-is('Filtrar partidos')"); await pg.wait_for_function("!document.body.classList.contains('viajando')")
+        check(f"[{label}] cada torneo tiene su propio menú", await pg.locator(".tm .sts a").count() == 6)
+        for v, txt in (("resumen", "Tabla general"), ("liga", "Tabla general"), ("goleo", "Goleadores"), ("equipos", "8 equipos"), ("sancionados", "Jugadores sancionados")):
+            await pg.goto(base + f"?modo=web#/w/t/primera/{v}"); await pg.wait_for_selector(f"h2:text-is('{txt}')"); check(f"[{label}] 1ra Fuerza: {v}", True)
+        for v in ("torneos", "info", "inscripciones", "patrocinios", "entrar"):
+            await pg.goto(base + f"?modo=web#/w/{v}"); await pg.wait_for_selector(".por-t h1"); check(f"[{label}] página {v}", len(await pg.inner_text("#cu")) > 40)
+        # la app: barra abajo
+        await pg.goto(base + "?modo=app#/w/inicio"); await pg.wait_for_selector(".ap-n")
+        check(f"[{label}] la app lleva su barra y no el encabezado de la página", await pg.locator(".ap-n a").count() == 5 and await pg.locator(".cab").count() == 0)
+        # los equipos
+        for v in ("inicio", "partidos", "plantel", "alineacion", "finanzas"):
+            await pg.goto(base + f"?modo=app#/muestra/principal/{v}"); await pg.wait_for_selector(".tabbar")
+            check(f"[{label}] equipo: {v}", len(await pg.locator("#view").inner_text()) > 20)
+        check(f"[{label}] el equipo conserva sus finanzas de archivo", "$" in await pg.locator("#view").inner_text())
+        await pg.goto(base + "?modo=app#/ejemplo/primera/plantel")
         try: await pg.wait_for_function("getComputedStyle(document.documentElement).getPropertyValue('--ink').trim() === '#0a1428'", timeout=8000); okc = True
         except Exception: okc = False
-        check(f"[{label}] ejemplo con su estética", okc)
-        check(f"[{label}] botón de cuenta {'visible' if 'demo' in base else 'oculto'}", (await pg.locator(".top-acc").count() == 1) == ("demo" in base))
-        await pg.goto(base + "#/diablos/domingos/finanzas"); await pg.wait_for_selector(".tabbar")
-        check(f"[{label}] Diablos conserva sus finanzas de archivo", "$" in await pg.locator("#view").inner_text())
+        check(f"[{label}] otro equipo conserva sus colores", okc)
+        cuentas = base == R
+        check(f"[{label}] botón de cuenta {'visible' if cuentas else 'oculto'}", (await pg.locator(".top-acc:not(.liga)").count() == 1) == cuentas)
+    # accesos de muestra: cada quien llega a lo suyo
+    for rol, señal in (("liga", "h1:has-text('Liga Reforma')"), ("admin", ".cl-who:has-text('Administrador')"), ("jugador", ".cl-who:has-text('Gabo')")):
+        await pg.goto(R + "?modo=web#/w/entrar"); await pg.wait_for_selector(f"[data-rol={rol}]"); await pg.click(f"[data-rol={rol}]")
+        await pg.wait_for_selector(señal); check(f"entra como {rol}", True)
+    texto = (await pg.inner_text("body")).lower()
+    check("nada habla de planes ni de precios de la app", not any(x in texto for x in ("mxn/mes", "equipo pro", "liga pro", "marca blanca")))
     ok = summary(pg); await br.close(); await p.stop(); sys.exit(0 if ok else 1)
 asyncio.run(main())
