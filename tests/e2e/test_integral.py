@@ -21,6 +21,9 @@ async def open_tournament(pg):
     if await pg.locator("button:text-is('Abrir')").count(): await pg.click("button:text-is('Abrir')")
     await pg.wait_for_selector(".cl-who")
 
+async def quedan(pg, n):   # la lista se vuelve a dibujar después del aviso
+    try: await pg.wait_for_function("(n) => [...document.querySelectorAll('button')].filter((b) => b.textContent.trim() === 'Aprobar').length === n", arg=n, timeout=8000)
+    except Exception: pass
 async def main():
     p, br, pg = await browser()
     # 1. cuenta y liga
@@ -70,6 +73,7 @@ async def main():
     await liga(pg); await tab(pg, "Jugadores"); await pg.wait_for_selector("text=Por revisar")
     for n in ["Hugo Paz", "Carlos Soto"]:
         await pg.locator(f".cl-row:has-text('{n}')").locator("button:text-is('Aprobar')").click(); await pg.wait_for_selector("#sheet button[type=submit]"); await pg.click("#sheet button[type=submit]"); await pg.wait_for_selector(f".pl:has-text('{n}')")
+    await quedan(pg, 0)
     check("4. registro en oficina, por enlace y por delegado: tres jugadores activos", await pg.locator("button:text-is('Aprobar')").count() == 0 and await pg.locator(".pl").count() == 3)
     await pg.evaluate("window.__printed = null; window.print = () => { window.__printed = document.getElementById('print-root').innerHTML; }; 0")
     await pg.click("button:text-is('Todo el torneo')"); await pg.wait_for_function("window.__printed"); html = await pg.evaluate("window.__printed")
@@ -90,7 +94,7 @@ async def main():
     # 6. tabla y goleo
     await pg.click("button[role=tab]:text-is('Tabla')"); await pg.wait_for_selector("table.tbl"); rows = await pg.locator("table.tbl tbody tr").all_inner_texts()
     check("6. tabla: Rayos primero con 3 puntos", rows[0].split("\t")[1].startswith("Rayos") and rows[0].split("\t")[-1].strip() == "3", rows)
-    await pg.click("button[role=tab]:text-is('Goleo')"); await pg.wait_for_selector("table.tbl")
+    await pg.click("button[role=tab]:text-is('Goleo')"); await pg.wait_for_selector("table.tbl:has-text('Juan Pérez')")
     check("6. goleo: Juan Pérez con 2", "Juan Pérez" in (g := await pg.inner_text("table.tbl")) and g.strip().endswith("2"), g)
 
     # 7. sanción, objeción y movimiento financiero
