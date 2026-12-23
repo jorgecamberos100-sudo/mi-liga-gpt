@@ -15,6 +15,7 @@ run "Registro único e historial en la base" python3 tests/db/test_historial.py
 run "Formaciones" node tests/unit/test_forms.mjs
 run "Posiciones y goleo" node tests/unit/test_standings.mjs
 run "Registro único" node tests/unit/test_personas.mjs
+run "Código de la credencial" node tests/unit/test_qr.mjs
 run "Saldos y CSV" node tests/unit/test_report.mjs
 run "Lectura de actas" node tests/unit/test_ocr.mjs
 run "Asistente de la liga" node tests/unit/test_chat.mjs

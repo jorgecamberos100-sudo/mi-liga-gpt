@@ -16,6 +16,7 @@ import * as equipos from "./league/equipos.js";
 import * as torneos from "./league/torneos.js";
 import * as sanciones from "./league/sanciones.js";
 import * as finanzas from "./league/finanzas.js";
+import * as verificar from "./verificar.js";
 import * as ajustes from "./league/ajustes.js";
 import * as jugadores from "./league/jugadores.js";
 import * as delegate from "./league/delegate.js";
@@ -60,6 +61,7 @@ export async function renderPlatform(app, [kind, id, sec, parte]) {
   await init();
   if (kind === "registro") { await registro(app, id); wire(app); return; }
   const user = await api.user();
+  if (kind === "v") { document.title = "Revisión en la cancha"; app.innerHTML = shell("Revisión en la cancha", "Credencial de la liga", await verificar.render(id, user)); wire(app); return; }
   if (!user) {
     app.innerHTML = shell("Mi cuenta", "", card(QUIEN[id] ? QUIEN[id][0] : "Entra para organizar", `<p>${QUIEN[id] ? QUIEN[id][1] : "Con tu cuenta administras tu equipo o la liga desde un solo lugar."}</p>${entrarBtns()}`));
   } else if (kind === "mi-historial") {

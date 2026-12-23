@@ -64,6 +64,9 @@ export async function entrarComo(rol) {
   if (location.hash === r) return window.__reload(); location.hash = r; window.__limpia && window.__limpia();
 }
 
+// Entra sin cambiar de pantalla (la revisión de credenciales).
+export async function entrarSinMoverse(rol) { if (mode !== "demo") return; await init(); await sembrar(); const d = leer(); d.session = ACCESOS[rol].id; guardar(d); }
+
 // Si ya entró en este aparato, la ruta de su panel (la app instalada abre directo ahí).
 export function miPanel() {
   if (mode !== "demo") return store("mi-panel") || "";
