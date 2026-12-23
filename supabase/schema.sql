@@ -1239,7 +1239,7 @@ end $$;
 drop function if exists public.record_result(text,uuid,int,int,jsonb,text);
 create or replace function public.record_result(l text, mid uuid, hg int, ag int, events jsonb default '[]', note text default null, hp int default null, ap int default null) returns void
 language plpgsql security definer set search_path = public as $$
-declare cur league_matches; e jsonb; k text; tm uuid; gh int := 0; ga int := 0; cnt int;
+declare cur league_matches; e jsonb; k text; tm uuid; gh int := 0; ga int := 0; cnt int; pid uuid;
 begin
   if not is_league_admin(l, 'results') then raise exception 'Sin permiso'; end if;
   select * into cur from league_matches where id = mid and league_id = l for update;
@@ -1263,7 +1263,8 @@ begin
   select count(*) into cnt from match_events where match_id = mid;
   delete from match_events where match_id = mid;
   for e in select * from jsonb_array_elements(coalesce(events, '[]')) loop
-    insert into match_events (match_id, league_id, team_id, player, kind, n) values (mid, l, (e->>'team')::uuid, left(trim(e->>'player'), 60), e->>'kind', coalesce((e->>'n')::int, 1));
+    pid := event_player((e->>'team')::uuid, e->>'player_id', e->>'player');
+    insert into match_events (match_id, league_id, team_id, player, player_id, kind, n) values (mid, l, (e->>'team')::uuid, left(trim(coalesce(case when nullif(e->>'player_id', '') is not null then (select name from league_players where id = pid) end, e->>'player')), 60), pid, e->>'kind', coalesce((e->>'n')::int, 1));
   end loop;
   update league_matches set status = 'played', home_goals = hg, away_goals = ag, home_pens = hp, away_pens = ap, notes = nullif(left(trim(coalesce(note, '')), 500), ''), updated_by = auth.uid(), updated_at = now() where id = mid;
   perform log_action(l, case when cur.status = 'played' then 'result.correct' else 'result.record' end, jsonb_build_object('match', mid,
@@ -1280,7 +1281,7 @@ begin
   if (select status from tournaments where id = cur.tournament_id) = 'finished' then raise exception 'El torneo ya terminó'; end if;
   if cur.stage = 'knockout' and exists (select 1 from league_matches where tournament_id = cur.tournament_id and stage = 'knockout' and ko_round = cur.ko_round + 1 and ko_slot = (cur.ko_slot + 1) / 2 and status <> 'canceled') then
     raise exception 'La siguiente ronda ya está armada: bórrala para corregir este resultado'; end if;
-  delete from match_events where match_id = mid;
+  delete from match_events where match_id = mid; delete from match_players where match_id = mid;
   update league_matches set status = 'scheduled', home_goals = null, away_goals = null, home_pens = null, away_pens = null, updated_by = auth.uid(), updated_at = now() where id = mid;
   perform log_action(l, 'result.clear', jsonb_build_object('match', mid, 'before', jsonb_build_object('home', cur.home_goals, 'away', cur.away_goals)));
 end $$;
@@ -1295,7 +1296,7 @@ grant execute on function public.create_tournament(text,jsonb), public.update_to
 -- No tienen relación con las suscripciones ni el contrato con la plataforma (tablas subscriptions y league_contracts).
 
 create or replace function public.valid_admin_perms(p text[]) returns boolean language sql immutable as $$
-  select coalesce(p <@ array['teams','tournaments','schedule','results','sanctions','finance','registration','audit','settings']::text[], false) $$;
+  select coalesce(p <@ array['teams','tournaments','schedule','results','sanctions','finance','registration','gate','audit','settings']::text[], false) $$;
 
 create table if not exists public.admin_invites (
   code text primary key,
@@ -1470,6 +1471,8 @@ create table if not exists public.league_movements (
 );
 create index if not exists movements_league on public.league_movements (league_id, paid_on desc);
 
+alter table public.sanctions add column if not exists player_id uuid;             -- a quién, en el padrón (ver «Registro único»)
+create index if not exists sanctions_player on public.sanctions (player_id) where player_id is not null;
 alter table public.sanctions enable row level security; alter table public.disputes enable row level security;
 alter table public.league_charges enable row level security; alter table public.league_movements enable row level security;
 drop policy if exists sanctions_read on public.sanctions; create policy sanctions_read on public.sanctions for select using (is_league_admin(league_id, 'sanctions'));
@@ -1480,7 +1483,7 @@ grant select on public.sanctions, public.disputes, public.league_charges, public
 
 create or replace function public.save_sanction(l text, s jsonb) returns uuid
 language plpgsql security definer set search_path = public as $$
-declare sid uuid := nullif(s->>'id', '')::uuid; cur sanctions; tm tournament_teams; k text := s->>'kind'; cid uuid;
+declare sid uuid := nullif(s->>'id', '')::uuid; cur sanctions; tm tournament_teams; k text := s->>'kind'; cid uuid; pid uuid; pn text := s->>'player';
 begin
   if not is_league_admin(l, 'sanctions') then raise exception 'Sin permiso'; end if;
   if not league_feature(l, 'sanctions') then raise exception 'Tu plan no incluye esa función'; end if;
@@ -1489,15 +1492,17 @@ begin
     if tm.id is null then raise exception 'Equipo no encontrado'; end if;
   end if;
   if sid is null then
-    insert into sanctions (league_id, tournament_id, team_id, player, kind, reason, matches, points, amount, starts_on, ends_on, evidence, created_by)
-    values (l, tm.tournament_id, tm.id, nullif(left(trim(coalesce(s->>'player', '')), 60), ''), k, left(trim(coalesce(s->>'reason', '')), 500), nullif(s->>'matches', '')::int, nullif(s->>'points', '')::int,
+    if tm.id is not null then pid := event_player(tm.id, s->>'player_id', pn); elsif nullif(s->>'player_id', '') is not null then select id into pid from league_players where id::text = s->>'player_id' and league_id = l and status <> 'merged'; if pid is null then raise exception 'Jugador no encontrado'; end if; end if;
+    if nullif(s->>'player_id', '') is not null then select name into pn from league_players where id = pid; end if;
+    insert into sanctions (league_id, tournament_id, team_id, player_id, player, kind, reason, matches, points, amount, starts_on, ends_on, evidence, created_by)
+    values (l, tm.tournament_id, tm.id, pid, nullif(left(trim(coalesce(pn, '')), 60), ''), k, left(trim(coalesce(s->>'reason', '')), 500), nullif(s->>'matches', '')::int, nullif(s->>'points', '')::int,
       nullif(s->>'amount', '')::numeric, nullif(s->>'starts_on', '')::date, nullif(s->>'ends_on', '')::date, nullif(left(trim(coalesce(s->>'evidence', '')), 500), ''), auth.uid()) returning id into sid;
     if k = 'multa' and tm.id is not null and coalesce((s->>'charge')::boolean, false) then
       insert into league_charges (league_id, tournament_id, team_id, concept, amount, sanction_id, created_by)
       values (l, tm.tournament_id, tm.id, left('Multa: ' || trim(s->>'reason'), 80), (s->>'amount')::numeric, sid, auth.uid()) returning id into cid;
       if not league_feature(l, 'league_finance') then raise exception 'Tu plan no incluye esa función'; end if;
     end if;
-    perform log_action(l, 'sanction.create', jsonb_build_object('sanction', sid, 'kind', k, 'team', tm.id, 'player', s->>'player', 'charge', cid));
+    perform log_action(l, 'sanction.create', jsonb_build_object('sanction', sid, 'kind', k, 'team', tm.id, 'player', pn, 'player_id', pid, 'charge', cid));
   else
     select * into cur from sanctions where id = sid and league_id = l for update;
     if cur.id is null then raise exception 'Sanción no encontrada'; end if;
@@ -1675,7 +1680,9 @@ create table if not exists public.league_players (
   check (birth_date is not null or doc_norm is not null)      -- identidad mínima para no duplicar
 );
 create unique index if not exists lp_doc on public.league_players (league_id, doc_norm) where doc_norm is not null;
-create unique index if not exists lp_name on public.league_players (league_id, norm, birth_date) where birth_date is not null;
+drop index if exists public.lp_name;                                          -- antes no dejaba registrar a dos personas con el mismo nombre y la misma fecha; ahora decide el encargado (ver «Registro único»)
+create index if not exists lp_name_birth on public.league_players (league_id, norm, birth_date);
+create index if not exists lp_birth on public.league_players (league_id, birth_date);
 create index if not exists lp_search on public.league_players (league_id, norm);
 
 create table if not exists public.player_registrations (
@@ -1775,7 +1782,7 @@ begin
   if not rate_ok('training-id', client_key(), 30, 600) then return jsonb_build_object('error', 'rate'); end if;
   if p is null or jsonb_typeof(p) <> 'object' or length(p::text) > 1000 then return jsonb_build_object('error', 'data'); end if;
   if (p->>'name') is null or (p->>'birth_date') !~ '^\d{4}-\d{2}-\d{2}$' then return jsonb_build_object('error', 'not_found'); end if;
-  select * into pl from league_players where league_id = l and norm = norm_name(p->>'name') and birth_date = (p->>'birth_date')::date and status = 'active';
+  select * into pl from league_players where league_id = l and norm = norm_name(p->>'name') and birth_date = (p->>'birth_date')::date and status = 'active' and (select count(*) from league_players where league_id = l and norm = norm_name(p->>'name') and birth_date = (p->>'birth_date')::date and status = 'active') = 1;
   if pl.id is null then return jsonb_build_object('error', 'not_found'); end if;
   select tt.name into team from player_registrations pr join tournament_teams tt on tt.id = pr.team_id where pr.player_id = pl.id and pr.status = 'active' order by pr.created_at desc limit 1;
   select * into prof from player_training_profiles where league_id = l and player_id = pl.id;
@@ -1795,7 +1802,7 @@ begin
   if not rate_ok('training-save', client_key(), 30, 600) then return jsonb_build_object('error', 'rate'); end if;
   if p is null or jsonb_typeof(p) <> 'object' or length(p::text) > 25000 then return jsonb_build_object('error', 'data'); end if;
   if (p->>'name') is null or (p->>'birth_date') !~ '^\d{4}-\d{2}-\d{2}$' then return jsonb_build_object('error', 'not_found'); end if;
-  select * into pl from league_players where league_id = l and norm = norm_name(p->>'name') and birth_date = (p->>'birth_date')::date and status = 'active';
+  select * into pl from league_players where league_id = l and norm = norm_name(p->>'name') and birth_date = (p->>'birth_date')::date and status = 'active' and (select count(*) from league_players where league_id = l and norm = norm_name(p->>'name') and birth_date = (p->>'birth_date')::date and status = 'active') = 1;
   if pl.id is null then return jsonb_build_object('error', 'not_found'); end if;
   prof := p->'profile'; plan := p->'plan'; h := p->>'hash';
   bad := training_check(prof, plan, h);
@@ -1847,28 +1854,7 @@ create policy pphotos_update on storage.objects for update using (bucket_id = 'p
 drop policy if exists pphotos_read on storage.objects;
 create policy pphotos_read on storage.objects for select using (bucket_id = 'player-photos' and is_league_admin((storage.foldername(name))[1], 'registration'));
 
--- Encuentra o crea al jugador del padrón. Mismo documento, o mismo nombre y fecha de nacimiento = la misma persona (no se duplica).
-drop function if exists public.upsert_player(text,jsonb,text);
-create or replace function public.upsert_player(l text, p jsonb, st text, p_update boolean default true) returns uuid
-language plpgsql security definer set search_path = public as $$
-declare r jsonb := reg_rules(l); nm text := left(trim(coalesce(p->>'name', '')), 80); bd date := nullif(p->>'birth_date', '')::date; dn text := nullif(upper(regexp_replace(coalesce(p->>'doc_id', ''), '[^A-Za-z0-9]', '', 'g')), ''); pid uuid;
-begin
-  if length(nm) < 2 then raise exception 'Escribe el nombre del jugador'; end if;
-  if r->>'doc' = 'required' and dn is null then raise exception 'Esta liga pide documento de identidad'; end if;
-  if r->>'doc' = 'off' then dn := null; end if;
-  if bd is null then raise exception 'Indica la fecha de nacimiento'; end if;
-  select id into pid from league_players where league_id = l and ((dn is not null and doc_norm = dn) or (norm = norm_name(nm) and birth_date = bd)) limit 1;
-  if pid is not null then
-    if p_update then
-      update league_players set doc_id = coalesce(doc_id, case when dn is not null then left(trim(p->>'doc_id'), 30) end), doc_norm = coalesce(doc_norm, dn), birth_date = coalesce(birth_date, bd), updated_at = now() where id = pid;
-    end if;
-    return pid;
-  end if;
-  insert into league_players (league_id, name, norm, birth_date, doc_id, doc_norm, status, created_by)
-  values (l, nm, norm_name(nm), bd, case when dn is not null then left(trim(p->>'doc_id'), 30) end, dn, st, auth.uid()) returning id into pid;
-  return pid;
-end $$;
-revoke all on function public.upsert_player(text,jsonb,text,boolean) from public, anon, authenticated;
+-- Encontrar o crear al jugador del padrón: upsert_player, en «Registro único e historial de cada jugador».
 
 -- Reglas para activar a un jugador en un equipo.
 create or replace function public.check_can_activate(l text, pid uuid, rid uuid default null) returns void
@@ -1970,7 +1956,7 @@ begin
     if not league_feature(tt.league_id, 'registration') then raise exception 'Tu plan no incluye esa función'; end if;
     if (select status from tournaments where id = tt.tournament_id) = 'finished' then raise exception 'El torneo ya terminó'; end if;
     cons := consent_check(tt.league_id, p, 'delegate');
-    pid := upsert_player(tt.league_id, p, 'pending', false);
+    pid := upsert_player(tt.league_id, p, 'pending', false, tt.id);
     rid := add_registration(tt.league_id, tt, pid, null, st, 'delegate', cons);
     perform log_action(tt.league_id, 'player.submit', jsonb_build_object('player', pid, 'registration', rid, 'team', tt.id, 'via', 'delegate'));
   exception when others then
@@ -2040,7 +2026,7 @@ begin
   if tt.id is null or (select status from tournaments where id = tt.tournament_id) = 'finished' then return jsonb_build_object('error', 'invalid'); end if;
   begin
     cons := consent_check(rl.league_id, p, 'link');
-    pid := upsert_player(rl.league_id, p, 'pending', false);
+    pid := upsert_player(rl.league_id, p, 'pending', false, tt.id);
     if conflict_msg(tt.tournament_id, pid) is not null then
       -- Ya inscrito en este torneo: se responde igual que un registro normal (no se revela nada) y la liga lo ve en la bitácora.
       perform log_action(rl.league_id, 'player.submit_duplicate', jsonb_build_object('player', pid, 'team', tt.id, 'via', 'link', 'code_end', right(rl.code, 4)));
@@ -2063,6 +2049,7 @@ begin
   select * into r from player_registrations where id = rid and league_id = l and status = 'pending' for update;
   if r.id is null then raise exception 'ya no está pendiente'; end if;
   if approve then
+    if open_doubt(l, r.player_id) then raise exception 'Primero di si es la misma persona'; end if;
     perform check_can_activate(l, r.player_id);
     if num is not null and exists (select 1 from player_registrations where team_id = r.team_id and number = num and status = 'active') then raise exception 'Ese número ya lo usa otro jugador del equipo'; end if;
     update player_registrations set status = 'active', number = num, decided_by = auth.uid(), decided_at = now() where id = rid;
@@ -2093,14 +2080,16 @@ language plpgsql security definer set search_path = public as $$
 declare cur league_players; nm text; dn text; ph text := nullif(p->>'photo_path', '');
 begin
   if not is_league_admin(l, 'registration') then raise exception 'Sin permiso'; end if;
-  select * into cur from league_players where id = pid and league_id = l for update;
+  select * into cur from league_players where id = pid and league_id = l and status <> 'merged' for update;
   if cur.id is null then raise exception 'Jugador no encontrado'; end if;
   nm := case when p ? 'name' then left(trim(p->>'name'), 80) else cur.name end;
   dn := case when p ? 'doc_id' then nullif(upper(regexp_replace(coalesce(p->>'doc_id', ''), '[^A-Za-z0-9]', '', 'g')), '') else cur.doc_norm end;
   if ph is not null and ph !~ ('^' || l || '/[0-9a-f-]{36}/[A-Za-z0-9._-]+$') then raise exception 'Datos no válidos'; end if;
+  if exists (select 1 from player_match(l, nm, case when p ? 'birth_date' then nullif(p->>'birth_date', '')::date else cur.birth_date end, dn, pid) m where m.level in ('exact','twin') and not exists (select 1 from player_distinct where a = least(pid, m.player_id) and b = greatest(pid, m.player_id)))
+    then raise exception 'Ya existe un jugador con esos datos'; end if;
   begin
     update league_players set name = nm, norm = norm_name(nm), birth_date = case when p ? 'birth_date' then nullif(p->>'birth_date', '')::date else birth_date end,
-      doc_id = case when p ? 'doc_id' then nullif(left(trim(p->>'doc_id'), 30), '') else doc_id end, doc_norm = dn, photo_path = coalesce(ph, photo_path), updated_at = now() where id = pid;
+      doc_id = case when p ? 'doc_id' then nullif(left(trim(p->>'doc_id'), 30), '') else doc_id end, doc_norm = dn, doc_dup = case when p ? 'doc_id' then false else doc_dup end, photo_path = coalesce(ph, photo_path), updated_at = now() where id = pid;
   exception when unique_violation then raise exception 'Ya existe un jugador con esos datos';
   end;
   perform log_action(l, 'player.update', jsonb_build_object('player', pid, 'before', jsonb_build_object('name', cur.name, 'birth_date', cur.birth_date, 'doc', cur.doc_norm is not null, 'photo', cur.photo_path is not null),
@@ -2250,7 +2239,7 @@ begin
         'home_id', m.home_id, 'away_id', m.away_id, 'status', m.status, 'home_goals', m.home_goals, 'away_goals', m.away_goals,
         'stage', m.stage, 'group_label', m.group_label, 'ko_round', m.ko_round, 'ko_slot', m.ko_slot, 'home_pens', m.home_pens, 'away_pens', m.away_pens) order by m.starts_at nulls last, m.round)
       from league_matches m where m.tournament_id = tid), '[]'),
-    'events', coalesce((select jsonb_agg(jsonb_build_object('match_id', e.match_id, 'team_id', e.team_id, 'kind', e.kind, 'n', e.n,
+    'events', coalesce((select jsonb_agg(jsonb_build_object('match_id', e.match_id, 'team_id', e.team_id, 'kind', e.kind, 'n', e.n, 'pk', case when nm <> 'off' and e.kind = 'goal' then left(md5(e.player_id::text), 10) end,
         'player', case when e.kind = 'goal' and nm = 'full' then e.player when e.kind = 'goal' and nm = 'initials' then short_name(e.player) else '' end))
       from match_events e join league_matches m on m.id = e.match_id where m.tournament_id = tid and e.kind in ('goal','yellow','red')), '[]'),
     'adjust', coalesce((select jsonb_agg(jsonb_build_object('team_id', team_id, 'points', pts)) from (select team_id, sum(points)::int as pts from sanctions where tournament_id = tid and kind = 'puntos' and status <> 'revoked' group by team_id) s), '[]'),
@@ -2346,6 +2335,7 @@ begin
   select * into m from league_matches where id = a.match_id for update;
   if m.status = 'played' then raise exception 'Ese partido ya tiene resultado'; end if;
   perform record_result(l, a.match_id, (d->>'hg')::int, (d->>'ag')::int, coalesce(d->'events', '[]'), d->>'note', nullif(d->>'hp', '')::int, nullif(d->>'ap', '')::int);
+  if jsonb_typeof(d->'played') = 'object' then perform set_match_players(l, a.match_id, x.key::uuid, x.value) from jsonb_each(d->'played') x; end if;   -- quiénes jugaron, si se marcó
   update acta_uploads set status = 'confirmed', decided_by = auth.uid(), decided_at = now() where id = aid;
   perform log_action(l, 'acta.confirm', jsonb_build_object('acta', aid, 'match', a.match_id, 'engine', a.engine));
 end $$;
@@ -2497,11 +2487,13 @@ language plpgsql security definer set search_path = public as $$
 declare pl league_players;
 begin
   if not is_league_admin(l, 'registration') then raise exception 'Sin permiso'; end if;
-  select * into pl from league_players where id = pid and league_id = l for update;
+  select * into pl from league_players where id = pid and league_id = l and status <> 'merged' for update;
   if pl.id is null then raise exception 'Jugador no encontrado'; end if;
   update player_registrations set status = 'removed', note = 'Datos eliminados a petición', consent = null where player_id = pid and status in ('pending','active');
   update player_registrations set consent = null where player_id = pid;
-  update league_players set name = 'Jugador eliminado', norm = 'eliminado-' || pid::text, birth_date = null, doc_id = null, doc_norm = 'ELIM' || replace(pid::text, '-', ''), photo_path = null, status = 'inactive', updated_at = now() where id = pid;
+  update league_players set name = 'Jugador eliminado', norm = 'eliminado-' || pid::text, birth_date = null, doc_id = null, doc_norm = 'ELIM' || replace(pid::text, '-', ''), doc_dup = false, photo_path = null, status = 'inactive', id_kind = null, id_checked_at = null, id_checked_by = null, updated_at = now() where id = pid;
+  delete from player_merges where pid in (keep_id, gone_id); delete from gate_looks where player_id = pid;
+  update league_players set name = 'Jugador eliminado', norm = 'eliminado-' || id::text, birth_date = null, doc_id = null, doc_norm = 'ELIM' || replace(id::text, '-', ''), doc_dup = false, photo_path = null, photo_new = null where merged_into = pid;
   perform log_action(l, 'player.forget', jsonb_build_object('player', pid));
   return pl.photo_path;
 end $$;
@@ -2575,6 +2567,8 @@ begin
     and exists (select 1 from player_registrations pr join tournament_teams tt on tt.id = pr.team_id join league_teams lt on lt.id = tt.link_id and lt.club_id = c and lt.team_id = t and lt.status = 'approved'
                 where pr.player_id = lp.id and pr.status in ('pending','active'));
   if pid is null then return jsonb_build_object('error', 'not_found'); end if;
+  if exists (select 1 from league_players lp join player_registrations pr on pr.player_id = lp.id and pr.status in ('pending','active') join tournament_teams tt on tt.id = pr.team_id join league_teams lt on lt.id = tt.link_id and lt.club_id = c and lt.team_id = t and lt.status = 'approved'
+    where lp.league_id = l and lp.norm = norm_name(nm) and lp.birth_date = bd and lp.id <> pid) then return jsonb_build_object('error', 'twins'); end if;   -- dos con el mismo nombre y fecha en el equipo: los une su administrador
   if exists (select 1 from roster_links where league_id = l and club_id = c and team_id = t and player_id = pid and member_player <> mp) then return jsonb_build_object('error', 'taken'); end if;
   insert into roster_links (league_id, player_id, club_id, team_id, member_player, linked_by) values (l, pid, c, t, mp, auth.uid())
     on conflict (league_id, club_id, team_id, member_player) do update set player_id = excluded.player_id, linked_by = excluded.linked_by, created_at = now();
@@ -2641,6 +2635,488 @@ begin
 end $$;
 grant execute on function public.photo_rosters(text,text,text), public.link_roster(text,text,text,text,text,date), public.delegate_link(text,text,uuid,text),
   public.share_player_photo(text,text,text,text,text), public.decide_player_photo(text,uuid,boolean) to authenticated;
+
+-- =====================================================================================================
+-- Registro único e historial de cada jugador.
+-- Cada persona es un solo registro en la liga, aunque otra se llame igual o haya nacido el mismo día. Ante la duda no se mezcla ni se duplica en
+-- silencio: el encargado decide, y su decisión queda guardada para no volver a preguntarle. Nada se borra: la baja, la unión y su reversa se conservan.
+-- =====================================================================================================
+alter table public.league_players drop constraint if exists league_players_status_check;
+alter table public.league_players add constraint league_players_status_check check (status in ('pending','active','inactive','merged'));
+alter table public.league_players add column if not exists merged_into uuid references public.league_players(id);      -- se unió a este otro registro
+alter table public.league_players add column if not exists doc_dup boolean not null default false;                    -- mandó un documento que ya es de otro jugador
+alter table public.league_players add column if not exists id_kind text check (id_kind is null or id_kind in ('ine','pasaporte','licencia','escolar','acta','otra'));
+alter table public.league_players add column if not exists id_checked_at timestamptz;                                 -- la liga comparó su identificación con su cara y su foto
+alter table public.league_players add column if not exists id_checked_by uuid references auth.users(id) on delete set null;
+alter table public.player_registrations add column if not exists token text not null default substr(md5(gen_random_uuid()::text || gen_random_uuid()::text), 1, 20);   -- lo que lleva el código de su credencial
+create unique index if not exists pr_token on public.player_registrations (token);
+create index if not exists lp_merged on public.league_players (merged_into) where merged_into is not null;
+create index if not exists pr_player on public.player_registrations (player_id);
+create index if not exists me_player on public.match_events (player_id) where player_id is not null;
+
+-- Quién jugó cada partido.
+create table if not exists public.match_players (
+  match_id uuid not null references public.league_matches(id) on delete cascade,
+  player_id uuid not null references public.league_players(id),
+  team_id uuid not null references public.tournament_teams(id),
+  league_id text not null references public.leagues(id) on delete cascade,
+  primary key (match_id, player_id)
+);
+create index if not exists mp_player on public.match_players (player_id);
+-- «Son dos personas distintas»: la decisión del encargado, para no volver a preguntar.
+create table if not exists public.player_distinct (
+  a uuid not null references public.league_players(id) on delete cascade, b uuid not null references public.league_players(id) on delete cascade,
+  league_id text not null references public.leagues(id) on delete cascade,
+  decided_by uuid references auth.users(id) on delete set null, at timestamptz not null default now(),
+  primary key (a, b), check (a < b)
+);
+-- Uniones de registros, con lo necesario para deshacerlas.
+create table if not exists public.player_merges (
+  id uuid primary key default gen_random_uuid(),
+  league_id text not null references public.leagues(id) on delete cascade,
+  keep_id uuid not null references public.league_players(id), gone_id uuid not null references public.league_players(id),
+  moved jsonb not null, merged_by uuid references auth.users(id) on delete set null, at timestamptz not null default now(),
+  undone_by uuid references auth.users(id) on delete set null, undone_at timestamptz
+);
+-- Quién abrió qué credencial en la cancha. La foto se puede ver durante 10 minutos después de escanear, y solo por esa cuenta.
+create table if not exists public.gate_looks (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  player_id uuid not null references public.league_players(id) on delete cascade,
+  league_id text not null references public.leagues(id) on delete cascade, at timestamptz not null default now()
+);
+create index if not exists gate_user on public.gate_looks (user_id, player_id, at desc);
+alter table public.match_players enable row level security; alter table public.player_distinct enable row level security;
+alter table public.player_merges enable row level security; alter table public.gate_looks enable row level security;
+revoke all on public.match_players, public.player_distinct, public.player_merges, public.gate_looks from anon, authenticated;
+drop policy if exists mp_read on public.match_players; create policy mp_read on public.match_players for select using (is_league_admin(league_id));
+grant select on public.match_players to authenticated;
+
+create or replace function public.doc_key(x text) returns text language sql immutable as $$
+  select nullif(upper(regexp_replace(coalesce(x, ''), '[^A-Za-z0-9]', '', 'g')), '') $$;
+
+-- Qué tan probable es que dos registros sean la misma persona (nombre ya normalizado, nacimiento y documento de cada uno):
+--   sure = mismo documento y algo más coincide · doc = mismo documento pero nada más coincide · exact = mismo nombre y nacimiento
+--   twin = mismo nombre y nacimiento, documentos distintos · name = mismo nombre, otra fecha · birth = misma fecha y un nombre dentro del otro
+create or replace function public.person_level(n1 text, b1 date, d1 text, n2 text, b2 date, d2 text) returns text
+language sql immutable as $$
+  select case
+    when d1 is not null and d1 = d2 then case when n1 = n2 or b1 = b2 or split_part(n1, ' ', 1) = split_part(n2, ' ', 1) then 'sure' else 'doc' end
+    when n1 = n2 and b1 = b2 then case when d1 is not null and d2 is not null then 'twin' else 'exact' end
+    when n1 = n2 then 'name'
+    when b1 = b2 and least(cardinality(string_to_array(n1, ' ')), cardinality(string_to_array(n2, ' '))) >= 2
+      and (string_to_array(n1, ' ') <@ string_to_array(n2, ' ') or string_to_array(n2, ' ') <@ string_to_array(n1, ' ')) then 'birth' end $$;
+create or replace function public.level_rank(x text) returns int language sql immutable as $$ select array_position(array['sure','doc','exact','twin','birth','name'], x) $$;
+
+-- A quién se parece una persona dentro de la liga. Los registros ya unidos también cuentan (llevan a su registro vigente): un nombre o documento anterior lo sigue identificando.
+create or replace function public.player_match(l text, nm text, bd date, dn text, skip uuid default null) returns table (player_id uuid, level text)
+language sql stable security definer set search_path = public as $$
+  select distinct on (r) r, lv from (
+    select coalesce(lp.merged_into, lp.id) as r, person_level(norm_name(nm), bd, dn, lp.norm, lp.birth_date, coalesce(lp.doc_norm, case when lp.doc_dup then doc_key(lp.doc_id) end)) as lv
+    from league_players lp where lp.league_id = l and lp.norm not like 'eliminado-%' and (lp.norm = norm_name(nm) or lp.birth_date = bd or lp.doc_norm = dn or lp.doc_dup)) x
+  where lv is not null and r is distinct from skip order by r, level_rank(lv) $$;
+revoke all on function public.doc_key(text), public.person_level(text,date,text,text,date,text), public.level_rank(text), public.player_match(text,text,date,text,uuid) from public, anon, authenticated;
+
+create or replace function public.mark_distinct(l text, x uuid, y uuid) returns void language sql security definer set search_path = public as $$
+  insert into player_distinct (a, b, league_id, decided_by) select least(x, y), greatest(x, y), l, auth.uid() where x <> y on conflict do nothing $$;
+-- ¿Este registro espera que el encargado diga si es la misma persona que otro?
+create or replace function public.open_doubt(l text, pid uuid) returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from league_players p, player_match(l, p.name, p.birth_date, coalesce(p.doc_norm, case when p.doc_dup then doc_key(p.doc_id) end), p.id) m
+    where p.id = pid and p.league_id = l and m.level in ('sure','doc','exact','twin') and not exists (select 1 from player_distinct where a = least(pid, m.player_id) and b = greatest(pid, m.player_id))) $$;
+revoke all on function public.mark_distinct(text,uuid,uuid), public.open_doubt(text,uuid) from public, anon, authenticated;
+
+-- Encuentra o crea al jugador del padrón.
+--   En oficina (p_update): con duda se detiene, y quien registra dice quién es con p.same = <registro> o p.same = 'new' (es otra persona).
+--   Por delegado o enlace: nadie de fuera se entera de la duda. Se crea aparte y la liga decide antes de aprobarlo.
+drop function if exists public.upsert_player(text,jsonb,text,boolean);
+create or replace function public.upsert_player(l text, p jsonb, st text, p_update boolean default true, tt uuid default null) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare r jsonb := reg_rules(l); nm text := left(trim(coalesce(p->>'name', '')), 80); bd date := nullif(p->>'birth_date', '')::date; dn text := doc_key(p->>'doc_id'); pid uuid; same text; cur league_players; m record; taken boolean := false;
+begin
+  if length(nm) < 2 then raise exception 'Escribe el nombre del jugador'; end if;
+  if r->>'doc' = 'required' and dn is null then raise exception 'Esta liga pide documento de identidad'; end if;
+  if r->>'doc' = 'off' then dn := null; end if;
+  if bd is null then raise exception 'Indica la fecha de nacimiento'; end if;
+  perform pg_advisory_xact_lock(hashtext(l || norm_name(nm)));                  -- dos altas del mismo nombre a la vez se revisan una tras otra
+  same := case when p_update then nullif(p->>'same', '') end;
+  select player_id into pid from player_match(l, nm, bd, dn) where level = 'sure' limit 1;
+  if same is not null and same <> 'new' then
+    if same !~ '^[0-9a-f-]{36}$' then raise exception 'Jugador no encontrado'; end if;
+    if pid is not null and pid <> same::uuid then raise exception 'Ese documento ya es de otro jugador'; end if;
+    pid := same::uuid;
+  elsif same = 'new' and dn is not null and exists (select 1 from league_players where league_id = l and doc_norm = dn) then raise exception 'Ese documento ya es de otro jugador'; end if;
+  if pid is null and same is null then
+    if p_update then
+      if exists (select 1 from player_match(l, nm, bd, dn) where level in ('doc','exact','twin')) then raise exception 'Posible duplicado: di si es la misma persona'; end if;
+    else   -- el mismo equipo que ya lo había mandado: es él, sin preguntar
+      select x.player_id into pid from player_match(l, nm, bd, dn) x where x.level = 'exact' and exists (select 1 from player_registrations pr join tournament_teams a on a.id = pr.team_id join tournament_teams b on b.id = tt
+        where pr.player_id = x.player_id and (a.id = b.id or a.link_id = b.link_id)) and (select count(*) from player_match(l, nm, bd, dn) where level in ('exact','twin')) = 1;
+    end if;
+  end if;
+  if pid is not null then
+    select * into cur from league_players where id = pid and league_id = l and status <> 'merged' and norm not like 'eliminado-%' for update;
+    if cur.id is null then raise exception 'Jugador no encontrado'; end if;
+    if same is not null and dn is not null and cur.doc_norm is not null and cur.doc_norm <> dn then raise exception 'El documento no coincide con el que tiene ese jugador'; end if;
+    if p_update then
+      update league_players set doc_id = coalesce(doc_id, case when dn is not null then left(trim(p->>'doc_id'), 30) end), doc_norm = coalesce(doc_norm, dn), birth_date = coalesce(birth_date, bd), updated_at = now() where id = pid;
+    end if;
+    return pid;
+  end if;
+  taken := dn is not null and exists (select 1 from league_players where league_id = l and doc_norm = dn);
+  insert into league_players (league_id, name, norm, birth_date, doc_id, doc_norm, doc_dup, status, created_by)
+  values (l, nm, norm_name(nm), bd, case when dn is not null then left(trim(p->>'doc_id'), 30) end, case when not taken then dn end, taken, st, auth.uid()) returning id into pid;
+  if same = 'new' then for m in select player_id from player_match(l, nm, bd, dn, pid) loop perform mark_distinct(l, pid, m.player_id); end loop; end if;
+  return pid;
+end $$;
+revoke all on function public.upsert_player(text,jsonb,text,boolean,uuid) from public, anon, authenticated;
+
+-- Antes de registrar en oficina: a quién se parece, con lo que ayuda a reconocerlo.
+create or replace function public.player_candidates(l text, p jsonb) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not is_league_admin(l, 'registration') then raise exception 'Sin permiso'; end if;
+  return coalesce((select jsonb_agg(jsonb_build_object('id', lp.id, 'name', lp.name, 'birth_date', lp.birth_date, 'photo_path', lp.photo_path, 'status', lp.status, 'level', m.level,
+      'teams', (select jsonb_agg(t order by at desc) from (select tt.name || coalesce(' · ' || tn.season, '') as t, max(pr.created_at) as at from player_registrations pr join tournament_teams tt on tt.id = pr.team_id join tournaments tn on tn.id = pr.tournament_id
+        where pr.player_id = lp.id and pr.status in ('active','removed') group by 1 order by 2 desc limit 3) z)) order by level_rank(m.level), lp.created_at)
+    from player_match(l, p->>'name', nullif(p->>'birth_date', '')::date, case when reg_rules(l)->>'doc' <> 'off' then doc_key(p->>'doc_id') end) m join league_players lp on lp.id = m.player_id where lp.status <> 'merged'), '[]');
+end $$;
+
+-- Todas las dudas abiertas de la liga: parejas de registros que podrían ser la misma persona y nadie ha decidido.
+create or replace function public.player_doubts(l text) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not is_league_admin(l, 'registration') then raise exception 'Sin permiso'; end if;
+  return coalesce((select jsonb_agg(jsonb_build_object('a', x.a, 'b', x.b, 'level', x.lv) order by level_rank(x.lv), x.at desc) from (
+    select p.id as a, m.player_id as b, m.level as lv, p.created_at as at from league_players p, player_match(l, p.name, p.birth_date, coalesce(p.doc_norm, case when p.doc_dup then doc_key(p.doc_id) end), p.id) m
+    join league_players q on q.id = m.player_id and q.status <> 'merged'
+    where p.league_id = l and p.status <> 'merged' and p.norm not like 'eliminado-%' and (p.created_at, p.id) > (q.created_at, q.id)   -- a = el más nuevo
+      and not exists (select 1 from player_distinct where player_distinct.a = least(p.id, m.player_id) and player_distinct.b = greatest(p.id, m.player_id))) x), '[]');
+end $$;
+create or replace function public.players_distinct(l text, x uuid, y uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not is_league_admin(l, 'registration') then raise exception 'Sin permiso'; end if;
+  if x = y or (select count(*) from league_players where league_id = l and id in (x, y)) <> 2 then raise exception 'Jugador no encontrado'; end if;
+  perform mark_distinct(l, x, y); perform log_action(l, 'player.distinct', jsonb_build_object('player', x, 'other', y));
+end $$;
+
+-- Une dos registros de la misma persona. Todo lo del segundo pasa al primero; el segundo no se borra: queda apuntando al vigente y se puede deshacer.
+create or replace function public.merge_players(l text, keep uuid, gone uuid) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare k league_players; g league_players; r player_registrations; o player_registrations; closed jsonb := '[]'; mv jsonb; mid uuid; F text[] := array['birth_date','doc_id','doc_norm','photo_path','photo_src','photo_new','status']; after jsonb;
+begin
+  if not is_league_admin(l, 'registration') then raise exception 'Sin permiso'; end if;
+  if keep = gone then raise exception 'Datos no válidos'; end if;
+  perform 1 from league_players where league_id = l and id in (keep, gone) order by id for update;
+  select * into k from league_players where id = keep and league_id = l and status <> 'merged' and norm not like 'eliminado-%'; select * into g from league_players where id = gone and league_id = l and status <> 'merged' and norm not like 'eliminado-%';
+  if k.id is null or g.id is null then raise exception 'Jugador no encontrado'; end if;
+  if exists (select 1 from match_players x join match_players y on y.match_id = x.match_id and y.player_id = gone where x.player_id = keep) then raise exception 'Los dos jugaron el mismo partido: no pueden ser la misma persona'; end if;
+  -- Un jugador solo está en un equipo por torneo: lo repetido en el mismo equipo se cierra; en equipos distintos primero se resuelve cuál.
+  for r in select * from player_registrations where player_id = gone and status in ('pending','active') loop
+    select * into o from player_registrations where player_id = keep and tournament_id = r.tournament_id and status in ('pending','active');
+    if o.id is null then continue; end if;
+    if o.team_id <> r.team_id then raise exception '%', conflict_msg(r.tournament_id, keep); end if;
+    if o.status = 'pending' and r.status = 'active' then select o.* into r; end if;     -- se queda el activo
+    closed := closed || jsonb_build_array(jsonb_build_object('id', r.id, 'status', r.status, 'note', r.note));
+    update player_registrations set status = 'removed', note = 'Registro repetido: se unió con el otro' where id = r.id;
+  end loop;
+  mv := jsonb_build_object('closed', closed,
+    'regs', (select coalesce(jsonb_agg(id), '[]') from player_registrations where player_id = gone),
+    'events', (select coalesce(jsonb_agg(id), '[]') from match_events where player_id = gone),
+    'played', (select coalesce(jsonb_agg(match_id), '[]') from match_players where player_id = gone),
+    'sanctions', (select coalesce(jsonb_agg(id), '[]') from sanctions where player_id = gone),
+    'links', (select coalesce(jsonb_agg(jsonb_build_object('c', club_id, 't', team_id, 'm', member_player)), '[]') from roster_links x where player_id = gone and not exists (select 1 from roster_links y where y.league_id = x.league_id and y.club_id = x.club_id and y.team_id = x.team_id and y.player_id = keep)),
+    'children', (select coalesce(jsonb_agg(id), '[]') from league_players where merged_into = gone),
+    'training', not exists (select 1 from player_training_profiles where player_id = keep) and exists (select 1 from player_training_profiles where player_id = gone),
+    'before', (select jsonb_object_agg(e.key, e.value) from jsonb_each(to_jsonb(k)) e where e.key = any(F)), 'gone', (select jsonb_object_agg(e.key, e.value) from jsonb_each(to_jsonb(g)) e where e.key = any(F)));
+  update player_registrations set player_id = keep where player_id = gone;
+  update match_events set player_id = keep where player_id = gone; update match_players set player_id = keep where player_id = gone; update sanctions set player_id = keep where player_id = gone;
+  update roster_links x set player_id = keep where player_id = gone and not exists (select 1 from roster_links y where y.league_id = x.league_id and y.club_id = x.club_id and y.team_id = x.team_id and y.player_id = keep);
+  update league_players set merged_into = keep where merged_into = gone;
+  insert into player_distinct (a, b, league_id, decided_by, at) select least(keep, d.otro), greatest(keep, d.otro), l, d.decided_by, d.at from (select case when a = gone then b else a end as otro, decided_by, at from player_distinct where gone in (a, b)) d where d.otro <> keep on conflict do nothing;
+  if (mv->>'training')::boolean then update player_training_profiles set player_id = keep where player_id = gone; update player_training_plans set player_id = keep where player_id = gone; end if;
+  -- El vigente se completa solo con lo que no tenía.
+  update league_players set status = 'merged', merged_into = keep, doc_norm = case when k.doc_norm is null then null else doc_norm end, doc_dup = case when k.doc_norm is null then false else doc_dup end, updated_at = now() where id = gone;
+  perform set_config('app.foto_jugador', '1', true);
+  update league_players set birth_date = coalesce(birth_date, g.birth_date), doc_id = case when doc_norm is null and g.doc_norm is not null then g.doc_id else doc_id end, doc_norm = coalesce(doc_norm, g.doc_norm),
+    photo_src = case when photo_path is null and g.photo_path is not null then g.photo_src else photo_src end, photo_path = coalesce(photo_path, g.photo_path), photo_new = coalesce(photo_new, g.photo_new),
+    status = case when 'active' in (k.status, g.status) then 'active' else k.status end, updated_at = now() where id = keep;
+  perform set_config('app.foto_jugador', '', true);
+  select jsonb_object_agg(e.key, e.value) into after from league_players p, jsonb_each(to_jsonb(p)) e where p.id = keep and e.key = any(F);
+  insert into player_merges (league_id, keep_id, gone_id, moved, merged_by) values (l, keep, gone, mv || jsonb_build_object('after', after), auth.uid()) returning id into mid;
+  perform log_action(l, 'player.merge', jsonb_build_object('player', keep, 'other', gone, 'merge', mid));
+  return mid;
+end $$;
+
+create or replace function public.undo_merge(l text, mid uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare m player_merges; mv jsonb; b jsonb; a jsonb; g jsonb; c jsonb;
+begin
+  if not is_league_admin(l, 'registration') then raise exception 'Sin permiso'; end if;
+  select * into m from player_merges where id = mid and league_id = l and undone_at is null for update;
+  if m.id is null then raise exception 'Esa unión ya se deshizo'; end if;
+  if not exists (select 1 from league_players where id = m.gone_id and merged_into = m.keep_id) or (select status from league_players where id = m.keep_id) = 'merged' then raise exception 'Primero deshaz la unión más nueva de ese jugador'; end if;
+  mv := m.moved; b := mv->'before'; a := mv->'after'; g := mv->'gone';
+  -- Regresa solo lo que vino del otro registro y sigue aquí; lo que se capturó después de unir se queda en el vigente.
+  update player_registrations set player_id = m.gone_id where player_id = m.keep_id and id in (select x::uuid from jsonb_array_elements_text(mv->'regs') x);
+  for c in select * from jsonb_array_elements(mv->'closed') loop
+    begin update player_registrations set status = c->>'status', note = c->>'note' where id = (c->>'id')::uuid and status = 'removed' and note = 'Registro repetido: se unió con el otro';
+    exception when unique_violation then update player_registrations set status = c->>'status', note = c->>'note', number = null where id = (c->>'id')::uuid; end;   -- su número ya es de otro
+  end loop;
+  update match_events set player_id = m.gone_id where player_id = m.keep_id and id in (select x::uuid from jsonb_array_elements_text(mv->'events') x);
+  update match_players set player_id = m.gone_id where player_id = m.keep_id and match_id in (select x::uuid from jsonb_array_elements_text(mv->'played') x);
+  update sanctions set player_id = m.gone_id where player_id = m.keep_id and id in (select x::uuid from jsonb_array_elements_text(mv->'sanctions') x);
+  update roster_links r set player_id = m.gone_id from jsonb_array_elements(mv->'links') x where r.league_id = l and r.player_id = m.keep_id and r.club_id = x->>'c' and r.team_id = x->>'t' and r.member_player = x->>'m';
+  update league_players set merged_into = m.gone_id where merged_into = m.keep_id and id in (select x::uuid from jsonb_array_elements_text(mv->'children') x);
+  if (mv->>'training')::boolean then update player_training_profiles set player_id = m.gone_id where player_id = m.keep_id; update player_training_plans set player_id = m.gone_id where player_id = m.keep_id; end if;
+  perform set_config('app.foto_jugador', '1', true);
+  update league_players p set doc_norm = case when p.doc_norm is not distinct from a->>'doc_norm' then b->>'doc_norm' else p.doc_norm end, doc_id = case when p.doc_id is not distinct from a->>'doc_id' then b->>'doc_id' else p.doc_id end,
+    birth_date = case when p.birth_date is not distinct from (a->>'birth_date')::date then (b->>'birth_date')::date else p.birth_date end,
+    photo_src = case when p.photo_path is not distinct from a->>'photo_path' then b->>'photo_src' else p.photo_src end, photo_path = case when p.photo_path is not distinct from a->>'photo_path' then b->>'photo_path' else p.photo_path end,
+    photo_new = case when p.photo_new is not distinct from a->>'photo_new' then b->>'photo_new' else p.photo_new end,
+    status = case when exists (select 1 from player_registrations where player_id = p.id and status = 'active') then 'active' else b->>'status' end, updated_at = now() where id = m.keep_id;
+  update league_players set merged_into = null, doc_norm = g->>'doc_norm', status = case when exists (select 1 from player_registrations where player_id = m.gone_id and status = 'active') then 'active' else g->>'status' end, updated_at = now() where id = m.gone_id;
+  perform set_config('app.foto_jugador', '', true);
+  update player_merges set undone_at = now(), undone_by = auth.uid() where id = mid;
+  perform log_action(l, 'player.unmerge', jsonb_build_object('player', m.keep_id, 'other', m.gone_id, 'merge', mid));
+end $$;
+
+-- ---- Identidad revisada: la liga ve la identificación una vez y anota quién y cuándo. No se guarda ni la imagen ni el número. ----
+create or replace function public.set_identity_check(l text, pid uuid, kind text) returns void
+language plpgsql security definer set search_path = public as $$
+declare pl league_players;
+begin
+  if not is_league_admin(l, 'registration') then raise exception 'Sin permiso'; end if;
+  select * into pl from league_players where id = pid and league_id = l and status <> 'merged' and norm not like 'eliminado-%' for update;
+  if pl.id is null then raise exception 'Jugador no encontrado'; end if;
+  if kind is not null and pl.photo_path is null then raise exception 'Primero pon su foto'; end if;
+  update league_players set id_kind = kind, id_checked_at = case when kind is not null then now() end, id_checked_by = case when kind is not null then auth.uid() end where id = pid;
+  perform log_action(l, case when kind is null then 'player.id_clear' else 'player.id_check' end, jsonb_build_object('player', pid, 'kind', kind));
+end $$;
+-- Si después cambian el nombre, la fecha, el documento o la foto, lo revisado ya no vale: hay que revisarlo otra vez.
+create or replace function public.lp_identity() returns trigger language plpgsql as $$
+begin
+  if old.id_checked_at is not null and new.id_checked_at is not distinct from old.id_checked_at and (new.norm <> old.norm or new.birth_date is distinct from old.birth_date or new.photo_path is distinct from old.photo_path or (old.doc_norm is not null and new.doc_norm is distinct from old.doc_norm)) then
+    new.id_kind := null; new.id_checked_at := null; new.id_checked_by := null; end if;
+  return new;
+end $$;
+drop trigger if exists lp_identity on public.league_players;
+create trigger lp_identity before update on public.league_players for each row execute function public.lp_identity();
+
+-- ---- Goles, tarjetas, sanciones y partidos jugados, unidos al registro ----
+-- Con solo un nombre se une si en ese equipo hay exactamente una persona registrada con ese nombre completo. Si hay dos o ninguna, queda por identificar.
+create or replace function public.roster_pick(ttid uuid, nm text) returns uuid language sql stable security definer set search_path = public as $$
+  select case when count(distinct lp.id) = 1 then (array_agg(lp.id))[1] end from player_registrations pr join league_players lp on lp.id = pr.player_id where pr.team_id = ttid and pr.status in ('active','removed') and lp.norm = norm_name(nm) and length(norm_name(nm)) > 0 $$;
+-- Quién metió el gol, recibió la tarjeta o la sanción: el que se eligió de la lista (si es de ese equipo) o, si solo se escribió, el que coincida sin duda.
+create or replace function public.event_player(ttid uuid, pid text, nm text) returns uuid language plpgsql stable security definer set search_path = public as $$
+begin
+  if nullif(pid, '') is null then return roster_pick(ttid, nm); end if;
+  if pid !~ '^[0-9a-f-]{36}$' or not exists (select 1 from player_registrations where team_id = ttid and player_id = pid::uuid and status <> 'rejected') then raise exception 'Ese jugador no es de ese equipo'; end if;
+  return pid::uuid;
+end $$;
+create or replace function public.league_today(l text) returns date language sql stable security definer set search_path = public as $$
+  select (now() at time zone coalesce((select settings->'public'->>'tz' from leagues where id = l), 'America/Tijuana'))::date $$;
+-- Suspensión o expulsión vigente. done = partidos que su equipo ya jugó desde entonces (la liga la cierra; no se levanta sola).
+create or replace function public.player_suspension(l text, pid uuid) returns jsonb language sql stable security definer set search_path = public as $$
+  select jsonb_build_object('id', s.id, 'kind', s.kind, 'matches', s.matches, 'ends_on', s.ends_on, 'done', (select count(*) from league_matches m where s.team_id in (m.home_id, m.away_id) and m.status = 'played' and m.starts_at > s.created_at))
+  from sanctions s where s.league_id = l and s.player_id = pid and s.status = 'active' and s.kind in ('suspension','expulsion') and (s.ends_on is null or s.ends_on >= league_today(l)) and (s.starts_on is null or s.starts_on <= league_today(l))
+  order by (s.kind = 'expulsion') desc, s.ends_on desc nulls first, s.created_at desc limit 1 $$;
+revoke all on function public.roster_pick(uuid,text), public.event_player(uuid,text,text), public.league_today(text), public.player_suspension(text,uuid) from public, anon, authenticated;
+
+-- La lista de los dos equipos para capturar un partido: quién jugó, y a quién elegir en goles y tarjetas. Sin fechas de nacimiento ni documentos.
+create or replace function public.match_roster(l text, mid uuid) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare m league_matches;
+begin
+  if not is_league_admin(l, 'results') then raise exception 'Sin permiso'; end if;
+  select * into m from league_matches where id = mid and league_id = l; if m.id is null then raise exception 'Partido no encontrado'; end if;
+  return coalesce((select jsonb_agg(jsonb_build_object('team_id', x.team_id, 'player_id', x.player_id, 'name', lp.name, 'number', x.number, 'gone', x.status <> 'active', 'susp', player_suspension(l, x.player_id),
+      'played', exists (select 1 from match_players p where p.match_id = mid and p.player_id = x.player_id),
+      'last', exists (select 1 from match_players p where p.player_id = x.player_id and p.match_id = (select z.id from league_matches z where z.tournament_id = m.tournament_id and z.id <> mid and z.status = 'played' and x.team_id in (z.home_id, z.away_id)
+        and exists (select 1 from match_players w where w.match_id = z.id and w.team_id = x.team_id) order by z.starts_at desc nulls last limit 1))) order by x.number nulls last, lp.norm)
+    from (select distinct on (pr.team_id, pr.player_id) pr.* from player_registrations pr where pr.team_id in (m.home_id, m.away_id) and pr.status in ('active','removed') order by pr.team_id, pr.player_id, (pr.status = 'active') desc, pr.created_at desc) x
+    join league_players lp on lp.id = x.player_id
+    where x.status = 'active' or exists (select 1 from match_players p where p.match_id = mid and p.player_id = x.player_id) or exists (select 1 from match_events e where e.match_id = mid and e.player_id = x.player_id)), '[]');
+end $$;
+create or replace function public.set_match_players(l text, mid uuid, ttid uuid, ids jsonb) returns int
+language plpgsql security definer set search_path = public as $$
+declare m league_matches; n int; was int; want int;
+begin
+  if not is_league_admin(l, 'results') then raise exception 'Sin permiso'; end if;
+  select * into m from league_matches where id = mid and league_id = l for update; if m.id is null then raise exception 'Partido no encontrado'; end if;
+  if m.status <> 'played' then raise exception 'Primero captura el resultado'; end if;
+  if (select status from tournaments where id = m.tournament_id) = 'finished' then raise exception 'El torneo ya terminó'; end if;
+  if ttid not in (m.home_id, m.away_id) or jsonb_typeof(ids) <> 'array' or jsonb_array_length(ids) > 60 or exists (select 1 from jsonb_array_elements_text(ids) x where x !~ '^[0-9a-f-]{36}$') then raise exception 'Datos no válidos'; end if;
+  select count(*) into was from match_players where match_id = mid and team_id = ttid; select count(distinct x) into want from jsonb_array_elements_text(ids) x;
+  delete from match_players where match_id = mid and team_id = ttid;
+  insert into match_players (match_id, player_id, team_id, league_id) select distinct mid, pr.player_id, ttid, l from player_registrations pr where pr.team_id = ttid and pr.status in ('active','removed') and pr.player_id in (select x::uuid from jsonb_array_elements_text(ids) x);
+  get diagnostics n = row_count; if n <> want then raise exception 'Ese jugador no es de ese equipo'; end if;
+  perform log_action(l, 'match.players', jsonb_build_object('match', mid, 'team', ttid, 'before', was, 'after', n));
+  return n;
+end $$;
+
+-- Lo que se capturó con solo un nombre (actas viejas) y todavía no se sabe de quién es, junto por equipo y nombre.
+create or replace function public.unlinked_records(l text) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not is_league_admin(l, 'registration') then raise exception 'Sin permiso'; end if;
+  return coalesce((select jsonb_agg(to_jsonb(z) order by z.last desc nulls last, z.name) from (
+    select x.team_id, min(tt.name) as team, min(tn.name) as tournament, min(tn.season) as season, min(x.name) as name, count(*) as n, max(x.at) as last,
+      sum(x.n) filter (where x.k = 'goal') as goals, sum(x.n) filter (where x.k = 'yellow') as yellow, sum(x.n) filter (where x.k = 'red') as red, count(*) filter (where x.src = 's') as sanctions,
+      coalesce(jsonb_agg(x.id) filter (where x.src = 'e'), '[]') as events, coalesce(jsonb_agg(x.id) filter (where x.src = 's'), '[]') as sids
+    from (select 'e' as src, e.id, e.team_id, e.player as name, e.kind as k, e.n, m.starts_at as at from match_events e join league_matches m on m.id = e.match_id where e.league_id = l and e.player_id is null
+      union all select 's', s.id, s.team_id, s.player, s.kind, 1, s.created_at from sanctions s where s.league_id = l and s.player_id is null and s.player is not null) x
+    left join tournament_teams tt on tt.id = x.team_id left join tournaments tn on tn.id = tt.tournament_id
+    group by x.team_id, norm_name(x.name) limit 200) z), '[]');
+end $$;
+-- Une (pid) o separa (pid = null) goles, tarjetas y sanciones. El nombre que se escribió en el acta no se cambia.
+create or replace function public.link_records(l text, eids jsonb, sids jsonb, pid uuid) returns int
+language plpgsql security definer set search_path = public as $$
+declare a int; b int; prev jsonb;
+begin
+  if not is_league_admin(l, 'registration') then raise exception 'Sin permiso'; end if;
+  if pid is not null and not exists (select 1 from league_players where id = pid and league_id = l and status <> 'merged' and norm not like 'eliminado-%') then raise exception 'Jugador no encontrado'; end if;
+  if jsonb_typeof(coalesce(eids, '[]')) <> 'array' or jsonb_typeof(coalesce(sids, '[]')) <> 'array' or exists (select 1 from jsonb_array_elements_text(coalesce(eids, '[]') || coalesce(sids, '[]')) x where x !~ '^[0-9a-f-]{36}$') then raise exception 'Datos no válidos'; end if;
+  select jsonb_object_agg(id, player_id) into prev from match_events where league_id = l and id in (select x::uuid from jsonb_array_elements_text(coalesce(eids, '[]')) x);
+  update match_events set player_id = pid where league_id = l and id in (select x::uuid from jsonb_array_elements_text(coalesce(eids, '[]')) x); get diagnostics a = row_count;
+  update sanctions set player_id = pid, updated_at = now() where league_id = l and id in (select x::uuid from jsonb_array_elements_text(coalesce(sids, '[]')) x); get diagnostics b = row_count;
+  perform log_action(l, 'player.link', jsonb_build_object('player', pid, 'events', a, 'sanctions', b, 'previous', prev));
+  return a + b;
+end $$;
+
+-- ---- Historial ----
+-- p_all: lo que solo ve la liga (motivos de baja, quién revisó su identidad, uniones). Nunca lleva documento ni fecha de nacimiento.
+create or replace function public.history_json(l text, pid uuid, p_all boolean) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare pl league_players; rw jsonb; mt jsonb; sn jsonb;
+begin
+  select * into pl from league_players where id = pid and league_id = l; if pl.id is null then raise exception 'Jugador no encontrado'; end if;
+  with ev as (select e.* from match_events e join league_matches m on m.id = e.match_id and m.status = 'played' where e.player_id = pid),
+  pj as (select p.match_id, p.team_id from match_players p join league_matches m on m.id = p.match_id and m.status = 'played' where p.player_id = pid union select match_id, team_id from ev),
+  rg as (select pr.team_id, min(pr.created_at) as f, max(case when pr.status = 'removed' then pr.decided_at else 'infinity' end) as t, (array_agg(pr.number order by (pr.number is null), pr.created_at desc))[1] as num,
+      case when bool_or(pr.status = 'active') then 'active' when bool_or(pr.status = 'pending') then 'pending' else 'removed' end as st, (array_agg(pr.note order by pr.decided_at desc nulls last) filter (where pr.status = 'removed'))[1] as note
+    from player_registrations pr where pr.player_id = pid and pr.status <> 'rejected' and coalesce(pr.note, '') <> 'Registro repetido: se unió con el otro' group by pr.team_id),
+  ts as (select team_id from rg union select team_id from pj)
+  select coalesce(jsonb_agg(jsonb_build_object('tournament_id', tn.id, 'tournament', tn.name, 'season', tn.season, 'category', tn.category, 'team_id', tt.id, 'team', tt.name, 'number', rg.num, 'status', coalesce(rg.st, 'acta'), 'from', rg.f,
+      'to', case when rg.st = 'removed' then nullif(rg.t, 'infinity') end, 'note', case when p_all then rg.note end, 'open', tn.status <> 'finished',
+      'pj', (select count(distinct match_id) from pj where pj.team_id = tt.id),
+      'sin_lista', (select count(*) from league_matches m where m.status = 'played' and tt.id in (m.home_id, m.away_id) and rg.team_id is not null and (m.starts_at is null or (m.starts_at >= rg.f - interval '1 day' and m.starts_at <= rg.t))
+          and not exists (select 1 from match_players w where w.match_id = m.id and w.team_id = tt.id) and not exists (select 1 from pj where pj.match_id = m.id)),
+      'goals', (select coalesce(sum(n), 0) from ev where ev.team_id = tt.id and kind = 'goal'), 'own', (select coalesce(sum(n), 0) from ev where ev.team_id = tt.id and kind = 'own_goal'),
+      'yellow', (select coalesce(sum(n), 0) from ev where ev.team_id = tt.id and kind = 'yellow'), 'red', (select coalesce(sum(n), 0) from ev where ev.team_id = tt.id and kind = 'red')) order by tn.created_at desc, rg.f desc nulls last), '[]') into rw
+    from ts join tournament_teams tt on tt.id = ts.team_id join tournaments tn on tn.id = tt.tournament_id left join rg on rg.team_id = ts.team_id;
+  with ev as (select e.* from match_events e where e.player_id = pid), pj as (select match_id, team_id from match_players where player_id = pid union select match_id, team_id from ev)
+  select coalesce(jsonb_agg(to_jsonb(z) order by z.at desc nulls last), '[]') into mt from (
+    select m.id, m.starts_at as at, m.round, m.tournament_id, pj.team_id, case when m.home_id = pj.team_id then h.name else a.name end as team, case when m.home_id = pj.team_id then a.name else h.name end as rival,
+      case when m.home_id = pj.team_id then m.home_goals else m.away_goals end as gf, case when m.home_id = pj.team_id then m.away_goals else m.home_goals end as gc,
+      (select coalesce(sum(n), 0) from ev where ev.match_id = m.id and kind = 'goal') as goals, (select coalesce(sum(n), 0) from ev where ev.match_id = m.id and kind = 'yellow') as yellow, (select coalesce(sum(n), 0) from ev where ev.match_id = m.id and kind = 'red') as red,
+      case when p_all then (select coalesce(jsonb_agg(id), '[]') from ev where ev.match_id = m.id) end as events
+    from pj join league_matches m on m.id = pj.match_id and m.status = 'played' join tournament_teams h on h.id = m.home_id join tournament_teams a on a.id = m.away_id order by m.starts_at desc nulls last limit 300) z;
+  select coalesce(jsonb_agg(jsonb_build_object('id', s.id, 'kind', s.kind, 'reason', s.reason, 'status', s.status, 'matches', s.matches, 'points', s.points, 'starts_on', s.starts_on, 'ends_on', s.ends_on, 'at', s.created_at, 'team', tt.name) order by s.created_at desc), '[]') into sn
+    from sanctions s left join tournament_teams tt on tt.id = s.team_id where s.league_id = l and s.player_id = pid and (p_all or s.status <> 'revoked');
+  return jsonb_build_object('player', jsonb_build_object('id', pl.id, 'name', pl.name, 'photo_path', case when p_all then pl.photo_path end, 'status', pl.status, 'since', least(pl.created_at, (select min(created_at) from league_players where merged_into = pid)),
+      'checked_at', pl.id_checked_at, 'checked_kind', case when p_all then pl.id_kind end, 'checked_by', case when p_all then (select email from auth.users where id = pl.id_checked_by) end),
+    'susp', player_suspension(l, pid), 'rows', rw, 'matches', mt, 'sanctions', sn,
+    'merges', case when p_all then (select coalesce(jsonb_agg(jsonb_build_object('id', g.id, 'name', x.name, 'at', g.at, 'by', (select email from auth.users where id = g.merged_by)) order by g.at desc), '[]') from player_merges g join league_players x on x.id = g.gone_id where g.keep_id = pid and g.undone_at is null) end);
+end $$;
+revoke all on function public.history_json(text,uuid,boolean) from public, anon, authenticated;
+create or replace function public.player_history(l text, pid uuid) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not is_league_admin(l, 'registration') then raise exception 'Sin permiso'; end if;
+  return history_json(l, coalesce((select merged_into from league_players where id = pid and league_id = l), pid), true);
+end $$;
+-- El jugador ve el suyo (solo él: ni su administrador ni sus compañeros), en cada liga donde su registro esté unido a su cuenta.
+create or replace function public.my_history(c text, t text) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare mp text := my_player(c, t);
+begin
+  if coalesce(mp, '') = '' then return '[]'; end if;
+  return coalesce((select jsonb_agg(jsonb_build_object('league_id', lg.id, 'league', lg.name, 'history', history_json(lg.id, rl.player_id, false))) from roster_links rl join leagues lg on lg.id = rl.league_id where rl.club_id = c and rl.team_id = t and rl.member_player = mp), '[]');
+end $$;
+
+-- ---- La credencial en la cancha ----
+-- El código de la credencial no dice nada por sí solo: la foto, el nombre y si puede jugar salen de aquí, y solo para la liga y sus árbitros (permiso «gate»).
+create or replace function public.check_card(p_token text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare r player_registrations; pl league_players; tt tournament_teams; tn tournaments; s jsonb; why jsonb := '[]'; ok text := 'yes'; tk text := lower(regexp_replace(left(coalesce(p_token, ''), 60), '[^A-Za-z0-9]', '', 'g'));
+begin
+  if auth.uid() is null then return jsonb_build_object('error', 'login'); end if;
+  if not rate_ok('gate', auth.uid()::text, 200, 600) then return jsonb_build_object('error', 'rate'); end if;
+  select * into r from player_registrations where token = tk;
+  if r.id is null then return jsonb_build_object('error', case when exists (select 1 from league_admins where user_id = auth.uid() and status = 'active' and (role = 'owner' or perms && array['*','gate','registration'])) then 'invalid' else 'perm' end); end if;
+  if not (is_league_admin(r.league_id, 'gate') or is_league_admin(r.league_id, 'registration')) then return jsonb_build_object('error', 'perm'); end if;
+  select * into pl from league_players where id = r.player_id; select * into tt from tournament_teams where id = r.team_id; select * into tn from tournaments where id = r.tournament_id;
+  s := player_suspension(r.league_id, pl.id);
+  if r.status in ('removed','rejected') then ok := 'no'; why := why || '["baja"]'::jsonb; elsif r.status = 'pending' then ok := 'no'; why := why || '["pendiente"]'::jsonb; end if;
+  if s is not null then ok := 'no'; why := why || '["suspendido"]'::jsonb; end if;
+  if tt.status <> 'active' then ok := 'no'; why := why || '["retirado"]'::jsonb; end if;
+  if tn.status = 'finished' then ok := 'no'; why := why || '["terminado"]'::jsonb; end if;
+  if pl.photo_path is null then if ok = 'yes' then ok := 'check'; end if; why := why || '["sin_foto"]'::jsonb; end if;
+  -- Una suspensión escrita con su nombre que nadie ha unido a un registro: mejor avisar.
+  if s is null and exists (select 1 from sanctions x where x.league_id = r.league_id and x.player_id is null and x.status = 'active' and x.kind in ('suspension','expulsion') and (x.ends_on is null or x.ends_on >= league_today(r.league_id)) and norm_name(x.player) = pl.norm and (x.team_id is null or x.team_id = r.team_id)) then
+    if ok = 'yes' then ok := 'check'; end if; why := why || '["por_unir"]'::jsonb; end if;
+  insert into gate_looks (user_id, player_id, league_id) values (auth.uid(), pl.id, r.league_id);
+  if random() < 0.02 then delete from gate_looks where at < now() - interval '90 days'; end if;
+  return jsonb_build_object('league_id', r.league_id, 'league', (select name from leagues where id = r.league_id), 'name', pl.name, 'photo_path', pl.photo_path, 'number', r.number, 'team', tt.name, 'tournament', tn.name, 'season', tn.season,
+    'can', ok, 'why', why, 'susp', s, 'checked', pl.id_checked_at is not null);
+end $$;
+-- Credencial perdida o copiada: el código cambia y el anterior deja de servir.
+create or replace function public.renew_card(l text, rid uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not is_league_admin(l, 'registration') then raise exception 'Sin permiso'; end if;
+  update player_registrations set token = substr(md5(gen_random_uuid()::text || gen_random_uuid()::text), 1, 20) where id = rid and league_id = l and status = 'active';
+  if not found then raise exception 'Registro no encontrado'; end if;
+  perform log_action(l, 'card.renew', jsonb_build_object('registration', rid));
+end $$;
+drop policy if exists pphotos_cancha on storage.objects;
+create or replace function public.gate_can_see(p text) returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from gate_looks g join league_players lp on lp.id = g.player_id where g.user_id = auth.uid() and g.at > now() - interval '10 minutes' and lp.photo_path = p and is_league_admin(g.league_id, 'gate')) $$;
+create policy pphotos_cancha on storage.objects for select using (bucket_id = 'player-photos' and gate_can_see(name));
+
+-- ---- Respaldo: todo lo de la liga en un archivo que guarda el encargado. Las fotos no van dentro (viven en el almacén de imágenes). ----
+create or replace function public.export_league(l text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare o jsonb := '{}'; t text; x jsonb;
+begin
+  if not exists (select 1 from league_admins where league_id = l and user_id = auth.uid() and role = 'owner' and status = 'active') then raise exception 'Sin permiso'; end if;
+  foreach t in array array['league_teams','tournaments','tournament_teams','league_matches','league_players','player_registrations','match_events','match_players','sanctions','disputes','league_charges','league_movements','player_distinct','player_merges','roster_links','player_training_profiles','player_training_plans','acta_uploads'] loop
+    execute format('select coalesce(jsonb_agg(to_jsonb(r)), ''[]'') from public.%I r where league_id = $1', t) into x using l; o := o || jsonb_build_object(t, x);
+  end loop;
+  update leagues set settings = jsonb_set(settings, '{backup_at}', to_jsonb(now())) where id = l;
+  perform log_action(l, 'backup.export', jsonb_build_object('players', jsonb_array_length(o->'league_players'), 'matches', jsonb_array_length(o->'league_matches')));
+  return jsonb_build_object('formato', 'mi-liga/1', 'at', now(), 'league', (select to_jsonb(g) from leagues g where id = l), 'tables', o);
+end $$;
+-- Regresa un respaldo a la base. Solo la corre quien administra la base (SQL Editor): select restore_league('<archivo>'::jsonb, '<cuenta del encargado>').
+-- No pisa nada: lo que ya existe se queda como está y solo se agrega lo que falta. Las cuentas que ya no existan se dejan en blanco.
+create or replace function public.restore_league(d jsonb, p_owner uuid) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare l text := d->'league'->>'id'; t text; r jsonb; n int; c int; o jsonb := '{}'; k text;
+begin
+  if d->>'formato' is distinct from 'mi-liga/1' or l is null then raise exception 'Datos no válidos'; end if;
+  insert into leagues select (jsonb_populate_record(null::leagues, d->'league' || jsonb_build_object('owner', p_owner))).* on conflict (id) do nothing;
+  insert into league_admins (league_id, user_id, role, perms, status) values (l, p_owner, 'owner', array['*'], 'active') on conflict (league_id, user_id) do nothing;
+  alter table league_matches disable trigger lm_guard;                          -- los torneos terminados también regresan
+  foreach t in array array['league_teams','tournaments','tournament_teams','league_matches','league_players','player_registrations','match_events','match_players','sanctions','disputes','league_charges','league_movements','player_distinct','player_merges','roster_links','player_training_profiles','player_training_plans','acta_uploads'] loop
+    n := 0;
+    for r in select x from jsonb_array_elements(coalesce(d->'tables'->t, '[]')) x order by (x->>'merged_into') is not null, x->>'created_at' loop
+      if r->>'league_id' is distinct from l then raise exception 'Datos no válidos'; end if;
+      foreach k in array array['created_by','requested_by','decided_by','updated_by','resolved_by','linked_by','merged_by','undone_by','id_checked_by'] loop
+        if r->>k is not null and not exists (select 1 from auth.users where id = (r->>k)::uuid) then r := r || jsonb_build_object(k, null); end if;
+      end loop;
+      execute format('insert into public.%1$I select (jsonb_populate_record(null::public.%1$I, $1)).* on conflict do nothing', t) using r; get diagnostics c = row_count; n := n + c;
+    end loop;
+    o := o || jsonb_build_object(t, n);
+  end loop;
+  alter table league_matches enable trigger lm_guard;
+  return o;
+end $$;
+revoke all on function public.restore_league(jsonb,uuid) from public, anon, authenticated;
+
+revoke all on function public.player_candidates(text,jsonb), public.player_doubts(text), public.players_distinct(text,uuid,uuid), public.merge_players(text,uuid,uuid), public.undo_merge(text,uuid), public.set_identity_check(text,uuid,text), public.match_roster(text,uuid),
+  public.set_match_players(text,uuid,uuid,jsonb), public.unlinked_records(text), public.link_records(text,jsonb,jsonb,uuid), public.player_history(text,uuid), public.my_history(text,text), public.check_card(text), public.renew_card(text,uuid), public.gate_can_see(text), public.export_league(text) from public, anon;
+grant execute on function public.player_candidates(text,jsonb), public.player_doubts(text), public.players_distinct(text,uuid,uuid), public.merge_players(text,uuid,uuid), public.undo_merge(text,uuid), public.set_identity_check(text,uuid,text), public.match_roster(text,uuid),
+  public.set_match_players(text,uuid,uuid,jsonb), public.unlinked_records(text), public.link_records(text,jsonb,jsonb,uuid), public.player_history(text,uuid), public.my_history(text,text), public.check_card(text), public.renew_card(text,uuid), public.gate_can_see(text), public.export_league(text) to authenticated;
 
 -- Finanzas de los equipos creados en la app: privadas por omisión (solo miembros aprobados). El administrador puede abrirlas a quien tenga el enlace.
 -- Los equipos de archivo (Diablos y el ejemplo) siguen como siempre: su dueño publica sus propios archivos.
