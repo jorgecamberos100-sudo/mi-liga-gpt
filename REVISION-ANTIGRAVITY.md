@@ -40,6 +40,9 @@ Haz todo en tres tamaños: celular (390 x 844), tableta (820 x 1180) y computado
    - Revisa que no brinque al arrancar ni al terminar, que no se quede en negro, que tocar la pantalla lo adelante y que tocar varias opciones muy rápido no lo trabe.
    - En la página web, entre una sección y otra no hay video: pasan tres franjas de color. En la app la cámara se queda en el pasto.
    - Si la app abre directo en un panel, primero se ve la cancha desde arriba y de ahí baja.
+   - El fondo es una sola foto que llena toda la pantalla: a ras de pasto en las secciones y los paneles, y la toma aérea en el inicio y en la alineación. No debe haber franja, corte ni bloque negro, ni al llegar ni al bajar.
+   - En la alineación, los jugadores van sobre la misma foto aérea que está de fondo.
+   - Versión clara: está lista pero apagada (faltan las tomas de día). Por ahora todos ven la oscura, tenga como tenga el aparato.
    - Al llegar a cada sección y a cada panel deben verse la portería y el balón completos y con luz, arriba del contenido. En las pantallas de trabajo de los paneles la toma va más chica, junto al título.
    - El recorrido debe correr completo también con «reducir movimiento», con ahorro de batería y con ahorro de datos. Si el aparato no deja reproducir el video, la página dibuja los mismos cuadros desde `video/cuadros-a.bin` y `cuadros-b.bin`. Pruébalo sobre todo en Chrome de Android.
    - Fallas a propósito con `tests/vista.html`: la última parte de cada pantalla acepta `p` (no deja correr el video), `r` (red lenta), `d` (ahorro de datos), `n` (no llega el recorrido) y `t` (toque apenas aparece). Ejemplo: `tests/vista.html?p=390x844:web:w/inicio::1::rpt`

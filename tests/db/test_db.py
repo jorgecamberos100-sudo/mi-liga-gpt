@@ -3,6 +3,7 @@ sys.path.insert(0, __import__("os").path.dirname(__file__))
 from harness import *
 
 start()
+psql("create or replace function public.planes_activos() returns boolean language sql immutable as 'select true'")  # aquí se prueba la base con planes; sin planes: test_sin_planes.py
 try:
     a, b, c = user("ana", "ana@x.com"), user("beto"), user("cris")
 

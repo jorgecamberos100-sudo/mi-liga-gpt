@@ -54,5 +54,6 @@ export async function entrarComo(rol) {
 export function miPanel() {
   if (mode !== "demo") return store("mi-panel") || "";
   const d = leer(), a = Object.values(ACCESOS).find((x) => x.id === d.session);
-  return a ? a.ruta((d.leagues || [{}])[0].id) : "";
+  const l = ((d.leagues || [])[0] || {}).id;
+  return !a || (a === ACCESOS.liga && !l) ? "" : a.ruta(l);
 }

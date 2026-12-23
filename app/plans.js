@@ -55,7 +55,7 @@ export const DEFAULTS = [
 ];
 
 // Con los planes apagados (config.js) la liga ya trae todo: cada equipo y cada liga tienen todas las funciones, sin límites ni precios.
-// La base hace lo mismo cuando trae su liga cargada (función entitlement de schema.sql).
+// La base hace lo mismo (función planes_activos de schema.sql).
 export const COMPLETO = (audience) => ({ id: "completo", audience, features: [...new Set(DEFAULTS.filter((p) => p.audience === audience).flatMap((p) => p.features))], limits: {}, source: "completo" });
 
 export const defaultPlan = (audience) => ({ ...DEFAULTS.find((p) => p.audience === audience && p.is_default), source: "default" });
