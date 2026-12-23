@@ -12,5 +12,5 @@ async def resp(pg): await baja(pg, "#aj-respaldo")
 MAS = {
   "quien-jugo": ("liga", f"#/liga/{L}/torneos", jug, False), "identificacion": ("liga", f"#/liga/{L}/jugadores/{P(103)}", idr, False), "codigo": ("liga", f"#/liga/{L}/jugadores/{P(101)}", cod, False),
   "camara": ("liga", f"#/liga/{L}/jugadores", cam, False), "camara-lista": ("liga", f"#/liga/{L}/jugadores", cam2, False), "respaldo": ("liga", f"#/liga/{L}/ajustes", resp, False),
-  "cancha-si": ("liga", V(29), None, True), "cancha-no": ("liga", V(39), None, True), "cancha-revisa": ("liga", V(34), None, True), "cancha-sin-cuenta": (None, V(29), None, True), "cancha-mala": ("liga", "#/v/noexiste", None, True),
+  "cancha-si": ("liga", V(101), None, True), "cancha-no": ("liga", V(106), None, True), "cancha-revisa": ("liga", V(111), None, True), "cancha-sin-cuenta": (None, V(101), None, True), "cancha-mala": ("liga", "#/v/noexiste", None, True),
 }
