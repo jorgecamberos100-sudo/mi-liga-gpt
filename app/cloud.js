@@ -3,6 +3,7 @@
 //   demo     -> todo en este navegador, para probar y enseñar la app sin servidor
 import { CLOUD, FUNCIONES } from "./config.js";
 import { DEFAULTS, COMPLETO, defaultPlan } from "./plans.js";
+import { real, prueba, piezas, nuevoCodigo } from "./registro-datos.js";
 
 const DEMO = CLOUD.url === "demo" || /[?&]demo\b/.test(location.search);
 export const mode = DEMO ? "demo" : CLOUD.url && CLOUD.key ? "supabase" : "off";
@@ -91,6 +92,17 @@ const ERR = {
   "foto nueva por revisar": "Esa foto ya se revisó.",
   "Jugador no encontrado": "No se encontró a ese jugador.",
   "Ya existe un jugador": "Ya existe otro jugador con esos datos (mismo documento, o mismo nombre y fecha de nacimiento).",
+  "Posible duplicado": "Ya hay alguien muy parecido en la liga. Di si es la misma persona.",
+  "Primero di si es la misma persona": "Antes de aprobarlo, di si es la misma persona que ya tiene la liga.",
+  "Ese documento ya es de otro jugador": "Ese documento ya lo tiene otro jugador. Revisa el número.",
+  "El documento no coincide": "El documento no es el mismo que ya tiene ese jugador. Revisa si de verdad es él.",
+  "Los dos jugaron el mismo partido": "Los dos jugaron el mismo partido, así que son personas distintas.",
+  "Esa unión ya se deshizo": "Esa unión ya se había deshecho.",
+  "Primero deshaz la unión más nueva": "Ese jugador tiene una unión más nueva. Deshaz primero esa.",
+  "Primero pon su foto": "Primero ponle su foto: la identificación se compara con ella.",
+  "Ese jugador no es de ese equipo": "Ese jugador no está registrado en ese equipo.",
+  "Primero captura el resultado": "Primero guarda el resultado del partido.",
+  "roster:twins": "En tu equipo hay dos con el mismo nombre y la misma fecha. Pídele a tu administrador que una tu registro.",
   "Sanción no encontrada": "No se encontró esa sanción.",
   "Objeción no encontrada": "No se encontró esa objeción.",
   "Cargo no encontrado": "No se encontró ese cargo.",
@@ -144,6 +156,7 @@ async function supa() {
     return ok(await sb.from("members").select("*").eq("club_id", c).eq("team_id", t).eq("user_id", u).maybeSingle());
   };
   return {
+    ...real({ sb, ok }),
     async user() { const { data } = await sb.auth.getSession(); const u = data.session && data.session.user; return u ? { id: u.id, email: u.email } : null; },
     async signUp(email, pw) {
       // Con «Confirm email» encendido en Supabase (recomendado) no hay sesión todavía: se avisa que revise su correo.
@@ -301,7 +314,7 @@ async function supa() {
     async setRegistrationRules(l, r) { ok(await sb.rpc("set_registration_rules", { l, r })); },
     async registry(l) {
       const [p, r] = await Promise.all([sb.from("league_players").select("*").eq("league_id", l).order("norm"), sb.from("player_registrations").select("*").eq("league_id", l).order("created_at", { ascending: false })]);
-      return { players: ok(p), regs: ok(r) };
+      return { players: ok(p).filter((x) => x.status !== "merged"), regs: ok(r) };
     },
     async uploadPlayerPhoto(l, blob) {
       checkImage(blob, LIMIT.player);
@@ -414,7 +427,7 @@ async function supa() {
 function demo() {
   const K = "demo-db";
   const load = () => { try { return JSON.parse(localStorage.getItem(K)) || {}; } catch (e) { return {}; } };
-  const db = () => Object.assign({ users: [], session: null, members: [], profiles: [], avail: [], results: [], attr: [], rating: [], mvp: [], pays: [], accounts: [], leagues: [], ladmins: [], subs: [], clubdocs: [], teamdocs: [], contracts: [], invites: [], lteams: [], attempts: [], audit: [], tourn: [], ttems: [], lmatches: [], mevents: [], ainv: [], sanc: [], disp: [], chg: [], mov: [], lplayers: [], lregs: [], rlk: [], rlinks: [], tprof: [], tplans: [] }, load());
+  const db = () => Object.assign({ users: [], session: null, members: [], profiles: [], avail: [], results: [], attr: [], rating: [], mvp: [], pays: [], accounts: [], leagues: [], ladmins: [], subs: [], clubdocs: [], teamdocs: [], contracts: [], invites: [], lteams: [], attempts: [], audit: [], tourn: [], ttems: [], lmatches: [], mevents: [], ainv: [], sanc: [], disp: [], chg: [], mov: [], lplayers: [], lregs: [], rlk: [], rlinks: [], tprof: [], tplans: [], mplay: [], pdis: [], pmer: [] }, load());
   const dataURL = (f) => new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(f); });
   const save = (d) => { try { localStorage.setItem(K, JSON.stringify(d)); } catch (e) { /* sin almacenamiento */ } };
   const cur = (d) => { const u = d.users.find((x) => x.id === d.session); if (!u) throw new Error("Inicia sesión primero"); return u; };
@@ -442,16 +455,8 @@ function demo() {
     const c = String(code || "").toUpperCase().replace(/[^A-Z0-9]/g, ""), k = c.slice(0, 4) + "-" + c.slice(4, 8) + "-" + c.slice(8, 12), x = d.rlinks.find((y) => y.code === k);
     const t = x && d.ttems.find((y) => y.id === x.team_id); return x && x.active && new Date(x.expires_at) > Date.now() && x.uses < x.max_uses && t && t.status === "active" && d.tourn.find((y) => y.id === t.tournament_id).status !== "finished" ? x : null;
   };
-  // Encuentra o crea al jugador del padrón: mismo documento, o mismo nombre y fecha de nacimiento, es la misma persona.
-  const upsertPlayer = (d, l, p, st, update = true) => {
-    const r = regRules(d, l), nm = String(p.name || "").trim().slice(0, 80), bd = p.birth_date || null; let dn = docNorm(p.doc_id);
-    ensure(nm.length >= 2, "Escribe el nombre del jugador"); ensure(r.doc !== "required" || dn, "Esta liga pide documento de identidad"); if (r.doc === "off") dn = null; ensure(bd, "Indica la fecha de nacimiento");
-    ensure(!bd || (bd > "1900-01-01" && bd <= new Date().toISOString().slice(0, 10)), "Datos no válidos");
-    const ex = d.lplayers.find((x) => x.league_id === l && ((dn && x.doc_norm === dn) || (bd && x.norm === normName(nm) && x.birth_date === bd)));
-    if (ex) { if (update) { ex.doc_id = ex.doc_id || (dn ? String(p.doc_id).trim().slice(0, 30) : null); ex.doc_norm = ex.doc_norm || dn; ex.birth_date = ex.birth_date || bd; } return ex; }
-    const x = { id: uuid(), league_id: l, name: nm, norm: normName(nm), birth_date: bd, doc_id: dn ? String(p.doc_id).trim().slice(0, 30) : null, doc_norm: dn, photo_path: null, status: st, created_at: new Date().toISOString(), updated_at: new Date().toISOString() };
-    d.lplayers.push(x); return x;
-  };
+  // Alta, dudas y unión de goles y tarjetas a cada persona: registro-datos.js.
+  const PZ = piezas({ ensure, uuid, regRules });
   // Planes de entrenamiento: mismo espejo que training_check en SQL.
   const TRAIN_FOCUS = ["vel", "tir", "pas", "reg", "def", "fis", "res", "agi", "aer", "por"];
   const TRAIN_ROL_LINEA = { POR: "portero", DFC: "defensa", LAT: "defensa", MCD: "mediocampo", MC: "mediocampo", MCO: "mediocampo", MI: "mediocampo", MD: "mediocampo", EXT: "delantero", DC: "delantero" };
@@ -491,7 +496,7 @@ function demo() {
   const addReg = (d, l, t, pl, num, st, via, consent = null) => {
     const other = regConflict(d, t, pl); ensure(!other, via === "office" ? "Ese jugador ya está inscrito en " + (other && d.ttems.find((x) => x.id === other.team_id).name) : "Ese jugador ya está inscrito en este torneo");
     ensure(st !== "active" || num == null || !d.lregs.some((x) => x.team_id === t.id && x.number === num && x.status === "active"), "Ese número ya lo usa otro jugador del equipo");
-    const r = { id: uuid(), league_id: l, player_id: pl.id, tournament_id: t.tournament_id, team_id: t.id, number: num, status: st, via, requested_by: d.session, decided_by: st === "active" ? d.session : null, decided_at: st === "active" ? new Date().toISOString() : null, note: null, consent, created_at: new Date().toISOString() };
+    const r = { id: uuid(), league_id: l, player_id: pl.id, tournament_id: t.tournament_id, team_id: t.id, number: num, status: st, via, requested_by: d.session, decided_by: st === "active" ? d.session : null, decided_at: st === "active" ? new Date().toISOString() : null, note: null, consent, token: nuevoCodigo(), created_at: new Date().toISOString() };
     d.lregs.push(r); if (st === "active") pl.status = "active"; return r;
   };
   const privacyOf = (d, l) => ({ notice: null, contact: null, minors: false, version: 0, ...((d.leagues.find((x) => x.id === l) || {}).settings || {}).privacy });
@@ -501,6 +506,7 @@ function demo() {
     const r = { enabled: false, names: "off", details: true, chat: false, chat_daily: 100, tz: "America/Tijuana", ...s, minors };
     if (minors) r.names = "off"; return r;
   };
+  const hashId = (x) => { let h = 5381; for (const c of String(x)) h = ((h * 33) ^ c.charCodeAt(0)) >>> 0; return h.toString(16); };   // distingue homónimos en el goleo sin enseñar su registro
   const shortName = (n) => { const w = String(n || "").trim().split(/\s+/); return w.length > 1 ? w[0] + " " + w[1][0] + "." : w[0]; };
   // Consentimiento: aviso publicado, aceptado (o declarado por la liga/delegado) y, si es menor, con madre, padre o tutor. Mismas reglas que consent_check.
   const consentCheck = (d, l, p, via) => {
@@ -516,7 +522,7 @@ function demo() {
   // Límite simple por enlace (en la base real además hay tope por IP).
   const demoRate = (d, k, max, secs) => { d.rate = d.rate || {}; const w = k + "|" + Math.floor(Date.now() / 1000 / secs); d.rate[w] = (d.rate[w] || 0) + 1; return d.rate[w] <= max; };
   const TZS = ["America/Tijuana", "America/Mexico_City", "America/Monterrey", "America/Cancun", "America/Hermosillo", "America/Chihuahua", "America/Los_Angeles", "America/Bogota", "America/Lima", "America/Santiago", "America/Argentina/Buenos_Aires", "Europe/Madrid"];
-  const PERMS = ["teams", "tournaments", "schedule", "results", "sanctions", "finance", "registration", "audit", "settings"];
+  const PERMS = ["teams", "tournaments", "schedule", "results", "sanctions", "finance", "registration", "gate", "audit", "settings"];
   const validPerms = (p) => Array.isArray(p) && p.every((x) => PERMS.includes(x));
   // Mismas restricciones que las columnas de la tabla sanctions.
   const sanctionChecks = (r) => {
@@ -570,6 +576,7 @@ function demo() {
   const proTeams = (d) => d.contracts.filter(contractValid).flatMap((c) => d.lteams.filter((x) => x.league_id === c.league_id && x.status === "approved" && x.pro)
     .sort((a, b) => String(a.decided_at).localeCompare(String(b.decided_at))).slice(0, c.pro_slots).map((x) => ({ ...x, plan: c.pro_plan || "team-pro" })));
   return {
+    ...prueba({ db, save, ensure, isLeagueAdmin, log, uuid, approved, demoRate, regRules }),
     async user() { const d = db(); const u = d.users.find((x) => x.id === d.session); return u ? { id: u.id, email: u.email } : null; },
     async signUp(email, pw) {
       const d = db(); ensure(/.+@.+\..+/.test(email), "Unable to validate email"); ensure(pw.length >= 6, "Password should be at least 6");
@@ -855,7 +862,7 @@ function demo() {
       const d = db(); ensure(isLeagueAdmin(d, l, "registration")); const pl = d.lplayers.find((x) => x.id === pid && x.league_id === l); ensure(pl, "Jugador no encontrado");
       d.lregs.filter((r) => r.player_id === pid).forEach((r) => { if (["pending", "active"].includes(r.status)) Object.assign(r, { status: "removed", note: "Datos eliminados a petición" }); r.consent = null; });
       Object.assign(pl, { name: "Jugador eliminado", norm: "eliminado-" + pid, birth_date: null, doc_id: null, doc_norm: "ELIM" + pid.replace(/-/g, ""), photo_path: null, photo_new: null, status: "inactive", updated_at: new Date().toISOString() });
-      d.rlk = d.rlk.filter((x) => x.player_id !== pid); log(d, l, "player.forget", { player: pid }); save(d);
+      d.rlk = d.rlk.filter((x) => x.player_id !== pid); PZ.olvidar(d, pid); log(d, l, "player.forget", { player: pid }); save(d);
     },
     // ----- una sola foto (mismas reglas que las funciones SQL) -----
     async photoRosters(c, t, pid) {
@@ -869,7 +876,7 @@ function demo() {
     },
     async linkRoster(c, t, pid, l, name, birth) {
       const d = db(); ensure(canPhoto(d, c, t, pid)); ensure(demoRate(d, "roster-link:" + d.session, 10, 3600), "roster:rate"); save(d);
-      const pl = d.lplayers.find((x) => x.league_id === l && x.norm === normName(name) && x.birth_date === birth && d.lregs.some((r) => r.player_id === x.id && ["pending", "active"].includes(r.status) && teamOf(d, c, t, r))); ensure(pl, "roster:not_found");
+      const pl = d.lplayers.find((x) => x.league_id === l && x.norm === normName(name) && x.birth_date === birth && d.lregs.some((r) => r.player_id === x.id && ["pending", "active"].includes(r.status) && teamOf(d, c, t, r))); ensure(pl, "roster:not_found"); ensure(d.lplayers.filter((x) => x.league_id === l && x.norm === normName(name) && x.birth_date === birth && d.lregs.some((r) => r.player_id === x.id && ["pending", "active"].includes(r.status) && teamOf(d, c, t, r))).length === 1, "roster:twins");
       ensure(!d.rlk.some((x) => x.league_id === l && same(c, t)(x) && x.player_id === pl.id && x.member_player !== pid), "roster:taken");
       d.rlk = d.rlk.filter((x) => !(x.league_id === l && same(c, t)(x) && x.member_player === pid)); d.rlk.push({ league_id: l, player_id: pl.id, club_id: c, team_id: t, member_player: pid }); save(d); return pl.id;
     },
@@ -881,12 +888,12 @@ function demo() {
       checkImage(blob, LIMIT.player); const path = `${l}/${lpid}/jugador-${Date.now()}.jpg#` + (await dataURL(blob));
       const d = db(); ensure(canPhoto(d, c, t, pid)); const k = rosterLink(d, c, t, pid, l), pl = k && k.player_id === lpid && d.lplayers.find((x) => x.id === lpid); ensure(pl, "Jugador no encontrado"); ensure(regRules(d, l).photo !== "off", "Datos no válidos");
       const direct = !pl.photo_path || (pl.photo_src === "player" && pl.status !== "active");
-      Object.assign(pl, direct ? { photo_path: path, photo_src: "player", photo_new: null } : { photo_new: path }, { updated_at: new Date().toISOString() });
+      Object.assign(pl, direct ? PZ.revisada(pl, { ...pl, photo_path: path, photo_src: "player", photo_new: null }) : { photo_new: path }, { updated_at: new Date().toISOString() });
       log(d, l, "player.photo", { player: pl.id, direct }); save(d); return direct ? "player" : "review";
     },
     async decidePlayerPhoto(l, pid, usar) {
       const d = db(); ensure(isLeagueAdmin(d, l, "registration")); const pl = d.lplayers.find((x) => x.id === pid && x.league_id === l && x.photo_new); ensure(pl, "No hay foto nueva por revisar");
-      Object.assign(pl, usar ? { photo_path: pl.photo_new, photo_src: "player" } : {}, { photo_new: null, updated_at: new Date().toISOString() }); log(d, l, "player.photo_decide", { player: pid, used: !!usar }); save(d);
+      Object.assign(pl, usar ? PZ.revisada(pl, { ...pl, photo_path: pl.photo_new, photo_src: "player" }) : {}, { photo_new: null, updated_at: new Date().toISOString() }); log(d, l, "player.photo_decide", { player: pid, used: !!usar }); save(d);
     },
     async publicLeague(l) {
       const d = db(), lg = d.leagues.find((x) => x.id === l), ps = lg && pubSettings(d, l), e = lg && (await api.entitlement("league", l));
@@ -903,7 +910,7 @@ function demo() {
       return { tournament: { id: t.id, name: t.name, season: t.season, category: t.category, modality: t.modality, status: t.status, pts_win: t.pts_win, pts_draw: t.pts_draw, pts_loss: t.pts_loss, tiebreakers: t.tiebreakers, format: t.format || "league", groups: t.groups || 0, advance: t.advance ?? 2 },
         teams: d.ttems.filter((x) => x.tournament_id === tid).map((x) => ({ id: x.id, name: x.name, status: x.status, group_label: x.group_label || null, base: x.base || null })).sort((a, b) => a.name.localeCompare(b.name, "es")),
         matches: ms.map((m) => ({ id: m.id, round: m.round, starts_at: dt || !m.starts_at ? m.starts_at : new Date(m.starts_at).toLocaleDateString("en-CA", { timeZone: ps.tz }), venue: dt ? m.venue : null, home_id: m.home_id, away_id: m.away_id, status: m.status, home_goals: m.home_goals, away_goals: m.away_goals, stage: m.stage || "league", group_label: m.group_label || null, ko_round: m.ko_round ?? null, ko_slot: m.ko_slot ?? null, home_pens: m.home_pens ?? null, away_pens: m.away_pens ?? null })),
-        events: d.mevents.filter((x) => ids.has(x.match_id) && ["goal", "yellow", "red"].includes(x.kind)).map((x) => ({ match_id: x.match_id, team_id: x.team_id, kind: x.kind, n: x.n, player: x.kind !== "goal" ? "" : nm === "full" ? x.player : nm === "initials" ? shortName(x.player) : "" })),
+        events: d.mevents.filter((x) => ids.has(x.match_id) && ["goal", "yellow", "red"].includes(x.kind)).map((x) => ({ match_id: x.match_id, team_id: x.team_id, kind: x.kind, n: x.n, pk: nm !== "off" && x.kind === "goal" && x.player_id ? hashId(x.player_id) : null, player: x.kind !== "goal" ? "" : nm === "full" ? x.player : nm === "initials" ? shortName(x.player) : "" })),
         adjust: Object.entries(by).map(([team_id, points]) => ({ team_id, points })), scorers: nm !== "off", names: nm, details: dt };
     },
     // ----- actas desde foto (mismas reglas que las funciones SQL) -----
@@ -926,7 +933,7 @@ function demo() {
       const d = db(); ensure(isLeagueAdmin(d, l, "results")); const a = (d.actas || []).find((x) => x.id === id && x.league_id === l && x.status === "pending"); ensure(a, "Acta no encontrada");
       const dr = a.draft; ensure(dr && Number.isInteger(dr.hg) && Number.isInteger(dr.ag), "Falta el marcador en el borrador");
       ensure(d.lmatches.find((x) => x.id === a.match_id).status !== "played", "Ese partido ya tiene resultado");
-      await api.recordResult(l, a.match_id, dr.hg, dr.ag, (dr.events || []).map((e) => ({ ...e })), dr.note || "", dr.hp ?? null, dr.ap ?? null);
+      await api.recordResult(l, a.match_id, dr.hg, dr.ag, (dr.events || []).map((e) => ({ ...e })), dr.note || "", dr.hp ?? null, dr.ap ?? null); for (const [t, ids] of Object.entries(dr.played || {})) await api.setMatchPlayers(l, a.match_id, t, ids);
       const d2 = db(), b = d2.actas.find((x) => x.id === id); Object.assign(b, { status: "confirmed", decided_by: d2.session, decided_at: new Date().toISOString() });
       log(d2, l, "acta.confirm", { acta: id, match: b.match_id, engine: b.engine }); save(d2);
     },
@@ -941,12 +948,12 @@ function demo() {
       const d = db(); ensure(isLeagueAdmin(d, l, "settings")); const O = ["off", "optional", "required"]; ensure(O.includes(r.photo) && O.includes(r.doc) && typeof r.delegate_approval === "boolean", "Datos no válidos");
       const lg = d.leagues.find((x) => x.id === l); lg.settings = { ...(lg.settings || {}), registration: { photo: r.photo, doc: r.doc, delegate_approval: r.delegate_approval } }; log(d, l, "registration.rules", { rules: r }); save(d);
     },
-    async registry(l) { const d = db(); ensure(isLeagueAdmin(d, l, "registration")); return { players: d.lplayers.filter((x) => x.league_id === l).sort((a, b) => a.norm.localeCompare(b.norm)), regs: d.lregs.filter((x) => x.league_id === l).slice().reverse() }; },
+    async registry(l) { const d = db(); ensure(isLeagueAdmin(d, l, "registration")); const sin = d.lregs.filter((x) => !x.token); if (sin.length) { sin.forEach((x) => { x.token = nuevoCodigo(); }); save(d); } return { players: d.lplayers.filter((x) => x.league_id === l && x.status !== "merged").sort((a, b) => a.norm.localeCompare(b.norm)), regs: d.lregs.filter((x) => x.league_id === l).slice().reverse() }; },
     async uploadPlayerPhoto(l, blob) { const d = db(); ensure(isLeagueAdmin(d, l, "registration")); checkImage(blob, LIMIT.player); return `${l}/${uuid()}/p.jpg#` + (await dataURL(blob)); },
     async playerPhotoUrl(path) { return path ? path.slice(path.indexOf("#") + 1) : null; },
     async officeRegister(l, tt, p) {
       const d = db(); ensure(isLeagueAdmin(d, l, "registration")); await lneed(l, "registration"); const t = d.ttems.find((x) => x.id === tt && x.league_id === l && x.status === "active"); ensure(t, "Equipo no encontrado");
-      const cons = consentCheck(d, l, p, "office"), pl = upsertPlayer(d, l, p, "pending"); if (p.photo_path) { ensure(photoOk(p.photo_path, l), "Datos no válidos"); Object.assign(pl, { photo_path: p.photo_path, photo_src: "league", photo_new: null }); }
+      const cons = consentCheck(d, l, p, "office"), pl = PZ.alta(d, l, p, "pending", true); if (p.photo_path) { ensure(photoOk(p.photo_path, l), "Datos no válidos"); Object.assign(pl, PZ.revisada(pl, { ...pl, photo_path: p.photo_path, photo_src: "league", photo_new: null })); }
       canActivate(d, l, pl); const r = addReg(d, l, t, pl, p.number === "" || p.number == null ? null : +p.number, "active", "office", cons);
       log(d, l, "player.register", { player: pl.id, registration: r.id, team: t.id, via: "office" }); save(d); return r.id;
     },
@@ -954,14 +961,15 @@ function demo() {
       const d = db(); ensure(isLeagueAdmin(d, l, "registration")); const pl = d.lplayers.find((x) => x.id === pid && x.league_id === l); ensure(pl, "Jugador no encontrado");
       const n = { ...pl }; if ("name" in p) { n.name = String(p.name).trim().slice(0, 80); n.norm = normName(n.name); } if ("birth_date" in p) n.birth_date = p.birth_date || null;
       if ("doc_id" in p) { n.doc_id = String(p.doc_id || "").trim().slice(0, 30) || null; n.doc_norm = docNorm(p.doc_id); } if (p.photo_path) { ensure(photoOk(p.photo_path, l), "Datos no válidos"); Object.assign(n, { photo_path: p.photo_path, photo_src: "league", photo_new: null }); }
-      ensure(!d.lplayers.some((x) => x.id !== pid && x.league_id === l && ((n.doc_norm && x.doc_norm === n.doc_norm) || (n.birth_date && x.norm === n.norm && x.birth_date === n.birth_date))), "Ya existe un jugador con esos datos");
+      ensure(pl.status !== "merged", "Jugador no encontrado"); if ("doc_id" in p) n.doc_dup = false; PZ.revisada(pl, n);
+      ensure(!d.lplayers.some((x) => x.id !== pid && x.league_id === l && n.doc_norm && x.doc_norm === n.doc_norm) && !PZ.choca(d, l, n), "Ya existe un jugador con esos datos");
       log(d, l, "player.update", { player: pid, before: { name: pl.name, birth_date: pl.birth_date, doc: !!pl.doc_norm, photo: !!pl.photo_path }, after: { name: n.name, birth_date: n.birth_date, doc: !!n.doc_norm, photo: !!n.photo_path } });
       Object.assign(pl, n, { updated_at: new Date().toISOString() }); save(d);
     },
     async decideRegistration(l, rid, approve, num, why) {
       const d = db(); ensure(isLeagueAdmin(d, l, "registration")); const r = d.lregs.find((x) => x.id === rid && x.league_id === l && x.status === "pending"); ensure(r, "ya no está pendiente"); const pl = d.lplayers.find((x) => x.id === r.player_id);
       if (approve) {
-        canActivate(d, l, pl); ensure(num == null || !d.lregs.some((x) => x.team_id === r.team_id && x.number === num && x.status === "active"), "Ese número ya lo usa otro jugador del equipo");
+        ensure(!PZ.conDuda(d, l, pl), "Primero di si es la misma persona"); canActivate(d, l, pl); ensure(num == null || !d.lregs.some((x) => x.team_id === r.team_id && x.number === num && x.status === "active"), "Ese número ya lo usa otro jugador del equipo");
         Object.assign(r, { status: "active", number: num ?? null, decided_by: d.session, decided_at: new Date().toISOString() }); pl.status = "active";
       } else {
         Object.assign(r, { status: "rejected", note: String(why || "").trim().slice(0, 200) || null, decided_by: d.session, decided_at: new Date().toISOString() });
@@ -992,7 +1000,7 @@ function demo() {
       if (!demoRate(d, "reglink-code:" + rl.code, Math.max(60, rl.max_uses * 3), 3600)) { save(d); return { error: "rate" }; }
       const t = d.ttems.find((x) => x.id === rl.team_id);
       try {
-        const cons = consentCheck(d, rl.league_id, p, "link"), pl = upsertPlayer(d, rl.league_id, p, "pending", false);
+        const cons = consentCheck(d, rl.league_id, p, "link"), pl = PZ.alta(d, rl.league_id, p, "pending", false, t.id);
         if (regConflict(d, t, pl)) log(d, rl.league_id, "player.submit_duplicate", { player: pl.id, team: t.id, via: "link", code_end: rl.code.slice(-4) });   // misma respuesta que un registro nuevo
         else { const r = addReg(d, rl.league_id, t, pl, null, "pending", "link", cons); log(d, rl.league_id, "player.submit", { player: pl.id, registration: r.id, team: t.id, via: "link", code_end: rl.code.slice(-4) }); }
       } catch (e) { const d2 = db(); d2.rate = d.rate; save(d2); return { error: "data", message: e.message }; }
@@ -1004,7 +1012,7 @@ function demo() {
       if (!demoRate(d, "training-id", 30, 600)) { save(d); return { error: "rate" }; }
       if (!p || typeof p !== "object" || !p.name || !/^\d{4}-\d{2}-\d{2}$/.test(p.birth_date || "")) return { error: "not_found" };
       const pl = d.lplayers.find((x) => x.league_id === l && x.norm === normName(p.name) && x.birth_date === p.birth_date && x.status === "active");
-      if (!pl) return { error: "not_found" };
+      if (!pl || d.lplayers.some((x) => x !== pl && x.league_id === l && x.norm === pl.norm && x.birth_date === pl.birth_date && x.status === "active")) return { error: "not_found" };
       return trainOut(d, l, pl);
     },
     async trainingSaveSelf(l, p) {
@@ -1012,7 +1020,7 @@ function demo() {
       if (!demoRate(d, "training-save", 30, 600)) { save(d); return { error: "rate" }; }
       if (!p || typeof p !== "object" || !p.name || !/^\d{4}-\d{2}-\d{2}$/.test(p.birth_date || "")) return { error: "not_found" };
       const pl = d.lplayers.find((x) => x.league_id === l && x.norm === normName(p.name) && x.birth_date === p.birth_date && x.status === "active");
-      if (!pl) return { error: "not_found" };
+      if (!pl || d.lplayers.some((x) => x !== pl && x.league_id === l && x.norm === pl.norm && x.birth_date === pl.birth_date && x.status === "active")) return { error: "not_found" };
       const bad = trainBad(p.profile, p.plan, p.hash);
       if (bad) return { error: "data", message: bad };
       trainUpsert(d, l, pl.id, p.profile, p.plan, p.hash); save(d); return { ok: true };
@@ -1038,7 +1046,7 @@ function demo() {
       const d = db(); ensure(isAdmin(d, c, t)); const x = d.ttems.find((y) => y.id === tt && y.status === "active" && d.lteams.some((z) => z.id === y.link_id && z.club_id === c && z.team_id === t && z.status === "approved")); ensure(x, "Equipo no encontrado");
       await lneed(x.league_id, "registration"); ensure(d.tourn.find((y) => y.id === x.tournament_id).status !== "finished", "El torneo ya terminó");
       ensure(demoRate(d, "delegate:" + d.session, 60, 3600), "Demasiados intentos; espera unos minutos");
-      const cons = consentCheck(d, x.league_id, p, "delegate"), pl = upsertPlayer(d, x.league_id, p, "pending", false), r = addReg(d, x.league_id, x, pl, null, "pending", "delegate", cons); log(d, x.league_id, "player.submit", { player: pl.id, registration: r.id, team: x.id, via: "delegate" }); save(d);
+      const cons = consentCheck(d, x.league_id, p, "delegate"), pl = PZ.alta(d, x.league_id, p, "pending", false, x.id), r = addReg(d, x.league_id, x, pl, null, "pending", "delegate", cons); log(d, x.league_id, "player.submit", { player: pl.id, registration: r.id, team: x.id, via: "delegate" }); save(d);
       return { ok: true, registration: r.id, status: "pending" };
     },
     async delegateRegistrations(c, t) {
@@ -1094,7 +1102,8 @@ function demo() {
       const tm = s.team ? d.ttems.find((x) => x.id === s.team && x.league_id === l) : null; if (s.team) ensure(tm, "Equipo no encontrado");
       const num = (v) => (v === "" || v == null ? null : +v);
       if (!s.id) {
-        const r = { id: "sn" + Date.now() + Math.random().toString(36).slice(2, 5), league_id: l, tournament_id: tm ? tm.tournament_id : null, team_id: tm ? tm.id : null, player: String(s.player || "").trim().slice(0, 60) || null, kind: s.kind,
+        const pid = tm ? PZ.deQuien(d, tm.id, s.player_id, s.player) : s.player_id ? PZ.vivo(d, l, s.player_id).id : null; if (s.player_id) s = { ...s, player: PZ.nombre(d, pid) };
+        const r = { id: "sn" + Date.now() + Math.random().toString(36).slice(2, 5), league_id: l, tournament_id: tm ? tm.tournament_id : null, team_id: tm ? tm.id : null, player_id: pid, player: String(s.player || "").trim().slice(0, 60) || null, kind: s.kind,
           reason: String(s.reason || "").trim().slice(0, 500), matches: num(s.matches), points: num(s.points), amount: num(s.amount), starts_on: s.starts_on || null, ends_on: s.ends_on || null, evidence: String(s.evidence || "").trim().slice(0, 500) || null,
           status: "active", created_by: d.session, created_at: new Date().toISOString(), updated_at: new Date().toISOString() };
         sanctionChecks(r); let cid = null;
@@ -1249,14 +1258,14 @@ function demo() {
       }
       ensure(gh <= hg && ga <= ag, "Los goles de los jugadores superan el marcador");
       const was = r.status, before = { status: was, home: r.home_goals, away: r.away_goals, events: d.mevents.filter((e) => e.match_id === id).length };
-      d.mevents = d.mevents.filter((e) => e.match_id !== id).concat(events.map((e, i) => ({ id: "me" + Date.now() + i, match_id: id, league_id: l, team_id: e.team, player: String(e.player).trim().slice(0, 60), kind: e.kind, n: e.n || 1 })));
+      d.mevents = d.mevents.filter((e) => e.match_id !== id).concat(events.map((e, i) => ({ id: "me" + Date.now() + i, match_id: id, league_id: l, team_id: e.team, player: PZ.nombre(d, e.player_id, e.player), player_id: PZ.deQuien(d, e.team, e.player_id, e.player), kind: e.kind, n: e.n || 1 })));
       Object.assign(r, { status: "played", home_goals: hg, away_goals: ag, home_pens: hp, away_pens: ap, notes: String(notes || "").trim().slice(0, 500) || null, updated_at: new Date().toISOString() });
       log(d, l, was === "played" ? "result.correct" : "result.record", { match: id, before, after: { home: hg, away: ag, events: events.length } }); save(d);
     },
     async clearResult(l, id) {
       const d = db(); ensure(isLeagueAdmin(d, l, "results")); const r = d.lmatches.find((x) => x.id === id && x.league_id === l && x.status === "played"); ensure(r, "Partido no encontrado");
       ensure(d.tourn.find((x) => x.id === r.tournament_id).status !== "finished", "El torneo ya terminó"); ensure(!nextRoundSet(d, r), "La siguiente ronda ya está armada: bórrala para corregir este resultado");
-      log(d, l, "result.clear", { match: id, before: { home: r.home_goals, away: r.away_goals } }); d.mevents = d.mevents.filter((e) => e.match_id !== id);
+      log(d, l, "result.clear", { match: id, before: { home: r.home_goals, away: r.away_goals } }); d.mevents = d.mevents.filter((e) => e.match_id !== id); d.mplay = (d.mplay || []).filter((e) => e.match_id !== id);
       Object.assign(r, { status: "scheduled", home_goals: null, away_goals: null, home_pens: null, away_pens: null, updated_at: new Date().toISOString() }); save(d);
     },
     // ----- pagos -----

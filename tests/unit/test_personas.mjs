@@ -1,0 +1,20 @@
+// Registro único: cuándo dos registros pueden ser la misma persona y cuándo no.
+import { normName, docKey, nivel, parecidos, dudas, dudosa, pareja } from "../../app/league/personas.js";
+let ok = 0, mal = 0; const t = (n, c, i = "") => { c ? ok++ : mal++; if (!c) console.log("  FALLA " + n + " " + JSON.stringify(i)); };
+const P = (id, name, birth_date, doc = null, o = {}) => ({ id, norm: normName(name), birth_date, doc_norm: docKey(doc), doc_id: doc, status: "active", created_at: "2026-01-0" + id, ...o }), q = (name, birth_date, doc) => ({ norm: normName(name), birth_date, doc: docKey(doc) });
+const juan = P(1, "Juan Pérez López", "1994-04-12"), N = (a, b) => nivel(q(...a), q(...b));
+t("mismo nombre y misma fecha: posible duplicado", N(["Juan Pérez López", "1994-04-12"], ["juan perez lopez", "1994-04-12"]) === "exact");
+t("mismo nombre y otra fecha: solo aviso", N(["Juan Pérez López", "1994-04-12"], ["Juan Pérez López", "2001-01-01"]) === "name");
+t("mismo documento y mismo nombre: es la misma persona", N(["Juan Pérez", "1994-04-12", "ab-12"], ["Juan Pérez", "1990-01-01", "AB12"]) === "sure");
+t("mismo documento, nombre y fecha distintos: hay que preguntar", N(["Juan Pérez", "1994-04-12", "AB12"], ["Luis Soto", "1990-01-01", "AB12"]) === "doc");
+t("mismo nombre y fecha con documentos distintos: dos personas, pero se pregunta", N(["Juan Pérez", "1994-04-12", "A1"], ["Juan Pérez", "1994-04-12", "B2"]) === "twin");
+t("misma fecha y nombre más corto: se avisa", N(["Juan Pérez", "1994-04-12"], ["Juan Pérez López", "1994-04-12"]) === "birth");
+t("misma fecha y otro nombre: nada", N(["Luis Soto Mar", "1994-04-12"], ["Juan Pérez López", "1994-04-12"]) === null);
+t("un solo nombre no basta para sospechar", N(["Juan", "1994-04-12"], ["Juan Pérez López", "1994-04-12"]) === null);
+t("ya unido: lleva a su registro vigente", parecidos([P(1, "Juan Pérez", "1994-04-12"), P(2, "Juan Perez L", "1994-04-12", null, { status: "merged", merged_into: 1 })], q("Juan Perez L", "1994-04-12"))[0].player_id === 1);
+t("un registro borrado no se parece a nadie", parecidos([{ ...juan, norm: "eliminado-1" }], q("Juan Pérez López", "1994-04-12")).length === 0);
+const dos = [juan, P(2, "Juan Pérez López", "1994-04-12"), P(3, "Juan Pérez López", "2001-01-01")];
+t("las dudas salen una vez por pareja, la más seria primero", dudas(dos, []).length === 3 && dudas(dos, [])[0].level === "exact" && dudas(dos, [])[0].a === 2, dudas(dos, []));
+t("lo ya decidido no se vuelve a preguntar", dudas(dos, [pareja(1, 2), pareja(3, 1), pareja(2, 3)]).length === 0);
+t("con duda seria no se aprueba; con solo el nombre igual, sí", dudosa(dos, [], dos[1]) && !dudosa(dos, [], dos[2]) && !dudosa(dos, [pareja(2, 1)], dos[1]));
+console.log(`\n${ok} pruebas pasaron, ${mal} fallaron`); process.exit(mal ? 1 : 0);
