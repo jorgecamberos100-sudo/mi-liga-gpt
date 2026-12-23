@@ -26,11 +26,11 @@ body.modo-app { --cy: calc(100lvh * .315); } body.modo-app, body:not(.sitio) { -
 /* la alineación va sobre la toma aérea: no hay foto que librar */
 body.aerea { --alto: 0px !important; }
 /* colores: lo que se oscurece para que se lea deja ver la cancha atrás */
-body { --tx: #fff; --tx2: #d6d6de; --muted: #bdbdc7; --velo: 5, 5, 6; --barra: #050506; --barra-2: #131318; --panel: rgba(9, 9, 12, .74); --raise: rgba(36, 36, 44, .72); --ink: rgba(5, 5, 6, .82); --campo: rgba(44, 44, 54, .8); --campo-2: rgba(58, 58, 70, .85); --renglon: rgba(255, 255, 255, .055); --line: rgba(255, 255, 255, .15); --fg: var(--tx); }
+body { --tx: #fff; --tx2: #d6d6de; --muted: #bdbdc7; --velo: 5, 5, 6; --barra: #050506; --barra-2: #131318; --panel: rgba(9, 9, 12, .7); --raise: rgba(36, 36, 44, .72); --ink: rgba(5, 5, 6, .82); --campo: rgba(44, 44, 54, .8); --campo-2: rgba(58, 58, 70, .85); --renglon: rgba(255, 255, 255, .055); --line: rgba(255, 255, 255, .15); --fg: var(--tx); }
 #escena { position: fixed; inset: 0; height: 100lvh; z-index: 0; overflow: hidden; background: var(--negro); display: none; }
 .con-escena #escena { display: block; }
 .esc-g { position: absolute; left: 0; top: var(--g); width: 1px; height: var(--cy); visibility: hidden; }
-.esc-luz { position: absolute; inset: 0; transition: opacity .4s; background: linear-gradient(180deg, rgba(var(--velo), .5), rgba(var(--velo), .12) calc(var(--g) - 20px), transparent var(--g), transparent calc(var(--g) + var(--gh) * .8), rgba(var(--velo), .56) calc(var(--g) + var(--gh) + 110px)); }
+.esc-luz { position: absolute; inset: 0; transition: opacity .4s; background: linear-gradient(180deg, rgba(var(--velo), .5), rgba(var(--velo), .12) calc(var(--g) - 20px), transparent var(--g), transparent calc(var(--g) + var(--gh) * .8), rgba(var(--velo), .46) calc(var(--g) + var(--gh) + 110px)); }
 /* al bajar por la página se oscurece pareja, y la cancha se sigue viendo entre las tarjetas y detrás de ellas */
 .esc-luz::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(var(--velo), .6) calc(var(--g) + var(--gh)), rgba(var(--velo), .1) calc(var(--g) + var(--gh) + 110px)); opacity: 0; transition: opacity .35s; } .leyendo .esc-luz::after { opacity: 1; }
 .esc-foto { position: absolute; transform-origin: 50% 45%; transition: opacity .16s; } .esc-foto img { width: 100%; height: 100%; display: block; }
@@ -250,7 +250,7 @@ body { --display: var(--letra); --cond: var(--texto); --body: var(--texto); --dw
 @media (min-aspect-ratio: 1/1) { .con-escena:not(.sitio) .top-cr { width: 48px; height: 48px; } .con-escena:not(.sitio) .top h1 { font-size: 24px; } .con-escena:not(.sitio) .top p { font-size: 14px; } }
 .top-ac { margin-left: auto; display: flex; gap: 8px; flex: none; } .top-ac .top-acc { margin: 0; } .top-acc.liga { border: 0; } .top-acc.liga img { width: 42px; height: 42px; object-fit: contain; }
 /* en el navegador, el panel lleva sus secciones arriba, como página; en la app, abajo */
-.modo-web:not(.sitio) .tabbar { position: sticky; top: 0; bottom: auto; left: auto; right: auto; width: auto; transform: none; order: -1; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; margin-inline: -16px; padding: 6px 16px 0; border: 0; border-radius: 0; background: rgba(var(--velo), .8); backdrop-filter: none; }
+.modo-web:not(.sitio) .tabbar { position: sticky; top: 0; bottom: auto; left: auto; right: auto; width: auto; transform: none; order: -1; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; margin-inline: -16px; padding: 6px 16px 0; border: 0; border-radius: 0; background: none; backdrop-filter: none; transition: background .3s; } .modo-web.leyendo:not(.sitio) .tabbar { background: rgba(var(--velo), .84); }
 .modo-web:not(.sitio) .top { order: -2; } .modo-web:not(.sitio) .tabbar svg { width: 19px; height: 19px; }
 .modo-web:not(.sitio) .tabbar a { flex: none; display: flex; align-items: center; gap: 7px; padding: 12px 11px; font: 650 15px var(--texto); border: 0; border-bottom: 3px solid transparent; box-shadow: none; background: none; } .modo-web:not(.sitio) .tabbar a[aria-current] { color: var(--tx); border-color: var(--naranja); } .modo-web:not(.sitio) .tabbar a::before, .modo-web:not(.sitio) .tabbar a::after { display: none; }
 .modo-web:not(.sitio) #app { padding-bottom: 40px; }
