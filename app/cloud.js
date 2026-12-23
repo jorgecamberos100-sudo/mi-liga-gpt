@@ -477,7 +477,7 @@ function demo() {
   };
   // Alta, dudas y unión de goles y tarjetas a cada persona: registro-datos.js.
   const PZ = piezas({ ensure, uuid, regRules });
-  const IN = fIns.piezas({ pubPrivacy, today: (d, l) => new Date().toLocaleDateString("en-CA", { timeZone: pubSettings(d, l).tz }) });   // inscripciones abiertas
+  const IN = fIns.piezas({ pubPrivacy: (d, l) => pubPrivacy(d, l), today: (d, l) => new Date().toLocaleDateString("en-CA", { timeZone: pubSettings(d, l).tz }) });   // inscripciones abiertas
   const SU = fSanc.piezas({ uuid, log, tz: (d, l) => pubSettings(d, l).tz });   // suspensiones al día
   // Planes de entrenamiento: mismo espejo que training_check en SQL.
   const TRAIN_FOCUS = ["vel", "tir", "pas", "reg", "def", "fis", "res", "agi", "aer", "por"];
