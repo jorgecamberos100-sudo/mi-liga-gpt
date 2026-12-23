@@ -458,5 +458,5 @@ html.dia body.con-escena:not(.sitio) .view > .s[id]:not(.cl-card) { background: 
 @keyframes cerca { to { transform: scale(1.7); } } @keyframes velo { to { opacity: 1; } }
 @supports (animation-timeline: scroll()) { @media (max-aspect-ratio: 1/1) {
   #escena[data-punto="dron"]:not(.rueda) .esc-cerca { animation: cerca linear both; animation-timeline: scroll(root block); animation-range: 0 100svh; }
-  #escena[data-punto="dron"]:not(.rueda) .esc-luz::after { opacity: 0; transition: none; animation: velo linear both; animation-timeline: scroll(root block); animation-range: 0 42svh; }
+  #escena[data-punto="dron"]:not(.rueda) .esc-luz::after { opacity: 0; transition: none; animation: velo linear both; animation-timeline: scroll(root block); animation-range: 0 30svh; }
 } }
