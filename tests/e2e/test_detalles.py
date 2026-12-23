@@ -48,8 +48,9 @@ async def main():
     visto = {}
     async def ver(modo, ruta, rol=""):
         await pg.evaluate(f"location.hash = '#/{ruta}'"); await pg.wait_for_timeout(1700)
-        for x in await pg.evaluate(MIRA): visto.setdefault(x, []).append(f"{modo} {rol} {ruta}".replace("  ", " "))
-    for modo in ("web", "app"):
+        for x in await pg.evaluate(MIRA): visto.setdefault(x, []).append(f"{modo} {ancho} {rol} {ruta}".replace("  ", " "))
+    for modo, ancho in (("web", 390), ("app", 390), ("web", 1440), ("app", 1440)):
+        await pg.set_viewport_size({"width": ancho, "height": 844 if ancho < 1000 else 900})
         await pg.goto(R + f"?modo={modo}#/w/inicio"); await pg.wait_for_selector(".web, .ap"); await pg.wait_for_timeout(1500)
         for r in PAG: await ver(modo, r)
         for rol, rs in PAN.items():
