@@ -370,6 +370,8 @@ body { margin: 0; min-height: 100vh; }
 .fc-pos { position: absolute; left: 8cqw; top: 31cqw; font-family: var(--cond); font-stretch: var(--cw, 100%); font-weight: 700; font-size: 9.5cqw; letter-spacing: 0.04em; }
 .fc-cr { position: absolute; left: 8.5cqw; top: 44cqw; width: 15cqw; height: 15cqw; object-fit: contain; }
 .fc-ph { position: absolute; right: 4cqw; top: 6cqw; width: 64cqw; height: 66cqw; object-fit: cover; object-position: 50% 25%; -webkit-mask-image: linear-gradient(180deg, #000 70%, transparent); mask-image: linear-gradient(180deg, #000 70%, transparent); }
+.fc-ph:not(.ghost) { right: 3cqw; width: 62cqw; -webkit-mask: linear-gradient(180deg, #000 72%, transparent), linear-gradient(90deg, transparent 2%, #000 30%); mask: linear-gradient(180deg, #000 72%, transparent), linear-gradient(90deg, transparent 2%, #000 30%); -webkit-mask-composite: source-in; mask-composite: intersect; } /* la foto se desvanece hacia la calificación, para no taparla */
+.fc :is(.fc-ovr, .fc-pos, .fc-tr, .fc-cr, .fc-no, .fc-mvp, .fc-nm, .fc-at) { z-index: 1; }
 .fc-ph.ghost { object-fit: contain; opacity: 0.22; right: 8cqw; top: 10cqw; width: 54cqw; height: 58cqw; }
 .t-oro .fc-ph.ghost, .t-plata .fc-ph.ghost, .t-bronce .fc-ph.ghost { filter: brightness(0); opacity: 0.18; }
 .fc-no { position: absolute; right: 8cqw; top: 8cqw; font-family: var(--display); font-stretch: var(--dw, 100%); font-style: var(--ds, normal); font-weight: 800; font-size: 9cqw; opacity: 0.85; }
