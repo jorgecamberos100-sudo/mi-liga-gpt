@@ -1,13 +1,13 @@
 // Compartir en Facebook: arma la imagen de la tabla o del goleo con el escudo de la liga, y abre Facebook para que el encargado la publique.
 // Nada se publica solo. Facebook no deja que una página escriba por la persona (y pide no hacerlo), así que el texto va copiado, listo para pegar.
 import { esc } from "./util.js";
-import { LIGA } from "./config.js";
+import { LIGA, MARCA } from "./config.js";
 import { archivo } from "./reforma/datos.js";
 import { escudoDe, pasaLiguilla } from "./reforma/escudos.js";
 import { toast, copyText } from "./ui.js";
 import * as sheet from "./sheet.js";
 
-const W = 1080, M = 64, U = (f) => new URL(f, import.meta.url).href, ESCUDO = LIGA.carpeta ? LIGA.carpeta + "img/escudo.png" : U("../img/marca/escudo.png");
+const W = 1080, M = 64, U = (f) => new URL(f, import.meta.url).href, ESCUDO = LIGA.carpeta + "img/escudo.png";
 const LETRA = (kg, px, ancho = "", it = "") => `${it} ${kg} ${ancho} ${px}px Archivo, Arial, sans-serif`.trim();
 const imagen = (src) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
 // Mezcla dos colores (#rrggbb), para que la imagen salga con los tonos de la liga que sea.
@@ -34,7 +34,7 @@ function parrafo(x, t, ancho) { const r = [""]; String(t).split(/\s+/).forEach((
 
 // tipo: "tabla" | "goleo". Devuelve el lienzo ya pintado.
 export async function pintar(tipo, T) {
-  const L = await archivo(), css = getComputedStyle(document.documentElement), azul = css.getPropertyValue("--azul").trim() || L.color, nar = css.getPropertyValue("--naranja").trim() || "#ff7800", vivo = mez(azul, "#ffffff", .87), claro = mez(nar, "#ffffff", .72), hondo = mez(azul, "#04061a", .22), OSC = "#04061a";
+  const L = await archivo(), K = MARCA.colores, azul = K.principal, nar = K.acento, vivo = K.principalClaro, claro = mez(nar, "#ffffff", .72), hondo = mez(azul, "#04061a", .22), OSC = "#04061a";
   const filas = tipo === "tabla" ? T.tabla.filas : T.goleo.slice(0, 10), n = filas.length;
   const [fondo, esc0, ...ims] = await Promise.all([imagen(U("../img/entrada/aerea.webp")), imagen(ESCUDO), ...[...new Set(filas.map((f) => f.equipo))].map(async (e) => { const u = escudoDe(T, e).foto; return [e, u ? await imagen(u) : null]; })]);
   if (document.fonts && document.fonts.load) await Promise.all([LETRA(900, 60, "expanded", "italic"), LETRA(900, 40, "", "italic"), LETRA(700, 30), LETRA(500, 26)].map((f) => document.fonts.load(f, "ÁÑ09").catch(() => 0)));
