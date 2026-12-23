@@ -6,6 +6,7 @@ import { card, chip, row, btn, empty, dshort, dtime, toast, saveFile } from "../
 import { toCSV } from "./report.js";
 import { printDoc } from "./printout.js";
 import * as sheet from "../sheet.js";
+import * as jugo from "./jugaron.js";
 import { actionLabel, detailText } from "./audit.js";
 
 const KIND = { amonestacion: "Amonestación", suspension: "Suspensión", multa: "Multa", puntos: "Descuento de puntos", expulsion: "Expulsión" };
@@ -73,7 +74,7 @@ function sanctionSheet(x) {
   sheet.open(x ? "Editar sanción" : "Nueva sanción", "", `<form data-sform="sanction" class="fld"><input type="hidden" name="id" value="${esc(e.id || "")}">
     ${x ? `<p><b>${esc(KIND[x.kind])}</b> · ${esc([x.player, tname(x.team_id)].filter(Boolean).join(" · "))}</p>` : `
     <label>Equipo<select name="team"><option value="">— Solo un jugador —</option>${S.teams.map((t) => `<option value="${esc(t.id)}">${esc(t.name)}${tn(t) ? " · " + esc(tn(t)) : ""}</option>`).join("")}</select></label>
-    <label>Jugador (opcional si es del equipo)<input name="player" maxlength="60"></label>
+    <div data-quien class="fld"><label>Jugador (opcional si es del equipo)<input name="player" maxlength="60"></label></div>
     <label>Tipo<select name="kind">${Object.entries(KIND).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select></label>`}
     <label>Motivo<textarea name="reason" rows="2" required minlength="3" maxlength="500">${esc(e.reason || "")}</textarea></label>
     <div class="three"><label>Partidos<input name="games" type="number" min="1" max="99" value="${e.matches ?? ""}"></label><label>Puntos<input name="points" type="number" min="1" max="50" value="${e.points ?? ""}"></label><label>Monto<input name="amount" type="number" min="0.01" max="100000" step="0.01" value="${e.amount ?? ""}"></label></div>
@@ -82,6 +83,7 @@ function sanctionSheet(x) {
     ${x ? "" : `<label class="opt"><input type="checkbox" name="charge" value="1"><span>Multas: crear el cargo en las finanzas del equipo</span></label>`}
     <p class="hint">Suspensión: indica partidos o fecha final. Descuento de puntos: indica equipo y puntos (se aplica en la tabla). Multa: indica el monto.</p>
     <button class="btn" type="submit">Guardar</button></form>`);
+  const f = document.querySelector("#sheet form[data-sform=sanction]"), t = f.querySelector("select[name=team]"); if (t) t.onchange = () => jugo.paraSancion(S.ctx.id, f);
 }
 
 function disputeSheet() {
@@ -117,7 +119,7 @@ sheet.wireNs("s", () => {}, (k, f, fd) => {
   sheet.guard(async () => {
     if (k === "sanction") {
       const s = { id: fd.get("id") || undefined, reason: fd.get("reason").trim(), matches: fd.get("games"), points: fd.get("points"), amount: fd.get("amount"), starts_on: fd.get("starts_on"), ends_on: fd.get("ends_on"), evidence: fd.get("evidence").trim() };
-      if (!s.id) Object.assign(s, { team: fd.get("team") || undefined, player: fd.get("player").trim(), kind: fd.get("kind"), charge: !!fd.get("charge") });
+      if (!s.id) Object.assign(s, { team: fd.get("team") || undefined, player: (fd.get("player") || "").trim(), player_id: /^(|otro)$/.test(fd.get("pid") || "") ? undefined : fd.get("pid"), kind: fd.get("kind"), charge: !!fd.get("charge") });
       await api.saveSanction(ctx.id, s);
     } else if (k === "dispute") await api.fileDispute(ctx.id, { kind: fd.get("kind"), team: fd.get("team") || undefined, match: fd.get("match") || undefined, subject: fd.get("subject").trim(), detail: fd.get("detail").trim() });
     else if (k === "resolve") await api.resolveDispute(ctx.id, fd.get("id"), fd.get("status"), fd.get("res").trim());
