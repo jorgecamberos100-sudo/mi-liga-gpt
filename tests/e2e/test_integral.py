@@ -81,7 +81,8 @@ async def main():
     await rl.locator("text=Resultado").click(); await pg.fill("#sheet input[name=hg]", "2"); await pg.fill("#sheet input[name=ag]", "0")
     for _ in range(2):
         await pg.click("#sheet >> text=+ Agregar gol o tarjeta")
-    await pg.locator("#sheet .ev input[name=ev_player]").nth(0).fill("Juan Pérez"); await pg.locator("#sheet .ev input[name=ev_player]").nth(1).fill("Juan Pérez")
+    for i in (0, 1):   # el equipo ya tiene jugadores registrados: se eligen de la lista
+        s = pg.locator("#sheet .ev select[name=ev_pid]").nth(i); await s.select_option(await s.evaluate("(n) => [...n.options].find((o) => o.text.includes('Juan Pérez')).value"))
     await pg.click("#sheet button[type=submit]")
     await pg.wait_for_selector(".cl-row:has-text('2 - 0')")
     check("5. torneo con calendario de 3 partidos y un resultado", await pg.locator(".cl-row:has-text(' vs ')").count() == 2 and await pg.locator(".cl-row:has-text('2 - 0')").count() == 1)
@@ -118,6 +119,7 @@ async def main():
     home = (await pg.inner_text("#sheet .sp-h p")).split(" vs ")[0]
     await pg.fill("#sheet textarea[name=text]", f"Marcador: 1 - 1\nGol: Pepe ({home})"); await pg.click("#sheet button:text-is('Llenar con este texto')"); await pg.wait_for_selector("#sheet .ev")
     check("9. el acta propone marcador y goleador para revisar", await pg.input_value("#sheet input[name=hg]") == "1" and await pg.locator("#sheet .ev").count() == 1)
+    for v in await pg.locator("#sheet [name=visto]").all(): await v.check(force=True)   # cada dato se compara con la foto
     await pg.click("#sheet button:text-is('Confirmar y registrar resultado')"); await toast(pg, "Resultado registrado desde el acta")
     await pg.wait_for_selector(".cl-row:has-text('1 - 1')"); check("9. al confirmar, el resultado del acta es oficial", True)
 
