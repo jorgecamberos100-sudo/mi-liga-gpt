@@ -17,7 +17,7 @@ export function applyTheme(club, crestURL) {
   const root = document.documentElement;
   // Limpia la estética anterior (al pasar de Mi cuenta a un equipo, o de un club a otro).
   [...Object.values(COLOR_VARS), ...Object.values(FONT_VARS)].forEach((v) => root.style.removeProperty(v));
-  Object.entries(t.colors || {}).forEach(([k, v]) => { if (COLOR_VARS[k]) root.style.setProperty(COLOR_VARS[k], v); });
+  Object.entries(t.colors || {}).forEach(([k, v]) => { if (COLOR_VARS[k]) root.style.setProperty(COLOR_VARS[k], v); root.style.setProperty("--c-" + k, v); });
 
   const fonts = t.fonts || {};
   const extra = Object.values(fonts).filter((f) => f && !BUILT_IN.includes(f));
@@ -33,7 +33,7 @@ export function applyTheme(club, crestURL) {
   root.dataset.pattern = t.pattern || "franjas";
   document.title = club.name;
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta && t.colors && t.colors.bg) meta.content = t.colors.bg;
+  if (meta && t.colors && t.colors.bg) meta.content = root.classList.contains("dia") ? "#ffffff" : t.colors.bg;
   if (crestURL) {
     let ic = document.querySelector('link[rel="icon"]');
     if (!ic) { ic = document.createElement("link"); ic.rel = "icon"; document.head.appendChild(ic); }

@@ -4,16 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#050506">
+<link rel="manifest" href="manifest.webmanifest">
 <script>
 // Versión clara u oscura según el aparato, desde antes de pintar. La clara se prende sola con data-dia="si" en <html> (ver app/reforma/tema.js).
-(function (r) { if (r.dataset.dia === "si" && matchMedia("(prefers-color-scheme: light)").matches) { r.classList.add("dia"); document.querySelector('meta[name="theme-color"]').content = "#ffffff"; } })(document.documentElement);
+(function (r) { if (r.dataset.dia === "si" && matchMedia("(prefers-color-scheme: light)").matches) { r.classList.add("dia"); document.querySelector('meta[name="theme-color"]').content = "#ffffff"; document.querySelector('link[rel="manifest"]').href = "manifest-dia.webmanifest"; } })(document.documentElement);
 </script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Liga Reforma">
 <title>Liga Reforma Tijuana</title>
 <meta name="description" content="Liga Reforma Tijuana: torneos, resultados, tablas y equipos. Paneles para encargados de la liga, administradores de equipo y jugadores.">
-<link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/favicon.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">

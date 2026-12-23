@@ -20,9 +20,10 @@ vm.runInContext(src + "\nself.__base = BASE; self.__despues = DESPUES; self.__ca
 
 // ---- la lista
 const base = self.__base; base.concat(self.__despues).forEach((f) => check("existe " + f, fs.existsSync(path.join(R, f === "./" ? "index.html" : f)), f));
+const DIA = /data-dia="si"/.test(fs.readFileSync(R + "/index.html", "utf8")); // las tomas de día solo cuentan cuando la versión clara está prendida
 const vistos = new Set(), sigue = (f) => { if (vistos.has(f)) return; vistos.add(f); for (const m of fs.readFileSync(path.join(R, f), "utf8").matchAll(/(?:from\s*|import\s*\(?\s*)["'](\.[^"']+)["']/g)) sigue(path.posix.normalize(path.posix.join(path.posix.dirname(f), m[1]))); };
 sigue("app/main.js"); [...vistos].forEach((f) => check("la lista trae el módulo " + f, base.includes(f), f));
-for (const css of ["styles/app.css", "styles/reforma.css"]) for (const m of fs.readFileSync(path.join(R, css), "utf8").matchAll(/url\(["']?(\.\.\/[^"')]+)/g)) check("la lista trae " + m[1], base.includes(m[1].slice(3)), m[1]);
+for (const css of ["styles/app.css", "styles/reforma.css"]) for (const m of fs.readFileSync(path.join(R, css), "utf8").matchAll(/url\(["']?(\.\.\/[^"')]+)/g)) if (DIA || !m[1].includes("/dia/")) check("la lista trae " + m[1], base.includes(m[1].slice(3)), m[1]);
 
 // ---- instalar, cortar la red y volver a abrir
 let p; oy.install({ waitUntil: (x) => { p = x; } }); await p; oy.activate({ waitUntil: (x) => { p = x; } }); await p;
