@@ -40,7 +40,7 @@ function lugares() {
   if (ancho.matches) { const f = Math.max(W / RECORTE.aw, H / RECORTE.ah), ox = (W - RECORTE.aw * f) / 2, oy = (H - RECORTE.ah * f) / 2; a = { s: RECORTE.w * f / TOMA.w, x: ox + (RECORTE.x - RECORTE.ax) * f, y: oy + (RECORTE.y - RECORTE.ay) * f }; }
   else { const s = Math.max(W / TOMA.w, b); a = { s, x: (W - TOMA.w * s) / 2, y: (H - TOMA.h * s) / 2 }; }
   const t = (p) => `translate(${p.x.toFixed(2)}px, ${p.y.toFixed(2)}px) scale(${p.s.toFixed(5)})`;
-  return { dron: t({ s: d.s, x: d.x - TOMA.cx * d.s, y: d.y - TOMA.cy * d.s }), balon: t(a) };
+  return { dron: t({ s: d.s, x: d.x - TOMA.cx * d.s, y: d.y - TOMA.cy * d.s }), balon: t(a), medio: ancho.matches ? t({ s: W / TOMA.w * 1.12, x: -W * .06, y: 0 }) : t(a) };
 }
 function acomodar() { if (caja && caja.clientWidth) caja.querySelector(".esc-toma").style.transform = lugares()[punto === "dron" || !punto ? "dron" : "balon"]; }
 function poner(p) {
@@ -80,13 +80,14 @@ async function rodar(v, n) {
   const dura = (x.duration || 1.1) * 1000; let anima = null, reloj = null;
   x.classList.add("ve"); caja.classList.add("rueda", v); body.add("viajando");
   // El encuadre se acomoda solo mientras se ve la cancha desde arriba; el resto del camino el video llena la pantalla.
-  if (toma.animate) anima = toma.animate([{ transform: n === "dron" ? L.balon : L.dron }, { transform: n === "dron" ? L.dron : L.balon }], { duration: dura * .36, delay: n === "dron" ? dura * .62 : 0, easing: "cubic-bezier(.45,.05,.4,1)", fill: "both" });
+  const pasos = [[L.dron, 0], [L.medio, .36], [L.medio, .5], [L.balon, .86], [L.balon, 1]], cuadros = pasos.map(([transform, offset]) => ({ transform, offset, easing: "cubic-bezier(.45,.05,.45,1)" }));
+  if (toma.animate) anima = toma.animate(n === "dron" ? cuadros.map((c) => ({ ...c, offset: 1 - c.offset })).reverse() : cuadros, { duration: dura, fill: "both" });
   const fin = () => {
     if (yo !== turno) return; turno++; clearTimeout(reloj); clearTimeout(asoma); saltar = null; x.onended = null; poner(n);
-    if (anima) anima.cancel(); body.remove("viajando"); caja.classList.remove("rueda"); caja.classList.add("asienta");
+    if (anima) anima.cancel(); body.remove("viajando"); caja.classList.remove("rueda", "llega"); caja.classList.add("asienta");
     setTimeout(() => { caja.classList.remove("asienta", v); x.classList.remove("ve"); x.pause(); try { x.currentTime = 0; } catch (e) { /* sin cambio */ } }, 260); preparar();
   };
-  const asoma = setTimeout(() => { if (yo === turno) body.remove("viajando"); }, dura - 260); // la sección aparece junto con el freno de la cámara
+  const asoma = setTimeout(() => { if (yo === turno) { body.remove("viajando"); if (n !== "dron") caja.classList.add("llega"); } }, dura - 260); // la sección aparece junto con el freno de la cámara
   reloj = setTimeout(fin, dura + 400); x.onended = fin; saltar = fin;
   return true;
 }

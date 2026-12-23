@@ -19,9 +19,9 @@ body.fijo { overflow: hidden; }
 .esc-foto, .esc-luz { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .esc-toma { position: absolute; left: 0; top: 0; width: 704px; height: 1248px; transform-origin: 0 0; will-change: transform; } .esc-toma img, .esc-toma video { position: absolute; inset: 0; width: 100%; height: 100%; }
 .esc-toma video { opacity: 0; } .esc-toma video.ve { opacity: 1; }
-.esc-foto { transition: opacity .16s; } #escena[data-punto="dron"] .esc-foto, #escena.rueda .esc-foto { opacity: 0; }
+.esc-foto { transition: opacity .16s; } #escena[data-punto="dron"] .esc-foto, #escena.rueda:not(.llega) .esc-foto { opacity: 0; }
 #escena:not([data-punto="dron"]):not(.rueda) .esc-toma { opacity: 0; } #escena.asienta .esc-toma { transition: opacity .24s; }
-@media (min-aspect-ratio: 1/1) { .esc-toma { -webkit-mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); } }
+@media (min-aspect-ratio: 1/1) { .esc-toma { -webkit-mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent); mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent); } }
 .esc-luz { background: linear-gradient(180deg, rgba(5, 5, 6, .55), rgba(5, 5, 6, .1) 22%, rgba(5, 5, 6, .55) 48%, var(--negro) 88%); transition: opacity .4s; }
 [data-punto="dron"] .esc-luz { background: linear-gradient(180deg, rgba(5, 5, 6, .8), transparent 13%, transparent 40%, rgba(5, 5, 6, .55) 54%, rgba(5, 5, 6, .8) 74%, rgba(5, 5, 6, .95)); }
 .rueda .esc-luz { opacity: 0; }
