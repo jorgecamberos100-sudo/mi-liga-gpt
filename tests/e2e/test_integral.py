@@ -118,6 +118,7 @@ async def main():
     home = (await pg.inner_text("#sheet .sp-h p")).split(" vs ")[0]
     await pg.fill("#sheet textarea[name=text]", f"Marcador: 1 - 1\nGol: Pepe ({home})"); await pg.click("#sheet button:text-is('Llenar con este texto')"); await pg.wait_for_selector("#sheet .ev")
     check("9. el acta propone marcador y goleador para revisar", await pg.input_value("#sheet input[name=hg]") == "1" and await pg.locator("#sheet .ev").count() == 1)
+    for v in await pg.locator("#sheet [name=visto]").all(): await v.check(force=True)   # cada dato se compara con la foto
     await pg.click("#sheet button:text-is('Confirmar y registrar resultado')"); await toast(pg, "Resultado registrado desde el acta")
     await pg.wait_for_selector(".cl-row:has-text('1 - 1')"); check("9. al confirmar, el resultado del acta es oficial", True)
 
