@@ -129,12 +129,12 @@ function marcoApp(L, TS, cuerpo, { sec = "inicio", T = null, titulo = "", sub = 
 }
 
 // ---------- pantallas ----------
-const partidosDe = (todos) => ({
-  ult: todos.flatMap((T) => T.partidos.filter((p) => jugado(p) && !/consolaci/i.test(p.jornada || "")).sort((a, b) => cuando(b).localeCompare(cuando(a))).slice(0, todos.length > 1 ? 4 : 6).map((p) => ({ ...p, T }))),
+const partidosDe = (todos, porTorneo = 4) => ({
+  ult: todos.flatMap((T) => T.partidos.filter((p) => jugado(p) && !/consolaci/i.test(p.jornada || "")).sort((a, b) => cuando(b).localeCompare(cuando(a))).slice(0, todos.length > 1 ? porTorneo : 6).map((p) => ({ ...p, T }))),
   prox: todos.flatMap((T) => T.partidos.map((p) => ({ ...p, T }))).filter((p) => !jugado(p) && !paso(p) && p.estado !== "canceled").sort((a, b) => cuando(a).localeCompare(cuando(b))).slice(0, 8),
 });
-const cResultados = (L, todos) => { const { ult, prox } = partidosDe(todos);
-  return tarjeta("Resultados", `<div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="true" data-tb="u">Últimos</button><button type="button" role="tab" aria-selected="false" data-tb="p">Próximos</button></div><div data-pn="u">${lista(todos.length > 1 ? null : todos[0], ult, "Todavía no hay partidos jugados.")}</div><div data-pn="p" hidden>${lista(todos.length > 1 ? null : todos[0], prox, L.calendario || "Todavía no están cargados los próximos partidos.")}</div>`, { cls: "ancha" }); };
+const cResultados = (L, todos, der = "") => { const { ult, prox } = partidosDe(todos, 2);
+  return tarjeta("Resultados", `<div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="true" data-tb="u">Últimos</button><button type="button" role="tab" aria-selected="false" data-tb="p">Próximos</button></div><div data-pn="u">${lista(todos.length > 1 ? null : todos[0], ult, "Todavía no hay partidos jugados.")}</div><div data-pn="p" hidden>${lista(todos.length > 1 ? null : todos[0], prox, L.calendario || "Todavía no están cargados los próximos partidos.")}</div>`, { cls: "ancha", der }); };
 const cTorneos = (todos) => `<div class="bns">${todos.map((T) => { const n = Math.max(T.total, T.equipos.length); return `<a class="bn" href="${ruta(T.id)}"><small>${esc(T.temporada)}</small><b>${esc(T.nombre)}</b><span>${esc([n ? n + " equipos" : "", T.fase].filter(Boolean).join(" · "))}</span></a>`; }).join("")}</div>`;
 
 // Lo primero que se ve: los marcadores de la liga sobre la cancha.
@@ -144,10 +144,12 @@ function tablero(todos) {
 }
 function vInicio(L, todos) {
   return `${tablero(todos)}
-    <div class="dos">${cResultados(L, todos)}<div class="dos-d">${cInscribe(L)}${tarjeta("Tu lugar en la liga", `<div class="lug"><p>Encargados, administradores de equipo y jugadores entran desde aquí a su panel.</p><a class="btn" href="#/w/entrar">Entrar a mi panel</a></div>`)}</div></div>
+    <div class="dos">${cResultados(L, todos, mas(ruta(actual(todos), "resultados"), "Ver todos"))}<div class="dos-d">${cInscribe(L)}${cLideres(todos)}${tarjeta("Tu lugar en la liga", `<div class="lug"><p>Encargados, administradores de equipo y jugadores entran desde aquí a su panel.</p><a class="btn" href="#/w/entrar">Entrar a mi panel</a></div>`)}</div></div>
     <section class="sec"><h2 class="tit">${F3}Torneos y categorías</h2>${cTorneos(todos)}</section>
     ${cPatrocinios(L)}<div id="pub-chat"></div>`;
 }
+// El primer goleador de cada torneo.
+const cLideres = (todos) => { const g = todos.filter((t) => t.goleo[0]); return g.length ? tarjeta("Líderes de goleo", `<ul class="lid">${g.map((t) => `<li><a href="${ruta(t.id, "goleo")}">${escudo(t, t.goleo[0].equipo)}<span><b>${esc(t.goleo[0].jugador)}</b>${esc(t.goleo[0].equipo)} · ${esc(t.nombre)}</span><strong>${esc(t.goleo[0].goles)}</strong></a></li>`).join("")}</ul>`) : ""; };
 // Espacios que llena la liga (campos "inscripciones" y "patrocinadores" de su archivo). Mientras no los llene, llevan a su Facebook.
 const fb = (L, t, cls = "btn") => `<a class="${cls}" href="${esc(L.facebook)}" target="_blank" rel="noopener">${t}</a>`;
 function cInscribe(L) {
