@@ -28,7 +28,7 @@ for (const c of casos) for (let k = 0; k < veces; k++) {
   }
   if (modo === "web") { // la bandera, de Torneos a un torneo
     const v = f.contentWindow, d = f.contentDocument; d.querySelector('.ops a[href*="torneos"]').click(); await espera(2600); frena(1); await espera(300);
-    const T = [], t0 = v.performance.now(); let sigue = true, empieza = 0, acaba = 0; const g = (t) => { T.push(t - t0); const b = d.querySelector("#paso, #franjas.ve"); if (b && !empieza) empieza = t - t0; if (!b && empieza && !acaba) acaba = t - t0; if (sigue) v.requestAnimationFrame(g); }; v.requestAnimationFrame(g); d.querySelector('.cu a[href*="intermedia"], .tor a[href*="intermedia"]').click();
+    const T = [], t0 = v.performance.now(); let sigue = true, empieza = 0, acaba = 0; const g = (t) => { T.push(t - t0); const b = d.querySelector("#paso, #franjas.ve"); if (b && !empieza) empieza = t - t0; if (!b && empieza && !acaba) acaba = t - t0; if (sigue) v.requestAnimationFrame(g); }; v.requestAnimationFrame(g); d.querySelector('.cu a[href*="t/intermedia/"]').click();
     await espera(1700); sigue = false; frena(0); const D = T.map((t, i) => [t, i ? t - T[i - 1] : 0]).filter((z) => z[0] > 0 && z[0] < (acaba || 1000) + 100), mx = Math.round(Math.max(0, ...D.map((y) => y[1])));
     filas.push(`${(c + " bandera").padEnd(26)}         ${String(D.length).padStart(4)} ${String(mx).padStart(5)} ${String(D.filter((y) => y[1] > 34).length).padStart(5)}  | de ${Math.round(empieza)} a ${Math.round(acaba)} ms`); pinta(); await espera(900);
   }
