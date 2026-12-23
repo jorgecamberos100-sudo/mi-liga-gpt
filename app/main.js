@@ -82,7 +82,7 @@ const centrar = () => document.querySelectorAll(".tabbar, .sts, .tts").forEach((
 const route = () => dibujar().then(centrar);
 async function dibujar() {
   let { club, team, view } = parse();
-  document.body.classList.remove("sitio", "fijo");
+  document.body.classList.remove("sitio", "fijo", "compacta");
   document.body.classList.toggle("modo-app", esApp()); document.body.classList.toggle("modo-web", !esApp());
   try {
     await sembrar();
@@ -92,8 +92,10 @@ async function dibujar() {
       await renderSitio(app, location.hash.replace(/^#\/?/, "").split("/"));
       return;
     }
-    // En la app los paneles también van sobre la cancha: la cámara baja al entrar y sube al volver al inicio.
-    if (esApp() && !["p", "embed", "mi-entrenamiento"].includes(club)) await ir("panel"); else quitar();
+    // Los paneles también van sobre la cancha: la cámara baja al entrar y sube al volver al inicio. En las pantallas de trabajo la toma va más chica.
+    const partes = location.hash.replace(/^#\/?/, "").split("/"), portada = club === "cuenta" || club === "registro" || (club === "liga" ? !partes[2] || partes[2] === "inicio" : view === "inicio");
+    document.body.classList.toggle("compacta", !portada); document.body.classList.remove("con-tm", "en-ini");
+    if (!["p", "embed", "mi-entrenamiento"].includes(club)) await ir("panel"); else quitar();
     // Mi cuenta y panel de liga: rutas propias, fuera de los equipos.
     if (club === "mi-entrenamiento") {
       current = null;

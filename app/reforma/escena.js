@@ -24,7 +24,7 @@ const enApp = () => document.body.classList.contains("modo-app"), ahorra = () =>
 const vid = {}, F = [], pide = {};
 let caja = null, franjas = null, punto = null, lugar = null, saltar = null, turno = 0, ultima = "", sinVideo = false;
 const $ = (s) => caja.querySelector(s), espera = (ms) => new Promise((ok) => setTimeout(ok, ms, false));
-const cual = () => (ancho.matches ? LARGA : ALTA);
+const larga = () => ancho.matches || document.body.classList.contains("compacta"), cual = () => (larga() ? LARGA : ALTA);
 
 function montar() {
   if (caja) return;
@@ -43,12 +43,12 @@ function lugares() {
   if (matchMedia("(min-width: 1024px)").matches) d = { s: b * (enApp() ? 1.4 : 1.16), x: W * .735, y: cy };
   else { const m = W >= 640; d = { s: Math.max(b, W / TOMA.w) * (m ? .82 : 1.02), x: W * (m ? .66 : .51), y: cy }; }
   const f = g.offsetWidth / P.w, ox = g.offsetLeft, oy = g.offsetTop - P.g * f; // la foto, con el travesaño donde dice el diseño
-  const a = ancho.matches ? { s: RECORTE.w * f * (P.w / RECORTE.aw) / TOMA.w, x: ox + (RECORTE.x - RECORTE.ax) * f * (P.w / RECORTE.aw), y: oy + (RECORTE.y - RECORTE.ay) * f * (P.w / RECORTE.aw) } : { s: P.w * f / TOMA.w, x: ox, y: oy };
+  const a = larga() ? { s: RECORTE.w * f * (P.w / RECORTE.aw) / TOMA.w, x: ox + (RECORTE.x - RECORTE.ax) * f * (P.w / RECORTE.aw), y: oy + (RECORTE.y - RECORTE.ay) * f * (P.w / RECORTE.aw) } : { s: P.w * f / TOMA.w, x: ox, y: oy };
   const lleno = Math.max(W / TOMA.w, b);
   return { foto: { w: P.w * f, h: P.h * f, x: ox, y: oy }, dron: T({ s: d.s, x: d.x - TOMA.cx * d.s, y: d.y - TOMA.cy * d.s }), balon: T(a), medio: ancho.matches ? T({ s: W / TOMA.w * 1.12, x: -W * .06, y: 0 }) : T({ s: lleno, x: (W - TOMA.w * lleno) / 2, y: 0 }) };
 }
 function acomodar() {
-  if (!caja || !caja.clientWidth) return; const L = lugares(), f = $(".esc-foto");
+  if (!caja || !caja.clientWidth) return; const L = lugares(), f = $(".esc-foto"); caja.classList.toggle("larga", larga());
   f.style.cssText = `width:${L.foto.w.toFixed(1)}px;height:${L.foto.h.toFixed(1)}px;left:${L.foto.x.toFixed(1)}px;top:${L.foto.y.toFixed(1)}px`;
   $(".esc-toma").style.transform = ultima = punto === "dron" || !punto ? L.dron : L.balon;
 }
@@ -164,7 +164,8 @@ export async function ir(clave) {
     poner(n); llega($(n === "dron" ? ".esc-toma img" : ".esc-foto img"), 4000).then(preparar); return () => {};
   }
   if (n === punto) { // de una sección a otra
-    acomodar(); if (igual || n === "dron") return () => {};
+    if (igual || n === "dron" || app || clave === "panel") { if (n !== "dron") ponFoto(); acomodar(); }
+    if (igual || n === "dron") return () => {};
     if (app) { acercar(); return () => {}; }
     return barrer(n);
   }
