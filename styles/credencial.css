@@ -54,3 +54,4 @@
 @media (prefers-reduced-motion: reduce) { .vt, .vt-fl { animation: none; } .cr-mini { transition: none; } }
 @media print { .vt { display: none !important; } }
 .crs { display: grid; grid-template-columns: repeat(auto-fill, minmax(142px, 1fr)); gap: 22px 12px; margin: 18px 0 6px; } .crs button { border: 0; padding: 0; background: none; color: inherit; cursor: pointer; display: grid; justify-items: center; align-content: start; gap: 3px; text-align: center; font: inherit; } .crs .cr-mini { margin-bottom: 9px; } .crs button > b { font-weight: 800; font-size: 15.5px; line-height: 1.2; } .crs button > small { font-size: 14px; opacity: .8; }
+.mis-g { display: grid; margin-top: 14px; grid-template-columns: auto minmax(0, 1fr); gap: 6px 18px; align-items: center; } .mis-m { border: 0; padding: 0; background: none; cursor: pointer; } .mis-g p { margin: 0 0 12px; } @media (max-width: 359px) { .mis-g { grid-template-columns: minmax(0, 1fr); justify-items: center; } }

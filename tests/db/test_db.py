@@ -787,6 +787,13 @@ try:
     check("el administrador del equipo lo deja unido al registrarlo", val("dana", f"select delegate_link('tigres','principal','{f2}','tp2')") == "" and st("quique", "tp2")[0]["linked"] is True)
     check("un jugador no une por el administrador, ni el administrador une a los de otro equipo", fails("quique", f"select delegate_link('tigres','principal','{f2}','tp2')", "sin permiso") and fails("dana", f"select delegate_link('tigres','principal','{aj}','tp2')", "no encontrado"))
     check("nadie lee ni escribe las uniones a mano", val("paco", "select count(*) from roster_links") == "0" and fails("paco", f"insert into roster_links values ('{L}','{ap}','tigres','principal','tp1')") and int(val(owner, "select count(*) from roster_links")) == 2)
+    print("Credenciales a la vista del equipo y del jugador")
+    cr = lambda w: [x for x in json.loads(val(w, "select team_credentials('tigres','principal')")) if x["id"] == feq][0]
+    val("srv", f"update player_registrations set status='active', number=22 where id='{f2}'")
+    check("el administrador ve la del equipo y las de sus jugadores activos", [p["name"] for p in cr("dana")["players"]] == ["Paco Foto", "Quique Foto"] and cr("dana")["count"] == 2 and cr("dana")["tournament"] == "Copa Foto", cr("dana"))
+    check("cada jugador ve solo la suya", [p["member_player"] for p in cr("paco")["players"]] == ["tp1"] and [p["member_player"] for p in cr("quique")["players"]] == ["tp2"])
+    check("no sale documento, nacimiento ni la dirección de la foto", not any(k in json.dumps(cr("dana")) for k in ("birth", "doc_id", "photo_path", "player_id", ".jpg")), cr("dana"))
+    check("quien no es del equipo no entra", fails("cris", "select team_credentials('tigres','principal')", "sin permiso") and fails("anon", "select team_credentials('tigres','principal')"))
     val(owner, f"""select set_registration_rules('{L}','{P(photo="off", doc="off", delegate_approval=True)}')""")
     check("si la liga no pide foto, no se le manda", st() == [] and share("paco", "tp1", p4).startswith("ERR"))
     val(owner, f"""select set_registration_rules('{L}','{P(photo="optional", doc="off", delegate_approval=True)}')"""); share("paco", "tp1", p4)

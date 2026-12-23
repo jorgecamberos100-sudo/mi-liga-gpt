@@ -13,7 +13,7 @@ const BASE = [
   "app/finance.js", "app/foto.js", "app/hora.js", "app/imagen.js", "app/league/actas.js", "app/league/ajustes.js", "app/league/audit.js", "app/league/bracket.js",
   "app/league/credenciales.js", "app/league/credentials.js", "app/league/delegate.js", "app/league/equipos.js", "app/league/finanzas.js", "app/league/jugadores.js",
   "app/league/printout.js", "app/league/report.js", "app/league/sanciones.js", "app/league/standings.js", "app/league/torneos.js",
-  "app/league/views.js", "app/live.js", "app/main.js", "app/matches.js", "app/ocr/engines.js", "app/ocr/parse.js", "app/plans.js", "app/platform.js",
+  "app/league/views.js", "app/live.js", "app/main.js", "app/matches.js", "app/miscredenciales.js", "app/ocr/engines.js", "app/ocr/parse.js", "app/plans.js", "app/platform.js",
   "app/public.js", "app/rating.js", "app/reforma/datos.js", "app/reforma/escena.js", "app/reforma/escudos.js", "app/reforma/modo.js", "app/reforma/pasto.js",
   "app/reforma/semilla.js", "app/reforma/sitio.js", "app/reforma/tema.js", "app/sheet.js", "app/teamadmin.js", "app/theme.js", "app/ui.js", "app/util.js", "app/vitrina.js",
   "app/views/alineacion.js", "app/views/cuentas.js", "app/views/entrenamiento.js", "app/views/inicio.js", "app/views/partidos.js",

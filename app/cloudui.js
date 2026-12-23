@@ -93,6 +93,7 @@ export function mount(root, ctx, view) {
   if (view === "partidos" && !ctx.live.user) root.insertAdjacentHTML("afterbegin", `<section class="s cl-card"><p class="hint">Entra desde Inicio para calificar los partidos.</p></section>`);
   root.addEventListener("click", (e) => { const t = e.target.closest("[data-cl]"); if (t && !t.closest("#sheet")) act(ctx, t.dataset.cl, t); });
   ligaCard(root, ctx, view);
+  if (ctx.live.approved && ["inicio", "plantel"].includes(view)) import("./miscredenciales.js").then((m) => m.tarjeta(root, ctx, view)).catch((e) => console.error(e));
   const L = ctx.live;
   if (view === "inicio" && L.user && !L.member && !L.error) {
     let shown = false; try { shown = sessionStorage.getItem("join:shown") === L.user.id; sessionStorage.setItem("join:shown", L.user.id); } catch (e) { /* nada */ }
