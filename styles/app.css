@@ -667,7 +667,7 @@ a.btn { text-decoration: none; display: inline-block; }
   .cred { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 /* Jugadores */
-.pl[hidden] { display: none; }
+.pl[hidden], .cl-row.pl[hidden] { display: none; }
 .pl { align-items: center; }
 .pl-ph { width: 40px; height: 40px; border-radius: 50%; overflow: hidden; background: var(--raise); display: inline-flex; align-items: center; justify-content: center; flex: none; color: var(--muted); margin-right: 10px; }
 .pl-ph img { width: 100%; height: 100%; object-fit: cover; }
