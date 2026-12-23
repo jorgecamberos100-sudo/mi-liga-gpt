@@ -1,6 +1,8 @@
 // Sección Jugadores: padrón central de la liga, registro (oficina, delegado, enlace), aprobaciones, baja y credenciales.
 import { esc } from "../util.js";
 import { api } from "../cloud.js";
+import * as dup from "./duplicados.js";
+import { nacio } from "./persona.js";
 import { can as hasFeature } from "../plans.js";
 import { card, chip, row, btn, empty, dshort, toast, copyText, waLink, appURL, shrinkImage } from "../ui.js";
 import * as sheet from "../sheet.js";
@@ -33,19 +35,20 @@ export async function render(ctx) {
     <span class="acts">${btn("Usar la nueva", `data-la="phnew" data-id="${esc(p.id)}"`)}${btn("Dejar la actual", `data-la="phold" data-id="${esc(p.id)}"`, "ghost")}</span></div>`).join("")) : "";
   const needs = (p) => [S.rules.photo === "required" && !p.photo_path && "foto", S.rules.doc === "required" && !p.doc_norm && "documento"].filter(Boolean);
 
-  const pendCard = pend.length ? card("Por revisar", pend.map((r) => { const p = byP.get(r.player_id) || {}; const miss = needs(p);
+  const dupCard = await dup.tarjeta(ctx, S), veces = {}; reg.players.forEach((p) => { veces[p.norm] = (veces[p.norm] || 0) + 1; });   // los que se llaman igual llevan su fecha a la vista
+  const pendCard = dupCard + (pend.length ? card("Por revisar", pend.map((r) => { const p = byP.get(r.player_id) || {}; const miss = needs(p);
     return row(p.name, `${tname(r.team_id)} · ${VIA[r.via]} · ${dshort(r.created_at)}${r.consent && r.consent.minor ? " · Menor, autoriza: " + (r.consent.guardian_name || "tutor") : ""}${miss.length ? " · Falta: " + miss.join(" y ") : ""}`,
-      btn("Aprobar", `data-la="approve" data-id="${esc(r.id)}"`) + btn("Rechazar", `data-la="reject" data-id="${esc(r.id)}"`, "ghost")); }).join("")) : "";
+      dup.aviso(r.player_id) + btn("Aprobar", `data-la="approve" data-id="${esc(r.id)}"`) + btn("Rechazar", `data-la="reject" data-id="${esc(r.id)}"`, "ghost")); }).join("")) : "");
 
   const act = reg.regs.filter((r) => r.status === "active").length;
   const top = card("Registro de jugadores", `<p><b>${reg.players.length}</b> en el padrón · <b>${act}</b> activos en equipos${pend.length ? ` · <b>${pend.length}</b> por revisar` : ""}</p>
     <div class="row-acts">${enabled && teams.length ? btn("Registrar jugador", 'data-la="reg"') : ""}</div>
     ${enabled ? "" : '<p class="hint">Tu plan no incluye el registro de jugadores.</p>'}${enabled && !teams.length ? '<p class="hint">Primero inscribe equipos en un torneo.</p>' : ""}
     ${privacy ? "" : `<p class="msg" role="alert">Antes de registrar jugadores publica el aviso de privacidad de tu liga en Ajustes${canSet ? "" : " (lo hace quien tiene permiso de ajustes)"}.</p>${canSet ? `<div class="row-acts"><a class="btn sm" href="#/liga/${esc(ctx.id)}/ajustes/privacidad">Publicar el aviso</a></div>` : ""}`}
-    <p class="hint">Un jugador existe una sola vez en el padrón de la liga (mismo documento, o mismo nombre y fecha de nacimiento) y solo puede estar en un equipo por torneo.</p>`);
+    <p class="hint">Cada jugador tiene un solo registro para siempre: si se va y regresa, conserva el suyo. Si alguien se parece a otro, te preguntamos si es la misma persona. Solo puede estar en un equipo por torneo.</p>`);
 
   const list = reg.players.map((p) => { const r = cur(p.id), a = age(p.birth_date), ph = photos.get(p.id), st = ST[p.status] || ["na", p.status || "—"];
-    return `<div class="cl-row static pl" data-n="${esc(p.norm)}"><span class="pl-ph">${ph ? `<img src="${esc(ph)}" alt="">` : "·"}</span><span><b>${esc(p.name)}</b><small>${esc([a != null && a + " años", r && tname(r.team_id) + (r.number != null ? " #" + r.number : ""), r && r.status === "pending" && "Pendiente", p.photo_path && p.photo_src === "player" && "Foto del jugador"].filter(Boolean).join(" · "))}</small></span>
+    return `<div class="cl-row static pl" data-n="${esc(p.norm)}"><span class="pl-ph">${ph ? `<img src="${esc(ph)}" alt="">` : "·"}</span><span><b>${esc(p.name)}</b><small>${esc([a != null && a + " años", veces[p.norm] > 1 && "nació el " + nacio(p.birth_date), r && tname(r.team_id) + (r.number != null ? " #" + r.number : ""), r && r.status === "pending" && "Pendiente", p.photo_path && p.photo_src === "player" && "Foto del jugador"].filter(Boolean).join(" · "))}</small></span>
       <span class="acts">${a != null && a < 18 ? chip("Menor", "due") : ""}${chip(st[1], st[0])}
       ${btn("Editar", `data-la="edit" data-id="${esc(p.id)}"`, "ghost")}${btn("Plan", `data-la="plan" data-id="${esc(p.id)}"`, "ghost")}
       ${r && r.status === "active" ? btn("Credencial", `data-la="cred1" data-id="${esc(r.id)}"`, "ghost") : ""}${r ? btn("Baja", `data-la="rm" data-id="${esc(r.id)}"`, "ghost") : ""}</span></div>`; }).join("");
@@ -85,7 +88,7 @@ export const actions = {
       <label>Nombre completo<input name="name" required minlength="2" maxlength="80"></label>
       <div class="two"><label>Fecha de nacimiento<input name="birth" type="date" required max="${new Date().toISOString().slice(0, 10)}"></label><label>Número<input name="number" type="number" min="0" max="99"></label></div>
       ${r.doc === "off" ? "" : `<label>Documento de identidad${r.doc === "required" ? " (obligatorio)" : " (opcional)"}<input name="doc" maxlength="30"${r.doc === "required" ? " required" : ""}></label>`}
-      ${photoInput(r.photo)}<p class="hint">Si el jugador ya está en el padrón, se usa su registro (no se duplica).</p>
+      ${photoInput(r.photo)}<p class="hint">Si ya hay alguien parecido en la liga, te lo mostramos para que digas si es la misma persona.</p>
       ${consentFields(S.privacy, "attest")}<button class="btn" type="submit"${S.privacy ? "" : " disabled"}>Registrar</button></form>`);
   },
   async edit(ctx, el) {
@@ -100,6 +103,7 @@ export const actions = {
       <button class="btn ghost" type="button" data-jj="forget" data-id="${esc(p.id)}">Borrar datos de ${esc(p.name)}</button></details>`);
   },
   async approve(ctx, el) {
+    if (dup.frena((S.regs.find((x) => x.id === el.dataset.id) || {}).player_id)) return;
     const reg = S.regs.find((x) => x.id === el.dataset.id), p = S.players.find((x) => x.id === reg.player_id), ph = p.photo_path && await api.playerPhotoUrl(p.photo_path).catch(() => null);
     sheet.open("Aprobar registro", `${p.name} · ${tname(reg.team_id)}`, `<form data-jform="approve" class="fld"><input type="hidden" name="id" value="${esc(reg.id)}"><input type="hidden" name="player" value="${esc(p.id)}">
       <label>Número de camiseta (opcional)<input name="number" type="number" min="0" max="99"></label>
@@ -146,6 +150,7 @@ sheet.wireNs("j", (k, el) => {
     const file = fd.get("photo"), has = file && file.size > 0;
     if (k === "reg") {
       const p = { name: fd.get("name").trim(), birth_date: fd.get("birth") || null, doc_id: (fd.get("doc") || "").trim() || null, number: fd.get("number") === "" ? null : +fd.get("number"), consent: consentFrom(fd) };
+      const same = await dup.quienEs(ctx, p); if (same === null) return; if (same) p.same = same;
       if (has) p.photo_path = await upload(ctx, file);
       await api.officeRegister(ctx.id, fd.get("team"), p);
     } else if (k === "edit") {
