@@ -26,7 +26,7 @@ export function revisar() {
   return mal;
 }
 function poner(si) {
-  const i = join(R, "index.html"), s = join(R, "sw.js"), lista = [...FOTOS, VIDEO[2], VIDEO[3]].map((x) => `"${x[1]}"`).join(", ");
+  const i = join(R, "index.html"), s = join(R, "sw.js"), lista = [...FOTOS.map((x) => x[1]), "img/entrada/dia/arboles.webp", VIDEO[2][1], VIDEO[3][1]].map((x) => `"${x}"`).join(", ");
   writeFileSync(i, readFileSync(i, "utf8").replace(/data-dia="\w+"/, `data-dia="${si ? "si" : "no"}"`));
   let t = readFileSync(s, "utf8").replace(/ \/\* de día \*\/[^\]]*/, ""); if (si) t = t.replace(/(const DESPUES = \[[^\]]*)\]/, `$1 /* de día */, ${lista}]`); writeFileSync(s, t);
 }
