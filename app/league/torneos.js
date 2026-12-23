@@ -59,7 +59,7 @@ export async function render(ctx) {
   else body = reglas(t);
   // La imagen sale de los mismos datos que la página pública, así que hace falta que el torneo esté publicado.
   const fbk = ["tabla", "goleo"].includes(tab) && t.status !== "draft" ? card("", `<p>Comparte ${tab === "tabla" ? "la tabla" : "el goleo"} en Facebook: se arma la imagen con el escudo de la liga y tú le das publicar.</p><div class="row-acts">${btn("Compartir en Facebook", `data-la="fbk" data-v="${tab}"`)}</div>`) : "";
-  return top + tabs + body + fbk;
+  return top + tabs + fbk + body;
 }
 
 function tabla(t, d) {
