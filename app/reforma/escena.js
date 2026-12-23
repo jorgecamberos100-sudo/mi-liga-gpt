@@ -45,7 +45,7 @@ function lugares() {
   const f = g.offsetWidth / P.w, ox = g.offsetLeft, oy = g.offsetTop - P.g * f; // la foto, con el travesaño donde dice el diseño
   const a = larga() ? { s: RECORTE.w * f * (P.w / RECORTE.aw) / TOMA.w, x: ox + (RECORTE.x - RECORTE.ax) * f * (P.w / RECORTE.aw), y: oy + (RECORTE.y - RECORTE.ay) * f * (P.w / RECORTE.aw) } : { s: P.w * f / TOMA.w, x: ox, y: oy };
   const lleno = Math.max(W / TOMA.w, b);
-  return { foto: { w: P.w * f, h: P.h * f, x: ox, y: oy }, dron: T({ s: d.s, x: d.x - TOMA.cx * d.s, y: d.y - TOMA.cy * d.s }), balon: T(a), medio: ancho.matches ? T({ s: W / TOMA.w * 1.12, x: -W * .06, y: 0 }) : T({ s: lleno, x: (W - TOMA.w * lleno) / 2, y: 0 }) };
+  return { foto: { w: P.w * f, h: P.h * f, x: ox, y: oy }, dron: T({ s: d.s, x: d.x - TOMA.cx * d.s, y: d.y - TOMA.cy * d.s }), balon: T(a), medio: ancho.matches ? T({ s: W / TOMA.w * 1.12, x: -W * .06, y: 0 }) : T({ s: lleno, x: (W - TOMA.w * lleno) / 2, y: 0 }), llegando: ancho.matches ? T({ s: W / TOMA.w * .86, x: W * .1, y: H * .42 - TOMA.h * .5 * W / TOMA.w * .86 }) : null };
 }
 function acomodar() {
   if (!caja || !caja.clientWidth) return; const L = lugares(), f = $(".esc-foto"); caja.classList.toggle("larga", larga());
@@ -133,7 +133,7 @@ function rodar(v, n) {
     // El encuadre se acomoda solo mientras se ve la cancha desde arriba; el resto del camino la toma llena la pantalla.
     const aqui = getComputedStyle(toma).transform;
     if (anima) anima.cancel();
-    const pasos = sube ? [[aqui, 0], [L.medio, .4], [L.medio, .64], [L.dron, 1]] : con === "fija" ? [[aqui, 0], [T({ s: caja.clientHeight / TOMA.h * 2.6, x: caja.clientWidth / 2 - TOMA.cx * caja.clientHeight / TOMA.h * 2.6, y: -caja.clientHeight * 1.05 }), 1]] : [[aqui, 0], [L.medio, .36], [L.medio, .56], [L.balon, 1]];
+    const pasos = sube ? (L.llegando ? [[aqui, 0], [L.llegando, .26], [L.medio, .5], [L.medio, .64], [L.dron, 1]] : [[aqui, 0], [L.medio, .4], [L.medio, .64], [L.dron, 1]]) : con === "fija" ? [[aqui, 0], [T({ s: caja.clientHeight / TOMA.h * 2.6, x: caja.clientWidth / 2 - TOMA.cx * caja.clientHeight / TOMA.h * 2.6, y: -caja.clientHeight * 1.05 }), 1]] : L.llegando ? [[aqui, 0], [L.medio, .34], [L.medio, .48], [L.llegando, .74], [L.balon, 1]] : [[aqui, 0], [L.medio, .36], [L.medio, .56], [L.balon, 1]];
     if (toma.animate) anima = toma.animate(pasos.map(([transform, offset]) => ({ transform, offset, easing: "cubic-bezier(.45,.05,.45,1)" })), { duration: DURA, fill: "both" });
     inicio = performance.now(); requestAnimationFrame(cuadro);
     relojes.push(setTimeout(() => { if (sigo()) { body.remove("viajando"); if (!sube) caja.classList.add("llega"); } }, DURA - 260), setTimeout(fin, DURA + 30)); // la sección aparece junto con el freno de la cámara
