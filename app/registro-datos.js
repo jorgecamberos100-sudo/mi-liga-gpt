@@ -1,7 +1,7 @@
 // Registro único, historial, identidad y credencial en la cancha: lo que se le pide a la base. Dos motores con la misma interfaz, como en cloud.js:
 //   real(...)  -> funciones SQL de supabase/schema.sql («Registro único e historial de cada jugador»)
 //   prueba(...) -> las mismas reglas en este navegador, para la versión de muestra
-import { normName, docKey, parecidos, dudas, dudosa, pareja, SERIAS } from "./league/personas.js";
+import { normName, docKey, docHint, parecidos, dudas, dudosa, pareja, SERIAS } from "./league/personas.js";
 
 export const PERMISO_CANCHA = "gate";
 const REPETIDO = "Registro repetido: se unió con el otro";
@@ -55,13 +55,13 @@ export function piezas({ ensure, uuid, regRules }) {
         if (iguales.length === 1 && iguales[0].level === "exact" && d.lregs.some((x) => x.player_id === iguales[0].player_id && (x.team_id === tt || (eq(x.team_id).link_id && eq(x.team_id).link_id === eq(tt).link_id)))) id = iguales[0].player_id;
       }
     }
-    const doc = dn ? String(p.doc_id).trim().slice(0, 30) : null;
+    const doc = docHint(p.doc_id);
     if (id) {
       const x = vivo(d, l, id); ensure(!same || !dn || !x.doc_norm || x.doc_norm === dn, "El documento no coincide con el que tiene ese jugador");
       if (oficina) { x.doc_id = x.doc_id || doc; x.doc_norm = x.doc_norm || dn; x.birth_date = x.birth_date || bd; } return x;
     }
     const taken = !!dn && L(d, l).some((x) => x.doc_norm === dn);
-    const x = { id: uuid(), league_id: l, name: nm, norm: q.norm, birth_date: bd, doc_id: doc, doc_norm: taken ? null : dn, doc_dup: taken, photo_path: null, status: st, created_at: hoy(), updated_at: hoy() };
+    const x = { id: uuid(), league_id: l, name: nm, norm: q.norm, birth_date: bd, doc_id: doc, doc_norm: taken ? null : dn, doc_dup: taken, doc_try: taken ? dn : null, photo_path: null, status: st, created_at: hoy(), updated_at: hoy() };
     d.lplayers.push(x); if (same === "new") parecidos(L(d, l), q, x.id).forEach((y) => distintos(d, x.id, y.player_id)); return x;
   };
   const conDuda = (d, l, p) => dudosa(L(d, l), pdis(d), p);
@@ -77,8 +77,8 @@ export function piezas({ ensure, uuid, regRules }) {
   const revisada = (antes, n) => { if (antes.id_checked_at && (antes.norm !== n.norm || antes.birth_date !== n.birth_date || antes.photo_path !== n.photo_path || (antes.doc_norm && antes.doc_norm !== n.doc_norm))) Object.assign(n, { id_kind: null, id_checked_at: null, id_checked_by: null }); return n; };
   const olvidar = (d, pid) => {
     d.pmer = (d.pmer || []).filter((m) => m.keep_id !== pid && m.gone_id !== pid);
-    d.lplayers.filter((x) => x.merged_into === pid).forEach((x) => Object.assign(x, { name: "Jugador eliminado", norm: "eliminado-" + x.id, birth_date: null, doc_id: null, doc_norm: null, photo_path: null, photo_new: null }));
-    Object.assign(d.lplayers.find((x) => x.id === pid), { doc_dup: false, id_kind: null, id_checked_at: null, id_checked_by: null });
+    d.lplayers.filter((x) => x.merged_into === pid).forEach((x) => Object.assign(x, { name: "Jugador eliminado", norm: "eliminado-" + x.id, birth_date: null, doc_id: null, doc_norm: null, doc_try: null, photo_path: null, photo_new: null }));
+    Object.assign(d.lplayers.find((x) => x.id === pid), { doc_dup: false, doc_try: null, id_kind: null, id_checked_at: null, id_checked_by: null });
   };
   return { alta, conDuda, choca, deQuien, nombre, revisada, olvidar, vivo, distintos, quien };
 }

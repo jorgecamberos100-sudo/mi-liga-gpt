@@ -4,6 +4,7 @@
 import { CLOUD, FUNCIONES } from "./config.js";
 import { DEFAULTS, COMPLETO, defaultPlan } from "./plans.js";
 import { real, prueba, piezas, nuevoCodigo } from "./registro-datos.js";
+import { docKey, docHint } from "./league/personas.js";
 
 const DEMO = CLOUD.url === "demo" || /[?&]demo\b/.test(location.search);
 export const mode = DEMO ? "demo" : CLOUD.url && CLOUD.key ? "supabase" : "off";
@@ -448,7 +449,6 @@ function demo() {
   const log = (d, l, action, detail) => d.audit.push({ id: d.audit.length + 1, league_id: l, actor: d.session, action, detail: detail || {}, at: new Date().toISOString() });
   const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => ((Math.random() * 16) | (c === "x" ? 0 : 8)).toString(16)));
   const normName = (x) => String(x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
-  const docNorm = (x) => String(x || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase() || null;
   const photoOk = (p, l) => new RegExp("^" + l + "/[0-9a-f-]{36}/[A-Za-z0-9._-]+(#.*)?$").test(p);
   const regRules = (d, l) => ({ photo: "optional", doc: "off", delegate_approval: true, ...((d.leagues.find((x) => x.id === l) || {}).settings || {}).registration });
   const liveLink = (d, code) => {
@@ -960,8 +960,8 @@ function demo() {
     async updateLeaguePlayer(l, pid, p) {
       const d = db(); ensure(isLeagueAdmin(d, l, "registration")); const pl = d.lplayers.find((x) => x.id === pid && x.league_id === l); ensure(pl, "Jugador no encontrado");
       const n = { ...pl }; if ("name" in p) { n.name = String(p.name).trim().slice(0, 80); n.norm = normName(n.name); } if ("birth_date" in p) n.birth_date = p.birth_date || null;
-      if ("doc_id" in p) { n.doc_id = String(p.doc_id || "").trim().slice(0, 30) || null; n.doc_norm = docNorm(p.doc_id); } if (p.photo_path) { ensure(photoOk(p.photo_path, l), "Datos no válidos"); Object.assign(n, { photo_path: p.photo_path, photo_src: "league", photo_new: null }); }
-      ensure(pl.status !== "merged", "Jugador no encontrado"); if ("doc_id" in p) n.doc_dup = false; PZ.revisada(pl, n);
+      if ("doc_id" in p) { n.doc_id = docHint(p.doc_id); n.doc_norm = docKey(p.doc_id); } if (p.photo_path) { ensure(photoOk(p.photo_path, l), "Datos no válidos"); Object.assign(n, { photo_path: p.photo_path, photo_src: "league", photo_new: null }); }
+      ensure(pl.status !== "merged", "Jugador no encontrado"); if ("doc_id" in p) Object.assign(n, { doc_dup: false, doc_try: null }); PZ.revisada(pl, n);
       ensure(!d.lplayers.some((x) => x.id !== pid && x.league_id === l && n.doc_norm && x.doc_norm === n.doc_norm) && !PZ.choca(d, l, n), "Ya existe un jugador con esos datos");
       log(d, l, "player.update", { player: pid, before: { name: pl.name, birth_date: pl.birth_date, doc: !!pl.doc_norm, photo: !!pl.photo_path }, after: { name: n.name, birth_date: n.birth_date, doc: !!n.doc_norm, photo: !!n.photo_path } });
       Object.assign(pl, n, { updated_at: new Date().toISOString() }); save(d);
