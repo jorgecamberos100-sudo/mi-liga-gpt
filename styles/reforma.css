@@ -30,9 +30,9 @@ body { --tx: #fff; --tx2: #d6d6de; --muted: #bdbdc7; --velo: 5, 5, 6; --barra: #
 #escena { position: fixed; inset: 0; height: 100lvh; z-index: 0; overflow: hidden; background: var(--negro); display: none; }
 .con-escena #escena { display: block; }
 .esc-g { position: absolute; left: 0; top: var(--g); width: 1px; height: var(--cy); visibility: hidden; }
-.esc-luz { position: absolute; inset: 0; transition: opacity .4s; background: linear-gradient(180deg, rgba(var(--velo), .5), rgba(var(--velo), .12) calc(var(--g) - 20px), transparent var(--g), transparent calc(var(--g) + var(--gh) * .8), rgba(var(--velo), .46) calc(var(--g) + var(--gh) + 110px)); }
+.esc-luz { position: absolute; inset: 0; transition: opacity .4s; background: linear-gradient(180deg, rgba(var(--velo), .5), rgba(var(--velo), .12) calc(var(--g) - 20px), transparent var(--g), transparent calc(var(--g) + var(--alto) - 34px), rgba(var(--velo), .48) calc(var(--g) + var(--alto) + 60px)); }
 /* al bajar por la página se oscurece pareja, y la cancha se sigue viendo entre las tarjetas y detrás de ellas */
-.esc-luz::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(var(--velo), .6) calc(var(--g) + var(--gh)), rgba(var(--velo), .1) calc(var(--g) + var(--gh) + 110px)); opacity: 0; transition: opacity .35s; } .leyendo .esc-luz::after { opacity: 1; }
+.esc-luz::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(var(--velo), .56) calc(var(--g) + var(--alto) - 34px), rgba(var(--velo), .1) calc(var(--g) + var(--alto) + 60px)); opacity: 0; transition: opacity .35s; } .leyendo .esc-luz::after { opacity: 1; }
 .esc-foto { position: absolute; transform-origin: 50% 45%; transition: opacity .16s; } .esc-foto img { width: 100%; height: 100%; display: block; }
 .esc-toma { position: absolute; left: 0; top: 0; width: 704px; height: 1248px; transform-origin: 0 0; will-change: transform; } .esc-toma :is(img, video, canvas) { position: absolute; inset: 0; width: 100%; height: 100%; }
 /* al final de la bajada (y al principio de la subida) el resto del pasto asoma debajo del video: es la misma foto, en su lugar */
@@ -45,7 +45,7 @@ body { --tx: #fff; --tx2: #d6d6de; --muted: #bdbdc7; --velo: 5, 5, 6; --barra: #
 @media (min-aspect-ratio: 1/1) { .esc-toma { -webkit-mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent); mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent); } }
 [data-punto="dron"] .esc-luz { background: linear-gradient(180deg, transparent 38%, rgba(var(--velo), .5) 52%, rgba(var(--velo), .7) 72%, rgba(var(--velo), .76)); } [data-punto="dron"] .esc-luz::after { background: linear-gradient(180deg, rgba(var(--velo), .7) 38%, transparent 72%); }
 /* la alineación: la misma toma aérea, sin el escudo de la liga; la cancha de los jugadores es esa misma foto (.pitch::before) */
-.esc-alto { position: absolute; inset: 0; opacity: 0; } .esc-alto img { width: 100%; height: 100%; object-fit: cover; display: block; } #escena[data-punto="aerea"]:not(.rueda) .esc-alto { opacity: 1; transition: opacity .3s; } #escena[data-punto="aerea"] .esc-luz { background: rgba(var(--velo), .66); } #escena[data-punto="aerea"] .esc-luz::after { background: none; }
+.esc-alto { position: absolute; inset: 0; opacity: 0; } .esc-alto img { width: 100%; height: 100%; object-fit: cover; display: block; filter: blur(5px); transform: scale(1.04); } #escena[data-punto="aerea"]:not(.rueda) .esc-alto { opacity: 1; transition: opacity .3s; } #escena[data-punto="aerea"] .esc-luz { background: rgba(var(--velo), .66); } #escena[data-punto="aerea"] .esc-luz::after { background: none; }
 .modo-app [data-punto="dron"] .esc-luz { background: linear-gradient(180deg, rgba(var(--velo), .8), transparent 13%, transparent 40%, rgba(var(--velo), .5) 54%, rgba(var(--velo), .7) 74%, rgba(var(--velo), .76)); }
 #escena.rueda .esc-luz { opacity: 0; }
 .con-escena #app { position: relative; z-index: 1; } .con-escena::before { display: none; }
@@ -300,8 +300,8 @@ body:not(.sitio) .row-acts { justify-content: flex-start; }
 button.tk { touch-action: none; }
 /* La cancha es la misma toma aérea del inicio, acercada hasta que el rectángulo de juego llena el cuadro. */
 .pitch { position: relative; aspect-ratio: 1000 / 1552; border-radius: 0; background: none; overflow: visible; }
-.con-escena #lineup > .s > :not(.pitch) { position: relative; z-index: 1; }
-.pitch::before { content: ""; position: absolute; z-index: -1; left: -21.17%; top: -31.39%; width: 139.33%; aspect-ratio: 1619 / 2870; background: url("../img/entrada/aerea.webp") center / 100% 100% no-repeat; pointer-events: none; -webkit-mask-image: linear-gradient(transparent, #000 9%, #000 91%, transparent); mask-image: linear-gradient(transparent, #000 9%, #000 91%, transparent); }
+.con-escena #lineup > .s > :not(.pitch) { position: relative; z-index: 1; } .aerea #app > .top { z-index: 3; }
+.pitch::before { content: ""; position: absolute; z-index: -1; left: -21.17%; top: -31.39%; width: 139.33%; aspect-ratio: 1619 / 2870; background: url("../img/entrada/aerea.webp") center / 100% 100% no-repeat; pointer-events: none; --orilla: linear-gradient(transparent, #000 9%, #000 91%, transparent), linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); -webkit-mask-image: var(--orilla); mask-image: var(--orilla); -webkit-mask-composite: source-in; mask-composite: intersect; }
 /* Escudo del equipo: pintado en el pasto en medio de la cancha; asoma alrededor del jugador que va al centro. */
 /* El escudo del equipo llena el círculo central; .pitch-c es el mismo pasto sin la raya de media cancha. */
 .pitch-c { position: absolute; left: 35.6%; top: 40.19%; width: 28.4%; aspect-ratio: 1; background: url("../img/entrada/circulo.webp") center / 100% 100% no-repeat; pointer-events: none; }
@@ -322,6 +322,7 @@ button.tk { touch-action: none; }
 /* ---- filas que se deslizan de lado: la flecha avisa que hay más ---- */
 .sigue::after { content: "" !important; display: block !important; position: sticky !important; inset: auto calc(-1 * var(--or, 0px)) auto auto !important; z-index: 2; flex: 0 0 46px; width: 46px; height: auto !important; min-height: 38px; align-self: stretch; margin: 0 0 0 -46px; padding: 0; border: 0; pointer-events: none; transform: none;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ff7800' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 5l7 7-7 7'/%3E%3C/svg%3E") right 4px center / 20px no-repeat, linear-gradient(90deg, transparent, var(--fila, rgba(var(--velo), .8)) 55%); }
+.sigue:not(.tor ul)::after { -webkit-mask-image: linear-gradient(transparent, #000 34% 66%, transparent); mask-image: linear-gradient(transparent, #000 34% 66%, transparent); }
 .tm .sigue { --fila: var(--barra-2); } .tor .sigue { --fila: var(--azul); --or: 6px; } .sts.sigue, .tabbar.sigue { --or: 16px; } .mrc.sigue { --or: 12px; } @media (min-width: 1024px) { .mrc.sigue { --or: 0px; } }
 .tor .sigue::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 5l7 7-7 7'/%3E%3C/svg%3E"), linear-gradient(90deg, transparent, var(--azul) 55%); }
 /* ---- formaciones: renglones parejos ---- */
@@ -338,6 +339,10 @@ button.tk { touch-action: none; }
   .modo-web.con-escena:not(.sitio) .top-cr { width: 104px; height: 104px; } .modo-web.con-escena:not(.sitio) .top-t { padding-top: 14px; }
   .modo-web.con-escena:not(.sitio) .top h1 { font-size: clamp(28px, 3vw, 46px); } .modo-web.con-escena:not(.sitio) .top p { font-size: 17px; margin-top: 8px; white-space: normal; }
 }
+
+/* lo que va suelto sobre la foto lleva sombra, para que se lea también encima de la red y de las luces */
+body:not(.sitio) .s > :is(h2, p, .lbl, .hint), .cu > :is(.nota, .tit, .sts), .ap .sts, .modo-web:not(.sitio) .tabbar a { text-shadow: 0 0 3px rgba(var(--velo), .7), 0 1px 10px rgba(var(--velo), .9); }
+.mt.next { color: var(--fg); }
 
 /* ---- lo que se abre encima (menú, elegir jugador, formularios) también va sobre la cancha a ras de pasto ---- */
 body { --ventana: linear-gradient(rgba(var(--velo), .5), rgba(var(--velo), .74) 34%, rgba(var(--velo), .82)), url("../img/entrada/pasto.webp") 42% 58% / auto 175% no-repeat var(--barra); }
