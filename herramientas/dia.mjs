@@ -6,7 +6,7 @@ import { readFileSync, writeFileSync, existsSync, statSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 const R = join(dirname(fileURLToPath(import.meta.url)), ".."), lee = (f) => readFileSync(join(R, f));
-const FOTOS = ["dron.webp", "aerea.webp", "pasto.webp", "circulo.webp", "inscripcion.webp"].map((f) => ["img/entrada/" + f, "img/entrada/dia/" + f]);
+const FOTOS = ["dron.webp", "aerea.webp", "pasto.webp", "circulo.webp"].map((f) => ["img/entrada/" + f, "img/entrada/dia/" + f]);
 const VIDEO = ["dron-balon.mp4", "balon-dron.mp4", "cuadros-a.bin", "cuadros-b.bin"].map((f) => ["video/" + f, "video/dia/" + f]);
 export function medida(b) { // ancho y alto de un webp
   const t = b.toString("latin1", 12, 16);

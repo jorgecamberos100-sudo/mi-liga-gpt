@@ -1,6 +1,6 @@
 // Guarda la página en el celular desde la primera visita, para que abra sin internet.
 // Con señal siempre pide la versión más nueva; la copia guardada solo se usa si no hay red o si tarda demasiado.
-const CACHE = "reforma-v33", LETRA = "letra-v1";
+const CACHE = "reforma-v35", LETRA = "letra-v1";
 // Lo que hace falta para abrir la página y la app. tests/unit/test_sinred.mjs comprueba que la lista esté completa.
 const BASE = [
   "./", "manifest.webmanifest", "manifest-dia.webmanifest", "styles/app.css", "styles/reforma.css",
@@ -8,7 +8,7 @@ const BASE = [
   "data/clubs.json", "data/liga/reforma.json",
   "data/clubs/muestra/club.json", "data/clubs/muestra/players.json", "data/clubs/muestra/escudo.svg", "data/clubs/muestra/teams/principal.json",
   "img/marca/escudo.webp", "img/marca/escudo-borde.webp",
-  "img/entrada/dron.webp", "img/entrada/pasto.webp", "img/entrada/aerea.webp", "img/entrada/circulo.webp", "img/entrada/inscripcion.webp",
+  "img/entrada/dron.webp", "img/entrada/pasto.webp", "img/entrada/aerea.webp", "img/entrada/circulo.webp",
   "app/chatbot.js", "app/cloud.js", "app/cloudui.js", "app/color.js", "app/config.js", "app/consent.js", "app/data.js", "app/entrenamiento.js",
   "app/finance.js", "app/hora.js", "app/imagen.js", "app/league/actas.js", "app/league/ajustes.js", "app/league/audit.js", "app/league/bracket.js",
   "app/league/credentials.js", "app/league/delegate.js", "app/league/equipos.js", "app/league/finanzas.js", "app/league/jugadores.js",
@@ -20,7 +20,7 @@ const BASE = [
   "app/views/plantel.js",
 ];
 // El recorrido de la cámara en cuadros: también sin señal. Si no alcanzan a bajar, la página abre igual.
-const DESPUES = ["video/cuadros-a.bin", "video/cuadros-b.bin", "img/marca/escudo.png" /* de día */, "img/entrada/dia/dron.webp", "img/entrada/dia/aerea.webp", "img/entrada/dia/pasto.webp", "img/entrada/dia/circulo.webp", "img/entrada/dia/inscripcion.webp", "video/dia/cuadros-a.bin", "video/dia/cuadros-b.bin"];
+const DESPUES = ["video/cuadros-a.bin", "video/cuadros-b.bin", "img/marca/escudo.png" /* de día */, "img/entrada/dia/dron.webp", "img/entrada/dia/aerea.webp", "img/entrada/dia/pasto.webp", "img/entrada/dia/circulo.webp", "video/dia/cuadros-a.bin", "video/dia/cuadros-b.bin"];
 const FUENTE = /^https:\/\/fonts\.(googleapis|gstatic)\.com\//;
 const HOJA = "https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,400..900;1,62..125,400..900&display=swap";
 
