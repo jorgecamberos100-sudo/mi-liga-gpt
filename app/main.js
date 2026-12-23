@@ -11,9 +11,8 @@ import * as finanzas from "./views/cuentas.js";
 import { enrich } from "./live.js";
 import { mount, wireSheet } from "./cloudui.js";
 import { restoreRoute, on } from "./cloud.js";
-import { renderPlatform } from "./platform.js";
-import { renderPublic } from "./public.js";
-import { renderEntrenamiento } from "./views/entrenamiento.js";
+// Lo que no usa quien solo visita la página baja después, cuando ya se ve; al entrar a un panel ya está listo.
+const PLATAFORMA = () => import("./platform.js"), PUBLICA = () => import("./public.js"), ENTRENA = () => import("./views/entrenamiento.js");
 import { mountChat } from "./chatbot.js";
 import { renderSitio } from "./reforma/sitio.js";
 import { sembrar, miPanel } from "./reforma/semilla.js";
@@ -78,10 +77,13 @@ async function getCtx(clubId, teamId) {
 }
 
 // Deja a la vista la pestaña en la que se está, aunque la fila sea más ancha que la pantalla.
-const centrar = () => document.querySelectorAll(".tabbar, .sts, .tts").forEach((n) => { const a = n.querySelector("[aria-current]"); if (a && n.scrollWidth > n.clientWidth) n.scrollLeft = a.offsetLeft - n.offsetLeft - (n.clientWidth - a.offsetWidth) / 2; });
-// En las filas que se deslizan de lado, una flecha en la orilla avisa que hay más.
+const centrar = () => document.querySelectorAll(".tabbar, .sts, .tts").forEach((n) => { const a = n.querySelector("[aria-current]"); if (a && n.scrollWidth > n.clientWidth) {
+  const meta = a.offsetLeft - n.offsetLeft - (n.clientWidth - a.offsetWidth) / 2, L = [...n.querySelectorAll("a")].map((x) => (x.offsetParent === a.offsetParent ? x.offsetLeft : a.offsetLeft) - n.offsetLeft);
+  const i = L.findIndex((x) => x >= meta); n.scrollLeft = meta <= 6 || i < 1 ? meta : L[i] - 34; // la primera que se ve queda completa, junto a la flecha
+} });
+// En las filas que se deslizan de lado, una flecha en cada orilla avisa que hay más hacia allá.
 const FILAS = ".tabbar, .sts, .tts, .tor ul, .seg-tabs, .mrc, nav.jump";
-const orilla = (n) => { n.classList.toggle("sigue", n.scrollWidth - n.clientWidth - n.scrollLeft > 6); };
+const orilla = (n) => { n.classList.toggle("sigue", n.scrollWidth - n.clientWidth - n.scrollLeft > 6); n.classList.toggle("antes", n.scrollLeft > 6); };
 const flechas = () => document.querySelectorAll(FILAS).forEach((n) => { if (!n.dataset.fl) { n.dataset.fl = 1; n.addEventListener("scroll", () => orilla(n), { passive: true }); } orilla(n); });
 addEventListener("resize", flechas); if (document.fonts) document.fonts.ready.then(flechas);
 const route = () => dibujar().then(centrar).then(flechas).then(() => { try { sessionStorage.removeItem("reintento"); } catch (e) { /* sin almacenamiento */ } });
@@ -104,20 +106,20 @@ async function dibujar() {
     // Mi cuenta y panel de liga: rutas propias, fuera de los equipos.
     if (club === "mi-entrenamiento") {
       current = null;
-      await renderEntrenamiento(app, location.hash.replace(/^#\/?/, "").split("/"));
+      await (await ENTRENA()).renderEntrenamiento(app, location.hash.replace(/^#\/?/, "").split("/"));
       window.scrollTo(0, 0);
       return;
     }
     if (club === "p" || club === "embed") {
       current = null;
-      await renderPublic(app, location.hash.replace(/^#\/?/, "").split("/"), { chatMount: mountChat });
+      await (await PUBLICA()).renderPublic(app, location.hash.replace(/^#\/?/, "").split("/"), { chatMount: mountChat });
       window.scrollTo(0, 0);
       return;
     }
     document.body.classList.remove("embed");
     if (club === "cuenta" || club === "liga" || club === "registro") {
       current = null;
-      await renderPlatform(app, location.hash.replace(/^#\/?/, "").split("/"));
+      await (await PLATAFORMA()).renderPlatform(app, location.hash.replace(/^#\/?/, "").split("/"));
       wireSheet(() => current);
       window.scrollTo(0, 0);
       return;
@@ -163,7 +165,7 @@ const back = restoreRoute();
 if (back && back.back && !location.hash) history.replaceState(null, "", location.pathname + location.search + back.back);
 // La app instalada abre en el panel de quien ya entró.
 if (esApp() && !location.hash && miPanel()) history.replaceState(null, "", location.pathname + location.search + miPanel());
-route();
+route().then(() => (window.requestIdleCallback || ((f) => setTimeout(f, 1500)))(() => { PLATAFORMA().catch(() => {}); }, { timeout: 6000 }));
 
 // Se instala cuando la página ya se ve, para no quitarle velocidad a la primera carga.
 const guardarParaSinSenal = () => navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).catch(() => {});

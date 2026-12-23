@@ -38,7 +38,8 @@ function montar() {
   ancho.addEventListener("change", () => { if (punto) poner(punto); }); addEventListener("resize", acomodar);
   const baja = () => document.body.classList.toggle("leyendo", scrollY > 40); addEventListener("scroll", baja, { passive: true }); baja(); // al bajar por la página, la cancha se oscurece pareja
   alCambiar(cambiaTema);
-  addEventListener("click", (e) => { if (saltar) { e.preventDefault(); e.stopPropagation(); saltar(); } }, true); // tocar durante el recorrido lo termina
+  // Tocar durante el recorrido lo termina. Si el toque fue en un enlace o un botón, además hace lo suyo; en cualquier otra parte, solo adelanta la cámara.
+  addEventListener("click", (e) => { if (!saltar) return; if (!(e.target.closest && e.target.closest("a[href], button, summary, label, input, select, textarea"))) { e.preventDefault(); e.stopPropagation(); } saltar(); }, true);
 }
 
 // ---------- dónde queda la toma en la pantalla ----------

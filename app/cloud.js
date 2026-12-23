@@ -1,8 +1,8 @@
 // Cuentas y datos en vivo. Dos motores con la misma interfaz:
 //   supabase -> base de datos real (config.js con url y key)
 //   demo     -> todo en este navegador, para probar y enseñar la app sin servidor
-import { CLOUD } from "./config.js";
-import { DEFAULTS, defaultPlan } from "./plans.js";
+import { CLOUD, FUNCIONES } from "./config.js";
+import { DEFAULTS, COMPLETO, defaultPlan } from "./plans.js";
 
 const DEMO = CLOUD.url === "demo" || /[?&]demo\b/.test(location.search);
 export const mode = DEMO ? "demo" : CLOUD.url && CLOUD.key ? "supabase" : "off";
@@ -669,6 +669,7 @@ function demo() {
       save(d); return pid;
     },
     async entitlement(st, sid) {
+      if (!FUNCIONES.planes) return COMPLETO(st);
       const d = db(), own = d.subs.filter((x) => x.subject_type === st && x.subject_id === sid && x.status === "active" && (!x.ends_at || new Date(x.ends_at) > Date.now()))
         .map((x) => ({ ...DEFAULTS.find((p) => p.id === x.plan_id), source: x.source, pri: 0 }));
       const lg = st === "team" ? proTeams(d).filter((x) => x.club_id + "/" + x.team_id === sid).map((x) => ({ ...DEFAULTS.find((p) => p.id === x.plan), source: "league", league_id: x.league_id, pri: 1 })) : [];

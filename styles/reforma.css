@@ -239,7 +239,7 @@ body { --tx: #fff; --tx2: #d6d6de; --muted: #bdbdc7; --velo: 5, 5, 6; --barra: #
 /* la app sobre la cancha: arriba se ve la toma y las tarjetas van encima; la barra de abajo nunca se mueve */
 .modo-app.con-escena .ap { background: none; } .modo-app .ap-h { background: linear-gradient(rgba(var(--velo), .92) 50%, rgba(var(--velo), .6) 80%, transparent); }
 .ap-ini .cu { padding-top: 47svh; } .ap:not(.ap-ini) .cu { padding-top: calc(var(--g) + var(--alto) - var(--sa) - 64px); }
-.con-escena :is(.ap-h, .ap .cu, #app > .top, #view, .install) { transition: opacity .26s; } .viajando :is(.ap-h, .ap .cu, #app > .top, #view, .install, .modo-web .tabbar) { opacity: 0; transition: none; }
+.con-escena :is(.ap-h, .ap .cu, #app > .top, #view, .install) { transition: opacity .26s; } .viajando :is(.ap-h, .ap .cu, #app > .top, #view, .install, .modo-web .tabbar) { opacity: 0; pointer-events: none; transition: none; }
 @media (min-width: 700px) { .ap .cu, .ap-h { max-width: 760px; margin-inline: auto; } .ap .bns { grid-template-columns: 1fr; } }
 
 /* ==== paneles (liga y equipos): misma identidad ==== */
@@ -329,6 +329,10 @@ button.tk { touch-action: none; }
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ff7800' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 5l7 7-7 7'/%3E%3C/svg%3E") right 4px center / 20px no-repeat, linear-gradient(90deg, transparent, var(--fila, rgba(var(--velo), .8)) 55%); }
 .sigue:not(.tor ul)::after { -webkit-mask-image: linear-gradient(transparent, #000 34% 66%, transparent); mask-image: linear-gradient(transparent, #000 34% 66%, transparent); }
 .tm .sigue { --fila: var(--barra-2); } .tor .sigue { --fila: var(--azul); --or: 6px; } .sts.sigue, .tabbar.sigue { --or: 16px; } .mrc.sigue { --or: 12px; } @media (min-width: 1024px) { .mrc.sigue { --or: 0px; } }
+.antes::before { content: "" !important; display: block !important; position: sticky !important; inset: auto auto auto calc(-1 * var(--or, 0px)) !important; z-index: 2; flex: 0 0 34px; width: 34px; height: auto !important; min-height: 38px; align-self: stretch; margin: 0 -34px 0 0; padding: 0; border: 0; pointer-events: none; transform: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ff7800' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 5l-7 7 7 7'/%3E%3C/svg%3E") left 4px center / 20px no-repeat, linear-gradient(270deg, transparent, var(--fila, rgba(var(--velo), .8)) 45%); }
+.antes:not(.tor ul)::before { -webkit-mask-image: linear-gradient(transparent, #000 34% 66%, transparent); mask-image: linear-gradient(transparent, #000 34% 66%, transparent); }
+.tm .antes { --fila: var(--barra-2); } .tor .antes { --fila: var(--azul); --or: 6px; } .sts.antes, .tabbar.antes { --or: 16px; } .mrc.antes { --or: 12px; } @media (min-width: 1024px) { .mrc.antes { --or: 0px; } }
 .tor .sigue::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 5l7 7-7 7'/%3E%3C/svg%3E"), linear-gradient(90deg, transparent, var(--azul) 55%); }
 /* ---- formaciones: renglones parejos ---- */
 .forms { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 6px; } .fm { padding: 11px 4px; border-radius: 0; text-align: center; } .modo-app .fm { border-radius: 10px; }
@@ -366,7 +370,7 @@ html { -webkit-tap-highlight-color: transparent; accent-color: var(--naranja); }
 .me-chg summary { padding-block: 9px; margin-block: -5px; }
 /* letra que en el teléfono quedaba diminuta */
 .cab-e small { letter-spacing: .16em; }
-.tk-pos { font-size: max(2.3cqw, 9.5px); } .tk.empty .tk-pos { font-size: max(2.5cqw, 9.5px); }
+.tk-pos { font-size: max(2.5cqw, 10.5px); font-weight: 800; line-height: 1; top: 5cqw; color: #ffd9b8; } .tk.empty .tk-pos { font-size: max(2.6cqw, 10.5px); }
 .tk-nm { font-size: max(3cqw, 11px); }
 /* que ningún párrafo termine en una palabra suelta */
 :where(.web, .ap, .view) p { text-wrap: pretty; } :where(.web, .ap) :is(h1, h2, h3), body:not(.sitio) .s > h2 { text-wrap: balance; }

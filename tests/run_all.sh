@@ -7,6 +7,7 @@ run() { echo "== $1"; shift; "$@" > /tmp/run_all.out 2>&1 || { fail=1; tail -15 
 run "Sintaxis de módulos" sh tests/check_syntax.sh
 run "Sin secretos" sh tests/check_secrets.sh
 run "Base de datos" python3 tests/db/test_db.py
+run "Base de datos sin planes" python3 tests/db/test_sin_planes.py
 run "Formaciones" node tests/unit/test_forms.mjs
 run "Posiciones y goleo" node tests/unit/test_standings.mjs
 run "Saldos y CSV" node tests/unit/test_report.mjs
@@ -20,6 +21,6 @@ run "Hora de la liga" node tests/unit/test_hora.mjs
 run "Orden del marcador" node tests/unit/test_marcador.mjs
 run "Abrir sin internet" node tests/unit/test_sinred.mjs
 (sh tests/e2e/serve.sh >/dev/null 2>&1 &) ; sleep 1
-for t in test_links test_regress test_team test_auth_google test_tournaments test_league_admin test_players test_public test_actas test_mobile test_integral test_formats test_reports test_entrenamiento test_franjas test_detalles; do run "Navegador: $t" python3 tests/e2e/$t.py; done
+for t in test_links test_regress test_team test_auth_google test_tournaments test_league_admin test_players test_public test_actas test_mobile test_integral test_formats test_reports test_entrenamiento test_franjas test_toque test_detalles; do run "Navegador: $t" python3 tests/e2e/$t.py; done
 pkill -f "puente.cjs . 8765" 2>/dev/null
 [ $fail = 0 ] && echo "TODO EN VERDE" || echo "HAY FALLAS"; exit $fail

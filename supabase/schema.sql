@@ -563,6 +563,10 @@ language sql stable security definer set search_path = public as $$
   where c.status = 'active' and (c.ends_at is null or c.ends_at > now()) and c.starts_at <= now() and r.rn <= c.pro_slots $$;
 revoke all on function public.league_pro_teams(text) from public, anon, authenticated;
 
+-- Los planes están apagados: cada equipo y cada liga tienen todas las funciones, sin límites ni precios (igual que FUNCIONES.planes en app/config.js).
+-- El día que se quieran vender planes: cambiar false por true aquí y en config.js.
+create or replace function public.planes_activos() returns boolean language sql immutable as $$ select false $$;
+
 -- El plan vigente de un equipo o liga: el de mayor nivel entre suscripción propia, Pro de liga y el plan gratuito.
 -- A igualdad de nivel gana la suscripción propia, así el Pro propio se conserva si la liga lo retira.
 create or replace function public.entitlement(st text, sid text) returns jsonb
@@ -574,10 +578,12 @@ language sql stable security definer set search_path = public as $$
     select c.pro_plan, 'league', null, c.ends_at, p.league_id, 1
     from league_pro_teams() p join league_contracts c on c.league_id = p.league_id
     where st = 'team' and p.club_id || '/' || p.team_id = sid)
-  select to_jsonb(p) || jsonb_build_object('source', coalesce(s.source, 'default'), 'period', s.period, 'ends_at', s.ends_at, 'league_id', s.league_id)
-  from plans p left join cands s on s.plan_id = p.id
-  where p.audience = st and p.active and (s.plan_id is not null or p.is_default)
-  order by (s.plan_id is not null) desc, p.tier desc, s.pri asc limit 1 $$;
+  select case when st in ('team', 'league') and not planes_activos()
+    then jsonb_build_object('id', 'completo', 'audience', st, 'features', (select jsonb_agg(distinct f) from plans p, unnest(p.features) f where p.audience = st), 'limits', '{}'::jsonb, 'source', 'completo')
+    else (select to_jsonb(p) || jsonb_build_object('source', coalesce(s.source, 'default'), 'period', s.period, 'ends_at', s.ends_at, 'league_id', s.league_id)
+      from plans p left join cands s on s.plan_id = p.id
+      where p.audience = st and p.active and (s.plan_id is not null or p.is_default)
+      order by (s.plan_id is not null) desc, p.tier desc, s.pri asc limit 1) end $$;
 
 -- ---- Operaciones de la liga ----
 create or replace function public.create_invite(l text, lbl text, max_uses int default null, days int default null) returns text
