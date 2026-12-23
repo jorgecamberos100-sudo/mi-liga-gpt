@@ -1,8 +1,0 @@
-<!doctype html><meta charset=utf-8><style>body{font:12px monospace;display:flex;gap:8px;margin:4px}pre{margin:0;white-space:pre-wrap;width:900px}</style><pre id=r></pre><script>
-const Q=new URLSearchParams(location.search),r=document.getElementById("r"),L=(x)=>r.textContent+=x+"\n",e=(ms)=>new Promise(o=>setTimeout(o,ms));
-(async()=>{for(const c of (Q.get("c")||"clara:v,oscura:p,clara:v,oscura:p,oscura:v,clara:p").split(",")){const[t,m]=c.split(":");const f=document.createElement("iframe");f.width=390;f.height=844;f.src="../index.html?modo="+(Q.get("m")||"web")+"&tema="+t+"#/w/inicio";document.body.append(f);
-if(m==="p"){const i=setInterval(()=>{const v=f.contentWindow;if(/index/.test(v.location.pathname)){clearInterval(i);v.HTMLMediaElement.prototype.play=()=>Promise.reject(new v.DOMException("x","NotAllowedError"))}},1)}
-await e(5000);const v=f.contentWindow,d=f.contentDocument,o=[];const t0=v.performance.now();let ult="",on=1;
-const o2=(s)=>{const n=d.querySelector(s);return n?(+v.getComputedStyle(n).opacity).toFixed(2):"-"};
-const g=()=>{const b=d.body.className.match(/viajando|llegando/g)||[],s=d.getElementById("escena");const k=`${b.join("+")} ${s.className} cu${o2(".cu")} foto${o2(".esc-foto")} toma${o2(".esc-toma")} luz${o2(".esc-luz")}`;const q=Math.round(v.performance.now()-t0);if(k!==ult){o.push(q+": "+k);ult=k}if(on)v.requestAnimationFrame(g)};v.requestAnimationFrame(g);
-d.querySelector(Q.get("m")==="app"?'.ap-n a[href*="resultados"]':'.ops a[href*="torneos"]').click();await e(2300);on=0;L("== "+c+" · "+o.length+" cambios");L(o.filter((x,i)=>i<3||i>o.length-9||i%5===0||/cu(0\.0|1\.0)/.test(x)&&+x.split(":")[0]>950).slice(0,22).join("\n"));f.remove()}document.title="FIN";L("FIN")})()</script>
