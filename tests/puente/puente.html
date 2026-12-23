@@ -15,8 +15,10 @@ function css(raices, s) {
   let l = dentro(/[\s>+~]$/.test(a) || !a ? a + "*" : a);
   l = l.filter((n) => (k[0] === ":visible" ? ve(n) : k[1] === "text-is" ? N(txt(n)) === N(t) : N(txt(n)).toLowerCase().includes(N(t).toLowerCase())));
   if (!b) return l;
-  if (/^\s/.test(b)) return css(l, b.trim());
+  if (/^\s+[^\s+~>]/.test(b)) return css(l, b.trim());
   const r2 = re.exec(b); if (r2 && r2.index === 0) { const x = new Set(css(raices, a + b)); return l.filter((n) => x.has(n)); }
+  const co = /^\s*([+~>])\s*((?:\([^)]*\)|[^\s(])+)(.*)$/.exec(b); // hermano o hijo de lo encontrado
+  if (co) { const si = new Set(css([D()], co[2])), h = (n) => (co[1] === ">" ? [...n.children] : co[1] === "+" ? [n.nextElementSibling] : [...n.parentElement.children].filter((x) => n.compareDocumentPosition(x) & 4)).filter((x) => si.has(x)); l = unq(l.flatMap(h)); return co[3].trim() ? css(l, co[3].trim()) : l; }
   const [, c, d] = /^(\S+)(.*)$/.exec(b); l = l.filter((n) => n.matches(c)); return d.trim() ? css(l, d.trim()) : l;
 }
 function texto(raices, t) {

@@ -3,7 +3,7 @@ import asyncio, sys
 from lib import *
 
 async def main():
-    p, br, pg = await start()
+    p, br, pg = await browser()
     for ruta, sel in (("?modo=web#/w/entrar", ".web"), ("?modo=app#/w/entrar", ".ap")):
         await pg.goto(R + ruta); await pg.wait_for_selector(sel); await pg.wait_for_timeout(1500)
         for rol in ("liga", "admin", "jugador"):
