@@ -21,7 +21,16 @@
 <body>
 <main id="app" class="wrap"><p class="hint" style="padding-top:40px">Cargando…</p></main>
 <div id="sheet" class="sheet" hidden></div>
-<script type="module" src="app/main.js"></script>
+<script>
+// Si un archivo no alcanzó a bajar (señal mala), se vuelve a intentar sola una vez; si tampoco, avisa en lugar de quedarse en «Cargando».
+function noAbrio() {
+  var k = "reintento", ya = false; try { ya = sessionStorage.getItem(k); sessionStorage.setItem(k, 1); } catch (e) { ya = true; }
+  if (!ya) return location.reload();
+  document.getElementById("app").innerHTML = '<div class="error"><h1>No se pudo abrir</h1><p>La señal está débil. Revisa tu internet y vuelve a intentar.</p><button type="button" class="btn" onclick="location.reload()">Intentar de nuevo</button></div>';
+}
+setTimeout(function () { if (/^\s*Cargando…\s*$/.test(document.getElementById("app").textContent)) noAbrio(); }, 20000);
+</script>
+<script type="module" src="app/main.js" onerror="noAbrio()"></script>
 <noscript><p style="padding:16px">Para ver esta app, activa JavaScript en tu navegador.</p></noscript>
 </body>
 </html>

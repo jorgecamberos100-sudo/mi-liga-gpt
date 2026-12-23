@@ -25,7 +25,7 @@ http.createServer(async (q, s) => {
   fs.readFile(f, (e, b) => {
     if (e) return s.writeHead(404).end("no");
     if (u === "/index.html") b = String(b).replace("<head>", "<head>" + ANTES);
-    if (modo && u === "/app/config.js") b = modo === "con-planes" ? String(b).replace("planes: false", "planes: true").replace("MUESTRA = true", "MUESTRA = false") : String(b).replace('url: "demo"', 'url: ""');
+    if (modo && u === "/app/config.js") b = modo === "con-planes" ? String(b).replace("planes: false", "planes: true").replace("MUESTRA = true", "MUESTRA = false") : String(b).replace('CLOUD = { url: "demo"', 'CLOUD = { url: ""');
     s.writeHead(200, { "content-type": T[path.extname(f).slice(1)] || "application/octet-stream", "cache-control": "no-store" }); s.end(b);
   });
 }).listen(P, () => console.log("puente en " + P));

@@ -84,7 +84,7 @@ const FILAS = ".tabbar, .sts, .tts, .tor ul, .seg-tabs, .mrc, nav.jump";
 const orilla = (n) => { n.classList.toggle("sigue", n.scrollWidth - n.clientWidth - n.scrollLeft > 6); };
 const flechas = () => document.querySelectorAll(FILAS).forEach((n) => { if (!n.dataset.fl) { n.dataset.fl = 1; n.addEventListener("scroll", () => orilla(n), { passive: true }); } orilla(n); });
 addEventListener("resize", flechas); if (document.fonts) document.fonts.ready.then(flechas);
-const route = () => dibujar().then(centrar).then(flechas);
+const route = () => dibujar().then(centrar).then(flechas).then(() => { try { sessionStorage.removeItem("reintento"); } catch (e) { /* sin almacenamiento */ } });
 async function dibujar() {
   let { club, team, view } = parse();
   document.body.classList.remove("sitio", "fijo", "compacta");
