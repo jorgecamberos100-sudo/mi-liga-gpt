@@ -13,10 +13,15 @@ run "Lo agregado por funciones en la base" python3 tests/db/test_funciones.py
 run "Formaciones" node tests/unit/test_forms.mjs
 run "Posiciones y goleo" node tests/unit/test_standings.mjs
 run "Reglas de la liga" node tests/unit/test_conf.mjs
+# sancionados
 run "Suspensión por tarjetas" node tests/unit/test_tarjetas.mjs
+# reglamento
 run "Reglamento escrito" node tests/unit/test_texto.mjs
+# liguilla
 run "Liguilla con ida, vuelta y global" node tests/unit/test_liguilla.mjs
+# inscripciones
 run "Solicitud de inscripción" node tests/unit/test_inscripcion.mjs
+# registro
 run "Registro único" node tests/unit/test_personas.mjs
 run "Código de la credencial" node tests/unit/test_qr.mjs
 run "Saldos y CSV" node tests/unit/test_report.mjs

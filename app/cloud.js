@@ -9,10 +9,15 @@ import { real, prueba, piezas, nuevoCodigo } from "./registro-datos.js";
 import { docKey, docHint } from "./league/personas.js";
 // Lo que se agregó por funciones: cada archivo trae sus dos motores (base real y muestra).
 import * as fReglas from "./funciones/reglas.js";
+// reglamento y documentos
 import * as fDocs from "./funciones/reglamento.js";
+// liguilla
 import * as fKO from "./funciones/liguilla.js";
+// panel del equipo
 import * as fEquipo from "./funciones/equipo.js";
+// inscripciones
 import * as fIns from "./funciones/inscripcion.js";
+// sancionados
 import * as fSanc from "./funciones/sancionados.js";
 
 const DEMO = CLOUD.url === "demo" || /[?&]demo\b/.test(location.search);
@@ -175,10 +180,15 @@ async function supa() {
     ...real({ sb, ok }),
     // por funciones (app/funciones)
     ...fReglas.real({ sb, ok }),
+    // reglamento y documentos
     ...fDocs.real({ sb, ok }),
+    // liguilla
     ...fKO.real({ sb, ok }),
+    // panel del equipo
     ...fEquipo.real({ sb, ok }),
+    // inscripciones
     ...fIns.real({ sb, ok }),
+    // sancionados
     ...fSanc.real({ sb, ok }),
     // fin de lo agregado por funciones
     async user() { const { data } = await sb.auth.getSession(); const u = data.session && data.session.user; return u ? { id: u.id, email: u.email } : null; },
@@ -481,6 +491,7 @@ function demo() {
   // Alta, dudas y unión de goles y tarjetas a cada persona: registro-datos.js.
   const PZ = piezas({ ensure, uuid, regRules });
   const IN = fIns.piezas({ pubPrivacy: (d, l) => pubPrivacy(d, l), today: (d, l) => new Date().toLocaleDateString("en-CA", { timeZone: pubSettings(d, l).tz }) });   // inscripciones abiertas
+  // sancionados
   const SU = fSanc.piezas({ uuid, log, tz: (d, l) => pubSettings(d, l).tz });   // suspensiones al día
   // Planes de entrenamiento: mismo espejo que training_check en SQL.
   const TRAIN_FOCUS = ["vel", "tir", "pas", "reg", "def", "fis", "res", "agi", "aer", "por"];
@@ -604,10 +615,15 @@ function demo() {
     ...prueba({ db, save, ensure, isLeagueAdmin, log, uuid, approved, demoRate, regRules, alDia: SU.alDia, van: SU.van }),
     // por funciones (app/funciones)
     ...fReglas.prueba({ db, save, ensure, isLeagueAdmin, log, alDia: SU.alDia }),
+    // reglamento y documentos
     ...fDocs.prueba({ db, save, ensure, isLeagueAdmin, log, uuid }),
+    // liguilla
     ...fKO.prueba({ db, ensure, isLeagueAdmin }),
+    // panel del equipo
     ...fEquipo.prueba({ db, ensure, approved, isAdmin, pubSettings, publica }, SU),
+    // inscripciones
     ...fIns.prueba({ db, save, ensure, isLeagueAdmin, log, uuid, demoRate, pubPrivacy }, IN),
+    // sancionados
     ...fSanc.prueba({ db, ensure, isLeagueAdmin }, SU),
     // fin de lo agregado por funciones
     async user() { const d = db(); const u = d.users.find((x) => x.id === d.session); return u ? { id: u.id, email: u.email } : null; },
@@ -933,8 +949,12 @@ function demo() {
       if (!lg || !ps.enabled || !(e.features || []).includes("public_page")) return { error: "not_found" };
       const b = (lg.settings || {}).brand || {}, visto = (t) => ["published", "paused", "finished"].includes(t.status) && !(t.conf || {}).private;
       const docs = await fDocs.conURL(d.ldocs.filter((x) => x.league_id === l && (!x.tournament_id || d.tourn.some((t) => t.id === x.tournament_id && visto(t)))).map(fDocs.publico));
-      return { rulebook: (lg.settings || {}).rulebook || null, docs,
+      return {
+        // reglamento
+        rulebook: (lg.settings || {}).rulebook || null, docs,
+        // inscripciones
         signup: IN.abierta(d, l),
+        // la liga
         league: { id: lg.id, name: lg.name, brand: { color: b.color || "#c8102e", logo: b.logo || null } }, chat: !!ps.chat, page: (lg.settings || {}).page || {}, privacy: (({ notice, contact } = {}) => (notice ? { notice, contact } : null))(pubPrivacy(d, l) || {}),
         tournaments: d.tourn.filter((t) => t.league_id === l && ["published", "paused", "finished"].includes(t.status) && !(t.conf || {}).private).slice().reverse().map((t) => ({ id: t.id, name: t.name, season: t.season, category: t.category, modality: t.modality, status: t.status, rules: !!t.rules || Object.keys(publica(t.conf, t.fee, t.fee_note)).length > 0 || docs.some((x) => x.tournament_id === t.id) })) };
     },

@@ -75,6 +75,7 @@ function goleo(T, max) {
 // Los que no pueden jugar: quién, de qué equipo y cuánto le falta. Una bolita por cada partido pendiente.
 const falta = (x) => { const n = x.partidos; return n ? `<span class="sn-f"><b>${esc(n)}</b><small>${n === 1 ? "partido" : "partidos"}</small>${n <= 6 ? `<i aria-hidden="true">${"<u></u>".repeat(n)}</i>` : ""}</span>` : x.hasta ? `<span class="sn-f"><small>Hasta el</small><b class="f">${esc(dia(x.hasta))}</b></span>` : `<span class="sn-f"><b class="t">${x.fuera ? "Expulsado" : "Suspendido"}</b></span>`; };
 const sanc = (T, max) => { const s = max ? T.sancionados.slice(0, max) : T.sancionados; return s.length ? `<ul class="snc">${s.map((x) => `<li>${escudo(T, x.equipo)}<span class="sn-q"><b>${esc(x.jugador)}</b><small>${esc(x.equipo)}</small></span>${falta(x)}</li>`).join("")}</ul>` : ""; };
+
 // Llaves de la liguilla: cada cruce con su global (app/reforma/llaves.js). En el resumen va solo la fase en curso.
 const llaves = (T, solo) => llavesHTML(T, { escudo: (n) => escudo(T, n), fecha: dia, solo });
 
@@ -129,9 +130,16 @@ const porTitulo = (h, p) => `<div class="por-t"><h1${h.length > 13 ? ' class="lg
 
 // ---------- marco de la app instalada ----------
 function marcoApp(L, TS, cuerpo, { sec = "inicio", T = null, titulo = "", sub = "", atras = "" } = {}) {
-  const t = (T && T.id) || actual(TS), P = miPanel(), on = { liga: "liga", goleo: "liga", sancionados: "liga", reglamento: T ? "liga" : "inicio", resumen: "resultados", equipo: "equipos", torneos: "inicio", info: "inicio", inscripciones: "inicio" }[sec] || sec;
+  const t = (T && T.id) || actual(TS), P = miPanel();
+  const de = { liga: "liga", goleo: "liga", sancionados: "liga", resumen: "resultados", equipo: "equipos", torneos: "inicio", info: "inicio" }, sinTorneo = ["entrar", "info", "equipo"];
+  // reglamento: el de la liga cuelga de Inicio; el de un torneo, de Tabla
+  de.reglamento = T ? "liga" : "inicio"; if (!T) sinTorneo.push("reglamento");
+  // inscripciones
+  de.inscripciones = "inicio"; sinTorneo.push("inscripciones");
+  // barra de abajo
+  const on = de[sec] || sec;
   const N = [["inicio", "#/w/inicio", "Inicio", icon.inicio], ["resultados", ruta(t, "resultados"), "Partidos", icon.partidos], ["liga", ruta(t, "liga"), "Tabla", icon.torneos], ["equipos", ruta(t, "equipos"), "Equipos", icon.plantel], ["entrar", P || "#/w/entrar", "Mi panel", icon.cuenta]];
-  const eleg = sec === "entrar" || sec === "info" || sec === "inscripciones" || sec === "equipo" || (sec === "reglamento" && !T) ? "" : `<select class="ap-t" data-ap="${esc(sec)}" aria-label="Torneo">${TS.map((x) => `<option value="${esc(x.id)}"${x.id === t ? " selected" : ""}>${esc(x.nombre)}</option>`).join("")}</select>`;
+  const eleg = sinTorneo.includes(sec) ? "" : `<select class="ap-t" data-ap="${esc(sec)}" aria-label="Torneo">${TS.map((x) => `<option value="${esc(x.id)}"${x.id === t ? " selected" : ""}>${esc(x.nombre)}</option>`).join("")}</select>`;
   return `<div class="ap${sec === "inicio" ? " ap-ini" : ""}"><header class="ap-h">${atras ? `<a class="ap-a" href="${atras}" aria-label="Volver"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>` : `<img src="${MARCA("escudo.webp")}" alt="">`}<div><h1>${esc(titulo)}</h1>${[].concat(sub).filter(Boolean).map((x) => `<p>${esc(x)}</p>`).join("")}</div>${eleg}</header>
     <div class="cu">${cuerpo}</div>
     <nav class="ap-n" aria-label="Secciones">${N.map(([k, h, n, ic]) => `<a href="${h}"${k === on ? ' aria-current="page"' : ""}>${ic}<span>${n}</span></a>`).join("")}</nav></div>`;
@@ -195,6 +203,7 @@ function vHoy(L, T) {
     ${tarjeta("Tabla", tb || vacio("Todavía no está cargada la tabla de este torneo."), { der: tb ? mas(ruta(T.id, "liga"), "Completa") : "" })}
     ${tarjeta("Goleadores", goleo(T, 5) || vacio("Todavía no está cargado el goleo de este torneo."), { der: T.goleo.length ? mas(ruta(T.id, "goleo"), "Todos") : "" })}
     ${conReg(L) ? `<a class="fila-l" href="#/w/reglamento">Reglamento y documentos${I.va}</a>` : ""}
+    <!-- inscripciones -->
     ${abiertas(L) ? `<a class="fila-l" href="#/w/inscripciones">Inscribe a tu equipo${I.va}</a>` : ""}
     <a class="fila-l" href="#/w/info">Cancha, fechas y contacto${I.va}</a>`;
 }
@@ -265,7 +274,13 @@ export async function renderSitio(app, partes) {
     if (!T || (b === "equipo" && !e)) { clave = "nada"; pon(vacio(T ? "Este equipo no está en el torneo." : "Este torneo no está publicado."), { por: porTitulo("No disponible") }, { titulo: "No disponible", atras: "#/w/inicio" }); }
     else if (e) { const v = vEquipo(T, e, dd); clave = "equipo:" + T.id + e.nombre; pon(v.tabsH + v.c, { sec: "equipos", T, por: v.cab }, { sec: "equipo", T, titulo: e.nombre, sub: T.nombre, atras: ruta(T.id, "equipos") }); }
     else {
-      const s = SEC[b] ? b : "resumen", R = s === "reglamento" && (await import("./reglamento.js")), v = { reglamento: (t) => R.vTorneo(t, L.pag, !!L.pag.rulebook || (L.pag.docs || []).some((x) => !x.tournament_id)), resumen: vResumen, liga: vLiga, resultados: vResultados, equipos: vEquipos, goleo: (t) => tarjeta("Goleadores", (goleo(t) || vacio("Todavía no está cargado el goleo de este torneo.")) + fbk("goleo", t.goleo.length)), sancionados: (t) => tarjeta("Jugadores sancionados", sanc(t) ? `<p class="sub">No pueden jugar. Se descuenta un partido cada vez que su equipo juega.</p>` + sanc(t) : vacio("Todavía no hay sanciones cargadas.")) }[s];
+      const s = SEC[b] ? b : "resumen";
+      const R = s === "reglamento" && (await import("./reglamento.js")), vReg = (t) => R.vTorneo(t, L.pag, !!L.pag.rulebook || (L.pag.docs || []).some((x) => !x.tournament_id));
+      // cada pestaña
+      const v = { ...(R && { reglamento: vReg }), resumen: vResumen, liga: vLiga, resultados: vResultados, equipos: vEquipos, goleo: (t) => tarjeta("Goleadores", (goleo(t) || vacio("Todavía no está cargado el goleo de este torneo.")) + fbk("goleo", t.goleo.length)),
+        // sancionados
+        sancionados: (t) => tarjeta("Jugadores sancionados", sanc(t) ? `<p class="sub">No pueden jugar. Se descuenta un partido cada vez que su equipo juega.</p>` + sanc(t) : vacio("Todavía no hay sanciones cargadas.")) }[s];
+      // tablas de la app
       const seg = ["liga", "goleo", "sancionados", "reglamento"].includes(s) ? `<nav class="sts" aria-label="Tablas">${[["liga", "Tabla"], ["goleo", "Goleo"], ["sancionados", "Sancionados"], ...(T.reglas ? [["reglamento", "Reglas"]] : [])].map(([k, n]) => `<a href="${ruta(T.id, k)}"${k === s ? ' aria-current="page"' : ""}>${n}</a>`).join("")}</nav>` : "";
       clave = "t:" + s; pon((ap ? seg : "") + v(T), { sec: s, T, por: porTorneo(T) }, { sec: s, T, titulo: { resultados: "Partidos", liga: "Tabla", goleo: "Goleo" }[s] || SEC[s], sub: T.raw && T.raw.preview ? "Solo tú lo ves" : T.fase });
     }
