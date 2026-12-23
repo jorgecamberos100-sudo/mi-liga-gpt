@@ -448,3 +448,5 @@ html.dia body.con-escena:not(.sitio) .view > .s[id]:not(.cl-card) { background: 
   .tb.pos th { padding: 9px 2px; font-size: 11.5px; } .tb.pos td { padding: 8px 2px; font-size: 13.5px; } .tb.pos .n { padding-left: 10px; } .tb.pos td.n a { gap: 6px; font-size: 13.5px; } .tb.pos td.n > a > i { min-width: 17px; font-size: 12.5px; }
   .tb.pos .p { font-size: 16px; } .tb.pos tr > :last-child { padding-right: 9px; } .tb.pos td.n .es { zoom: .82; }
 }
+.sp-h h3 { font-size: clamp(23px, 7vw, 32px); } .reg-acts .btn:last-child:nth-child(even) { grid-column: auto; }
+@media (min-width: 350px) and (max-width: 480px) { .tb.pos th, .tb.pos td:not(.n) { padding-inline: 3px; } .tb.pos tr > :last-child { padding-right: 9px; } }
