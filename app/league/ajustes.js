@@ -106,7 +106,7 @@ export async function render(ctx) {
   const aud = log ? card("Bitácora", (log.length ? log.map((a) => row(actionLabel(a.action), `${a.actor || "—"} · ${dtime(a.at)}${detailText(a) ? " · " + detailText(a) : ""}`)).join("") : empty("Todavía no hay movimientos."))
     + (log.length >= auditN ? `<div class="row-acts">${btn("Ver más", 'data-la="more"', "ghost")}</div>` : "")
     + `<p class="hint">Cada cambio importante queda con quién lo hizo, cuándo y, en las correcciones, el valor anterior. No se puede borrar desde la app.</p>`) : "";
-  return info + pagCard + brandCard + privCard + pubCard + adm + aud;
+  return info + brandCard + pagCard + privCard + pubCard + adm + aud;
 }
 
 const done = (ctx) => (ctx.reload(), undefined);

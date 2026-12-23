@@ -532,7 +532,7 @@ button.fc:focus-visible .fc-sh { filter: drop-shadow(0 0 0 var(--red-soft)) brig
 .cl-body { display: flex; flex-direction: column; gap: 4px; }
 .fld { display: flex; flex-direction: column; gap: 12px; margin-top: 8px; }
 .fld label:not(.opt):not(.rg) { display: flex; flex-direction: column; gap: 4px; font-family: var(--cond); font-stretch: var(--cw, 100%); color: var(--muted); font-size: 14px; }
-.fld input[type=email], .fld input[type=password], .fld input[type=number], .fld input:not([type]), .fld input[type=file] { padding: 11px; border-radius: 6px; border: 1px solid var(--line); background: var(--ink); color: var(--fg); font-size: 16px; }
+.fld input[type=email], .fld input[type=tel], .fld input[type=password], .fld input[type=number], .fld input:not([type]), .fld input[type=file] { padding: 11px; border-radius: 6px; border: 1px solid var(--line); background: var(--ink); color: var(--fg); font-size: 16px; }
 .fld .btn { padding: 12px 14px; }
 .link { background: none; border: 0; color: var(--red-soft); text-decoration: underline; cursor: pointer; padding: 6px; font-size: 14px; }
 .pickgrid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
