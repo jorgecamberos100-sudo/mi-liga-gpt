@@ -94,7 +94,7 @@ async def main():
     # 6. tabla y goleo
     await pg.click("button[role=tab]:text-is('Tabla')"); await pg.wait_for_selector("table.tbl"); rows = await pg.locator("table.tbl tbody tr").all_inner_texts()
     check("6. tabla: Rayos primero con 3 puntos", rows[0].split("\t")[1].startswith("Rayos") and rows[0].split("\t")[-1].strip() == "3", rows)
-    await pg.click("button[role=tab]:text-is('Goleo')"); await pg.wait_for_selector("table.tbl")
+    await pg.click("button[role=tab]:text-is('Goleo')"); await pg.wait_for_selector("table.tbl:has-text('Juan Pérez')")
     check("6. goleo: Juan Pérez con 2", "Juan Pérez" in (g := await pg.inner_text("table.tbl")) and g.strip().endswith("2"), g)
 
     # 7. sanción, objeción y movimiento financiero
