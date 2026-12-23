@@ -43,7 +43,7 @@ function load(ctx) {
   // Posiciones movidas con el dedo: null = la de la formación.
   if (!Array.isArray(st.pos) || st.pos.length !== st.slots.length) st.pos = st.slots.map(() => null);
   // Si quedaron dos en el mismo punto, el que se movió vuelve a su lugar: siempre se ven los dos.
-  const S1 = FORMS[st.form].s, d = (i) => st.pos[i] || S1[i]; st.pos = st.pos.map((p, i) => (p && S1.some((_, j) => j !== i && Math.abs(d(j).x - p.x) < 9 && Math.abs(d(j).y - p.y) < 7) ? null : p));
+  const S1 = FORMS[st.form].s, d = (i) => st.pos[i] || S1[i]; st.pos = st.pos.map((p, i) => (p && S1.some((_, j) => j !== i && Math.abs(d(j).x - p.x) < 6 && Math.abs(d(j).y - p.y) < 4.8) ? null : p));
   return { st, forms };
 }
 // Con cuentas activas la arma el administrador del equipo y los demás la ven. Sin cuentas, cada quien la arma en su celular (como siempre).
