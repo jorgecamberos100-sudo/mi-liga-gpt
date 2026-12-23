@@ -34,6 +34,8 @@ Si el repositorio ya es privado, `http_get` no lo alcanza: pega el contenido de 
 - **Administrador de equipo:** Entrar > Administrador, crea su cuenta y su equipo, y escribe el código de equipos que crea la liga. La liga lo aprueba.
 - **Jugador:** abre el enlace que le manda su administrador (botón «Mandar por WhatsApp»), crea su cuenta, elige su nombre y su administrador lo aprueba.
 
+**Planes:** al cargar la liga con `install_league`, la base deja de usar planes: la liga y todos sus equipos, también el recién creado, tienen todas las funciones, sin límites y sin precios en ninguna pantalla. Los puntos sobre planes y Pro de la guía completa solo aplican a una base sin liga cargada.
+
 **Lo que falta y hay que saber**
 - Sin un servicio de correo propio no hay «olvidé mi contraseña». Con Google activado (punto 3 de abajo) deja de hacer falta.
 - En el plan gratis, Supabase pausa un proyecto que pasa varios días sin uso. La página sigue mostrando lo publicado, pero nadie puede entrar hasta reactivarlo.
