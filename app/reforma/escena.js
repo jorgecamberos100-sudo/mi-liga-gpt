@@ -32,7 +32,7 @@ const $ = (s) => caja.querySelector(s), espera = (ms) => new Promise((ok) => set
 function montar() {
   if (caja) return;
   caja = document.createElement("div"); caja.id = "escena"; caja.setAttribute("aria-hidden", "true");
-  caja.innerHTML = `<b class="esc-g"></b><div class="esc-alto"><img alt="" decoding="async"></div><div class="esc-foto"><img alt="" decoding="async"></div><div class="esc-cerca"><div class="esc-toma"><img class="esc-dron" alt="" decoding="async" fetchpriority="high" width="${TOMA.w}" height="${TOMA.h}"><canvas width="360" height="638"></canvas><video data-v="baja" muted playsinline preload="none"></video><video data-v="sube" muted playsinline preload="none"></video><canvas class="esc-suelo" width="1344" height="845"></canvas></div></div><i class="esc-luz"></i>`;
+  caja.innerHTML = `<b class="esc-g"></b><div class="esc-alto"><img alt="" decoding="async"></div><div class="esc-foto"><img alt="" decoding="async"></div><div class="esc-cerca"><div class="esc-toma"><img class="esc-dron" alt="" decoding="async" fetchpriority="high" width="${TOMA.w}" height="${TOMA.h}"><canvas width="${TOMA.w}" height="${TOMA.h}"></canvas><video data-v="baja" muted playsinline preload="none"></video><video data-v="sube" muted playsinline preload="none"></video><canvas class="esc-suelo" width="1344" height="845"></canvas></div></div><i class="esc-luz"></i>`;
   document.body.prepend(caja);
   ancho.addEventListener("change", () => { if (punto) poner(punto); }); addEventListener("resize", acomodar);
   const baja = () => document.body.classList.toggle("leyendo", scrollY > 40); addEventListener("scroll", baja, { passive: true }); baja(); // al bajar por la página, la cancha se oscurece pareja
@@ -132,6 +132,7 @@ function dibuja(p) {
   while (a > 0 && !F[a]) a--; while (z < ULTIMO && !F[z]) z++;
   if (!F[a] && !F[z]) return false;
   const junto = z - a < 2; // con todos los cuadros va uno tras otro, nítido; con pocos, se mezclan
+  x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high"; // los cuadros vienen a 360px: al crecerlos a la toma, que se suavicen y no se vean los cuadritos
   x.globalAlpha = 1; x.drawImage((junto && q - a > .5 ? F[z] : F[a]) || F[z] || F[a], 0, 0, c.width, c.height);
   if (F[a] && F[z] && !junto) { x.globalAlpha = (q - a) / (z - a); x.drawImage(F[z], 0, 0, c.width, c.height); }
   return true;
