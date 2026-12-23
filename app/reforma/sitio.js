@@ -5,6 +5,7 @@
 //   #/  y  #/w/inicio   #/w/torneos   #/w/info   #/w/entrar
 //   #/w/t/<torneo>/<resumen|liga|resultados|goleo|equipos|sancionados>
 //   #/w/t/<torneo>/equipo/<equipo>/<resumen|plantilla|calendario>
+import { esDia } from "./tema.js";
 import { esc, icon, norm, store } from "../util.js";
 import { applyTheme } from "../theme.js";
 import { mode } from "../cloud.js";
@@ -156,7 +157,7 @@ const cLideres = (todos) => { const g = todos.filter((t) => t.goleo[0]); return 
 const fb = (L, t, cls = "btn") => `<a class="${cls}" href="${esc(L.facebook)}" target="_blank" rel="noopener">${t}</a>`;
 function cInscribe(L, foto = true) {
   const i = L.inscripciones || {};
-  return `<section class="insc${foto ? "" : " lisa"}">${foto ? `<img src="${new URL("../../img/entrada/inscripcion.webp", import.meta.url).href}" alt="" loading="lazy">` : ""}<div><small>Inscripciones</small><h2>${esc(i.titulo || `Trae a tu equipo a la ${NOMBRE(L).a}`)}</h2><p>${esc(i.texto || "Pregunta a la liga por lugares, fechas y requisitos del siguiente torneo.")}</p>${i.enlace ? `<a class="btn" href="${esc(i.enlace)}" target="_blank" rel="noopener">Inscribir a mi equipo</a>` : fb(L, "Preguntar en Facebook")}</div></section>`;
+  return `<section class="insc${foto ? "" : " lisa"}">${foto ? `<img src="${new URL(`../../img/entrada/${esDia() ? "dia/" : ""}inscripcion.webp`, import.meta.url).href}" alt="" loading="lazy">` : ""}<div><small>Inscripciones</small><h2>${esc(i.titulo || `Trae a tu equipo a la ${NOMBRE(L).a}`)}</h2><p>${esc(i.texto || "Pregunta a la liga por lugares, fechas y requisitos del siguiente torneo.")}</p>${i.enlace ? `<a class="btn" href="${esc(i.enlace)}" target="_blank" rel="noopener">Inscribir a mi equipo</a>` : fb(L, "Preguntar en Facebook")}</div></section>`;
 }
 function cPatrocinios(L, titulo = true) {
   const ps = L.patrocinadores || [], libres = Math.max(0, 4 - ps.length);

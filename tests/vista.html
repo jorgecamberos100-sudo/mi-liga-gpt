@@ -29,6 +29,7 @@ if (rol) { // deja sembrada la versión de muestra y entra con ese acceso
     const v = f.contentWindow, d = f.contentDocument, a = [...d.querySelectorAll(m === "app" ? ".ap-n a" : ".ops a, .cab-e")].filter((n) => n.offsetParent)[+op]; if (!a) return setTimeout(tocar, 20); a.click();
     if (ms) setTimeout(() => { for (let i = 0; i < 9999; i++) { v.clearTimeout(i); v.cancelAnimationFrame(i); } d.querySelectorAll("video").forEach((n) => n.pause()); d.getAnimations().forEach((n) => n.pause()); }, +ms);
   };
+  const toca = Q.get("toca"); if (toca) setTimeout(() => { const n = f.contentDocument.querySelector(toca); if (n) n.click(); }, 4500); // &toca=selector: toca eso en cada pantalla (abrir el menú, elegir jugador…)
   if (op) setTimeout(tocar, /t/.test(mal) ? 0 : 5000);
 });
 </script></body>

@@ -92,7 +92,7 @@ addEventListener("resize", flechas); if (document.fonts) document.fonts.ready.th
 const route = () => dibujar().then(centrar).then(flechas).then(() => { try { sessionStorage.removeItem("reintento"); } catch (e) { /* sin almacenamiento */ } });
 async function dibujar() {
   let { club, team, view } = parse(), abre = null; // abre: quita las franjas cuando la pantalla nueva ya está puesta
-  document.body.classList.remove("sitio", "fijo", "compacta");
+  document.body.classList.remove("sitio", "fijo", "aerea");
   document.body.classList.toggle("modo-app", esApp()); document.body.classList.toggle("modo-web", !esApp());
   try {
     await sembrar();
@@ -102,10 +102,10 @@ async function dibujar() {
       await renderSitio(app, location.hash.replace(/^#\/?/, "").split("/"));
       return;
     }
-    // Los paneles también van sobre la cancha: la cámara baja al entrar y sube al volver al inicio. En las pantallas de trabajo la toma va más chica.
-    const partes = location.hash.replace(/^#\/?/, "").split("/"), portada = club === "cuenta" || club === "registro" || (club === "liga" ? !partes[2] || partes[2] === "inicio" : view === "inicio");
-    document.body.classList.toggle("compacta", !portada); document.body.classList.remove("con-tm", "en-ini");
-    if (!["p", "embed", "mi-entrenamiento"].includes(club)) abre = await ir("panel"); else quitar();
+    // Los paneles también van sobre la cancha: la cámara baja al entrar y sube al volver al inicio. La alineación va sobre la toma aérea.
+    const partes = location.hash.replace(/^#\/?/, "").split("/"), alta = view === "alineacion" && !["cuenta", "registro", "liga", "p", "embed", "mi-entrenamiento"].includes(club);
+    document.body.classList.toggle("aerea", alta); document.body.classList.remove("con-tm", "en-ini");
+    if (club !== "embed") abre = await ir(alta ? "aerea" : "panel"); else quitar();
     // Mi cuenta y panel de liga: rutas propias, fuera de los equipos.
     if (club === "mi-entrenamiento") {
       current = null;
