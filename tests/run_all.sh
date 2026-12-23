@@ -11,8 +11,10 @@ run "Una liga con cuentas reales" env PUERTO_PRUEBA=5434 python3 tests/db/test_l
 run "La app conectada a la base" python3 tests/real/test_app_real.py
 run "Poner otra liga" node tests/unit/test_otra_liga.mjs
 run "Base de datos sin planes" python3 tests/db/test_sin_planes.py
+run "Registro único e historial en la base" python3 tests/db/test_historial.py
 run "Formaciones" node tests/unit/test_forms.mjs
 run "Posiciones y goleo" node tests/unit/test_standings.mjs
+run "Registro único" node tests/unit/test_personas.mjs
 run "Saldos y CSV" node tests/unit/test_report.mjs
 run "Lectura de actas" node tests/unit/test_ocr.mjs
 run "Asistente de la liga" node tests/unit/test_chat.mjs

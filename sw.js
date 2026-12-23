@@ -1,11 +1,12 @@
 // Guarda la página en el celular desde la primera visita, para que abra sin internet.
 // Con señal siempre pide la versión más nueva; la copia guardada solo se usa si no hay red o si tarda demasiado.
-const CACHE = "reforma-v55", LETRA = "letra-v1";
+const CACHE = "reforma-v56", LETRA = "letra-v1";
 // La liga puesta y si trae su propio recorrido (lo escribe herramientas/poner-liga.mjs).
 const LIGA = "ligas/liga-reforma-tijuana/", PROPIO = true, COMUN = PROPIO ? LIGA : "";
 // Lo que hace falta para abrir la página y la app. tests/unit/test_sinred.mjs comprueba que la lista esté completa.
 const BASE = [
   "./", "manifest.webmanifest", "manifest-dia.webmanifest", "styles/app.css", "styles/reforma.css",
+  "styles/historial.css",
   LIGA + "icons/favicon.png", LIGA + "icons/icon-192.png", LIGA + "icons/apple-touch-icon.png", "icons/escudo-generico.svg",
   "data/clubs.json", LIGA + "liga.json",
   "data/clubs/muestra/club.json", "data/clubs/muestra/players.json", "data/clubs/muestra/escudo.svg", "data/clubs/muestra/teams/principal.json",
@@ -14,9 +15,11 @@ const BASE = [
   "app/chatbot.js", "app/cloud.js", "app/cloudui.js", "app/color.js", "app/compartir.js", "app/config.js", "app/consent.js", "app/data.js", "app/entrenamiento.js",
   "app/finance.js", "app/foto.js", "app/hora.js", "app/imagen.js", "app/liga.js", "app/league/actas.js", "app/league/ajustes.js", "app/league/audit.js", "app/league/bracket.js",
   "app/league/credentials.js", "app/league/delegate.js", "app/league/equipos.js", "app/league/finanzas.js", "app/league/jugadores.js",
+  "app/league/persona.js", "app/league/personas.js",
   "app/league/printout.js", "app/league/report.js", "app/league/sanciones.js", "app/league/standings.js", "app/league/torneos.js",
   "app/league/views.js", "app/live.js", "app/main.js", "app/matches.js", "app/ocr/engines.js", "app/ocr/parse.js", "app/plans.js", "app/platform.js",
   "app/public.js", "app/rating.js", "app/reforma/datos.js", "app/reforma/escena.js", "app/reforma/escudos.js", "app/reforma/modo.js", "app/reforma/pasto.js",
+  "app/registro-datos.js",
   "app/reforma/semilla.js", "app/reforma/sitio.js", "app/reforma/tema.js", "app/sheet.js", "app/teamadmin.js", "app/theme.js", "app/ui.js", "app/util.js",
   "app/views/alineacion.js", "app/views/cuentas.js", "app/views/entrenamiento.js", "app/views/inicio.js", "app/views/partidos.js",
   "app/views/plantel.js",

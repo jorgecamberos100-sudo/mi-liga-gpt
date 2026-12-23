@@ -2922,6 +2922,21 @@ create or replace function public.player_suspension(l text, pid uuid) returns js
   order by (s.kind = 'expulsion') desc, s.ends_on desc nulls first, s.created_at desc limit 1 $$;
 revoke all on function public.roster_pick(uuid,text), public.event_player(uuid,text,text), public.league_today(text), public.player_suspension(text,uuid) from public, anon, authenticated;
 
+-- Las últimas uniones que siguen puestas, para poder deshacerlas.
+create or replace function public.recent_merges(l text) returns jsonb language plpgsql stable security definer set search_path = public as $$
+begin
+  if not is_league_admin(l, 'registration') then raise exception 'Sin permiso'; end if;
+  return coalesce((select jsonb_agg(jsonb_build_object('id', m.id, 'keep_id', m.keep_id, 'keep', k.name, 'gone', g.name, 'at', m.at) order by m.at desc)
+    from (select * from player_merges where league_id = l and undone_at is null order by at desc limit 20) m join league_players k on k.id = m.keep_id join league_players g on g.id = m.gone_id), '[]');
+end $$;
+-- Los jugadores de un equipo, para elegir a quién se sanciona en lugar de escribirlo. Solo nombre y número.
+create or replace function public.team_players(l text, ttid uuid) returns jsonb language plpgsql stable security definer set search_path = public as $$
+begin
+  if not (is_league_admin(l, 'sanctions') or is_league_admin(l, 'registration')) then raise exception 'Sin permiso'; end if;
+  return coalesce((select jsonb_agg(jsonb_build_object('player_id', x.player_id, 'name', p.name, 'number', x.number, 'gone', x.status <> 'active') order by (x.status = 'active') desc, x.number nulls last, p.norm)
+    from (select distinct on (player_id) * from player_registrations where league_id = l and team_id = ttid and status in ('active','removed') order by player_id, (status = 'active') desc, created_at desc) x join league_players p on p.id = x.player_id), '[]');
+end $$;
+
 -- La lista de los dos equipos para capturar un partido: quién jugó, y a quién elegir en goles y tarjetas. Sin fechas de nacimiento ni documentos.
 create or replace function public.match_roster(l text, mid uuid) returns jsonb
 language plpgsql stable security definer set search_path = public as $$
@@ -3113,9 +3128,9 @@ begin
 end $$;
 revoke all on function public.restore_league(jsonb,uuid) from public, anon, authenticated;
 
-revoke all on function public.player_candidates(text,jsonb), public.player_doubts(text), public.players_distinct(text,uuid,uuid), public.merge_players(text,uuid,uuid), public.undo_merge(text,uuid), public.set_identity_check(text,uuid,text), public.match_roster(text,uuid),
+revoke all on function public.player_candidates(text,jsonb), public.player_doubts(text), public.players_distinct(text,uuid,uuid), public.merge_players(text,uuid,uuid), public.undo_merge(text,uuid), public.recent_merges(text), public.team_players(text,uuid), public.set_identity_check(text,uuid,text), public.match_roster(text,uuid),
   public.set_match_players(text,uuid,uuid,jsonb), public.unlinked_records(text), public.link_records(text,jsonb,jsonb,uuid), public.player_history(text,uuid), public.my_history(text,text), public.check_card(text), public.renew_card(text,uuid), public.gate_can_see(text), public.export_league(text) from public, anon;
-grant execute on function public.player_candidates(text,jsonb), public.player_doubts(text), public.players_distinct(text,uuid,uuid), public.merge_players(text,uuid,uuid), public.undo_merge(text,uuid), public.set_identity_check(text,uuid,text), public.match_roster(text,uuid),
+grant execute on function public.player_candidates(text,jsonb), public.player_doubts(text), public.players_distinct(text,uuid,uuid), public.merge_players(text,uuid,uuid), public.undo_merge(text,uuid), public.recent_merges(text), public.team_players(text,uuid), public.set_identity_check(text,uuid,text), public.match_roster(text,uuid),
   public.set_match_players(text,uuid,uuid,jsonb), public.unlinked_records(text), public.link_records(text,jsonb,jsonb,uuid), public.player_history(text,uuid), public.my_history(text,text), public.check_card(text), public.renew_card(text,uuid), public.gate_can_see(text), public.export_league(text) to authenticated;
 
 -- Finanzas de los equipos creados en la app: privadas por omisión (solo miembros aprobados). El administrador puede abrirlas a quien tenga el enlace.
