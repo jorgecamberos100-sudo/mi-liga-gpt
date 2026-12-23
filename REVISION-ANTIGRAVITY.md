@@ -50,9 +50,11 @@ Haz todo en tres tamaños: celular (390 x 844), tableta (820 x 1180) y computado
    - Como jugador: debe ver la alineación y el escudo, sin poder cambiarlos.
 5. **Letras.** Tamaño y contraste sobre la foto, los paneles y los botones. Nombres largos sin encimarse ni cortarse.
 6. **Velocidad y peso.** Cuánto pesa la primera carga, cuánto tarda en verse el inicio con datos móviles simulados y si algo se descarga sin usarse.
-7. **Sin red.** Abre el inicio y dos secciones, corta la red y recarga. Lo ya visto debe abrir. Sin red el video puede faltar, pero la página debe funcionar.
+7. **Sin red.** La página guarda en el celular todo lo del inicio desde la primera visita (`sw.js`). Abre el inicio una sola vez, espera unos segundos, corta la red y ábrela de nuevo como página y como app: deben abrir las dos, con sus secciones, su letra y el recorrido en cuadros. `node tests/servidor.cjs . 4000` y luego `http://localhost:4000/corte` hace esa prueba sola.
 8. **Errores.** Revisa la consola del navegador y las peticiones de red en cada pantalla.
-9. **Pruebas automáticas.** Corre `sh tests/run_all.sh`. Necesita Node, PostgreSQL 16 y Python con Playwright. Las de navegador (`tests/e2e/`) y las de base de datos (`tests/db/`) son las que más interesan: no se han corrido en esta versión. Algunas de navegador pueden esperar textos o pantallas de la versión anterior, como las de planes, que aquí están apagadas en `app/config.js`: separa esas de las fallas reales. Si falta algo para correrlas, dilo.
+9. **Pruebas automáticas.** Corre `sh tests/run_all.sh`. Necesita Node, PostgreSQL 16 y Python con Playwright. Si no puedes instalar un navegador para Playwright, `tests/puente/LEEME.md` explica cómo correr las mismas pruebas en uno que ya esté abierto. Si falta algo para correrlas, dilo.
+
+La liga que se ve al entrar es la versión de presentación: la enciende `MUESTRA` en `app/config.js`.
 
 ## Seguridad
 
