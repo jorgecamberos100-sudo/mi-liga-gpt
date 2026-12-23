@@ -231,7 +231,7 @@ const find = (id) => S && S.matches.find((m) => m.id === id);
 export const actions = {
   async open(ctx, el) { sel = el.dataset.id; tab = "tabla"; done(ctx); },
   async fbk(ctx, el) {
-    const { torneos, torneo } = await import("../reforma/datos.js"), x = (await torneos()).find((y) => y.api === S.t.id), { abrir } = await import("../compartir.js");
+    const { torneos, torneo } = await import("../reforma/datos.js"), x = (await torneos()).find((y) => y.api === S.t.id || (S.t.ref && y.id === S.t.ref)), { abrir } = await import("../compartir.js");
     await abrir(el.dataset.v, x ? await torneo(x.id) : null);
   },
   async back(ctx) { sel = null; done(ctx); },
