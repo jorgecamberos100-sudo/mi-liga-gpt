@@ -33,7 +33,7 @@ function montar() {
   if (caja) return;
   caja = document.createElement("div"); caja.id = "escena"; caja.setAttribute("aria-hidden", "true");
   caja.innerHTML = `<b class="esc-g"></b><div class="esc-alto"><img alt="" decoding="async"></div><div class="esc-foto"><img alt="" decoding="async"></div><div class="esc-toma"><img class="esc-dron" alt="" decoding="async" fetchpriority="high" width="${TOMA.w}" height="${TOMA.h}"><canvas width="360" height="638"></canvas><video data-v="baja" muted playsinline preload="none"></video><video data-v="sube" muted playsinline preload="none"></video><canvas class="esc-suelo" width="1344" height="845"></canvas></div><i class="esc-luz"></i>`;
-  document.body.prepend(caja); addEventListener("hashchange", retratar, true);
+  document.body.prepend(caja);
   ancho.addEventListener("change", () => { if (punto) poner(punto); }); addEventListener("resize", acomodar);
   const baja = () => document.body.classList.toggle("leyendo", scrollY > 40); addEventListener("scroll", baja, { passive: true }); baja(); // al bajar por la página, la cancha se oscurece pareja
   alCambiar(cambiaTema);
@@ -135,7 +135,7 @@ const acercar = () => { const f = $(".esc-foto"); if (f.animate) f.animate([{ tr
 // recortada por una orilla inclinada que avanza con la bandera. Todo son desplazamientos, para que el celular los mueva sin volver a pintar.
 const INCLINA = 22, MEDIDAS = ["--tm", "--enc", "--g", "--gh", "--alto", "--cy", "--tit"];
 // Cómo estaba la pantalla justo antes de cambiar (al tocar, antes de que cambie nada).
-function retratar() {
+export function retratar() {
   if (!caja || punto !== "balon" || enApp()) { retrato = null; return; }
   const e = getComputedStyle(document.body);
   retrato = { y: scrollY, clase: document.body.className.replace(/\b(viajando|llegando|fijo)\b/g, ""), foto: $(".esc-foto").style.cssText, luz: MEDIDAS.map((m) => `${m}:${e.getPropertyValue(m)}`).join(";") };
