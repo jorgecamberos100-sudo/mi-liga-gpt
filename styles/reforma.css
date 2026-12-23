@@ -16,15 +16,16 @@ body.fijo { overflow: hidden; }
 /* ---- la cámara de fondo ---- */
 #escena { position: fixed; inset: 0; height: 100lvh; z-index: 0; overflow: hidden; background: #000; display: none; }
 .con-escena #escena { display: block; }
-.esc-cam, .esc-cam img, .esc-cam video, .esc-luz { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.esc-cam video { opacity: 0; } .rueda .esc-cam video { opacity: 1; }
-#escena[data-punto="dron"] .esc-cam { transform: translate(13vw, -21lvh) scale(1.75); }
-#escena.rueda .esc-cam { transform: none; transition: transform 1.8s cubic-bezier(.4, 0, .3, 1); }
-#escena.asienta .esc-cam { transition: transform 1.2s cubic-bezier(.3, 0, .2, 1); }
+.esc-foto, .esc-luz { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.esc-toma { position: absolute; left: 0; top: 0; width: 704px; height: 1248px; transform-origin: 0 0; will-change: transform; } .esc-toma img, .esc-toma video { position: absolute; inset: 0; width: 100%; height: 100%; }
+.esc-toma video { opacity: 0; } .esc-toma video.ve { opacity: 1; }
+.esc-foto { transition: opacity .16s; } #escena[data-punto="dron"] .esc-foto, #escena.rueda .esc-foto { opacity: 0; }
+#escena:not([data-punto="dron"]):not(.rueda) .esc-toma { opacity: 0; } #escena.asienta .esc-toma { transition: opacity .24s; }
+@media (min-aspect-ratio: 1/1) { .esc-toma { -webkit-mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); } }
 .esc-luz { background: linear-gradient(180deg, rgba(5, 5, 6, .55), rgba(5, 5, 6, .1) 22%, rgba(5, 5, 6, .55) 48%, var(--negro) 88%); transition: opacity .4s; }
-[data-punto="dron"] .esc-luz { background: linear-gradient(180deg, rgba(5, 5, 6, .8), transparent 14%, transparent 36%, rgba(5, 5, 6, .5) 52%, rgba(5, 5, 6, .78) 78%, rgba(5, 5, 6, .92)), linear-gradient(90deg, rgba(5, 5, 6, .55), transparent 62%); }
+[data-punto="dron"] .esc-luz { background: linear-gradient(180deg, rgba(5, 5, 6, .8), transparent 13%, transparent 40%, rgba(5, 5, 6, .55) 54%, rgba(5, 5, 6, .8) 74%, rgba(5, 5, 6, .95)); }
 .rueda .esc-luz { opacity: 0; }
-.sitio #app { transition: opacity .3s; } .viajando #app { opacity: 0; pointer-events: none; }
+.sitio #app { transition: opacity .26s; } .viajando #app { opacity: 0; pointer-events: none; transition: none; }
 #franjas { position: fixed; inset: 0; z-index: 60; overflow: hidden; pointer-events: none; visibility: hidden; } #franjas.ve { visibility: visible; pointer-events: auto; }
 #franjas i { position: absolute; top: -5%; height: 110%; left: 50vw; width: calc(440vw + 220vh); transform: translateX(-100%) skewX(-34deg);
   background: linear-gradient(90deg, transparent 0 22%, var(--azul) 22% 26%, #000 26% 27%, #fff 27% 30%, #000 30% 31%, var(--naranja) 31% 35%, #000 35% 65%, var(--azul) 65% 69%, #000 69% 70%, #fff 70% 73%, #000 73% 74%, var(--naranja) 74% 78%, transparent 78%); }
@@ -144,7 +145,7 @@ body.fijo { overflow: hidden; }
 
 /* ---- tableta ---- */
 @media (min-width: 640px) { .por { padding-inline: 32px; } .tts, .sts { margin-inline: -32px; padding-inline: 32px; max-width: calc(100% + 64px); } .mrc { margin-inline: -32px; padding-inline: 32px; width: calc(100% + 64px); } .cu { padding-inline: 32px; } .bns { grid-template-columns: repeat(3, minmax(0, 1fr)); } .bn { min-height: 210px; } .bn b { font-size: 25px; } .pt { grid-template-columns: minmax(0, 1fr) 150px minmax(0, 1fr); padding-inline: 20px; } .eq { font-size: 16.5px; font-stretch: 100%; } .pie { grid-template-columns: auto 1fr; align-items: center; padding-inline: 32px; column-gap: 26px; } .pie .rd { grid-column: 1 / -1; }
-  #escena[data-punto="dron"] .esc-cam { transform: translate(16vw, -18lvh) scale(1.35); } .por-o a { padding: 11px 0; } .por-o small { font-size: 15.5px; } }
+  .por-o a { padding: 11px 0; } .por-o small { font-size: 15.5px; } }
 
 /* ---- computadora: las opciones se quedan siempre a la izquierda ---- */
 @media (min-width: 1024px) {
@@ -171,10 +172,10 @@ body.fijo { overflow: hidden; }
   .ini .ri .ops b { font-size: clamp(22px, 2.12vw, 40px); } .ini .ri .ops a { padding: 1vh 0; grid-template-columns: 34px minmax(0, 1fr); } .ini .ri .ops .f3 { width: 28px; height: 24px; opacity: 1; filter: none; } .ini .ri .ops small { font-size: 14.5px; }
   .ini .cp { margin-left: 0; } .ini .por { min-height: 100vh; padding: 0 0 34px; align-items: flex-end; } .ini .cu { max-width: none; padding: 60px max(4vw, calc(50vw - 660px)) 80px; z-index: 15; } .ini .pie { z-index: 15; padding-inline: max(4vw, calc(50vw - 660px)); }
   .mrc { width: 60vw; margin: 0; padding: 0 4vw 0 0; justify-content: flex-start; mask-image: linear-gradient(90deg, #000 88%, transparent); } .mrc a { flex-basis: 250px; padding: 13px 16px 14px; }
-  #escena[data-punto="dron"] .esc-cam { transform: translate(19vw, -3vh) scale(1.35); } [data-punto="dron"] .esc-luz { background: linear-gradient(180deg, rgba(5, 5, 6, .3), transparent 20%, transparent 62%, rgba(5, 5, 6, .86)); }
+  [data-punto="dron"] .esc-luz { background: linear-gradient(180deg, rgba(5, 5, 6, .3), transparent 20%, transparent 62%, rgba(5, 5, 6, .86)); }
 }
 @media (min-width: 1024px) and (max-height: 760px) { .ri-e img { height: 104px; } .ri-in { gap: 14px; padding-block: 18px; } .ini .ri .ops small { display: none; } }
-@media (prefers-reduced-motion: reduce) { .cj, .bn::before, #escena .esc-cam { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .cj, .bn::before{ transition: none !important; } }
 
 /* ==== la app instalada: barra abajo, sin encabezado ni pie de página web ==== */
 .ap { min-height: 100dvh; background: var(--negro); padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px)); }
@@ -231,12 +232,18 @@ body:not(.sitio) .row-acts { justify-content: flex-start; }
   .modo-web:not(.sitio) .view { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: start; }
   .modo-web:not(.sitio) .view > :is(.hero-match, .tls, #lineup, :only-child, :has(.cards), :has(.podium), .adminbar, nav, .seg-tabs, p, .cl-card:first-child:last-child) { grid-column: 1 / -1; }
   .modo-web:not(.sitio) .cards { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); } .modo-web:not(.sitio) .podium { max-width: 780px; }
-  .modo-web #lineup > .s { grid-template-columns: minmax(0, 600px) minmax(0, 1fr); column-gap: 32px; align-items: start; } .modo-web #lineup > .s > * { grid-column: 2; } .modo-web #lineup > .s > .pitch { grid-column: 1; grid-row: 1 / span 40; width: 100%; }
+  .modo-web #lineup > .s { grid-template-columns: minmax(0, min(600px, 62vh)) minmax(0, 1fr); column-gap: 32px; align-items: start; } .modo-web #lineup > .s > * { grid-column: 2; } .modo-web #lineup > .s > .pitch { grid-column: 1; grid-row: 1 / span 40; width: 100%; }
   .hero-match { padding: 30px 32px 32px !important; } .hero-match::before { width: 120px !important; right: 40px !important; } .hero-match > * { max-width: calc(100% - 230px); }
 }
 
 /* ---- alineación: posiciones que se mueven con el dedo e íconos más chicos ---- */
 button.tk { touch-action: none; }
+/* La cancha es la misma toma aérea del inicio, acercada hasta que el rectángulo de juego llena el cuadro. */
+.pitch { aspect-ratio: 1000 / 1552; border-radius: 0; background: #1f5a16 url("../img/entrada/cancha.webp") center / 100% 100% no-repeat; }
+/* Escudo del equipo: pintado en el pasto, justo dentro del círculo central. */
+.pitch-wm { left: 49.8%; top: 49.36%; width: 27.2cqw; height: 27.2cqw; object-fit: contain; opacity: 0; filter: blur(.12cqw) saturate(.9); transition: opacity .3s; } .pitch-wm.ya { opacity: .62; }
+.esc-eq { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 12px 14px; background: var(--panel); } .esc-eq img { width: 44px; height: 44px; object-fit: contain; } .esc-eq span { flex: 1 1 180px; color: var(--muted); font-size: 14.5px; line-height: 1.35; }
+.esc-eq label { position: relative; overflow: hidden; } .esc-eq input { position: absolute; inset: 0; opacity: 0; cursor: pointer; font-size: 0; } .esc-eq label:focus-within { outline: 3px solid #ffb066; outline-offset: 2px; }
 .tk.dragging { z-index: 5; filter: brightness(1.15); }
 .tk { width: 10.5cqw; height: 13cqw; }
 .tk::before { inset: -0.37cqw; }

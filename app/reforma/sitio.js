@@ -219,7 +219,7 @@ export async function renderSitio(app, partes) {
     const Ts = await todos();
     if (sec === "torneos") pon(vTorneos(Ts), { sec, por: porTitulo("Torneos", L.temporada) });
     else {
-      clave = "inicio"; const eq = Ts.reduce((n, t) => n + Math.max(t.total, t.equipos.length), 0), g = Ts.flatMap((t) => t.goleo).sort((x, y) => y.goles - x.goles)[0], ta = Ts.find((t) => t.id === actual(TS)) || Ts[0];
+      clave = "inicio"; const eq = Ts.reduce((n, t) => n + Math.max(t.total, t.equipos.length), 0), ta = Ts.find((t) => t.id === actual(TS)) || Ts[0], g = ta && ta.goleo[0]; // el dato es del torneo que abre esa opción
       pon(vInicio(L, Ts), { sec: "inicio", por: `<nav class="por-o" aria-label="Secciones">${opciones(TS, "inicio")}</nav>${tablero(Ts)}`, sub: { torneos: `${Ts.length} en juego`, resultados: ta && ta.fase, equipos: eq ? `${eq} en la temporada` : "", goleo: g ? `${g.jugador}, ${g.goles} goles` : "", info: "Cancha, fechas y contacto", entrar: "Liga, equipos y jugadores" } });
       chat = Ts.find((t) => t.raw);
     }

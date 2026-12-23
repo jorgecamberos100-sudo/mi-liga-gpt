@@ -7,6 +7,7 @@ import { POS } from "./views/plantel.js";
 import { sorted, versus, goles, whenText } from "./matches.js";
 import { dominant, themeFrom } from "./color.js";
 import { toast } from "./ui.js";
+import { shrinkPng } from "./imagen.js";
 import { aCampo, deCampo } from "./hora.js";
 
 const FORMATS = [[5, "Fútbol 5"], [6, "Fútbol 6"], [7, "Fútbol 7"], [8, "Fútbol 8"], [9, "Fútbol 9"], [11, "Fútbol 11"]];
@@ -54,21 +55,6 @@ function settingsSheet(ctx) {
     const file = f.files[0]; const p = document.querySelector('#sheet input[name="primary"]'); if (!file) return;
     document.querySelector("#sheet .crest-prev img").src = URL.createObjectURL(file);
     if (p) { const c = await dominant(file); if (c) { p.value = c; document.getElementById("crest-hint").textContent = "Tomé el color de tu escudo; ajústalo si quieres."; } }
-  });
-}
-
-// PNG cuadrado y chico (conserva transparencia).
-function shrinkPng(file, max = 256) {
-  return new Promise((res, rej) => {
-    const url = URL.createObjectURL(file), img = new Image();
-    img.onload = () => {
-      const s = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement("canvas");
-      c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
-      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
-      c.toBlob((b) => (b ? res(b) : rej(new Error("escudo"))), "image/png");
-    };
-    img.onerror = () => rej(new Error("No se pudo leer la imagen"));
-    img.src = url;
   });
 }
 

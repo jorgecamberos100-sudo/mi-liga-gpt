@@ -60,7 +60,8 @@ async function getCtx(clubId, teamId) {
     // Posiciones propias del equipo (p. ej. fut 7 con otras posiciones que el fut 11): las del plantel mandan.
     const own = Object.fromEntries((team.roster || []).filter((r) => Array.isArray(r.positions)).map((r) => [r.player, r.positions]));
     const players = ps0.map((p) => (own[p.id] ? { ...p, positions: own[p.id] } : p));
-    const club = base.club;
+    // Escudo que el equipo subió desde este celular (equipos que no viven en la base).
+    const propio = !team.db && store("app:" + k + ":crest"), club = propio ? { ...base.club, crest: propio } : base.club;
     if (live && live.approved && live.member.player_id) store("app:" + k + ":mine", live.member.player_id);
     cache[k] = {
       clubId, club, team, players, live,
@@ -69,6 +70,7 @@ async function getCtx(clubId, teamId) {
       crest: club.crest ? (ABS.test(club.crest) ? club.crest : assetURL(clubId, club.crest)) : GENERIC,
       watermark: club.watermark || club.crest ? (ABS.test(club.watermark || club.crest) ? (club.watermark || club.crest) : assetURL(clubId, club.watermark || club.crest)) : GENERIC,
       asset: (f) => (/^(https?:|data:)/.test(f) ? f : assetURL(clubId, f)),
+      escudoPropio: !!(propio || (team.db && club.crest)),
       key: "app:" + k,
     };
   }

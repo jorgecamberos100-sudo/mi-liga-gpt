@@ -1,6 +1,10 @@
 // Alineación: cancha con formaciones. Se arma tocando cada posición; se guarda en este celular.
 import { esc, store, icon, money } from "../util.js";
 import { POS } from "./plantel.js";
+import { pintable } from "../reforma/pasto.js";
+import { shrinkPng } from "../imagen.js";
+import { api } from "../cloud.js";
+import { toast } from "../ui.js";
 import { nextMatch, whenText, versus, attendanceOf } from "../matches.js";
 
 const S = (c, t, x, y) => ({ c, t, x, y });
@@ -91,10 +95,10 @@ function view(ctx) {
     ${(() => { const n = nextMatch(ctx.team); return n ? `<p class="next">${esc((n.jornada ? n.jornada + " · " : "") + versus(n, ctx.club.name) + " · " + whenText(n.date))}</p>` : ""; })()}
     <div class="forms" role="group" aria-label="Formación">${(canEdit(ctx) ? forms : [st.form]).map((k) => `<button type="button"${canEdit(ctx) ? "" : " disabled"} class="fm${k === st.form ? " on" : ""}" data-form="${k}" aria-pressed="${k === st.form}">${k}</button>`).join("")}</div>
     <div class="pitch">
-      <svg class="lines" viewBox="0 0 100 135" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="0" width="100" height="135"/><line x1="0" y1="67.5" x2="100" y2="67.5"/><circle cx="50" cy="67.5" r="11"/><rect x="22" y="0" width="56" height="20"/><rect x="36" y="0" width="28" height="7"/><rect x="22" y="115" width="56" height="20"/><rect x="36" y="128" width="28" height="7"/></svg>
-      <img class="pitch-wm" src="${esc(ctx.crest)}" alt="">
+      ${ctx.escudoPropio ? `<img class="pitch-wm" data-escudo="${esc(ctx.crest)}" alt="">` : ""}
       ${F.s.map((slot, i) => token(ctx, st.slots[i], slot, i, st.pos[i])).join("")}
     </div>
+    ${canEdit(ctx) ? `<div class="esc-eq">${ctx.escudoPropio ? `<img src="${esc(ctx.crest)}" alt="Escudo de ${esc(ctx.club.name)}">` : ""}<span>${ctx.escudoPropio ? "El escudo de tu equipo va pintado en el centro de la cancha." : "Sube el escudo de tu equipo y se pinta en el centro de la cancha."}</span><label class="btn ghost">${ctx.escudoPropio ? "Cambiar escudo" : "Subir escudo"}<input type="file" accept="image/*" data-crest="1"></label>${ctx.escudoPropio && !ctx.team.db ? '<button type="button" class="btn ghost" data-nocrest="1">Quitar</button>' : ""}</div>` : ""}
     ${benchHtml(ctx, bench)}
     ${refHtml(ctx)}
     <div class="row-acts"><span class="hint">${!canEdit(ctx) ? (filled ? "La arma el administrador de tu equipo." : "El administrador de tu equipo todavía no arma la alineación.") : "Toca una posición para elegir jugador o arrástrala para moverla. Se guarda solo en este celular."}</span>${canEdit(ctx) && st.pos.some(Boolean) ? '<button type="button" class="btn ghost" data-resetpos="1">Restablecer posiciones</button>' : ""}${canEdit(ctx) && filled ? '<button type="button" class="btn ghost" data-clear="1">Vaciar cancha</button>' : ""}</div></section>`;
@@ -123,15 +127,25 @@ function picker(ctx, i) {
     ${A ? sec(`Confirmados (${yes.length})`, yes, false) + sec(`Sin confirmar (${pend.length})`, pend, true) + sec(`No van (${no.length})`, no, true) : sec("Jugadores", yes.concat(rest), false)}</div>`;
 }
 
+// Pinta el escudo del equipo en el centro, sin su fondo liso y del tamaño del círculo.
+function pintar(root) { root.querySelectorAll("[data-escudo]").forEach((n) => pintable(n.dataset.escudo).then((u) => { n.src = u; n.classList.add("ya"); })); }
+
 export function render(ctx) { return `<div id="lineup">${view(ctx)}</div>`; }
 
 export function bind(root, ctx) {
   const host = document.getElementById("sheet");
   let cur = null;
   const close = () => { host.hidden = true; host.innerHTML = ""; };
-  const redraw = () => { root.querySelector("#lineup").innerHTML = view(ctx); };
+  const redraw = () => { root.querySelector("#lineup").innerHTML = view(ctx); pintar(root); };
+  pintar(root);
   const save = (fn) => { const { st } = load(ctx); fn(st); store(ctx.key + ":lineup", st); redraw(); };
   if (!canEdit(ctx)) return;
+  root.addEventListener("change", async (e) => {
+    if (!e.target.dataset.crest || !e.target.files[0]) return;
+    try { const f = await shrinkPng(e.target.files[0], 420); if (ctx.team.db) await api.setCrest(ctx.clubId, f); else store(ctx.key + ":crest", await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(f); })); if (!ctx.team.db && !store(ctx.key + ":crest")) throw new Error("lleno"); toast("Escudo guardado"); await window.__reload(); }
+    catch (err) { toast(err && err.message && /imagen/.test(err.message) ? err.message : "No se pudo guardar el escudo. Prueba con otra imagen."); }
+  });
+  root.addEventListener("click", async (e) => { if (e.target.closest("[data-nocrest]")) { store(ctx.key + ":crest", null); await window.__reload(); } });
   // Mover una posición con el dedo: hasta que no se desliza unos píxeles, cuenta como toque normal.
   let drag = null, moved = false;
   const at = (e) => { const r = drag.pitch.getBoundingClientRect(), c = (v) => Math.max(4, Math.min(96, v)); return { x: c(((e.clientX - r.left) / r.width) * 100), y: c(((e.clientY - r.top) / r.height) * 100) }; };
