@@ -33,7 +33,7 @@ for (const x of (Q.get("p") || "390x844:web:w/inicio").split(",")) {
     const otro = luego && !tocar.ya; if (otro) { tocar.ya = 1; setTimeout(() => { d.querySelector(luego).click(); congela(v, d); }, 2600); } else congela(v, d);
   };
   const congela = (v, d) => {
-    if (ms) setTimeout(() => { for (let i = 0; i < 9999; i++) { v.clearTimeout(i); v.cancelAnimationFrame(i); } d.querySelectorAll("video").forEach((n) => n.pause()); d.getAnimations().forEach((n) => n.pause()); }, +ms);
+    if (ms) setTimeout(() => { for (let i = 0; i < 9999; i++) { v.clearTimeout(i); v.cancelAnimationFrame(i); } d.querySelectorAll("video").forEach((n) => n.pause()); if (!/s/.test(mal)) d.getAnimations().forEach((n) => n.pause()); const w = [...d.querySelectorAll(".cu, .por")].map((n) => v.getComputedStyle(n).opacity).join(" "); f.title = w; const b = document.createElement("small"); b.textContent = d.body.className + " " + w; f.before(b); b.style.cssText = "width:0;overflow:visible;white-space:nowrap;position:relative;top:830px;color:#ff0;font-size:20px"; }, +ms);
   };
   const toca = Q.get("toca"); if (toca) setTimeout(() => { const n = f.contentDocument.querySelector(toca); if (n) n.click(); }, 4500); // &toca=selector: toca eso en cada pantalla (abrir el menú, elegir jugador…)
   if (op) setTimeout(tocar, /t/.test(mal) ? 0 : 5000);
