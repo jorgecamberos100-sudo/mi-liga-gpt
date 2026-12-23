@@ -112,7 +112,7 @@ body.compacta { --fw: 62vw; --alto: calc(var(--fw) * .5); --g: calc(var(--sa) + 
 .eq.v { justify-content: flex-end; text-align: right; } .eq span:not(.es) { min-width: 0; overflow-wrap: break-word; }
 .ct { text-align: center; display: grid; gap: 3px; justify-items: center; } .ct small { color: var(--muted); font-size: 12.5px; line-height: 1.2; } .ct .cat { color: var(--naranja); font-weight: 700; }
 .mc { font: italic 900 22px/1 var(--letra); font-stretch: 112%; font-variant-numeric: tabular-nums; color: #fff; background: var(--azul); padding: 8px 17px; clip-path: polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%); white-space: nowrap; }
-.mc.pd { font: 700 13px/1.1 var(--texto); background: #26262e; white-space: normal; padding: 8px 13px; } .ct .gb { color: #fff; font-weight: 600; }
+.mc.pd { font: 700 13px/1.1 var(--texto); background: #26262e; white-space: normal; padding: 8px 13px; } .ct .gb { color: #fff; font-weight: 600; text-wrap: balance; }
 .jns { display: flex; flex-wrap: wrap; gap: 6px; padding: 14px 12px; justify-content: center; } .jns button { min-width: 46px; min-height: 42px; padding: 0 14px; border: 0; background: #1e1e25; color: #fff; font: 700 15px var(--texto); cursor: pointer; } .jns button[aria-pressed="true"] { background: var(--azul); }
 
 /* parche del equipo mientras no haya escudo */
@@ -191,6 +191,7 @@ body.compacta { --fw: 62vw; --alto: calc(var(--fw) * .5); --g: calc(var(--sa) + 
   .por-t { position: relative; max-width: calc(100vw - var(--fw) - 90px); }
 }
 
+@media (max-height: 480px) { .por .por-t h1 { font-size: 30px; } .por .por-t p { font-size: 15px; } }
 /* ---- computadora ---- */
 @media (min-width: 1024px) {
   .tira { justify-content: flex-end; gap: 14px; padding-inline: 48px; } .tira p { display: block; margin: 0 auto 0 0; font-size: 13.5px; font-weight: 600; color: #c9c9d2; } .tira-c { display: flex; } .tira-c a { font-size: 14px; font-weight: 700; text-decoration: none; padding: 6px 12px; } .tira-c a + a { color: var(--naranja); border-left: 1px solid #33333d; } .tira-c a:hover { color: #fff; }
