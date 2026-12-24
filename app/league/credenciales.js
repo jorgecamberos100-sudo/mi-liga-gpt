@@ -50,14 +50,15 @@ export const actions = {
   async ver(ctx, el) { const t = S.teams.find((x) => x.id === el.dataset.id); await abrir([deEquipo(t), ...(await deJugadores(t))], { titulo: "Credenciales de " + t.name, papel: true }); },
   async todas() { const l = (await Promise.all(S.teams.filter((t) => t.tournament_id === tid).map((t) => deJugadores(t)))).flat(); if (!l.length) return toast("No hay jugadores activos para imprimir.", true); await imprimir(l); },
   async elige() {
-    const V = vivas(), tn = (r) => (S.teams.find((x) => x.id === r.team_id) || {}).name || "", pl = (r) => S.players.find((x) => x.id === r.player_id) || {};
-    const eqs = [...new Map(V.map((r) => [r.team_id, tn(r)]))].sort((a, b) => a[1].localeCompare(b[1], "es"));
+    const V = vivas(), tn = (r) => (S.teams.find((x) => x.id === r.team_id) || {}).name || "", pl = (r) => S.players.find((x) => x.id === r.player_id) || {}, to = (i) => (S.tours.find((x) => x.id === i) || {}).name || "";
+    const eqs = [...new Map(V.map((r) => [r.team_id, [tn(r), r.tournament_id]]))].sort((a, b) => a[1][0].localeCompare(b[1][0], "es")), tos = [...new Set(V.map((r) => r.tournament_id))], t0 = tos.includes(tid) ? tid : tos[0];
     const L = V.slice().sort((a, b) => tn(a).localeCompare(tn(b), "es") || (a.number ?? 999) - (b.number ?? 999));
     sheet.open("Imprimir credenciales", "Elige cuáles", `<form data-prform="imp" class="fld pr-f">
-      <div class="two"><label>Equipo<select name="eq"><option value="">Todos los equipos</option>${eqs.map(([id, n]) => `<option value="${esc(id)}">${esc(n)}</option>`).join("")}</select></label>
-      <label class="chk"><input type="checkbox" name="faltan" checked> Solo las que faltan por imprimir</label></div>
+      <div class="two">${tos.length > 1 ? `<label>Torneo<select name="to">${tos.map((i) => `<option value="${esc(i)}"${i === t0 ? " selected" : ""}>${esc(to(i))}</option>`).join("")}</select></label>` : `<input type="hidden" name="to" value="${esc(t0 || "")}">`}
+      <label>Equipo<select name="eq"><option value="">Todos los equipos</option>${eqs.map(([id, [n, t]]) => `<option value="${esc(id)}" data-to="${esc(t)}">${esc(n)}</option>`).join("")}</select></label></div>
+      <label class="chk"><input type="checkbox" name="faltan" checked> Solo las que faltan por imprimir</label>
       <div class="row-acts"><button type="button" class="btn ghost sm" data-prj="todas">Elegir todas las que se ven</button><button type="button" class="btn ghost sm" data-prj="nada">Quitar todas</button></div>
-      <div class="pr-l">${L.map((r) => { const f = porImprimir(r), p = pl(r); return `<label class="cl-row pr-r" data-eq="${esc(r.team_id)}" data-falta="${f ? 1 : 0}"><input type="checkbox" name="r" value="${esc(r.id)}"><span><b>${esc(p.name || "")}</b><small>${esc([r.number != null ? "#" + r.number : "", tn(r)].filter(Boolean).join(" · "))}</small></span>${f ? chip(r.printed_v ? "Repuesta: por imprimir" : "Por imprimir", "due") : chip(`Impresa${r.printed_at ? " el " + dshort(r.printed_at) : ""}`, "ok")}</label>`; }).join("")}<p class="hint pr-0" hidden>No hay credenciales con este filtro.</p></div>
+      <div class="pr-l">${L.map((r) => { const f = porImprimir(r), p = pl(r); return `<label class="cl-row pr-r" data-eq="${esc(r.team_id)}" data-to="${esc(r.tournament_id)}" data-falta="${f ? 1 : 0}"><input type="checkbox" name="r" value="${esc(r.id)}"><span><b>${esc(p.name || "")}</b><small>${esc([r.number != null ? "#" + r.number : "", tn(r)].filter(Boolean).join(" · "))}</small></span>${f ? chip(r.printed_v ? "Repuesta: por imprimir" : "Por imprimir", "due") : chip(`Impresa${r.printed_at ? " el " + dshort(r.printed_at) : ""}`, "ok")}</label>`; }).join("")}<p class="hint pr-0" hidden>No hay credenciales con este filtro.</p></div>
       <fieldset class="pr-m"><legend>Cómo imprimirlas</legend><label class="chk"><input type="radio" name="modo" value="doblar" checked> Frente y vuelta juntos, para recortar, doblar y enmicar (4 por hoja)</label><label class="chk"><input type="radio" name="modo" value="duplex"> En impresora de los dos lados (9 por hoja: frentes y luego vueltas)</label></fieldset>
       <p class="hint" data-pr="n" aria-live="polite">Elige al menos una.</p><button class="btn" type="submit">Imprimir</button></form>`);
     filtra();
@@ -65,8 +66,9 @@ export const actions = {
 };
 // La lista del cuadro de impresión: lo que se ve según el filtro, y cuántas van y en cuántas hojas.
 function filtra() {
-  const f = document.querySelector('#sheet form[data-prform="imp"]'); if (!f) return; const eq = f.eq.value, faltan = f.faltan.checked; let n = 0;
-  f.querySelectorAll(".pr-r").forEach((r) => { r.hidden = (eq && r.dataset.eq !== eq) || (faltan && r.dataset.falta !== "1"); if (!r.hidden) n++; });
+  const f = document.querySelector('#sheet form[data-prform="imp"]'); if (!f) return; const to = f.to.value, faltan = f.faltan.checked; let n = 0;
+  f.eq.querySelectorAll("option[data-to]").forEach((o) => { o.hidden = o.disabled = !!to && o.dataset.to !== to; }); if (f.eq.selectedOptions[0] && f.eq.selectedOptions[0].disabled) f.eq.value = ""; const eq = f.eq.value;
+  f.querySelectorAll(".pr-r").forEach((r) => { r.hidden = (to && r.dataset.to !== to) || (eq && r.dataset.eq !== eq) || (faltan && r.dataset.falta !== "1"); if (!r.hidden) n++; });
   f.querySelector(".pr-0").hidden = n > 0; cuenta(f);
 }
 function cuenta(f) {
@@ -86,6 +88,6 @@ sheet.wireNs("pr", async (k) => {
   await imprimir(items, { modo: fd.get("modo") }); porMarcar = ids;
   sheet.open("¿Se imprimieron bien?", `${ids.length === 1 ? "1 credencial" : ids.length + " credenciales"}`, `<p>Si salieron bien, márcalas como impresas para que ya no salgan en «faltan por imprimir». Si no, no pasa nada: vuelve a imprimirlas.</p><div class="dec"><button type="button" class="btn" data-prj="marca">Sí, marcarlas como impresas</button><button type="button" class="btn ghost" data-prj="no">No salieron bien</button></div>`);
 }));
-document.addEventListener("change", (e) => { const f = e.target.closest('form[data-prform="imp"]'); if (!f) return; if (["eq", "faltan"].includes(e.target.name)) filtra(); else cuenta(f); });
+document.addEventListener("change", (e) => { const f = e.target.closest('form[data-prform="imp"]'); if (!f) return; if (["to", "eq", "faltan"].includes(e.target.name)) filtra(); else cuenta(f); });
 export const forms = {};
 document.addEventListener("change", (e) => { const t = e.target.closest("[data-la-change=ctour]"); if (t && S) { tid = t.value; S.ctx.reload(); } });
