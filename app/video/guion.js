@@ -1,6 +1,7 @@
 // El guion: frases fijas en español de México, varias por escena, llenadas solo con los datos del resumen (datos.js).
 // Cada escena dice lo suyo; el encargado puede corregir el texto antes de crear el video.
 // Es puro: lo prueba tests/unit/test_video.mjs.
+import { ZONA } from "../config.js";
 
 // Elige una versión según la jornada, para que no salga siempre igual; «otra» la cambia.
 const semilla = (s) => [...String(s)].reduce((h, c) => (h * 33 + c.charCodeAt(0)) >>> 0, 5381);
@@ -58,7 +59,7 @@ export function escribir(R, otra = 0) {
       : una([`${x.equipo} está en el lugar ${x.lugar} con ${x.pts} puntos y va por la remontada.`, `Cierra la tabla ${x.equipo}, con ${x.pts} puntos; todavía hay partidos para levantar.`], k) });
   }
   if (R.proximos.length || L.calendario) {
-    const fmt = (iso) => new Date(iso).toLocaleDateString("es-MX", { weekday: "long", day: "numeric", month: "long", timeZone: "America/Tijuana" });
+    const fmt = (iso) => new Date(iso).toLocaleDateString("es-MX", { weekday: "long", day: "numeric", month: "long", timeZone: ZONA });
     E.push({ id: "proximos", tipo: "proximos", datos: { proximos: R.proximos, calendario: R.proximos.length ? "" : L.calendario }, texto: R.proximos.length
       ? "Lo que viene: " + lista(R.proximos.slice(0, 3).map((p) => `${p.local} contra ${p.visita}, el ${fmt(p.fecha)}`)) + "."
       : "Lo que viene: " + L.calendario });

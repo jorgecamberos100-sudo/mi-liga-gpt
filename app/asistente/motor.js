@@ -2,7 +2,7 @@
 // torneos, partidos, tablas, goleo, equipos, cancha y los datos de contacto que la liga puso en su panel.
 // No inventa: si no tiene el dato, lo dice y ofrece el teléfono, el WhatsApp o el Facebook de la liga.
 // Es puro (no toca la pantalla): lo prueba tests/unit/test_asistente.mjs.
-import { ZONA } from "../config.js";
+import { ZONA, MARCA } from "../config.js";
 
 // ---------- texto ----------
 export const plano = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
@@ -171,7 +171,7 @@ export function crearMotor({ L, Ts, ahora = () => Date.now() }) {
     }
     if (tiene(n, "donde (es|esta|queda|se juega|juegan)", "ubicacion", "direccion", "como llego", "llegar", "mapa", "en que cancha", "cancha", "campo")) {
       if (!L.sede) return noSe(n);
-      return r(`Se juega en ${L.sede}, en Tijuana, Baja California. Te dejo el mapa para llegar.`, { voz: `Se juega en ${L.sede}, en Tijuana. Te dejo en pantalla el mapa para llegar.`, acciones: mapa(L) });
+      return r(`Se juega en ${L.sede}, en ${L.ciudad || MARCA.ciudad}. Te dejo el mapa para llegar.`, { voz: `Se juega en ${L.sede}, en ${L.lugar || MARCA.lugar}. Te dejo en pantalla el mapa para llegar.`, acciones: mapa(L) });
     }
     if (tiene(n, "telefono", "numero", "whatsapp", "contacto", "hablar con", "comunicar", "encargado", "presidente", "oficina", "facebook")) {
       const p = L.pag || {};

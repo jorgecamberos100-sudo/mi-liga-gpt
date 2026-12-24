@@ -1,6 +1,7 @@
 // El dibujo del video, cuadro por cuadro, en un lienzo vertical. Estilo de resumen de televisión con los colores del escudo de la liga.
 // Todo se dibuja con los datos del resumen (datos.js) y las frases del guion (guion.js). Medidas pensadas en 1080 x 1920; se escala solo.
 import { escudoDe } from "../reforma/escudos.js";
+import { ZONA, MARCA } from "../config.js";
 
 const U = (f) => new URL(f, import.meta.url).href;
 const imagen = (src) => new Promise((ok) => { if (!src) return ok(null); const i = new Image(); i.crossOrigin = "anonymous"; i.decoding = "async"; i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
@@ -11,7 +12,7 @@ const rebota = (t) => { t = cl(t); const c = 1.5; return 1 + (c + 1) * Math.pow(
 const entra = (lt, desde, dura = .5) => cl((lt - desde) / dura);
 
 export async function preparar(R, E, { ancho = 1080, alto = 1920 } = {}) {
-  const css = getComputedStyle(document.documentElement), AZ = (css.getPropertyValue("--azul") || "#0018d6").trim() || "#0018d6", AZ3 = (css.getPropertyValue("--azul-3") || "#2038ff").trim() || "#2038ff", NAR = (css.getPropertyValue("--naranja") || "#ff7800").trim() || "#ff7800", OSC = "#04061a";
+  const css = getComputedStyle(document.documentElement), AZ = (css.getPropertyValue("--azul") || MARCA.colores.principal).trim() || MARCA.colores.principal, AZ3 = (css.getPropertyValue("--azul-3") || "#2038ff").trim() || "#2038ff", NAR = (css.getPropertyValue("--naranja") || MARCA.colores.acento).trim() || MARCA.colores.acento, OSC = "#04061a";
   const equipos = new Map();
   const quien = (T, n) => { const k = T.id + "|" + n; if (!equipos.has(k)) equipos.set(k, { ...escudoDe(T, n), img: null }); return equipos.get(k); };
   E.forEach((e) => { const d = e.datos; (d.bloque ? d.bloque.partidos : []).forEach((p) => { quien(d.bloque.T, p.local); quien(d.bloque.T, p.visita); }); (d.goleo || []).forEach((x) => quien(x.T, x.equipo)); (d.lideres || []).forEach((x) => quien(x.T, x.equipo)); if (d.ultimo) quien(d.ultimo.T, d.ultimo.equipo); (d.proximos || []).forEach((p) => { quien(p.T, p.local); quien(p.T, p.visita); }); });
@@ -82,7 +83,7 @@ export async function preparar(R, E, { ancho = 1080, alto = 1920 } = {}) {
       x.strokeStyle = "rgba(255,255,255,.18)"; x.lineWidth = 3; for (let i = 0; i < 3; i++) { const r = 300 + i * 70 + (lt * 40 % 70); x.globalAlpha = .35 * (1 - i / 3); x.beginPath(); x.arc(W / 2, 780, r, 0, 7); x.stroke(); } x.restore();
       if (escudo) { const w = h * escudo.width / escudo.height; x.save(); x.shadowColor = "rgba(0,0,0,.6)"; x.shadowBlur = 50; x.drawImage(escudo, W / 2 - w / 2, 780 - h / 2, w, h); x.restore(); }
       const b = sale(entra(lt, .55, .5)); x.save(); x.globalAlpha = b; x.translate((1 - b) * -120, 0); x.fillStyle = "#fff"; cabe("RESUMEN", W / 2, 1190, W - 120, 168, 900, 125, true, "center", 1); x.fillStyle = NAR; cabe("DE LA JORNADA", W / 2, 1318, W - 160, 70, 900, 122, true, "center", 1); x.restore();
-      const d = sale(entra(lt, .9, .45)); x.save(); x.globalAlpha = d; etiqueta(String(R.jornada).toUpperCase(), W / 2, 1440, 40, "#fff", "#0018d6"); x.fillStyle = "rgba(255,255,255,.86)"; x.font = F(700, 36); x.textAlign = "center"; x.fillText([R.categoria, R.liga.temporada].filter(Boolean).join(" · "), W / 2, 1530); x.restore();
+      const d = sale(entra(lt, .9, .45)); x.save(); x.globalAlpha = d; etiqueta(String(R.jornada).toUpperCase(), W / 2, 1440, 40, "#fff", AZ); x.fillStyle = "rgba(255,255,255,.86)"; x.font = F(700, 36); x.textAlign = "center"; x.fillText([R.categoria, R.liga.temporada].filter(Boolean).join(" · "), W / 2, 1530); x.restore();
     },
     resultados(e, lt) {
       const b = e.datos.bloque, ps = b.partidos, n = ps.length; titulo("RESULTADOS", b.T.nombre + (R.una ? "" : " · " + b.jornada), lt);
@@ -142,7 +143,7 @@ export async function preparar(R, E, { ancho = 1080, alto = 1920 } = {}) {
         const a = sale(entra(lt, .35 + i * .16, .5)), y = 540 + i * 200, L = quien(p.T, p.local), V = quien(p.T, p.visita);
         x.save(); x.globalAlpha = a; x.translate((1 - a) * 240, 0); x.fillStyle = "rgba(4,6,26,.74)"; corte(40, y, W - 80, 176, 22); x.fill(); x.fillStyle = AZ3; x.fillRect(40, y, 8, 176);
         parche(L, 110, y + 88, 100); parche(V, W - 110, y + 88, 100); x.fillStyle = "#fff"; cabe(p.local, 175, y + 64, 300, 36, 800, 100, false, "left"); cabe(p.visita, W - 175, y + 64, 300, 36, 800, 100, false, "right");
-        const d = new Date(p.fecha), dia = d.toLocaleDateString("es-MX", { weekday: "short", day: "numeric", month: "short", timeZone: "America/Tijuana" }), hr = d.toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit", timeZone: "America/Tijuana" });
+        const d = new Date(p.fecha), dia = d.toLocaleDateString("es-MX", { weekday: "short", day: "numeric", month: "short", timeZone: ZONA }), hr = d.toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit", timeZone: ZONA });
         x.fillStyle = NAR; sesgo(W / 2 - 120, y + 104, 240, 50, 14); x.fill(); x.fillStyle = "#0a0a0a"; x.font = F(800, 26); x.textAlign = "center"; x.fillText(`${dia} · ${hr}`.toUpperCase(), W / 2, y + 130);
         x.fillStyle = "rgba(255,255,255,.7)"; x.font = F(700, 24); x.fillText(p.T.nombre, W / 2, y + 48); x.restore();
       });
@@ -152,7 +153,7 @@ export async function preparar(R, E, { ancho = 1080, alto = 1920 } = {}) {
       if (escudo) { const h = 470 * (.7 + .3 * a) * (1 + .015 * Math.sin(lt * 3)), w = h * escudo.width / escudo.height; x.save(); x.shadowColor = "rgba(0,0,0,.6)"; x.shadowBlur = 50; x.drawImage(escudo, W / 2 - w / 2, 720 - h / 2, w, h); x.restore(); }
       const b = sale(entra(lt, .45, .5)); x.save(); x.globalAlpha = b; x.fillStyle = "#fff"; cabe(R.liga.nombre.toUpperCase(), W / 2, 1100, W - 140, 84, 900, 122, true);
       if (R.liga.lema) { x.fillStyle = NAR; cabe(R.liga.lema, W / 2, 1230, W - 180, 44, 800, 100, true); }
-      if (R.liga.facebook) { etiqueta("SÍGUENOS EN FACEBOOK", W / 2, 1380, 36, "#fff", "#0018d6"); } x.restore();
+      if (R.liga.facebook) { etiqueta("SÍGUENOS EN FACEBOOK", W / 2, 1380, 36, "#fff", AZ); } x.restore();
       franjas(-60, H - 420, 420, 1.4, sale(entra(lt, .2, .8)) * .9);
     },
   };
