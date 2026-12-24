@@ -123,7 +123,9 @@ const llega = (i, ms) => (i.complete && i.naturalWidth ? Promise.resolve(true) :
 // ---------- el recorrido, listo antes del toque ----------
 // Prueba de una vez si este celular deja correr el video. Si no, se quedan los cuadros.
 function cargar(v) {
-  return vid[v] || (vid[v] = fetch(VID(VIDEO[v])).then((r) => (r.ok ? r.blob() : Promise.reject(new Error("video")))).then(async (b) => {
+  const trae = (f) => fetch(VID(f)).then((r) => (r.ok ? r.blob() : Promise.reject(new Error("video")))), grande = ancho.matches && !ahorra() && caja.clientWidth * (devicePixelRatio || 1) > 1650;
+  // en computadora grande, el mismo recorrido con más puntos: ahí el cielo del ligero se veía en cuadritos. Si no está, el de siempre.
+  return vid[v] || (vid[v] = (grande ? trae(VIDEO[v].replace(".", "-ancho.")).catch(() => trae(VIDEO[v])) : trae(VIDEO[v])).then(async (b) => {
     const n = $(`[data-v="${v}"]`); n.muted = true; n.preload = "auto"; n.src = URL.createObjectURL(b.type ? b : new Blob([b], { type: "video/mp4" })); n.load();
     while (saltar) await espera(200); // ya va corriendo un recorrido: no estorbar
     let toque = false; const ok = await Promise.race([n.play().then(() => true), espera(1500)]).catch((e) => { toque = e && e.name === "NotAllowedError"; return false; });
