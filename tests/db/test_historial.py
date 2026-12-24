@@ -133,7 +133,7 @@ try:
     check("sin cuenta no se puede ni preguntar; una cuenta ajena no ve nada", "permission denied" in val("anon", f"select check_card('{tk(r7)}')") and ve("ajeno", tk(r7)) == {"error": "perm"} and ve("ajeno", "nada") == {"error": "perm"} and ve("edu", tk(r7)) == {"error": "perm"})
     check("antes de escanear, el árbitro no ve fotos", val("arbi", f"select count(*) from storage.objects where name='{foto}'") == "0")
     v = ve("arbi", tk(r7)); check("el árbitro ve la foto de la base, el equipo y que está suspendido", v["photo_path"] == foto and v["team"] == "Lobos" and v["can"] == "no" and v["why"] == ["suspendido"] and v["checked"] is True, v)
-    check("sin fecha de nacimiento, documento ni contacto", set(v) == {"league_id", "league", "name", "photo_path", "number", "team", "tournament", "season", "can", "why", "susp", "checked", "games", "min"})
+    check("sin fecha de nacimiento, documento ni contacto", set(v) == {"league_id", "league", "name", "photo_path", "number", "team", "tournament", "season", "can", "why", "susp", "checked"})
     check("esa foto la puede abrir él, y solo esa", val("arbi", f"select count(*) from storage.objects where bucket_id='player-photos' and name='{foto}'") == "1" and val("ajeno", f"select count(*) from storage.objects where name='{foto}'") == "0")
     q("srv", "update gate_looks set at = now() - interval '11 minutes'"); check("y diez minutos después ya no", val("arbi", f"select count(*) from storage.objects where name='{foto}'") == "0")
     val("gus", f"select set_sanction_status('{L}','{s1}','served')"); check("cumplida la sanción, puede jugar", ve("arbi", tk(r7))["can"] == "yes")

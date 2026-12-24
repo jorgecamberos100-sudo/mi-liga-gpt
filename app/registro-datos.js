@@ -2,8 +2,6 @@
 //   real(...)  -> funciones SQL de supabase/schema.sql («Registro único e historial de cada jugador»)
 //   prueba(...) -> las mismas reglas en este navegador, para la versión de muestra
 import { normName, docKey, docHint, parecidos, dudas, dudosa, pareja, SERIAS } from "./league/personas.js";
-import { puede } from "./league/puede.js";
-import { proximo } from "./funciones/semaforo.js";
 
 export const PERMISO_CANCHA = "gate";
 const REPETIDO = "Registro repetido: se unió con el otro";
@@ -93,21 +91,13 @@ export function prueba(H) {
     const h = hoy().slice(0, 10), s = d.sanc.filter((x) => x.league_id === l && x.player_id === pid && x.status === "active" && ["suspension", "expulsion"].includes(x.kind) && (!x.ends_on || x.ends_on >= h) && (!x.starts_on || x.starts_on <= h)).sort((a, b) => (b.kind === "expulsion") - (a.kind === "expulsion"))[0];
     return s ? { id: s.id, kind: s.kind, matches: s.matches, ends_on: s.ends_on, done: H.van(d, s) } : null;
   };
-  // Cómo está un jugador hoy. m: el partido que se revisa; sin él, el próximo de su equipo. En liguilla cuenta también el mínimo de partidos.
-  const estado = (d, r, m = proximo(d, r.team_id)) => {
-    const l = r.league_id, p = d.lplayers.find((x) => x.id === r.player_id), T = eq(d, r.team_id), tn = to(d, r.tournament_id), s = suspension(d, l, p.id), min = (tn.conf || {}).min_games, reg = new Set(d.lmatches.filter((x) => x.tournament_id === tn.id && x.stage !== "knockout").map((x) => x.id)), J = (d.mplay || []).filter((x) => reg.has(x.match_id));
-    return puede({ reg: r.status, equipo: T.status, torneo: tn.status, foto: !!p.photo_path, susp: s,
-      porUnir: d.sanc.some((x) => x.league_id === l && !x.player_id && x.status === "active" && ["suspension", "expulsion"].includes(x.kind) && (!x.ends_on || x.ends_on >= hoy().slice(0, 10)) && normName(x.player) === p.norm && (!x.team_id || x.team_id === r.team_id)),
-      liguilla: min && m && m.stage === "knockout" && (tn.format || "league") === "league" ? { min, n: J.filter((x) => x.player_id === p.id).length, marcado: J.some((x) => x.team_id === r.team_id) } : null });
-  };
-  if (H.alEstado) H.alEstado(estado);
   const historia = (d, l, pid, todo) => {
     const pl = d.lplayers.find((x) => x.id === pid && x.league_id === l); ensure(pl, "Jugador no encontrado"); d.mplay = d.mplay || [];
     const J = jugados(d), ev = d.mevents.filter((e) => e.player_id === pid && J.has(e.match_id)), pj = new Map([...d.mplay.filter((x) => x.player_id === pid && J.has(x.match_id)), ...ev].map((x) => [x.match_id, x.team_id]));
     const regs = d.lregs.filter((r) => r.player_id === pid && r.status !== "rejected" && r.note !== REPETIDO), suma = (t, k) => ev.filter((e) => e.team_id === t && e.kind === k).reduce((a, e) => a + (e.n || 1), 0);
     const rows = [...new Set([...regs.map((r) => r.team_id), ...pj.values()])].map((t) => {
       const T = eq(d, t), tn = to(d, T.tournament_id), rs = regs.filter((r) => r.team_id === t).sort((a, b) => a.created_at.localeCompare(b.created_at)), ult = rs[rs.length - 1], st = !rs.length ? "acta" : rs.some((r) => r.status === "active") ? "active" : rs.some((r) => r.status === "pending") ? "pending" : "removed", hasta = st === "removed" ? ult.decided_at : null, desde = rs.length ? rs[0].created_at : null;
-      const sin = !rs.length ? 0 : [...J.values()].filter((m) => !m.absent_id && [m.home_id, m.away_id].includes(t) && (!m.starts_at || (m.starts_at >= new Date(new Date(desde) - 864e5).toISOString() && (!hasta || m.starts_at <= hasta))) && !d.mplay.some((w) => w.match_id === m.id && w.team_id === t) && !pj.has(m.id)).length;
+      const sin = !rs.length ? 0 : [...J.values()].filter((m) => [m.home_id, m.away_id].includes(t) && (!m.starts_at || (m.starts_at >= new Date(new Date(desde) - 864e5).toISOString() && (!hasta || m.starts_at <= hasta))) && !d.mplay.some((w) => w.match_id === m.id && w.team_id === t) && !pj.has(m.id)).length;
       return { tournament_id: tn.id, tournament: tn.name, season: tn.season, category: tn.category, team_id: t, team: T.name, number: (rs.slice().reverse().find((r) => r.number != null) || {}).number ?? null, status: st, from: desde, to: hasta, note: todo && st === "removed" ? ult.note : null, open: tn.status !== "finished", pj: [...pj].filter(([, x]) => x === t).length, sin_lista: sin, goals: suma(t, "goal"), own: suma(t, "own_goal"), yellow: suma(t, "yellow"), red: suma(t, "red"), _o: [tn.created_at || "", desde || ""] };
     }).sort((a, b) => b._o[0].localeCompare(a._o[0]) || b._o[1].localeCompare(a._o[1])).map(({ _o, ...x }) => x);
     const matches = [...pj].map(([id, t]) => { const m = J.get(id), casa = m.home_id === t, mios = ev.filter((e) => e.match_id === id), s = (k) => mios.filter((e) => e.kind === k).reduce((a, e) => a + (e.n || 1), 0);
@@ -181,8 +171,10 @@ export function prueba(H) {
       const d = db(); if (!d.session) return { error: "login" }; if (!demoRate(d, "gate:" + d.session, 200, 600)) return { error: "rate" };
       const r = d.lregs.find((x) => x.token && x.token === String(token || "").toLowerCase().replace(/[^a-z0-9]/g, "")); if (!r) return { error: d.ladmins.some((a) => a.user_id === d.session && a.status === "active" && (a.role === "owner" || a.perms.some((x) => ["*", "gate", "registration"].includes(x)))) ? "invalid" : "perm" };
       const l = r.league_id; if (!isLeagueAdmin(d, l, "gate") && !isLeagueAdmin(d, l, "registration")) return { error: "perm" };
-      const p = d.lplayers.find((x) => x.id === r.player_id), T = eq(d, r.team_id), tn = to(d, r.tournament_id);
-      return { league_id: l, league: d.leagues.find((x) => x.id === l).name, name: p.name, photo_path: p.photo_path, number: r.number, team: T.name, tournament: tn.name, season: tn.season, ...estado(d, r), checked: !!p.id_checked_at };
+      const p = d.lplayers.find((x) => x.id === r.player_id), T = eq(d, r.team_id), tn = to(d, r.tournament_id), s = suspension(d, l, p.id), why = []; let can = "yes"; const no = (w, c = "no") => { if (can !== "no") can = c; why.push(w); };
+      if (["removed", "rejected"].includes(r.status)) no("baja"); else if (r.status === "pending") no("pendiente"); if (s) no("suspendido"); if (T.status !== "active") no("retirado"); if (tn.status === "finished") no("terminado"); if (!p.photo_path) no("sin_foto", "check");
+      if (!s && d.sanc.some((x) => x.league_id === l && !x.player_id && x.status === "active" && ["suspension", "expulsion"].includes(x.kind) && (!x.ends_on || x.ends_on >= hoy().slice(0, 10)) && normName(x.player) === p.norm && (!x.team_id || x.team_id === r.team_id))) no("por_unir", "check");
+      return { league_id: l, league: d.leagues.find((x) => x.id === l).name, name: p.name, photo_path: p.photo_path, number: r.number, team: T.name, tournament: tn.name, season: tn.season, can, why, susp: s, checked: !!p.id_checked_at };
     },
     async renewCard(l, rid) { const d = db(); reg(d, l); const r = d.lregs.find((x) => x.id === rid && x.league_id === l && x.status === "active"); ensure(r, "Registro no encontrado"); r.token = azar(); log(d, l, "card.renew", { registration: rid }); save(d); },
     async exportLeague(l) {

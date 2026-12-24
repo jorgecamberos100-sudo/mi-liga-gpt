@@ -4,7 +4,7 @@ import { esc } from "../util.js";
 import { enZona } from "../hora.js";
 import { standings, scorers } from "./standings.js";
 import { hasGroups, hasKO, groupTables } from "./bracket.js";
-import { tableHTML, bracketHTML, liguillaHTML, score } from "./views.js";
+import { tableHTML, bracketHTML, score } from "./views.js";
 import { balances, cash } from "./report.js";
 
 const money = (n) => "$" + (+n || 0).toLocaleString("es-MX", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
@@ -14,7 +14,6 @@ const fdate = (v) => { if (!v) return "Sin fecha"; const m = /^(\d{4})-(\d\d)-(\
 export function standingsReport(t, d) {
   const fmt = t.format || "league", name = (id) => (d.teams.find((x) => x.id === id) || {}).name || "—";
   let out = "";
-  const kl = liguillaHTML(t, d.matches, name); if (kl) out += `<h2>Liguilla</h2>${kl}<h2>Tabla general</h2>`;
   if (fmt === "league") out += tableHTML(standings(t, d.teams, d.matches.filter((m) => (m.stage || "league") === "league"), d.events, d.adjust || []));
   if (hasGroups(t)) out += groupTables(t, d.teams, d.matches, d.events, d.adjust || []).map((g) => `<h2>Grupo ${esc(g.group)}</h2>` + tableHTML(g.rows, { advance: fmt === "groups_knockout" ? t.advance : 0 })).join("");
   if (hasKO(t)) out += `<h2>Eliminatoria</h2>` + bracketHTML(d.matches, name);
