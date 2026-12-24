@@ -91,9 +91,9 @@
    {
     "k": "credenciales",
     "label": "Credenciales",
-    "costo": 1200,
+    "costo": 1800,
     "pagado": 600,
-    "desc": "12 credenciales a $100."
+    "desc": "18 credenciales a $100."
    },
    {
     "k": "deposito",

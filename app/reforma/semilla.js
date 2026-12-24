@@ -19,7 +19,7 @@ let sembrado = false; // ya se revisó en esta visita: no volver a leer toda la 
 export async function sembrar() {
   if (mode !== "demo" || !MUESTRA || sembrado) return;
   const L = await archivo(), d = leer();
-  const VERSION = L.version + "+foto+historial+oficial+j5+cuenta+plantel+" + semana(); if (d.semilla === VERSION) { sembrado = true; return; } // cada semana se vuelve a sembrar, con las jornadas al día
+  const VERSION = L.version + "+foto+historial+oficial+j5+cuenta+plantel+cred18+" + semana(); if (d.semilla === VERSION) { sembrado = true; return; } // cada semana se vuelve a sembrar, con las jornadas al día
   const no = (k, f) => { d[k] = (d[k] || []).filter((x) => !f(x)); }, sr = (v) => String(v || "").startsWith(SEMBRADO), ya = new Date().toISOString();
   no("users", (x) => sr(x.id)); no("accounts", (x) => sr(x.user_id)); no("members", (x) => sr(x.user_id)); no("ladmins", (x) => x.league_id === L.id && sr(x.user_id));
   no("subs", (x) => x.subject_id === L.id); no("tourn", (x) => sr(x.id)); no("ttems", (x) => sr(x.tournament_id));
@@ -49,8 +49,8 @@ export async function sembrar() {
   // Lo que el equipo de muestra ve de la liga: un suspendido y su cuenta. Todo dice que es de muestra.
   no("sanc", (x) => sr(x.id)); no("chg", (x) => sr(x.id)); no("mov", (x) => sr(x.id)); const deEq = { league_id: L.id, tournament_id: TM, team_id: TM + "-eq", status: "active", created_by: ACCESOS.liga.id, created_at: ya };
   d.sanc.push({ ...deEq, id: SEMBRADO + "sm1", player_id: (d.lplayers.find((x) => x.name === "Iker Muestra") || {}).id || null, player: "Iker Muestra", kind: "suspension", reason: "Sanción de muestra", evidence: null, matches: 2, points: null, amount: null, starts_on: null, ends_on: null, updated_at: ya });
-  // La cuenta con la liga es la misma que el equipo lleva en data/clubs/muestra/teams/principal.json (finance.liga): debe $1,100.
-  [["cm1", "Inscripción", 2500, 2500], ["cm2", "Credenciales", 1200, 600], ["cm3", "Depósito", 500, 0]].forEach(([k, concept, amount, pagado], i) => {
+  // La cuenta con la liga es la misma que el equipo lleva en data/clubs/muestra/teams/principal.json (finance.liga): debe $1,700 (credenciales para sus 18 jugadores).
+  [["cm1", "Inscripción", 2500, 2500], ["cm2", "Credenciales", 1800, 600], ["cm3", "Depósito", 500, 0]].forEach(([k, concept, amount, pagado], i) => {
     d.chg.push({ ...deEq, id: SEMBRADO + k, concept, amount, due_on: null, sanction_id: null, void_reason: null });
     if (pagado) d.mov.push({ ...deEq, id: SEMBRADO + "pm" + (i + 1), charge_id: SEMBRADO + k, kind: "payment", concept: "Pago de " + concept.toLowerCase(), amount: pagado, method: "efectivo", paid_on: ya.slice(0, 10), note: null, void_reason: null });
   });
