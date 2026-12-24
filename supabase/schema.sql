@@ -3993,15 +3993,21 @@ create index if not exists mc_league on public.match_checkins (league_id, at des
 alter table public.match_checkins enable row level security;
 revoke all on public.match_checkins from anon, authenticated;
 
--- Los partidos de hoy (y de ayer y mañana, por si la hora cambió) para elegir en la mesa.
+-- Los partidos de hoy (y de ayer y mañana, por si la hora cambió) para elegir en la mesa. Si no hay, los próximos por jugar (soon).
 create or replace function public.gate_matches(l text) returns jsonb
 language plpgsql stable security definer set search_path = public as $$
+declare hoy jsonb;
 begin
   if not (is_league_admin(l, 'gate') or is_league_admin(l, 'results')) then raise exception 'Sin permiso'; end if;
-  return coalesce((select jsonb_agg(jsonb_build_object('id', m.id, 'starts_at', m.starts_at, 'venue', m.venue, 'round', m.round, 'status', m.status, 'tournament', tn.name,
-      'home_id', m.home_id, 'home', h.name, 'away_id', m.away_id, 'away', a.name, 'checked', (select count(*) from match_checkins c where c.match_id = m.id)) order by m.starts_at nulls last)
+  select coalesce(jsonb_agg(x order by x->>'starts_at'), '[]') into hoy from (select jsonb_build_object('id', m.id, 'starts_at', m.starts_at, 'venue', m.venue, 'round', m.round, 'status', m.status, 'tournament', tn.name,
+      'home_id', m.home_id, 'home', h.name, 'away_id', m.away_id, 'away', a.name, 'checked', (select count(*) from match_checkins c where c.match_id = m.id)) x
     from league_matches m join tournaments tn on tn.id = m.tournament_id join tournament_teams h on h.id = m.home_id join tournament_teams a on a.id = m.away_id
-    where m.league_id = l and tn.status <> 'finished' and m.starts_at between now() - interval '36 hours' and now() + interval '36 hours'), '[]');
+    where m.league_id = l and tn.status <> 'finished' and m.starts_at between now() - interval '36 hours' and now() + interval '36 hours') q;
+  if jsonb_array_length(hoy) > 0 then return hoy; end if;
+  return coalesce((select jsonb_agg(x) from (select jsonb_build_object('id', m.id, 'starts_at', m.starts_at, 'venue', m.venue, 'round', m.round, 'status', m.status, 'tournament', tn.name, 'soon', true,
+      'home_id', m.home_id, 'home', h.name, 'away_id', m.away_id, 'away', a.name, 'checked', (select count(*) from match_checkins c where c.match_id = m.id)) x
+    from league_matches m join tournaments tn on tn.id = m.tournament_id join tournament_teams h on h.id = m.home_id join tournament_teams a on a.id = m.away_id
+    where m.league_id = l and tn.status <> 'finished' and m.status = 'scheduled' and (m.starts_at is null or m.starts_at > now()) order by m.starts_at nulls last limit 6) q), '[]');
 end $$;
 
 -- Escanear en la mesa: dice si puede jugar ESE partido y, si puede (o es por revisar), lo deja presente. Rojo nunca queda presente.

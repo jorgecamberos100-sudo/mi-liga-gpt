@@ -55,10 +55,12 @@ try:
 
     print("Mesa del día de partido")
     T3, (A3, B3, C3) = torneo("Mesa", "Rayos", "Lobos", "Toros")
-    m1 = val("srv", f"insert into league_matches (tournament_id, league_id, round, home_id, away_id, starts_at) values ('{T3}','{L}','J1','{A3}','{B3}', now() + interval '1 hour') returning id").split()[0]
     ra = alta(A3, "Raúl Mesa", "1994-01-01", number=5, photo_path=foto); rb = alta(B3, "Beni Mesa", "1993-02-02", number=8); rc = alta(C3, "Ciro Mesa", "1992-03-03", number=3)
     q("srv", f"update league_players set photo_path = '{F}/p-2.jpg' where id in ('{de(rb)}','{de(rc)}')")
-    gm = js("mesa", f"select gate_matches('{L}')"); check("en la mesa salen los partidos de hoy", any(x["id"] == m1 for x in gm), gm)
+    m0 = val("srv", f"insert into league_matches (tournament_id, league_id, round, home_id, away_id, starts_at) values ('{T3}','{L}','J2','{A3}','{C3}', now() + interval '6 days') returning id").split()[0]
+    gp = js("mesa", f"select gate_matches('{L}')"); check("si hoy no hay partido, salen los próximos", any(x["id"] == m0 and x.get("soon") for x in gp), gp)
+    m1 = val("srv", f"insert into league_matches (tournament_id, league_id, round, home_id, away_id, starts_at) values ('{T3}','{L}','J1','{A3}','{B3}', now() + interval '1 hour') returning id").split()[0]
+    gm = js("mesa", f"select gate_matches('{L}')"); check("en la mesa salen los partidos de hoy", any(x["id"] == m1 for x in gm) and not any(x["id"] == m0 for x in gm), gm)
     ci = lambda tok, who="mesa": js(who, f"select gate_checkin('{L}','{m1}','{tok}')")
     a1 = ci(tk(ra)); check("una credencial válida sale en verde y queda presente", a1.get("can") == "yes" and a1.get("present") is True and a1.get("count") == 1, a1)
     check("trae la foto guardada, no la impresa", a1.get("photo_path") == foto)

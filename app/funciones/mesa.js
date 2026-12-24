@@ -16,10 +16,12 @@ export const prueba = ({ db, save, ensure, isLeagueAdmin, log, demoRate, estado 
   const H = 36 * 3600e3, puede = (d, l) => isLeagueAdmin(d, l, "gate") || isLeagueAdmin(d, l, "results");
   return {
     async gateMatches(l) {
-      const d = db(); ensure(puede(d, l), "Sin permiso"); const ya = Date.now(), T = (i) => d.ttems.find((x) => x.id === i) || {};
-      return d.lmatches.filter((m) => m.league_id === l && m.starts_at && Math.abs(new Date(m.starts_at) - ya) <= H && (d.tourn.find((x) => x.id === m.tournament_id) || {}).status !== "finished")
-        .sort((a, b) => a.starts_at.localeCompare(b.starts_at)).map((m) => ({ id: m.id, starts_at: m.starts_at, venue: m.venue || null, round: m.round || null, status: m.status, tournament: (d.tourn.find((x) => x.id === m.tournament_id) || {}).name,
-          home_id: m.home_id, home: T(m.home_id).name, away_id: m.away_id, away: T(m.away_id).name, checked: (d.mcheck || []).filter((c) => c.match_id === m.id).length }));
+      const d = db(); ensure(puede(d, l), "Sin permiso"); const ya = Date.now(), T = (i) => d.ttems.find((x) => x.id === i) || {}, vivo = (m) => m.league_id === l && (d.tourn.find((x) => x.id === m.tournament_id) || {}).status !== "finished";
+      const uno = (soon) => (m) => ({ id: m.id, starts_at: m.starts_at || null, venue: m.venue || null, round: m.round || null, status: m.status, tournament: (d.tourn.find((x) => x.id === m.tournament_id) || {}).name, ...(soon ? { soon: true } : {}),
+        home_id: m.home_id, home: T(m.home_id).name, away_id: m.away_id, away: T(m.away_id).name, checked: (d.mcheck || []).filter((c) => c.match_id === m.id).length });
+      const hoy = d.lmatches.filter((m) => vivo(m) && m.starts_at && Math.abs(new Date(m.starts_at) - ya) <= H).sort((a, b) => a.starts_at.localeCompare(b.starts_at)).map(uno(false));
+      if (hoy.length) return hoy;   // si no hay hoy, los próximos por jugar
+      return d.lmatches.filter((m) => vivo(m) && m.status === "scheduled" && (!m.starts_at || new Date(m.starts_at) > ya)).sort((a, b) => (a.starts_at || "9").localeCompare(b.starts_at || "9")).slice(0, 6).map(uno(true));
     },
     async gateCheckin(l, mid, token) {
       const d = db(); ensure(isLeagueAdmin(d, l, "gate"), "Sin permiso"); if (!demoRate(d, "gate:" + d.session, 200, 600)) return { error: "rate" };
