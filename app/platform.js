@@ -54,7 +54,7 @@ const SECTIONS = {
   torneos: { label: "Torneos", f: ["tournaments", "schedule", "standings"], txt: "Calendario, canchas, resultados, actas por foto, tablas y goleo. De fútbol 5 a fútbol 11." },
   equipos: { label: "Equipos", f: ["registration", "credentials", "team_pro_grant"], txt: "Los equipos de la liga y los códigos para invitarlos." },
   jugadores: { label: "Jugadores", f: ["registration", "credentials"], txt: "La lista de jugadores, su registro y sus credenciales para imprimir." },
-  credenciales: { label: "Credenciales", f: ["credentials"], txt: "La de cada jugador y la de cada equipo: míralas en grande, gíralas e imprímelas." },
+  credenciales: { label: "Credenciales", f: ["credentials"], txt: "La de cada jugador y la de cada equipo: míralas en grande por los dos lados, imprímelas y escanéalas en la mesa el día del partido." },
   sanciones: { label: "Sanciones", f: ["sanctions"], txt: "Sanciones, objeciones y protestas: el motivo, las fechas y cómo se resolvieron." },
   finanzas: { label: "Finanzas", f: ["league_finance"], txt: "Lo que cobra la liga, lo que pagó cada equipo y lo que debe. Aquí se anota; la app no cobra." },
   ajustes: { label: "Ajustes", f: ["public_page"], txt: "Teléfono, horarios y fotos de tu página, escudo y colores, aviso de privacidad y administradores con permisos." },

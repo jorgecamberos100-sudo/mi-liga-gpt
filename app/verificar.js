@@ -18,7 +18,7 @@ export const enlace = (token) => `${appURL()}#/v/${token}`;
 export const codigo = (token) => (token ? dibujo(enlace(token)) : "");
 
 export async function render(token, user) {
-  if (!user) return card("Credencial de la liga", `<p>Solo la liga y sus árbitros pueden ver de quién es. Si te la encontraste, entrégala en la liga.</p>${googleBtn()}<button type="button" class="link" data-cl="auth-in">Entrar con correo</button>${mode === "demo" && MUESTRA ? `<div class="row-acts">${btn("Ver la muestra como encargado", "data-vz", "ghost")}</div>` : ""}`);
+  if (!user) return card("Credencial de la liga", `<p>Solo la liga y quien revisa en su mesa pueden ver de quién es. Si te la encontraste, entrégala en la liga.</p>${googleBtn()}<button type="button" class="link" data-cl="auth-in">Entrar con correo</button>${mode === "demo" && MUESTRA ? `<div class="row-acts">${btn("Ver la muestra como encargado", "data-vz", "ghost")}</div>` : ""}`);
   const r = await api.checkCard(token || "").catch((e) => ({ error: "red", m: friendly(e) }));
   if (r.error) return fallo(r);
   const url = await api.playerPhotoUrl(r.photo_path).catch(() => null), why = motivos(r);
