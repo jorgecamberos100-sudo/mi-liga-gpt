@@ -109,9 +109,12 @@ export const actions = {
   },
   async edit(ctx, el) {
     const p = S.players.find((x) => x.id === el.dataset.id), r = S.rules;
-    sheet.open("Editar jugador", p.name, `<form data-jform="edit" class="fld"><input type="hidden" name="id" value="${esc(p.id)}">
+    const suyos = S.regs.filter((x) => x.player_id === p.id && ["active", "pending"].includes(x.status)).sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")));
+    const vig = suyos.find((x) => x.tournament_id === tid) || suyos.find((x) => tour(x.tournament_id).status !== "finished") || suyos[0];   // su registro vigente (el del torneo elegido, si no el más nuevo): ahí se cambia el cargo
+    sheet.open("Editar jugador", p.name, `<form data-jform="edit" class="fld"><input type="hidden" name="id" value="${esc(p.id)}">${vig ? `<input type="hidden" name="reg" value="${esc(vig.id)}">` : ""}
       <label>Nombre completo<input name="name" required minlength="2" maxlength="80" value="${esc(p.name)}"></label>
       <label>Fecha de nacimiento<input name="birth" type="date" value="${esc(p.birth_date || "")}"></label>
+      ${vig ? `<label>Cargo en ${esc(tname(vig.team_id))}<select name="role">${opcionesCargo(vig.role)}</select></label>` : ""}
       ${r.doc === "off" ? "" : `<label>Documento de identidad<input name="doc" maxlength="30" autocomplete="off"${p.doc_norm ? ` placeholder="${esc(p.doc_id || "Guardado")}"` : ""}></label>
       ${p.doc_norm ? `<label class="opt"><input type="checkbox" name="sindoc"><span>Quitar el documento guardado</span></label><p class="hint">Ya tiene uno guardado. Escríbelo solo si cambió. ${NO_NUM}</p>` : `<p class="hint">${NO_NUM}</p>`}`}
       ${r.photo === "off" ? "" : `<label>${p.photo_path ? "Cambiar foto" : "Agregar foto"}<input type="file" name="photo" accept="image/*" capture="environment"></label>`}
@@ -181,6 +184,7 @@ sheet.wireNs("j", (k, el) => {
     } else if (k === "edit") {
       const p = { name: fd.get("name").trim(), birth_date: fd.get("birth") || null }; if (fd.get("sindoc")) p.doc_id = ""; else if ((fd.get("doc") || "").trim()) p.doc_id = fd.get("doc").trim(); if (has) p.photo_path = await upload(ctx, file, f);
       await api.updateLeaguePlayer(ctx.id, fd.get("id"), p); await guardaOriginal(ctx);
+      if (fd.get("reg") && fd.get("role") && fd.get("role") !== ((S.regs.find((x) => x.id === fd.get("reg")) || {}).role || "player")) await api.setRegRole(ctx.id, fd.get("reg"), fd.get("role"));
     } else if (k === "approve") {
       const upd = {}; if (has) upd.photo_path = await upload(ctx, file, f); if (fd.get("doc")) upd.doc_id = fd.get("doc").trim();
       if (Object.keys(upd).length) { await api.updateLeaguePlayer(ctx.id, fd.get("player"), upd); await guardaOriginal(ctx); }
