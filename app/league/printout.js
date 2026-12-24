@@ -48,6 +48,17 @@ export function rosterSheet(team, players, regs) {
     `<tr><td>${p.number ?? ""}</td><td>${esc(p.name)}</td><td></td><td></td><td></td><td></td></tr>`).join("")}${Array.from({ length: 3 }, () => "<tr><td>&nbsp;</td><td></td><td></td><td></td><td></td><td></td></tr>").join("")}</tbody></table>`;
 }
 
+// La hoja que cada equipo imprime con un botón: sus jugadores registrados y aprobados, con su foto chica, para que el encargado
+// de la liga palomee en la mesa. ps: [{ name, number, folio, photo }]; los que no tienen foto llevan la silueta.
+export function hojaEquipo(team, sub, ps) {
+  const sil = `<svg viewBox="0 0 40 50" aria-hidden="true"><circle cx="20" cy="17" r="9" fill="#bbb"/><path d="M3 50c1-12 8-18 17-18s16 6 17 18Z" fill="#bbb"/></svg>`;
+  const L = ps.slice().sort((a, b) => (a.number ?? 999) - (b.number ?? 999) || a.name.localeCompare(b.name, "es"));
+  return `<h2>${esc(team)}</h2>${sub ? `<p>${esc(sub)}</p>` : ""}<table class="rep-t rep-he"><thead><tr><th>Presente</th><th>Foto</th><th>#</th><th>Jugador</th><th>Folio</th></tr></thead><tbody>${L.map((p) =>
+    `<tr><td><span class="rep-cx"></span></td><td>${p.photo ? `<img src="${esc(p.photo)}" alt="">` : sil}</td><td>${p.number ?? ""}</td><td>${esc(p.name)}</td><td>${esc(p.folio || "")}</td></tr>`).join("")}</tbody></table>
+    <p class="rep-n">${L.length} ${L.length === 1 ? "jugador registrado y aprobado" : "jugadores registrados y aprobados"} por la liga. La liga revisa con la foto que tiene guardada.</p>
+    <style>.rep-he td { vertical-align: middle; } .rep-he img, .rep-he svg { display: block; width: 13mm; height: 16mm; object-fit: cover; border-radius: 1.5mm; } .rep-cx { display: block; width: 7mm; height: 7mm; border: .5mm solid #111; border-radius: 1mm; margin: auto; } .rep-he tr { break-inside: avoid; }</style>`;
+}
+
 export function docHTML({ league, title, sub, body, logo }) {
   const now = new Date().toLocaleString("es-MX", enZona("", { day: "numeric", month: "long", year: "numeric", hour: "numeric", minute: "2-digit" }));
   return `<article class="rep"><header class="rep-h">${logo ? `<img src="${esc(logo)}" alt="">` : ""}<div><small>${esc(league)}</small><h1>${esc(title)}</h1>${sub ? `<p>${esc(sub)}</p>` : ""}</div></header>${body}<footer class="rep-f">Generado el ${esc(now)}</footer></article>`;
