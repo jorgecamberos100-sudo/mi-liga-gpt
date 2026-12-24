@@ -13,10 +13,11 @@ export const ACCESOS = {
 const leer = () => { try { return JSON.parse(localStorage.getItem(K)) || {}; } catch (e) { return {}; } };
 const guardar = (d) => { try { localStorage.setItem(K, JSON.stringify(d)); } catch (e) { /* sin almacenamiento */ } };
 
+let sembrado = false; // ya se revisó en esta visita: no volver a leer toda la base en cada cambio de pantalla (eso trababa el toque)
 export async function sembrar() {
-  if (mode !== "demo" || !MUESTRA) return;
+  if (mode !== "demo" || !MUESTRA || sembrado) return;
   const L = await archivo(), d = leer();
-  const VERSION = L.version + "+foto"; if (d.semilla === VERSION) return;
+  const VERSION = L.version + "+foto"; if (d.semilla === VERSION) { sembrado = true; return; }
   const no = (k, f) => { d[k] = (d[k] || []).filter((x) => !f(x)); }, sr = (v) => String(v || "").startsWith(SEMBRADO), ya = new Date().toISOString();
   no("users", (x) => sr(x.id)); no("accounts", (x) => sr(x.user_id)); no("members", (x) => sr(x.user_id)); no("ladmins", (x) => x.league_id === L.id && sr(x.user_id));
   no("subs", (x) => x.subject_id === L.id); no("tourn", (x) => sr(x.id)); no("ttems", (x) => sr(x.tournament_id));
@@ -50,12 +51,13 @@ export async function sembrar() {
   });
   // Una alineación ya puesta, para que el jugador vea la formación desde la primera vez.
   const KA = "app:muestra/principal:lineup"; try { if (!localStorage.getItem(KA)) localStorage.setItem(KA, JSON.stringify({ form: "4-3-3", slots: ["p7", "p9", "p6", "p5", "p11", "p4", "p3", "p13", "p2", "p10", "p1"] })); } catch (e) { /* sin almacenamiento */ }
-  d.semilla = VERSION; guardar(d);
+  d.semilla = VERSION; guardar(d); sembrado = true;
 }
 
 // Entra con un acceso de prueba y va a su pantalla.
 export async function entrarComo(rol) {
   const a = ACCESOS[rol]; if (mode !== "demo" || !a) return;
+  await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))); // deja pintar el botón antes del trabajo pesado
   await init(); await sembrar(); const d = leer(); d.session = a.id; guardar(d);
   const L = await archivo(), r = a.ruta(L.id);
   if (location.hash === r) return window.__reload(); location.hash = r; window.__limpia && window.__limpia();
