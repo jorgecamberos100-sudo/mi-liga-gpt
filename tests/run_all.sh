@@ -21,6 +21,7 @@ run "Suspensión por tarjetas" node tests/unit/test_tarjetas.mjs
 # reglamento
 run "Reglamento escrito" node tests/unit/test_texto.mjs
 # liguilla
+run "Liguilla con ida, vuelta y global" node tests/unit/test_liguilla.mjs
 # inscripciones
 # semáforo
 # registro

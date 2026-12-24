@@ -13,6 +13,7 @@ import { archivo, torneos, torneo, pagina, jugado, paso, slug, cuando } from "./
 import { entrarComo, miPanel } from "./semilla.js";
 import { esApp } from "./modo.js";
 import { escudoDe, pasaLiguilla } from "./escudos.js";
+import { html as llavesHTML } from "./llaves.js";
 import * as escena from "./escena.js";
 import { MARCA, LIGA, ZONA } from "../config.js";
 
@@ -209,7 +210,7 @@ function vHoy(L, T) {
 }
 
 function vResumen(T) {
-  const tb = tabla(T, true), ll = llaves(T), js = [...new Set(T.partidos.map((p) => p.jornada).filter(Boolean))], act = [...js].reverse().find((j) => T.partidos.some((p) => p.jornada === j && (jugado(p) || paso(p)))) || js[0];
+  const tb = tabla(T, true), ll = llaves(T, true), js = [...new Set(T.partidos.map((p) => p.jornada).filter(Boolean))], act = [...js].reverse().find((j) => T.partidos.some((p) => p.jornada === j && (jugado(p) || paso(p)))) || js[0];
   return `<div class="cols">
     ${ll ? tarjeta(T.fase || "Eliminatoria", ll + fuente(T), { der: mas(ruta(T.id, "liga")) }) : ""}
     ${tb || !ll ? tarjeta("Tabla general", (tb || vacio("Todavía no está cargada la tabla de este torneo.")) + (ll ? "" : fuente(T)), { der: tb ? mas(ruta(T.id, "liga")) : "" }) : ""}
@@ -220,7 +221,7 @@ function vResumen(T) {
 const jornada = (T, j) => lista(T, T.partidos.filter((p) => p.jornada === j), "Sin partidos en esta jornada.");
 function vLiga(T) {
   const ll = llaves(T), tb = tabla(T, false);
-  return (ll ? tarjeta(T.fase || "Eliminatoria", ll + fuente(T), {}) : "") + (tb || !ll ? tarjeta("Tabla general", (tb || vacio("Todavía no está cargada la tabla de este torneo.")) + fuente(T) + fbk("tabla", tb)) : "");
+  return (ll ? tarjeta(T.fases.length > 1 ? "Liguilla" : T.fase || "Eliminatoria", ll + fuente(T), {}) : "") + (tb || !ll ? tarjeta("Tabla general", (tb || vacio("Todavía no está cargada la tabla de este torneo.")) + fuente(T) + fbk("tabla", tb)) : "");
 }
 const esLiguilla = (p) => p.llave != null || p.ronda != null || p.ko;
 function vResultados(T) {

@@ -38,6 +38,7 @@ const BASE = [
   // 2. reglamento
   "app/funciones/reglamento.js", "app/league/reglamento.js", "app/reforma/reglamento.js", "app/reforma/texto.js",
   // 3. liguilla
+  "app/funciones/liguilla.js", "app/league/liguilla.js", "app/league/armar.js", "app/reforma/llaves.js",
   // 4. lo oficial del equipo
   // 5. inscripciones
   // 6. semáforo
