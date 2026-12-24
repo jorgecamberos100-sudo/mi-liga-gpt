@@ -10,10 +10,16 @@ abrirVideo({ liga, torneos, torneoActual, alCompartirImagen });
 // alCompartirImagen(tipo, T): opcional; p. ej. compartir.js abrir(tipo, T)
 ```
 
-Alcance: toda la liga, una división/categoría o una jornada. Escenas:
-portada con escudo, resultados, goleador (carta con foto/equipo), líder,
-último con respeto, próximos y cierre. Lo que no existe se salta; nunca se
-inventa un dato. Guion editable (una línea por escena). Canvas vertical
+Alcance: toda la liga, una división/categoría o una jornada.
+Corrección de George (2026-12-23): **no se dibujan escenas nuevas**. El
+video captura las vistas que la página ya muestra —encabezado, tarjeta de
+resultados, tabla, goleo, pie— con sus estilos reales (`captura.js` clona
+el DOM con estilos computados y lo pasa a imagen en el navegador) y hace
+recorrido con zoom, acercamiento y resaltado naranja sobre la fila que
+importa (primer resultado, goleador, líder, último con respeto, próximo
+partido). Si una tarjeta no está en pantalla, tabla/goleo usan el lienzo
+que ya arma `app/compartir.js`; si ni eso se puede, la escena muestra la
+portada real y se avisa. Lo que no existe se salta; nunca se inventa. Guion editable (una línea por escena). Canvas vertical
 720×1280 o 1080×1920, 30 fps, 30–60 s. Preview con Compartir
 (`navigator.share` con archivo), Guardar, Copiar texto e imagen siempre.
 Nada se publica solo y nada sube a la nube: todo se arma en el navegador.
@@ -30,7 +36,8 @@ equipo y goles, sin nombre ni foto.
 | `app/video/index.js` | UI (overlay propio, variables `--azul`/`--naranja` con respaldo), avance/cancelar, preview |
 | `app/video/datos.js` | Puro: alcance, resumen, privacidad, plan/duración de escenas |
 | `app/video/guion.js` | Puro: guion desde datos reales, texto para compartir |
-| `app/video/escenas.js` | Una función por escena sobre canvas (Archivo, colores de la liga) |
+| `app/video/captura.js` | Captura las tarjetas reales de la página (clon DOM + estilos) y la matemática de cámara/zoom |
+| `app/video/escenas.js` | Recorrido/zoom/resaltado sobre las capturas + subtítulo del guion |
 | `app/video/musica.js` | Música y efectos generados con WebAudio (composición propia, sin derechos), volumen y ducking bajo la voz |
 | `app/video/voz.js` | Voz opcional Piper, **pieza intercambiable** (ver licencias) |
 | `app/video/codificar.js` | Mediabunny por CDN (MP4 avc/aac) → respaldo MediaRecorder → imagen + aviso claro |
@@ -77,8 +84,11 @@ con música + textos, y quitarla es borrar ese archivo y su import dinámico.
   entrega la imagen y un aviso claro.
 - 1080×1920 a 30 fps por 60 s es pesado para celulares modestos: el
   predeterminado es 720×1280.
-- Las fotos de equipo/goleador de otro origen pueden venir bloqueadas por
-  CORS; en ese caso se dibuja el parche con iniciales.
+- La captura DOM (SVG foreignObject) puede fallar en Safari viejo o con
+  imágenes de otro origen: esa escena cae a la portada real con aviso, y
+  si ni la portada se captura, se entrega la imagen de siempre con aviso.
+- Si el goleador va oculto (menor sin permiso) no se captura la tarjeta de
+  goleo porque trae su nombre: se enfoca a su equipo en la tabla.
 
 ## Quitar este commit
 

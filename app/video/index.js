@@ -56,7 +56,7 @@ export function abrirVideo({ liga, torneos, torneoActual, alCompartirImagen } = 
   raiz.innerHTML = `<div class="vid-caja" role="dialog" aria-modal="true" aria-label="Video resumen">
     <button type="button" class="vid-x" data-v="cerrar" aria-label="Cerrar">×</button>
     <h3>Video resumen</h3>
-    <p class="vid-nota">Se arma en este navegador con los datos ya publicados. Nada se sube ni se publica solo: tú lo compartes.</p>
+    <p class="vid-nota">Se arma en este navegador recorriendo las vistas que ya muestra la página, con zoom y resaltados. Nada se sube ni se publica solo: tú lo compartes.</p>
     <label>Alcance</label>
     <div class="vid-alc" role="group" aria-label="Alcance">
       <button type="button" data-alc="liga">Toda la liga</button>
@@ -136,29 +136,26 @@ async function generar(q, alcanceActual) {
     q("barra").style.width = (total ? Math.min(100, hecho * 100 / total) : 0) + "%";
     if (detalle) q("detalle").textContent = detalle;
   };
-  avance({ hecho: 0, total: 1, detalle: "Preparando escenas…" });
+  avance({ hecho: 0, total: 1, detalle: "Capturando las vistas de la página…" });
 
   const [{ pintarEscena, tema }, { mezclarAudio }, { codificarVideo, blobDeCanvas }] =
     await Promise.all([import("./escenas.js"), import("./musica.js"), import("./codificar.js")]);
 
-  // Imágenes reales si existen: escudo de liga, escudos/fotos de equipo, foto del goleador (con permiso).
+  // Vistas REALES de la app: se capturan las tarjetas que la página ya
+  // muestra y el video recorre/acerca/resalta sobre ellas (captura.js).
   const T = estado.resumen.principal && estado.resumen.principal.torneo;
-  const nombres = [...new Set([...estado.resumen.resultados, ...estado.resumen.proximos]
-    .flatMap((p) => [p.local, p.visita]))];
-  const { escudoDe } = await import("../reforma/escudos.js").catch(() => ({ escudoDe: () => ({}) }));
-  const imagenes = new Map(await Promise.all(nombres.map(async (n) => {
-    const e = T && T.equipos.find((x) => x.nombre === n);
-    return [n, await imagen((e && (e.escudo || e.foto)) || escudoDe(T, n).foto)];
-  })));
-  const escudoLiga = await imagen(liga.escudo || new URL("../../img/marca/escudo.png", import.meta.url).href);
-  const fotoGoleador = estado.resumen.goleador && estado.resumen.goleador.foto
-    ? await imagen(estado.resumen.goleador.foto) : null;
+  const { capturarVistas } = await import("./captura.js");
+  const { vistas, fallos } = await capturarVistas({ resumen: estado.resumen, torneo: T });
+  const avisoCaptura = fallos.length
+    ? "Algunas vistas no se pudieron capturar en este navegador (" + fallos.join(", ") +
+      "); esas escenas muestran la portada de la página." : "";
+  if (!vistas.portada) throw new Error("este navegador no dejó capturar las vistas de la página");
 
   const ancho = Number(q("calidad").value) || 720;
   const canvas = document.createElement("canvas"); canvas.width = ancho; canvas.height = ancho * 16 / 9;
   const x = canvas.getContext("2d");
   const ctx = { W: canvas.width, H: canvas.height, liga, resumen: estado.resumen, guion,
-                imagenes, escudoLiga, fotoGoleador, tema: tema(liga) };
+                vistas, tema: tema(liga) };
   try { await document.fonts.load('italic 900 60px Archivo', "ÁÑ09"); } catch { /* fuente de respaldo */ }
 
   // Voz opcional: si falla, música + textos sin voz (aviso honesto, no se detiene).
@@ -193,7 +190,7 @@ async function generar(q, alcanceActual) {
   const { video, extension, metodo, aviso } =
     await codificarVideo({ canvas, plan, pintar, audioBuffer, signal, onProgress: avance });
   pintar(0);
-  presentar(q, { video, extension, metodo, aviso: [avisoVoz, aviso].filter(Boolean).join(" "), poster, guion });
+  presentar(q, { video, extension, metodo, aviso: [avisoCaptura, avisoVoz, aviso].filter(Boolean).join(" "), poster, guion });
 }
 
 function presentar(q, { video, extension, metodo, aviso, poster, guion }) {

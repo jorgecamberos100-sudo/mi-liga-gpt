@@ -91,4 +91,17 @@ assert.ok(planVozLarga.total <= 60.1);
 assert.ok(estimarSegundos("uno dos tres cuatro cinco seis siete ocho nueve diez") > 3);
 assert.equal(estimarSegundos(""), 0);
 
+// --- cámara sobre vistas reales: zoom hacia el foco, resaltado en pantalla ---
+import { encuadre, focoEnPantalla } from "../../app/video/captura.js";
+const foco = { x: .05, y: .8, w: .9, h: .08 };
+const e0 = encuadre(720, 1280, 720, 1100, foco, 0, 1.6);
+const e1 = encuadre(720, 1280, 720, 1100, foco, 1, 1.6);
+assert.ok(e1.w > e0.w && e1.h > e0.h, "el zoom acerca");
+assert.ok(e0.w >= 720 && e0.h >= 1280, "siempre llena el lienzo");
+const f1 = focoEnPantalla(e1, 720, 1100, foco);
+const f0 = focoEnPantalla(e0, 720, 1100, foco);
+assert.ok(Math.abs((f1.y + f1.h / 2) - 640) < Math.abs((f0.y + f0.h / 2) - 640), "la cámara se acerca al foco");
+assert.ok(f1.y > 0 && f1.y + f1.h < 1280, "el foco queda visible completo");
+assert.ok(Math.abs((f1.x + f1.w / 2) - 360) < 60, "el foco queda centrado a lo ancho");
+assert.equal(focoEnPantalla(e1, 800, 600, null), null);
 console.log("video OK");
