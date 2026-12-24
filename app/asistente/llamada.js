@@ -20,7 +20,7 @@ const I = {
 };
 
 // ---------- la voz del aparato: la mejor que tenga en español de México ----------
-let VOZ = null;
+let VOZ = null, vozVista = false;
 async function vozDelAparato() {
   if (!("speechSynthesis" in window)) return null;
   let v = speechSynthesis.getVoices();
@@ -71,8 +71,8 @@ export async function llamar() {
   async function habla(txt) {
     if (fin) return;
     if (mudo) { pon("listo", micOn ? "Te escucho" : "Escribe tu pregunta"); return; }
-    if (!VOZ) VOZ = await vozDelAparato();
     hablando = plano(txt); pon("hablando", "Hablando…");
+    if (!VOZ && !vozVista) { VOZ = await vozDelAparato(); vozVista = true; } // se busca una vez: si el aparato no tiene voz en español, no se espera en cada respuesta
     if (SR && micOn && !IOS) oir(); // para poder interrumpirlo con la voz
     const partes = oraciones(paraOir(txt));
     await new Promise((ok) => {
