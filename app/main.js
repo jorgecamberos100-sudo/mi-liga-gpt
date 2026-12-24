@@ -66,7 +66,7 @@ function adelantar() {
   (window.requestIdleCallback || ((f) => setTimeout(f, 900)))(() => {
     PLATAFORMA().catch(() => {});
     import("./miscredenciales.js").then((m) => m.alistar()).catch(() => {});
-    if (!guarda.length) for (const u of ["img/marca/escudo-borde.webp", GENERIC]) { const i = new Image(); i.src = u; guarda.push(i); } // a la mano, para que no se vuelvan a pedir
+    if (!guarda.length) for (const u of [LIGA.carpeta + "img/escudo-borde.webp", GENERIC]) { const i = new Image(); i.src = u; guarda.push(i); } // a la mano, para que no se vuelvan a pedir
     if (mode === "demo" && MUESTRA) { const p = pide("muestra", "principal"); p.catch(() => {}); previo = { k: "muestra/principal", t: Date.now(), p }; }
   }, { timeout: 2500 });
 }
