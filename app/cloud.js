@@ -16,6 +16,7 @@ import * as fKO from "./funciones/liguilla.js";
 // panel del equipo
 import * as fEquipo from "./funciones/equipo.js";
 // inscripciones
+import * as fIns from "./funciones/inscripcion.js";
 // sancionados
 import * as fSanc from "./funciones/sancionados.js";
 // semáforo
@@ -194,6 +195,7 @@ async function supa() {
     // panel del equipo
     ...fEquipo.real({ sb, ok }),
     // inscripciones
+    ...fIns.real({ sb, ok }),
     // sancionados
     ...fSanc.real({ sb, ok }),
     // semáforo
@@ -508,6 +510,7 @@ function demo() {
   };
   // Alta, dudas y unión de goles y tarjetas a cada persona: registro-datos.js.
   const PZ = piezas({ ensure, uuid, regRules });
+  const IN = fIns.piezas({ pubPrivacy: (d, l) => pubPrivacy(d, l), today: (d, l) => new Date().toLocaleDateString("en-CA", { timeZone: pubSettings(d, l).tz }) });   // inscripciones abiertas
   // Lo mínimo de una suspensión: lo usan el historial, las reglas y el panel del equipo, aunque no estén puestas las suspensiones por tarjetas.
   const SU = { alDia() {}, sirve: () => true, debe: (d, s) => s.matches ?? null, vigente: (d, s) => s.status === "active" && ["suspension", "expulsion"].includes(s.kind), van: (d, s) => d.lmatches.filter((m) => SU.sirve(d, m) && m.status === "played" && [m.home_id, m.away_id].includes(s.team_id) && String(m.starts_at || "") > s.created_at).length };
   // sancionados
@@ -641,6 +644,7 @@ function demo() {
     // panel del equipo
     ...fEquipo.prueba({ db, ensure, approved, isAdmin, pubSettings, publica }, SU),
     // inscripciones
+    ...fIns.prueba({ db, save, ensure, isLeagueAdmin, log, uuid, demoRate, pubPrivacy }, IN),
     // sancionados
     ...fSanc.prueba({ db, ensure, isLeagueAdmin }, SU),
     // semáforo
@@ -977,6 +981,7 @@ function demo() {
         // reglamento
         rulebook: (lg.settings || {}).rulebook || null, docs,
         // inscripciones
+        signup: IN.abierta(d, l),
         // la liga
         league: { id: lg.id, name: lg.name, brand: { color: b.color || "#c8102e", logo: b.logo || null } }, chat: !!ps.chat, page: (lg.settings || {}).page || {}, privacy: (({ notice, contact } = {}) => (notice ? { notice, contact } : null))(pubPrivacy(d, l) || {}),
         tournaments: d.tourn.filter((t) => t.league_id === l && ["published", "paused", "finished"].includes(t.status) && !(t.conf || {}).private).slice().reverse().map((t) => ({ id: t.id, name: t.name, season: t.season, category: t.category, modality: t.modality, status: t.status, ref: t.ref || (t.id.startsWith("sr-") ? t.id.slice(3) : null), rules: !!t.rules || Object.keys(publica(t.conf, t.fee, t.fee_note)).length > 0 || docs.some((x) => x.tournament_id === t.id) })) };

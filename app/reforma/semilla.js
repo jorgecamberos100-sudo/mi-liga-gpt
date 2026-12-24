@@ -29,6 +29,7 @@ export async function sembrar() {
   d.leagues = (d.leagues || []); let lg = d.leagues.find((x) => x.id === L.id);
   if (!lg) { lg = { id: L.id, owner: ACCESOS.liga.id, created_at: ya, settings: {} }; d.leagues.push(lg); }
   lg.name = L.nombre; lg.settings = { public: { enabled: true, names: "full", details: true, chat: true, chat_daily: 100, tz: ZONA }, brand: { color: L.color, logo: LIGA.carpeta + "img/escudo.png" }, ...lg.settings };
+  if (!lg.settings.signup) lg.settings.signup = { muestra: true, open: true, until: null, note: null };   // con aviso de privacidad de muestra (app/funciones/inscripcion.js)
   d.ladmins.push({ league_id: L.id, user_id: ACCESOS.liga.id, role: "owner", perms: ["*"], status: "active" });
   d.subs.push({ subject_type: "league", subject_id: L.id, plan_id: "league-plus", status: "active", source: "own", ends_at: null });
   // El equipo de muestra, dentro de la liga: un torneo solo para sus equipos (no sale en la página pública) con sus dos accesos ya registrados,
@@ -49,6 +50,7 @@ export async function sembrar() {
   d.sanc.push({ ...deEq, id: SEMBRADO + "sm1", player_id: (d.lplayers.find((x) => x.name === "Iker Muestra") || {}).id || null, player: "Iker Muestra", kind: "suspension", reason: "Sanción de muestra", evidence: null, matches: 2, points: null, amount: null, starts_on: null, ends_on: null, updated_at: ya });
   d.chg.push({ ...deEq, id: SEMBRADO + "cm1", concept: "Cargo de muestra", amount: 1000, due_on: null, sanction_id: null, void_reason: null }); d.mov.push({ ...deEq, id: SEMBRADO + "pm1", charge_id: SEMBRADO + "cm1", kind: "payment", concept: "Pago de muestra", amount: 600, method: "efectivo", paid_on: ya.slice(0, 10), note: null, void_reason: null });
   // Una solicitud de inscripción de muestra.
+  no("treq", (x) => sr(x.id)); d.treq.push({ id: SEMBRADO + "sq1", league_id: L.id, team_name: "Equipo solicitante de muestra", wants: L.torneos[0].nombre, contact_name: "Contacto de muestra", phone: "6640000000", note: "Solicitud de muestra.", status: "new", team_id: null, consent: null, decided_by: null, decided_at: null, created_at: ya });
   // En la base el último creado sale primero: se cargan al revés para conservar el orden de la liga.
   L.torneos.slice().reverse().forEach((t) => {
     const tid = SEMBRADO + t.id, eid = (n) => tid + "-" + slug(n), ko = (p) => t.formato === "knockout" || p.ronda != null;

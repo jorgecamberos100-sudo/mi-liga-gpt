@@ -42,6 +42,7 @@ const BASE = [
   // 4. lo oficial del equipo
   "app/funciones/equipo.js", "app/oficial.js",
   // 5. inscripciones
+  "app/funciones/inscripcion.js", "app/reforma/inscribe.js", "app/league/solicitudes.js",
   // 6. semáforo
   // 7. resultado confirmado
   // 8. no se presenta

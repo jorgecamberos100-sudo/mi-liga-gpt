@@ -3,6 +3,7 @@ import { esc } from "../util.js";
 import { FUNCIONES } from "../config.js";
 import { api, mode } from "../cloud.js";
 import { card, chip, row, btn, empty, dshort, toast, copyText, waLink, appURL } from "../ui.js";
+import * as sol from "./solicitudes.js";
 
 const ST = { pending: ["due", "Pendiente"], approved: ["ok", "Vinculado"], rejected: ["na", "Rechazado"], removed: ["na", "Desvinculado por la liga"], left: ["na", "El equipo salió"] };
 
@@ -37,11 +38,12 @@ export async function render(ctx) {
     : empty("Todavía no hay equipos vinculados."))
     + (old.length ? `<details class="cl-list"><summary>Historial (${old.length})</summary>${old.map((x) => `<p>${esc(x.team_name)} — ${esc((ST[x.status] || [])[1] || x.status)}${x.decided_at ? ", " + esc(dshort(x.decided_at)) : ""}</p>`).join("")}</details>` : "");
 
-  return contractCard + pendCard + okCard + invCard;
+  return contractCard + pendCard + await sol.tarjeta(ctx) + okCard + invCard;
 }
 
 const done = (ctx) => (ctx.reload(), undefined);
 export const actions = {
+  ...sol.actions,
   async copy(ctx, el) { toast((await copyText(el.dataset.v)) ? "Código copiado" : "No se pudo copiar; selecciónalo y cópialo a mano.", false); },
   async revoke(ctx, el) { await api.revokeInvite(ctx.id, el.dataset.v); toast("Código anulado"); done(ctx); },
   async approve(ctx, el) {
@@ -56,6 +58,7 @@ export const actions = {
   },
 };
 export const forms = {
+  ...sol.forms,
   async invite(ctx, f, fd) {
     const code = await api.createInvite(ctx.id, { label: (fd.get("label") || "").trim(), maxUses: +fd.get("max") || null, days: +fd.get("days") || null });
     toast("Código creado: " + code); done(ctx);
