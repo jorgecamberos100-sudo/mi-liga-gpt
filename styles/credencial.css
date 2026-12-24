@@ -2,7 +2,9 @@
 .cr { --m: calc(var(--u) * 4); position: relative; width: calc(var(--u) * 54); height: calc(var(--u) * 85.6); border-radius: calc(var(--u) * 3.2); overflow: hidden; background: var(--cn); color: #fff; font-family: "Archivo", Arial, sans-serif; text-align: left; -webkit-print-color-adjust: exact; print-color-adjust: exact; isolation: isolate; }
 .cr * { box-sizing: border-box; margin: 0; } .cr > * { position: absolute; }
 .cr-tz { inset: 0; width: 100%; height: 100%; } .cr-mi { font: 700 5.6px "Archivo", Arial, sans-serif; letter-spacing: .5px; }
-.cr-fo { -webkit-mask-image: linear-gradient(to left, transparent, #000 14%); mask-image: linear-gradient(to left, transparent, #000 14%); right: calc(var(--u) * 3); top: 0; width: calc(var(--u) * 67); height: calc(var(--u) * 66); max-width: none; object-fit: cover; object-position: 50% 20%; }
+/* La foto: su recuadro va de la orilla izquierda hasta detrás del escudo, y se desvanece a la derecha. app/encuadre.js pone la cara completa en su lugar. */
+.cr-fw { left: calc(var(--u) * -4); top: 0; width: calc(var(--u) * 42); height: calc(var(--u) * 66); overflow: hidden; -webkit-mask-image: linear-gradient(to left, transparent, #000 16%); mask-image: linear-gradient(to left, transparent, #000 16%); }
+.cr-fo { position: absolute; left: 0; top: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; object-position: 50% 22%; } .cr-fo.ok { object-fit: fill; }
 .cr-ca { left: 50%; top: 50%; height: 118%; width: auto; max-width: none; transform: translate(-50%, -50%); filter: saturate(.5); }
 .cr-sf { inset: 0 0 auto; height: calc(var(--u) * 66); background: radial-gradient(circle at 30% 18%, var(--cv), var(--ca) 34%, var(--ch) 88%); } .cr-sf svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .cr-v1 { inset: 0; background: linear-gradient(rgba(2, 3, 13, .5), transparent 22%), radial-gradient(circle at 100% 14%, rgba(2, 3, 13, .72), transparent 46%); }

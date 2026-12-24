@@ -6,10 +6,14 @@
 // Para otra liga cambian solos los colores y el escudo (brand: { color, color2, logo }; sin logo propio, el escudo oficial de la carpeta de la liga).
 //
 // EL CÓDIGO PARA ESCANEAR: si la credencial trae c.codigo (el dibujo del código como <svg> propio o imagen https/data), se pinta en su lugar,
-// sobre blanco y a 21 mm. Mientras no lo traiga, ahí va el escudo grabado y el folio: nunca un código de adorno que parezca servir.
+// sobre blanco y a 21 mm.
+//
+// LA FOTO va en su recuadro (.cr-fw) y app/encuadre.js la acomoda sola: la cara completa, centrada, a la izquierda del escudo y arriba de las franjas. Mientras no lo traiga, ahí va el escudo grabado y el folio: nunca un código de adorno que parezca servir.
 import { esc } from "./util.js";
 import { LIGA } from "./config.js";
 import { escudoDe } from "./reforma/escudos.js";
+import { encuadraTodo } from "./encuadre.js";
+export { encuadraTodo };
 
 const U = (f) => new URL(f, import.meta.url).href;
 export const ESCUDO = LIGA.carpeta ? LIGA.carpeta + "img/escudo.png" : U("../img/marca/escudo.png");
@@ -55,7 +59,7 @@ export function frente(c, brand, league) {
   const t = tonos(brand), id = "cr" + ++serie, eq = c.tipo === "equipo", foto = img(c.photo), oficial = esOficial(brand), logo = oficial ? ESCUDO : img(brand.logo) || ESCUDO;
   const L = oficial ? ESC : 196, X = CX - L * (oficial ? .4976 : .5), Y = CY - L * (oficial ? .3265 : .46), y0 = alt(0), y1 = alt(540);
   return `<div class="cr cr-f${eq ? " cr-eq" : ""}" style="${estilo(t)}">
-    ${eq ? `<img class="cr-ca" src="${CANCHA}" alt="">` : foto ? `<img class="cr-fo" src="${esc(foto)}" alt="">` : `<span class="cr-sf" title="Sin foto"><svg viewBox="0 0 540 660"><defs><linearGradient id="${id}s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".62"/><stop offset=".55" stop-color="#fff" stop-opacity=".2"/><stop offset="1" stop-color="#fff" stop-opacity=".06"/></linearGradient></defs><path fill="url(#${id}s)" d="M206 128c62 0 104 46 104 112 0 46-18 90-46 116v30c14 18 48 26 92 42 62 24 96 70 104 232H-62c8-162 44-208 106-232 44-16 86-24 100-42v-30c-28-26-44-70-44-116 0-66 44-112 106-112z"/></svg></span>`}
+    ${eq ? `<img class="cr-ca" src="${CANCHA}" alt="">` : foto ? `<span class="cr-fw"><img class="cr-fo" src="${esc(foto)}" alt=""></span>` : `<span class="cr-sf" title="Sin foto"><svg viewBox="0 0 540 660"><defs><linearGradient id="${id}s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".62"/><stop offset=".55" stop-color="#fff" stop-opacity=".2"/><stop offset="1" stop-color="#fff" stop-opacity=".06"/></linearGradient></defs><path fill="url(#${id}s)" transform="translate(-36 4)" d="M206 128c62 0 104 46 104 112 0 46-18 90-46 116v30c14 18 48 26 92 42 62 24 96 70 104 232H-62c8-162 44-208 106-232 44-16 86-24 100-42v-30c-28-26-44-70-44-116 0-66 44-112 106-112z"/></svg></span>`}
     <i class="cr-v1"></i>
     <svg class="cr-tz" viewBox="0 0 540 856" aria-hidden="true"><defs>
       <linearGradient id="${id}p" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" stop-color="${t.a}"/><stop offset=".62" stop-color="${t.hondo}"/><stop offset="1" stop-color="${t.noche}"/></linearGradient>
