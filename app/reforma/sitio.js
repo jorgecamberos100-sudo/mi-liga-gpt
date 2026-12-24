@@ -13,13 +13,11 @@ import { archivo, torneos, torneo, pagina, jugado, paso, slug, cuando } from "./
 import { entrarComo, miPanel } from "./semilla.js";
 import { esApp } from "./modo.js";
 import { escudoDe, pasaLiguilla } from "./escudos.js";
-import { html as llavesHTML } from "./llaves.js";
 import * as escena from "./escena.js";
 import { MARCA, LIGA, ZONA } from "../config.js";
 
 export const TEMA = { bg: "#050506", panel: "#0e0e11", raise: "#18181d", line: "#2c2c34", text: "#ffffff", muted: "#b6b6c0", primary: MARCA.colores.acento, primarySoft: MARCA.colores.acentoClaro, onPrimary: MARCA.colores.sobreAcento };
-const SEC = { resumen: "Resumen", liga: "Tabla", resultados: "Resultados", goleo: "Goleo", equipos: "Equipos", sancionados: "Sancionados", reglamento: "Reglamento" };
-const secs = (t) => Object.entries(SEC).filter(([k]) => k !== "reglamento" || t.reglas);   // el reglamento sale cuando la liga ya puso algo
+const SEC = { resumen: "Resumen", liga: "Tabla", resultados: "Resultados", goleo: "Goleo", equipos: "Equipos", sancionados: "Sancionados" };
 const IMG = (f) => LIGA.carpeta + "img/" + f;
 const I = {
   tel: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h3.500l1.600 4.600-2.200 1.700a12 12 0 0 0 5.800 5.800l1.700-2.200L21 14.500V18a3 3 0 0 1-3.200 3A16.500 16.500 0 0 1 3 6.200 3 3 0 0 1 6 3z"/></svg>',
@@ -55,7 +53,7 @@ const palabra = (n) => Math.max(...String(n).split(/\s+/).map((w) => w.length), 
 const liga = (T, n, cls, dentro) => { const l = ` style="--l:${palabra(n)}"`; return T.equipos.some((x) => x.nombre === n) ? `<a class="${cls}"${l} href="${rutaEq(T.id, n)}">${dentro}</a>` : `<span class="${cls}"${l}>${dentro}</span>`; };
 function fila(T, p, cat) {
   const g = jugado(p) ? (p.gl > p.gv || (p.gl === p.gv && p.pl > p.pv) ? 1 : p.gl < p.gv || (p.gl === p.gv && p.pv > p.pl) ? 2 : 0) : 0, est = { postponed: "Pospuesto", canceled: "Cancelado" }[p.estado];
-  const centro = jugado(p) ? `<b class="mc">${p.gl}-${p.gv}</b>${p.pl != null ? `<small>(${p.pl}-${p.pv} pen.)</small>` : ""}${p.ausente ? `<small class="ns">No se presentó ${esc(p.ausente)}</small>` : ""}` : paso(p) ? `<b class="mc pd">Por confirmar</b>` : `<b class="mc">${esc(est || hora(p.fecha) || "vs")}</b>`;
+  const centro = jugado(p) ? `<b class="mc">${p.gl}-${p.gv}</b>${p.pl != null ? `<small>(${p.pl}-${p.pv} pen.)</small>` : ""}` : paso(p) ? `<b class="mc pd">Por confirmar</b>` : `<b class="mc">${esc(est || hora(p.fecha) || "vs")}</b>`;
   return `<li class="pt">${liga(T, p.local, "eq l" + (g === 1 ? " g" : ""), `${escudo(T, p.local)}<span>${esc(p.local)}</span>`)}
     <span class="ct">${cat ? `<small class="cat">${esc(T.nombre)}</small>` : ""}${centro}${p.fecha || p.cuando ? `<small>${esc(p.fecha ? dia(p.fecha) : p.cuando)}</small>` : ""}${p.sede ? `<small>${esc(p.sede)}</small>` : ""}${p.global && !jugado(p) ? `<small class="gb">Global de ida ${esc(p.global.replace(/ /g, "\u00a0"))}</small>` : ""}</span>
     ${liga(T, p.visita, "eq v" + (g === 2 ? " g" : ""), `<span>${esc(p.visita)}</span>${escudo(T, p.visita)}`)}</li>`;
@@ -83,7 +81,6 @@ const llaves = (T, solo) => llavesHTML(T, { escudo: (n) => escudo(T, n), fecha: 
 // ---------- marco de la página web ----------
 // Encabezado en todas las páginas, con los torneos como menú principal. Cada torneo lleva abajo su propio menú.
 const F3 = '<i class="f3" aria-hidden="true"></i>';
-const conReg = (L) => !!(L.pag && L.pag.reglas);
 const actual = (TS) => (TS.find((t) => t.id === store("liga:torneo")) || TS[0] || {}).id;
 const NOMBRE = () => ({ a: MARCA.corto, r: MARCA.lugar, l: MARCA.renglones || [MARCA.corto] });
 // Teléfono, horarios y fotos los pone la liga en su panel (Ajustes). Lo que no haya puesto no deja hueco.
@@ -97,12 +94,12 @@ function cFotos(L) {
 const redes = (L) => `<div class="rd">${tel(L) ? `<a href="${tel(L)}" aria-label="Llamar a la liga">${I.tel}</a>` : ""}${wa(L) ? `<a href="${wa(L)}" target="_blank" rel="noopener" aria-label="WhatsApp de la liga">${I.wa}</a>` : ""}<a href="${esc(L.facebook)}" target="_blank" rel="noopener" aria-label="Facebook de la liga">${I.fb}</a><button type="button" data-w="compartir" aria-label="Compartir esta página">${I.comp}</button><a href="${esc(L.mapa)}" target="_blank" rel="noopener" aria-label="Cómo llegar a la cancha">${I.pin}</a></div>`;
 function opciones(TS, sec, sub = {}) {
   const t = actual(TS), O = [["torneos", "#/w/torneos", "Torneos"], ["resultados", ruta(t, "resultados"), "Resultados"], ["equipos", ruta(t, "equipos"), "Equipos"], ["goleo", ruta(t, "goleo"), "Goleo"], ["info", "#/w/info", "Información"], ["entrar", "#/w/entrar", "Entrar"]];
-  const on = { resumen: "torneos", liga: "torneos", sancionados: "torneos", reglamento: "torneos" }[sec] || sec;
+  const on = { resumen: "torneos", liga: "torneos", sancionados: "torneos" }[sec] || sec;
   return `<ul class="ops">${O.map(([k, h, n]) => `<li><a href="${h}"${k === on ? ' aria-current="page"' : ""} class="op-${k}">${F3}<b>${n}</b>${sub[k] ? `<small>${esc(sub[k])}</small>` : ""}</a></li>`).join("")}</ul>`;
 }
 // Los torneos: en computadora cada uno despliega sus secciones; en celular van a la vista, uno junto al otro.
-const barraTorneos = (TS, T) => `<nav class="tor" aria-label="Torneos"><ul>${TS.map((t) => `<li><a href="${ruta(t.id)}"${T && T.id === t.id ? ' aria-current="page"' : ""}>${esc(t.nombre)}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></a><div class="tor-s"><p>${esc(t.fase || t.nombre)}</p>${secs(t).map(([k, v]) => `<a href="${ruta(t.id, k)}">${v}</a>`).join("")}</div></li>`).join("")}</ul></nav>`;
-const menuTorneo = (T, sec) => `<nav class="tm" aria-label="Secciones de ${esc(T.nombre)}"><b>${esc(T.nombre)}</b><div class="sts">${secs(T).map(([k, v]) => `<a href="${ruta(T.id, k)}"${k === sec ? ' aria-current="page"' : ""}>${v}</a>`).join("")}</div></nav>`;
+const barraTorneos = (TS, T) => `<nav class="tor" aria-label="Torneos"><ul>${TS.map((t) => `<li><a href="${ruta(t.id)}"${T && T.id === t.id ? ' aria-current="page"' : ""}>${esc(t.nombre)}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></a><div class="tor-s"><p>${esc(t.fase || t.nombre)}</p>${Object.entries(SEC).map(([k, v]) => `<a href="${ruta(t.id, k)}">${v}</a>`).join("")}</div></li>`).join("")}</ul></nav>`;
+const menuTorneo = (T, sec) => `<nav class="tm" aria-label="Secciones de ${esc(T.nombre)}"><b>${esc(T.nombre)}</b><div class="sts">${Object.entries(SEC).map(([k, v]) => `<a href="${ruta(T.id, k)}"${k === sec ? ' aria-current="page"' : ""}>${v}</a>`).join("")}</div></nav>`;
 // por: lo que va sobre la foto. cuerpo: las tarjetas de abajo.
 function marco(L, TS, cuerpo, { sec = "", por = "", T = null, sub = {} } = {}) {
   const ini = sec === "inicio", n = NOMBRE(L), hoy = new Date().getFullYear();
@@ -117,13 +114,13 @@ function marco(L, TS, cuerpo, { sec = "", por = "", T = null, sub = {} } = {}) {
     <div class="cu" id="cu">${cuerpo}</div>
     <footer class="pie"><div class="pie-m"><img src="${IMG("escudo.webp")}" alt="" loading="lazy"><div><p>${esc(L.nombre)}</p><p>${esc(L.lema)}</p><p>${esc(L.temporada)}</p></div></div>
       <nav aria-label="Torneos, al pie"><h3 aria-level="2">Torneos</h3>${TS.map((t) => `<a href="${ruta(t.id)}">${esc(t.nombre)}</a>`).join("")}<a href="#/w/torneos">Todos los torneos</a></nav>
-      <nav aria-label="La liga"><h3 aria-level="2">La liga</h3><a href="#/w/info">Información</a>${conReg(L) ? '<a href="#/w/reglamento">Reglamento</a>' : ""}<a href="#/w/inscripciones">Inscripciones</a><a href="#/w/patrocinios">Patrocinadores</a><a href="#/w/entrar">Entrar a mi panel</a></nav>
+      <nav aria-label="La liga"><h3 aria-level="2">La liga</h3><a href="#/w/info">Información</a><a href="#/w/inscripciones">Inscripciones</a><a href="#/w/patrocinios">Patrocinadores</a><a href="#/w/entrar">Entrar a mi panel</a></nav>
       <div class="pie-c"><h3 aria-level="2">Contacto</h3><p>${esc(L.sede)}<br>${esc(MARCA.ciudad || MARCA.lugar)}</p>${tel(L) ? `<p><a href="${tel(L)}">${esc(L.pag.phone)}</a></p>` : ""}${L.pag && L.pag.office ? enRenglones(L.pag.office) : ""}${redes(L)}</div>
       <p class="pie-f">${hoy} · ${esc(L.nombre)}. Tablas, marcadores y goleo publicados por la liga.</p></footer>
     <div class="vl" data-w="cerrar" hidden></div>
     <nav class="cj" data-cj="menu" aria-label="Menú principal" inert><button type="button" class="cj-x" data-w="cerrar" aria-label="Cerrar menú"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button><a class="cj-e" href="#/w/inicio"><img src="${IMG("escudo.webp")}" alt="${esc(L.nombre)}"></a>
-      ${TS.map((t) => `<details class="cj-d"${(T ? T.id : actual(TS)) === t.id ? " open" : ""}><summary>${esc(t.nombre)}</summary>${secs(t).map(([k, v]) => `<a href="${ruta(t.id, k)}"${T && T.id === t.id && k === sec ? ' aria-current="page"' : ""}>${v}</a>`).join("")}</details>`).join("")}
-      <ul class="cj-t">${[["#/w/inicio", "Inicio"], ["#/w/torneos", "Todos los torneos"], ["#/w/info", "Información"], ...(conReg(L) ? [["#/w/reglamento", "Reglamento"]] : []), ["#/w/inscripciones", "Inscripciones"], ["#/w/patrocinios", "Patrocinadores"], ["#/w/entrar", "Entrar a mi panel"]].map(([h, t]) => `<li><a href="${h}"${h === "#/w/" + sec ? ' aria-current="page"' : ""}>${t}</a></li>`).join("")}</ul>${redes(L)}</nav></div>`;
+      ${TS.map((t) => `<details class="cj-d"${(T ? T.id : actual(TS)) === t.id ? " open" : ""}><summary>${esc(t.nombre)}</summary>${Object.entries(SEC).map(([k, v]) => `<a href="${ruta(t.id, k)}"${T && T.id === t.id && k === sec ? ' aria-current="page"' : ""}>${v}</a>`).join("")}</details>`).join("")}
+      <ul class="cj-t">${[["#/w/inicio", "Inicio"], ["#/w/torneos", "Todos los torneos"], ["#/w/info", "Información"], ["#/w/inscripciones", "Inscripciones"], ["#/w/patrocinios", "Patrocinadores"], ["#/w/entrar", "Entrar a mi panel"]].map(([h, t]) => `<li><a href="${h}"${h === "#/w/" + sec ? ' aria-current="page"' : ""}>${t}</a></li>`).join("")}</ul>${redes(L)}</nav></div>`;
 }
 // Sobre la foto: el nombre del torneo o de la página.
 const porTorneo = (T) => `<div class="por-t"><h1>${esc(T.nombre)}</h1>${T.raw && T.raw.preview ? '<p class="previa">Solo tú lo ves: no está publicado</p>' : ""}<p>${esc(T.temporada)}</p>${T.fase ? `<p>${esc(T.fase)}</p>` : ""}</div>`;
@@ -134,9 +131,7 @@ function marcoApp(L, TS, cuerpo, { sec = "inicio", T = null, titulo = "", sub = 
   const t = (T && T.id) || actual(TS), P = miPanel();
   const de = { liga: "liga", goleo: "liga", sancionados: "liga", resumen: "resultados", equipo: "equipos", torneos: "inicio", info: "inicio" }, sinTorneo = ["entrar", "info", "equipo"];
   // reglamento: el de la liga cuelga de Inicio; el de un torneo, de Tabla
-  de.reglamento = T ? "liga" : "inicio"; if (!T) sinTorneo.push("reglamento");
   // inscripciones
-  de.inscripciones = "inicio"; sinTorneo.push("inscripciones");
   // barra de abajo
   const on = de[sec] || sec;
   const N = [["inicio", "#/w/inicio", "Inicio", icon.inicio], ["resultados", ruta(t, "resultados"), "Partidos", icon.partidos], ["liga", ruta(t, "liga"), "Tabla", icon.torneos], ["equipos", ruta(t, "equipos"), "Equipos", icon.plantel], ["entrar", P || "#/w/entrar", "Mi panel", icon.cuenta]];
@@ -174,8 +169,7 @@ const cLideres = (todos) => {
 };
 // Espacios que llena la liga (campos "inscripciones" y "patrocinadores" de su archivo). Mientras no los llene, llevan a su Facebook.
 const fb = (L, t, cls = "btn") => `<a class="${cls}" href="${esc(L.facebook)}" target="_blank" rel="noopener">${t}</a>`;
-const abiertas = (L) => !!(L.pag && L.pag.signup);   // la liga recibe solicitudes desde la página
-function cInscribe(L, aqui = false) {
+function cInscribe(L) {
   const i = L.inscripciones || {};
   // solicitud en la página: se agrega a lo que ya había para preguntar
   const pide = abiertas(L) && !aqui ? '<a class="btn" href="#/w/inscripciones">Inscribir a mi equipo</a>' : "", cls = abiertas(L) ? "btn otra" : "btn";
@@ -193,7 +187,6 @@ const vPatrocinios = (L) => `${cPatrocinios(L, false)}${tarjeta("Anúnciate con 
 const vTorneos = (todos) => cTorneos(todos);
 const instalar = () => (/iphone|ipad|ipod/i.test(navigator.userAgent) ? "En tu iPhone: toca Compartir y luego «Agregar a inicio»." : "En tu celular: abre el menú del navegador y toca «Instalar app» o «Agregar a pantalla principal».");
 const vInfo = (L, app) => `<div class="cols">${tarjeta("La cancha", `<div class="lug"><p class="gr">${esc(L.sede)}</p><p>${esc(MARCA.ciudad || MARCA.lugar)}</p><a class="btn" href="${esc(L.mapa)}" target="_blank" rel="noopener">Cómo llegar</a></div>`)}
-  ${conReg(L) ? tarjeta("Reglamento y documentos", `<div class="lug"><p>Las reglas de la liga y de cada torneo, para consultarlas cuando haga falta.</p><a class="btn" href="#/w/reglamento">Ver reglamento</a></div>`) : ""}
   ${L.calendario ? tarjeta("Fechas que vienen", `<div class="lug">${L.calendario.split(/(?<=\.)\s+/).map((x) => `<p>${esc(x)}</p>`).join("")}</div>`) : ""}
   ${L.pag && L.pag.play ? tarjeta("Días y horas de juego", `<div class="lug">${enRenglones(L.pag.play)}</div>`) : ""}
   ${tel(L) || (L.pag && L.pag.office) ? tarjeta("Habla con la liga", `<div class="lug">${tel(L) ? `<p class="gr">${esc(L.pag.phone)}</p>` : ""}${L.pag.office ? enRenglones(L.pag.office) : ""}${tel(L) ? `<div class="dos-b"><a class="btn" href="${tel(L)}">Llamar</a>${wa(L) ? `<a class="btn" href="${wa(L)}" target="_blank" rel="noopener">WhatsApp</a>` : ""}</div>` : ""}</div>`) : ""}
@@ -206,14 +199,12 @@ function vHoy(L, T) {
   return `${cResultados(L, [T])}
     ${tarjeta("Tabla", tb || vacio("Todavía no está cargada la tabla de este torneo."), { der: tb ? mas(ruta(T.id, "liga"), "Completa") : "" })}
     ${tarjeta("Goleadores", goleo(T, 5) || vacio("Todavía no está cargado el goleo de este torneo."), { der: T.goleo.length ? mas(ruta(T.id, "goleo"), "Todos") : "" })}
-    ${conReg(L) ? `<a class="fila-l" href="#/w/reglamento">Reglamento y documentos${I.va}</a>` : ""}
     <!-- inscripciones -->
-    ${abiertas(L) ? `<a class="fila-l" href="#/w/inscripciones">Inscribe a tu equipo${I.va}</a>` : ""}
     <a class="fila-l" href="#/w/info">Cancha, fechas y contacto${I.va}</a>`;
 }
 
 function vResumen(T) {
-  const tb = tabla(T, true), ll = llaves(T, true), js = [...new Set(T.partidos.map((p) => p.jornada).filter(Boolean))], act = [...js].reverse().find((j) => T.partidos.some((p) => p.jornada === j && (jugado(p) || paso(p)))) || js[0];
+  const tb = tabla(T, true), ll = llaves(T), js = [...new Set(T.partidos.map((p) => p.jornada).filter(Boolean))], act = [...js].reverse().find((j) => T.partidos.some((p) => p.jornada === j && (jugado(p) || paso(p)))) || js[0];
   return `<div class="cols">
     ${ll ? tarjeta(T.fase || "Eliminatoria", ll + fuente(T), { der: mas(ruta(T.id, "liga")) }) : ""}
     ${tb || !ll ? tarjeta("Tabla general", (tb || vacio("Todavía no está cargada la tabla de este torneo.")) + (ll ? "" : fuente(T)), { der: tb ? mas(ruta(T.id, "liga")) : "" }) : ""}
@@ -224,7 +215,7 @@ function vResumen(T) {
 const jornada = (T, j) => lista(T, T.partidos.filter((p) => p.jornada === j), "Sin partidos en esta jornada.");
 function vLiga(T) {
   const ll = llaves(T), tb = tabla(T, false);
-  return (ll ? tarjeta(T.fases.length > 1 ? "Liguilla" : T.fase || "Eliminatoria", ll + fuente(T), {}) : "") + (tb || !ll ? tarjeta("Tabla general", (tb || vacio("Todavía no está cargada la tabla de este torneo.")) + fuente(T) + fbk("tabla", tb)) : "");
+  return (ll ? tarjeta(T.fase || "Eliminatoria", ll + fuente(T), {}) : "") + (tb || !ll ? tarjeta("Tabla general", (tb || vacio("Todavía no está cargada la tabla de este torneo.")) + fuente(T) + fbk("tabla", tb)) : "");
 }
 const esLiguilla = (p) => p.llave != null || p.ronda != null || p.ko;
 function vResultados(T) {
@@ -238,7 +229,7 @@ const vEquipos = (T) => `<section class="tj"><header class="tj-h"><h2>${T.equipo
 
 function vEquipo(T, e, sub) {
   const ps = T.partidos.filter((p) => p.local === e.nombre || p.visita === e.nombre), hechos = ps.filter((p) => jugado(p) || paso(p)), u = hechos[hechos.length - 1], prox = ps.filter((p) => !hechos.includes(p));
-  const tabs = { resumen: "Resumen", plantilla: "Plantilla", calendario: "Calendario" }, S = tabs[sub] ? sub : "resumen", tf = T.tabla && T.tabla.filas.findIndex((f) => f.equipo === e.nombre), gs = T.goleo.filter((g) => g.equipo === e.nombre), sus = T.sancionados.filter((x) => x.equipo === e.nombre);
+  const tabs = { resumen: "Resumen", plantilla: "Plantilla", calendario: "Calendario" }, S = tabs[sub] ? sub : "resumen", tf = T.tabla && T.tabla.filas.findIndex((f) => f.equipo === e.nombre), gs = T.goleo.filter((g) => g.equipo === e.nombre);
   const tabsH = `<nav class="sts" aria-label="Secciones del equipo">${Object.entries(tabs).map(([k, v]) => `<a href="${rutaEq(T.id, e.nombre, k)}"${k === S ? ' aria-current="page"' : ""}>${v}</a>`).join("")}</nav>`, cab = `<div class="por-t ce" style="--l:${Math.max(...e.nombre.split(/\s+/).map((w) => w.length), 6)}">${escudo(T, e.nombre, "xl")}<div><h1>${esc(e.nombre)}</h1><p>${esc(T.nombre)}</p><p>${esc(T.temporada)}</p></div></div>`;
   let c;
   if (S === "calendario") c = tarjeta("Calendario", lista(T, ps, "Todavía no están cargados los partidos de este equipo."));
@@ -247,7 +238,6 @@ function vEquipo(T, e, sub) {
     ${tf >= 0 && T.tabla ? tarjeta("En la tabla", `<div class="lugar"><b>${T.tabla.filas[tf].lugar || tf + 1}º</b><span>lugar con ${T.tabla.filas[tf].pts} puntos</span></div>`, { der: mas(ruta(T.id, "liga"), "Ver tabla") }) : ""}
     ${prox.length ? tarjeta("Próximos partidos", lista(T, prox, "")) : ""}
     ${gs.length ? tarjeta("Goleadores", goleo({ goleo: gs })) : ""}
-    ${sus.length ? tarjeta("No pueden jugar", sanc({ ...T, sancionados: sus })) : ""}
     ${hechos.length > 1 ? tarjeta("Últimos resultados", lista(T, hechos.slice().reverse().slice(0, 5), "")) : ""}</div>`;
   return { cab, tabsH, c };
 }
@@ -262,7 +252,7 @@ function vEntrar() {
 // El nombre de la pestaña dice dónde estás: sirve para el historial, para compartir y para los buscadores.
 function tituloDe(L, T, sec, b, c) {
   const e = T && b === "equipo" && T.equipos.find((x) => slug(x.nombre) === decodeURIComponent(c || ""));
-  const p = e ? `${e.nombre}, ${T.nombre}` : T ? (SEC[b] && b !== "resumen" ? `${SEC[b]} de ${T.nombre}` : T.nombre) : { torneos: "Torneos", info: "Cancha y contacto", inscripciones: "Inscribe a tu equipo", patrocinios: "Patrocinadores", reglamento: "Reglamento", entrar: "Entrar" }[sec];
+  const p = e ? `${e.nombre}, ${T.nombre}` : T ? (SEC[b] && b !== "resumen" ? `${SEC[b]} de ${T.nombre}` : T.nombre) : { torneos: "Torneos", info: "Cancha y contacto", inscripciones: "Inscribe a tu equipo", patrocinios: "Patrocinadores", entrar: "Entrar" }[sec];
   return p ? `${p} | ${L.nombre}` : `${L.nombre} | Tablas, resultados y goleo`;
 }
 export async function renderSitio(app, partes) {
@@ -279,23 +269,21 @@ export async function renderSitio(app, partes) {
     else if (e) { const v = vEquipo(T, e, dd); clave = "equipo:" + T.id + e.nombre; pon(v.tabsH + v.c, { sec: "equipos", T, por: v.cab }, { sec: "equipo", T, titulo: e.nombre, sub: T.nombre, atras: ruta(T.id, "equipos") }); }
     else {
       const s = SEC[b] ? b : "resumen";
-      const R = s === "reglamento" && (await import("./reglamento.js")), vReg = (t) => R.vTorneo(t, L.pag, !!L.pag.rulebook || (L.pag.docs || []).some((x) => !x.tournament_id));
       // cada pestaña
-      const v = { ...(R && { reglamento: vReg }), resumen: vResumen, liga: vLiga, resultados: vResultados, equipos: vEquipos, goleo: (t) => tarjeta("Goleadores", (goleo(t) || vacio("Todavía no está cargado el goleo de este torneo.")) + fbk("goleo", t.goleo.length)),
+      const v = { resumen: vResumen, liga: vLiga, resultados: vResultados, equipos: vEquipos, goleo: (t) => tarjeta("Goleadores", (goleo(t) || vacio("Todavía no está cargado el goleo de este torneo.")) + fbk("goleo", t.goleo.length)),
         // sancionados
         sancionados: (t) => tarjeta("Jugadores sancionados", sanc(t) ? `<p class="sub">No pueden jugar. Se descuenta un partido cada vez que su equipo juega.</p>` + sanc(t) : vacio("Todavía no hay sanciones cargadas.")) }[s];
       // tablas de la app
-      const seg = ["liga", "goleo", "sancionados", "reglamento"].includes(s) ? `<nav class="sts" aria-label="Tablas">${[["liga", "Tabla"], ["goleo", "Goleo"], ["sancionados", "Sancionados"], ...(T.reglas ? [["reglamento", "Reglas"]] : [])].map(([k, n]) => `<a href="${ruta(T.id, k)}"${k === s ? ' aria-current="page"' : ""}>${n}</a>`).join("")}</nav>` : "";
+      const seg = ["liga", "goleo", "sancionados"].includes(s) ? `<nav class="sts" aria-label="Tablas">${[["liga", "Tabla"], ["goleo", "Goleo"], ["sancionados", "Sancionados"]].map(([k, n]) => `<a href="${ruta(T.id, k)}"${k === s ? ' aria-current="page"' : ""}>${n}</a>`).join("")}</nav>` : "";
       clave = "t:" + s; pon((ap ? seg : "") + v(T), { sec: s, T, por: porTorneo(T) }, { sec: s, T, titulo: { resultados: "Partidos", liga: "Tabla", goleo: "Goleo" }[s] || SEC[s], sub: T.raw && T.raw.preview ? "Solo tú lo ves" : T.fase });
     }
   } else if (sec === "entrar") pon(vEntrar(), { sec, por: porTitulo("Entrar", "Cada quien ve lo suyo: la liga, su equipo o su tarjeta.") }, { sec, titulo: "Mi panel", sub: L.nombre });
-  else if (sec === "reglamento") pon((await import("./reglamento.js")).vLiga(L.pag, await todos()), { sec, por: porTitulo("Reglamento", L.nombre) }, { sec, titulo: "Reglamento", sub: L.nombre, atras: "#/w/info" });
   else if (sec === "info") pon(vInfo(L, ap), { sec, por: porTitulo("Información", L.lema) }, { sec, titulo: "Información", sub: L.nombre, atras: "#/w/inicio" });
-  else if (sec === "inscripciones") { const Ts = await todos(), forma = abiertas(L) ? (await import("./inscribe.js")).forma(L, Ts) : ""; pon(vInscribe(L, Ts, forma), { sec, por: porTitulo("Inscripciones", L.nombre) }, { sec, titulo: "Inscripciones", sub: L.nombre, atras: "#/w/inicio" }); }
   else if (ap) { clave = "inicio"; const t = await torneo(actual(TS)); pon(vHoy(L, t), {}, { sec: "inicio", titulo: MARCA.corto, sub: [t.temporada, t.fase] }); }
   else {
     const Ts = await todos();
     if (sec === "torneos") pon(vTorneos(Ts), { sec, por: porTitulo("Torneos", L.temporada) });
+    else if (sec === "inscripciones") pon(vInscribe(L, Ts), { sec, por: porTitulo("Inscripciones", L.nombre) });
     else if (sec === "patrocinios") pon(vPatrocinios(L), { sec, por: porTitulo("Patrocinadores", L.nombre) });
     else {
       clave = "inicio"; const ta = Ts.find((t) => t.id === actual(TS)) || Ts[0], g = ta && ta.goleo[0]; // el dato es del torneo que abre esa opción
@@ -318,7 +306,6 @@ function eventos(app, L, T) {
   const abrir = (k, b) => { abierto = W.querySelector(`[data-cj="${k}"]`); boton = b; abierto.inert = false; abierto.classList.add("ab"); vl.hidden = false; b.setAttribute("aria-expanded", "true"); document.body.classList.add("fijo"); const f = abierto.querySelector("a"); if (f) f.focus({ preventScroll: true }); };
   const tor = W.querySelector(".tor"); if (tor && tor.matches(":hover")) { tor.classList.add("quieto"); tor.onpointerleave = () => tor.classList.remove("quieto"); } // recién elegido un torneo, su lista no se vuelve a abrir sola
   W.onkeydown = (e) => { if (e.key === "Escape") cerrar(); };
-  W.onsubmit = async (e) => { const f = e.target.closest("[data-solicita]"); if (f) { e.preventDefault(); (await import("./inscribe.js")).envia(f, L); } };
   W.onclick = async (e) => {
     const ft = e.target.closest("[data-foto]"); if (ft) { const x = L.pag.photos[+ft.dataset.foto]; return (await import("../sheet.js")).open(x.text || "La liga en fotos", L.nombre, `<img class="foto-g" src="${esc(x.url)}" alt="${esc(x.text || "Foto de la liga")}">`); }
     const f = e.target.closest("[data-fbk]"); if (f) return compartirEnFacebook(f.dataset.fbk, T);
