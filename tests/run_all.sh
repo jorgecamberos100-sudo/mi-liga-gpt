@@ -10,6 +10,7 @@ run "Base de datos" python3 tests/db/test_db.py
 run "Base de datos sin planes" python3 tests/db/test_sin_planes.py
 run "Registro único e historial en la base" python3 tests/db/test_historial.py
 run "Lo agregado por funciones en la base" python3 tests/db/test_funciones.py
+run "Credenciales en la base" python3 tests/db/test_credencial.py
 run "Formaciones" node tests/unit/test_forms.mjs
 run "Posiciones y goleo" node tests/unit/test_standings.mjs
 run "Reglas de la liga" node tests/unit/test_conf.mjs
@@ -35,6 +36,7 @@ run "Calificación y MVP" node tests/unit/test_rating.mjs
 run "Planes de entrenamiento" node tests/unit/test_entrenamiento.mjs
 run "Hora de la liga" node tests/unit/test_hora.mjs
 run "Orden del marcador" node tests/unit/test_marcador.mjs
+run "Folio de por vida" node tests/unit/test_folio.mjs
 run "Abrir sin internet" node tests/unit/test_sinred.mjs
 run "Asistente: escribir y llamar" node tests/unit/test_asistente.mjs
 run "Video resumen de la jornada" node tests/unit/test_video.mjs

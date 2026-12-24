@@ -1,6 +1,6 @@
 // Guarda la página en el celular desde la primera visita, para que abra sin internet.
 // Con señal siempre pide la versión más nueva; la copia guardada solo se usa si no hay red o si tarda demasiado.
-const CACHE = "reforma-v67", LETRA = "letra-v1";
+const CACHE = "reforma-v68", LETRA = "letra-v1";
 // Lo que hace falta para abrir la página y la app. tests/unit/test_sinred.mjs comprueba que la lista esté completa.
 const BASE = [
   "./", "manifest.webmanifest", "manifest-dia.webmanifest", "styles/app.css", "styles/reforma.css",
@@ -48,7 +48,7 @@ const BASE = [
   // 7. resultado confirmado
   "app/funciones/confirma.js", "app/confirma.js",
   // 8. no se presenta
-  "app/funciones/ausente.js", "app/league/ausente.js",
+  "app/funciones/ausente.js", "app/funciones/credencial.js", "app/league/ausente.js",
   // asistente (escribir o llamar) y video resumen. La voz del video y sus motores no se guardan aquí: se bajan solo si se usan.
   "styles/asistente.css", "app/asistente/chat.js", "app/asistente/datos.js", "app/asistente/flotante.js", "app/asistente/llamada.js", "app/asistente/motor.js",
   "app/video/codificar.js", "app/video/datos.js", "app/video/escenas.js", "app/video/guion.js", "app/video/index.js", "app/video/musica.js", "app/video/voz.js",

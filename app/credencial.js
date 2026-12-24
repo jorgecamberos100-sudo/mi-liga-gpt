@@ -12,6 +12,7 @@
 import { esc } from "./util.js";
 import { LIGA } from "./config.js";
 import { escudoDe } from "./reforma/escudos.js";
+import { prefijo, folio } from "./funciones/credencial.js";
 import { encuadraTodo } from "./encuadre.js";
 export { encuadraTodo };
 // En grande y en papel van las fotos de muestra a su versión nítida (el mismo nombre con -hd); en las miniaturas, la ligera.
@@ -56,7 +57,8 @@ function nombre(n, entero) {
 const parche = (equipo, foto, c = "") => { const e = escudoDe(null, equipo), f = img(foto); return f ? `<img class="cr-pe ${c}" src="${esc(f)}" alt="">` : `<span class="cr-pe cr-in ${c}" style="--pf:${e.fondo};color:${e.letra}"><i>${esc(e.iniciales)}</i></span>`; };
 const micro = (liga, c) => { const s = [liga, c.season].filter(Boolean).join(" · ").toUpperCase() + " · "; return esc(s.repeat(Math.ceil(230 / s.length))); };
 
-// c: { tipo: "jugador" | "equipo", id, name, number, team, crest, tournament, season, photo, position, players, codigo, status }
+// c: { tipo: "jugador" | "equipo", id, name, number, team, crest, tournament, season, photo, position, players, codigo, status, folio, card_v, prefix }
+// folio: el del jugador en la liga, de por vida (se escribe con el prefijo de la liga: LR-00012); card_v: la versión de esta credencial. El equipo no lleva folio: va su clave.
 export function frente(c, brand, league) {
   const t = tonos(brand), id = "cr" + ++serie, eq = c.tipo === "equipo", foto = img(c.photo), oficial = esOficial(brand), logo = oficial ? ESCUDO : img(brand.logo) || ESCUDO;
   const L = oficial ? ESC : 196, X = CX - L * (oficial ? .4976 : .5), Y = CY - L * (oficial ? .3265 : .46), y0 = alt(0), y1 = alt(540);
@@ -91,7 +93,7 @@ export function vuelta(c, brand, league) {
       ${franjas(t, 0, y0)}${franjas(t, 540, y1)}</svg>
     <header><b>${esc(league)}</b><small>${esc(c.tournament || "")}</small><small>${esc(c.season || "")}</small></header>
     <div class="cr-co${c.codigo ? " si" : ""}">${c.codigo ? codigo(c.codigo) : `<img src="${esc(logo)}" alt="">`}</div>
-    <p class="cr-id"><small>Folio</small><b>${esc(credId(c.id))}</b></p>
+    <p class="cr-id"><small>${c.folio ? `Folio · Versión ${esc(c.card_v || 1)}` : "Folio"}</small><b>${esc(c.folio ? folio(prefijo(league, c.prefix), c.folio) : credId(c.id))}</b></p>
     <dl>${eq ? dato("Equipo", c.team) + dato("Jugadores registrados", c.players) : dato("Jugador", c.name) + dato("Equipo", c.team) + dato("Número", c.number)}</dl>
     <p class="cr-av">${eq ? "Acredita al equipo como participante del torneo." : "Personal e intransferible."} Si la encuentras, entrégala a la liga.</p>
     <i class="cr-br"></i></div>`;
