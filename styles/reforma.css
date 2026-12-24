@@ -475,3 +475,17 @@ html.dia body.con-escena:not(.sitio) .view > .s[id]:not(.cl-card) { background: 
   .con-escena :is(.view > .cl-card, .hj-b > .cl-card, .tj) { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 10px 28px -18px rgba(0, 0, 0, .55); }
   .dia .con-escena :is(.view > .cl-card, .hj-b > .cl-card, .tj) { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 10px 28px -18px rgba(11, 14, 23, .35); }
 }
+
+/* ---- Bento: el panel del encargado como tablero, con cajas de tamaños distintos. Torneos y Credenciales, lo de todos los días, van grandes. ---- */
+.tls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.tls .tl { grid-template-columns: minmax(0, 1fr); align-content: start; gap: 8px; padding: 16px 14px 18px; } .tls .tl small { grid-column: 1; }
+.tls .tl:is([href$="/torneos"], [href$="/credenciales"]) { grid-column: 1 / -1; grid-template-columns: 40px minmax(0, 1fr); gap: 4px 14px; align-items: center; padding: 20px 18px; } .tls .tl:is([href$="/torneos"], [href$="/credenciales"]) small { grid-column: 2; }
+.tls .tl:last-child:nth-child(even) { grid-column: 1 / -1; }   /* si queda una sola al final, ocupa el renglón */
+@media (min-width: 1024px) {
+  .modo-web .tls { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-flow: row dense; }
+  .modo-web .tls .tl, .modo-web .tls .tl:is([href$="/torneos"], [href$="/credenciales"]) { grid-template-columns: minmax(0, 1fr); align-content: start; gap: 12px; padding: 26px 24px 28px; } .modo-web .tls .tl small { grid-column: 1; }
+  .modo-web .tls .tl[href$="/torneos"] { grid-column: span 2; grid-row: span 2; align-content: end; background: linear-gradient(160deg, color-mix(in srgb, var(--naranja) 22%, transparent), transparent 62%), var(--panel); }
+  .modo-web .tls .tl[href$="/torneos"] b { font-size: 34px; } .modo-web .tls .tl[href$="/torneos"] svg { width: 52px; height: 52px; }
+  .modo-web .tls .tl[href$="/credenciales"] { grid-column: span 2; background: linear-gradient(160deg, color-mix(in srgb, var(--azul-3, #2038ff) 22%, transparent), transparent 62%), var(--panel); }
+  .modo-web .tls .tl:last-child:nth-child(even) { grid-column: auto; }
+}
