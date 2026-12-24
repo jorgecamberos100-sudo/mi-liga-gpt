@@ -4229,6 +4229,23 @@ create trigger mc_unir after update of merged_into on league_players for each ro
 revoke all on function public.gate_matches(text), public.gate_checkin(text,uuid,text), public.match_checkins_list(text,uuid), public.gate_undo(text,uuid,uuid) from public, anon;
 grant execute on function public.gate_matches(text), public.gate_checkin(text,uuid,text), public.match_checkins_list(text,uuid), public.gate_undo(text,uuid,uuid) to authenticated;
 
+-- ---- 12. Credenciales impresas ----
+-- Qué versión de cada credencial ya se imprimió y cuándo. Por imprimir: nunca impresa, o se repuso después (su versión subió).
+alter table player_registrations add column if not exists printed_v int, add column if not exists printed_at timestamptz;
+create or replace function public.mark_printed(l text, ids jsonb) returns int
+language plpgsql security definer set search_path = public as $$
+declare n int;
+begin
+  if not is_league_admin(l, 'registration') then raise exception 'Sin permiso'; end if;
+  if jsonb_typeof(ids) <> 'array' or jsonb_array_length(ids) > 500 or exists (select 1 from jsonb_array_elements_text(ids) x where x !~ '^[0-9a-f-]{36}$') then raise exception 'Datos no válidos'; end if;
+  update player_registrations set printed_v = coalesce(card_v, 1), printed_at = now() where league_id = l and status = 'active' and id in (select x::uuid from jsonb_array_elements_text(ids) x);
+  get diagnostics n = row_count;
+  perform log_action(l, 'card.print', jsonb_build_object('count', n));
+  return n;
+end $$;
+revoke all on function public.mark_printed(text,jsonb) from public, anon;
+grant execute on function public.mark_printed(text,jsonb) to authenticated;
+
 -- Endurecimiento: los visitantes sin cuenta (anon) solo pueden ejecutar las funciones públicas de abajo.
 -- (En Postgres toda función nueva es ejecutable por PUBLIC y Supabase además la abre a anon; cada función ya valida
 -- permisos por dentro, esto cierra la puerta antes de llegar.) Quien ya podía ejecutarlas con sesión (authenticated) sigue pudiendo;

@@ -14,7 +14,10 @@ export const folio = (pre, n) => (n == null || n === "" ? "" : `${pre}-${String(
 export const real = ({ sb, ok }) => ({
   async cardPrefix(l) { return ok(await sb.rpc("card_prefix", { l })) || null; },
   async setCardPrefix(l, p) { ok(await sb.rpc("set_card_prefix", { l, p })); },
+  async markPrinted(l, ids) { return ok(await sb.rpc("mark_printed", { l, ids })); },
 });
+// Por imprimir: nunca impresa, o se repuso después de imprimirla.
+export const porImprimir = (r) => !r.printed_v || r.printed_v < (r.card_v || 1);
 
 // En la muestra: los mismos folios, dados en el orden en que entró cada jugador a la liga.
 export function ponFolios(d, l) {
@@ -29,5 +32,9 @@ export const prueba = ({ db, save, ensure, isLeagueAdmin, log }) => ({
   async setCardPrefix(l, p) {
     const d = db(); ensure(isLeagueAdmin(d, l, "settings"), "Sin permiso"); const x = String(p || "").toUpperCase().replace(/[^A-Z0-9]/g, ""); ensure(x.length <= 4, "El prefijo lleva de 1 a 4 letras o números");
     const lg = d.leagues.find((y) => y.id === l); lg.settings = { ...(lg.settings || {}), card: { ...((lg.settings || {}).card || {}), prefix: x || null } }; log(d, l, "card.prefix", { prefix: x || null }); save(d);
+  },
+  async markPrinted(l, ids) {
+    const d = db(); ensure(isLeagueAdmin(d, l, "registration"), "Sin permiso"); ensure(Array.isArray(ids) && ids.length <= 500, "Datos no válidos"); const ya = new Date().toISOString(); let n = 0;
+    d.lregs.filter((r) => r.league_id === l && r.status === "active" && ids.includes(r.id)).forEach((r) => { r.printed_v = r.card_v || 1; r.printed_at = ya; n++; }); log(d, l, "card.print", { count: n }); save(d); return n;
   },
 });
