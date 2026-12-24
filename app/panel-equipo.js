@@ -2,6 +2,7 @@
 // panel del equipo
 import * as oficial from "./oficial.js";
 // semáforo
+import * as semaforo from "./semaforo.js";
 // resultado confirmado
 // no se presenta
 
@@ -11,6 +12,7 @@ export async function monta(root, ctx, view) {
   l = await oficial.monta(root, ctx, view);
   if (!l.length || !root.isConnected) return;
   // semáforo
+  semaforo.monta(root, ctx, l, view);
   // resultado confirmado
   // no se presenta
 }
