@@ -4,6 +4,7 @@ export const NUM = { yellow_every: [1, 20], yellow_games: [1, 20], red_games: [1
 export const ELIGE = { ko_teams: [2, 4, 8, 16], ko_legs: [1, 2], ko_final_legs: [1, 2], ko_tie: ["pens", "seed"] };     // una de estas opciones
 export const SINO = ["double_yellow", "yellow_reset", "manual_serve", "ko_reseed", "show_tb", "show_costs", "hide_sanctions", "private"];
 // protestas
+NUM.protest_days = [1, 30];     // días que tiene un equipo para protestar un marcador; vacío, sin límite
 // equipo que no se presenta
 const mal = () => { throw new Error("Datos no válidos"); };
 

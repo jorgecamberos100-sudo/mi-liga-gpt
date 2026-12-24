@@ -60,5 +60,9 @@
 @media (max-width: 420px) { .sm-l li { grid-template-columns: minmax(0, 1fr); } .sm-l strong { text-align: left; grid-row: 1; } }
 
 /* == 7. resultado confirmado == */
+.ofi-l li.con-cf { flex-wrap: wrap; } .ofi-l li.con-cf > span { flex: 1 1 0; } .con-cf .cf { flex: 1 0 100%; } .cf { display: grid; gap: 8px; } .cf p { margin: 0; line-height: 1.45; } .ofi > .cf { margin: 4px 0 14px; padding: 14px; background: var(--raise); } .cf-b { display: flex; flex-wrap: wrap; gap: 8px; }
+.cf .cf-ok { color: var(--muted); font-size: 14px; } .cf-ok::before { content: ""; display: inline-block; width: 11px; height: 6px; border: solid #1f9d55; border-width: 0 0 3px 3px; transform: rotate(-45deg); margin: 0 9px 3px 2px; }
+.cf-p { display: grid; gap: 5px; padding: 11px 13px; background: var(--raise); border-left: 5px solid #f0b400; } .cf-p.accepted { border-color: #1f9d55; } .cf-p.rejected { border-color: var(--muted); } .cf-p small { color: var(--muted); } .cf .link { justify-self: start; padding: 4px 0; min-height: 44px; }
+.cf-g { font: italic 900 54px/1 var(--letra, var(--display)); font-stretch: 112%; margin: 4px 0 12px; font-variant-numeric: tabular-nums; } .cf-m { border: 0; margin: 0; padding: 0; display: grid; gap: 8px; } .cf-m legend { padding: 0 0 8px; font-weight: 700; } .cf-m .opt span { text-align: left; padding: 13px 14px; }
 
 /* == 8. no se presenta == */

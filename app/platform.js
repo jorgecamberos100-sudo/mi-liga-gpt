@@ -5,6 +5,7 @@
 // inscripciones
 import { aviso as avisoSolicitudes } from "./league/solicitudes.js";
 // protestas
+import { aviso as avisoProtestas } from "./confirma.js";
 // lo demás
 import { esc, icon, store } from "./util.js";
 import { applyTheme } from "./theme.js";
@@ -32,6 +33,7 @@ const AVISOS = [
   // inscripciones
   avisoSolicitudes,
   // protestas
+  avisoProtestas,
 ];
 const MODULES = { equipos, torneos, jugadores, sanciones, finanzas, ajustes };
 

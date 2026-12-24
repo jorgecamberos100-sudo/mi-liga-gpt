@@ -6,6 +6,7 @@ const LABEL = {
   // reglamento
   "rulebook.save": "Guardó el reglamento", "doc.add": "Subió un documento", "doc.remove": "Quitó un documento",
   // protestas
+  "result.confirm": "Un equipo confirmó el marcador",
   // no se presenta
   // partidos
   "match.create": "Programó un partido", "match.generate": "Generó el calendario", "match.reschedule": "Reprogramó un partido", "match.update": "Editó un partido", "match.delete": "Eliminó un partido",
