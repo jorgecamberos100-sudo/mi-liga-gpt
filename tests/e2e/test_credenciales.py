@@ -24,13 +24,13 @@ async def main():
     await pg.click("#vitrina [data-vt=x]"); check("se cierra", await pg.locator("#vitrina").count() == 0)
     # --- el administrador del equipo
     await entra("admin", "/muestra/principal/plantel"); await pg.wait_for_selector(".mis-cr"); await pg.click(".mis-cr [data-cr=todas].btn"); await pg.wait_for_selector("#vitrina .cr-f")
-    check("el administrador ve la del equipo y las de todos", "1 de 3" in await txt("#vitrina .vt-h p") and await pg.locator("#vitrina .cr-eq").count() == 1); await pg.click("#vitrina [data-vt=x]")
+    check("el administrador ve la del equipo y las de todos", "1 de 12" in await txt("#vitrina .vt-h p") and await pg.locator("#vitrina .cr-eq").count() == 1); await pg.click("#vitrina [data-vt=x]")
     # --- la liga
     await entra("liga", f"/liga/{L}/credenciales"); await pg.wait_for_selector(".crs button")
-    check("la liga tiene su sección, con cada equipo a la vista", await pg.locator(".tabbar a[aria-current]:has-text('Credenciales')").count() == 1 and "2 jugadores" in await txt(".crs"))
+    check("la liga tiene su sección, con cada equipo a la vista", await pg.locator(".tabbar a[aria-current]:has-text('Credenciales')").count() == 1 and "11 jugadores" in await txt(".crs"))
     await pg.evaluate("window.__printed = null; window.print = () => { window.__printed = document.getElementById('print-root').innerHTML; }; 0")
     await pg.click(".crs button"); await pg.wait_for_selector("#vitrina .cr-f"); await pg.click("#vitrina [data-vt=todas]"); await pg.wait_for_function("window.__printed"); h = await pg.evaluate("window.__printed")
-    check("imprime la del equipo y las de sus jugadores, con frente y vuelta", h.count('class="cr-par"') == 3 and h.count('class="cr cr-t"') == 3 and h.count("cr cr-f") == 3)
+    check("imprime la del equipo y las de sus jugadores, con frente y vuelta", h.count('class="cr-par"') == 12 and h.count('class="cr cr-t"') == 12 and h.count("cr cr-f") == 12)
     await pg.click("#vitrina [data-vt=x]"); await pg.select_option("[data-la-change=ctour]", index=1); await pg.wait_for_timeout(1500)
     check("un torneo sin registrados también enseña las de sus equipos", await pg.locator(".crs button").count() >= 6 and "Sin jugadores" in await txt(".crs"))
     check("sin desbordamiento horizontal en móvil", await pg.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth") <= 1)
