@@ -60,6 +60,22 @@ try:
     check("nadie de fuera llama lo de adentro", all(not q(w, f"select {f}")[0] for w in ("anon", "ajeno") for f in (f"sync_suspensions('{S}')", f"public_sanctions('{S}','full')", f"card_triggers('{S}')")))
 
     # -- 2. reglamento
+    print("Reglamento y documentos")
+    D, F = torneo("Documentos", "Uno", "Dos"); lig = lambda: js("anon", f"select public_league('{L}')"); reg_t = lambda t: next(x["rules"] for x in lig()["tournaments"] if x["id"] == t)
+    check("sin nada, la página no recibe nada", lig()["rulebook"] is None and lig()["docs"] == [] and reg_t(D) is False)
+    check("sin permiso de ajustes no se toca", not q("gus", f"select set_league_rulebook('{L}','Hola')")[0] and not q("gus", f"select league_rulebook('{L}')")[0] and not q("anon", f"select set_league_rulebook('{L}','Hola')")[0])
+    val("ana", f"select set_league_rulebook('{L}','  Artículo 1. Prueba  ')"); check("el texto sale en la página", lig()["rulebook"]["text"] == "Artículo 1. Prueba")
+    check("demasiado largo no", not q("ana", f"select set_league_rulebook('{L}', repeat('a', 40001))")[0]); val("ana", f"select set_league_rulebook('{L}','')"); check("vacío lo quita", lig()["rulebook"] is None)
+    ruta_d = lambda n, l=L, e="pdf": f"{l}/00000000-0000-4000-8000-{n:012d}.{e}"; doc = lambda who="ana", **k: q(who, f"select add_league_doc('{L}','{J(**dict(dict(title='Reglamento', path=ruta_d(1), mime='application/pdf', size=5), **k))}')")
+    ok, o = doc(); check("se agrega un documento y sale", ok and [x["title"] for x in lig()["docs"]] == ["Reglamento"], o)
+    for malo in [dict(title="x"), dict(title="<b>hola</b>"), dict(path="otra-liga/" + ruta_d(2).split("/")[1]), dict(path=f"{L}/../x.pdf"), dict(path=ruta_d(3, e="html")), dict(path=ruta_d(4), mime="text/html"), dict(path=ruta_d(5), size=10485761), dict(path=ruta_d(6), tournament="00000000-0000-4000-8000-000000000000")]: check(f"se rechaza {malo}", not doc(**malo)[0])
+    sube = lambda who, p: q(who, f"insert into storage.objects (bucket_id,name) values ('league-docs','{p}')")[0]
+    check("solo la liga sube al almacén, y en su carpeta", sube("ana", ruta_d(1)) and not sube("gus", ruta_d(7)) and not sube("anon", ruta_d(7)) and not sube("ana", ruta_d(7, "otra-liga")) and not sube("ana", ruta_d(7, e="html")))
+    check("nadie lee la tabla directo", not q("ana", "select * from league_docs")[0] and not q("anon", "select * from league_docs")[0])
+    doc(title="Rol de juego", path=ruta_d(8), tournament=D); check("el de un torneo marca ese torneo", reg_t(D) is True and len(lig()["docs"]) == 2); reglas(D, private=True); check("si el torneo es privado, su documento no sale", len(lig()["docs"]) == 1); reglas(D)
+    val("ana", f"select update_tournament('{L}','{D}','{J(rules='Se juega con balón del cinco')}')"); check("el reglamento del torneo sale en su página", pub(D)["tournament"]["rules"] == "Se juega con balón del cinco")
+    i = lig()["docs"][0]["id"]; check("solo la liga lo quita", not q("gus", f"select remove_league_doc('{L}','{i}')")[0] and val("ana", f"select remove_league_doc('{L}','{i}')") == ruta_d(1) and len(lig()["docs"]) == 1)
+    check("van en el respaldo", len(js("ana", f"select export_league('{L}')")["tables"]["league_docs"]) == 1)
 
     # -- 3. liguilla
     # -- 4. lo oficial del equipo

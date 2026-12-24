@@ -2228,8 +2228,9 @@ begin
   if lg.id is null or not (ps->>'enabled')::boolean or not league_feature(l, 'public_page') then return jsonb_build_object('error', 'not_found'); end if;
   return jsonb_build_object('league', jsonb_build_object('id', lg.id, 'name', lg.name, 'brand', jsonb_build_object('color', coalesce(lg.settings->'brand'->>'color', '#c8102e'), 'logo_path', lg.settings->'brand'->>'logo_path')),
     'chat', (ps->>'chat')::boolean, 'page', coalesce(lg.settings->'page', '{}'),
+    'rulebook', lg.settings->'rulebook', 'docs', public_docs(l),
     'privacy', case when coalesce(trim(lg.settings->'privacy'->>'notice'), '') = '' then null else jsonb_build_object('notice', lg.settings->'privacy'->>'notice', 'contact', lg.settings->'privacy'->>'contact') end,
-    'tournaments', coalesce((select jsonb_agg(jsonb_build_object('id', t.id, 'name', t.name, 'season', t.season, 'category', t.category, 'modality', t.modality, 'status', t.status) order by t.created_at desc)
+    'tournaments', coalesce((select jsonb_agg(jsonb_build_object('id', t.id, 'name', t.name, 'season', t.season, 'category', t.category, 'modality', t.modality, 'status', t.status, 'rules', tournament_has_rules(t)) order by t.created_at desc)
       from tournaments t where t.league_id = l and tournament_public(t)), '[]'));
 end $$;
 
@@ -2244,7 +2245,7 @@ begin
   if t.id is null or not (ps->>'enabled')::boolean or not league_feature(l, 'public_page') then return jsonb_build_object('error', 'not_found'); end if;
   nm := ps->>'names'; dt := (ps->>'details')::boolean;
   return jsonb_build_object(
-    'tournament', jsonb_build_object('id', t.id, 'name', t.name, 'season', t.season, 'category', t.category, 'modality', t.modality, 'status', t.status, 'pts_win', t.pts_win, 'pts_draw', t.pts_draw, 'pts_loss', t.pts_loss, 'tiebreakers', t.tiebreakers, 'format', t.format, 'groups', t.groups, 'advance', t.advance, 'conf', public_conf(t)),
+    'tournament', jsonb_build_object('id', t.id, 'name', t.name, 'season', t.season, 'category', t.category, 'modality', t.modality, 'status', t.status, 'pts_win', t.pts_win, 'pts_draw', t.pts_draw, 'pts_loss', t.pts_loss, 'tiebreakers', t.tiebreakers, 'format', t.format, 'groups', t.groups, 'advance', t.advance, 'conf', public_conf(t), 'rules', t.rules),
     'teams', coalesce((select jsonb_agg(jsonb_build_object('id', x.id, 'name', x.name, 'status', x.status, 'group_label', x.group_label) order by x.name) from tournament_teams x where x.tournament_id = tid), '[]'),
     'matches', coalesce((select jsonb_agg(jsonb_build_object('id', m.id, 'round', m.round, 'starts_at', case when dt then to_jsonb(m.starts_at) else to_jsonb(to_char((m.starts_at at time zone (ps->>'tz'))::date, 'YYYY-MM-DD')) end, 'venue', case when dt then m.venue end,
         'home_id', m.home_id, 'away_id', m.away_id, 'status', m.status, 'home_goals', m.home_goals, 'away_goals', m.away_goals,
@@ -3390,6 +3391,74 @@ revoke all on function public.card_triggers(uuid), public.sync_suspensions(uuid)
 grant execute on function public.sanctions_served(text) to authenticated;
 
 -- ---- 2. Reglamento y documentos ----
+-- El texto vive en settings->'rulebook' y los archivos en un almacén público: es lo que la liga decide enseñar a todos.
+create table if not exists public.league_docs (
+  id uuid primary key default gen_random_uuid(),
+  league_id text not null references public.leagues(id) on delete cascade,
+  tournament_id uuid references public.tournaments(id) on delete cascade,
+  title text not null check (length(title) between 2 and 80 and title !~ '[<>]'),
+  path text not null unique check (path like league_id || '/%' and length(path) <= 200),
+  mime text not null check (mime in ('application/pdf','image/jpeg','image/png','image/webp')),
+  size int not null check (size between 1 and 10485760),
+  created_by uuid references auth.users(id) on delete set null,
+  created_at timestamptz not null default now());
+create index if not exists ldocs_liga on public.league_docs(league_id, created_at);
+alter table public.league_docs enable row level security;                     -- sin políticas: todo pasa por las funciones de abajo
+revoke all on public.league_docs from anon, authenticated;
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types) values ('league-docs', 'league-docs', true, 10485760, array['application/pdf','image/jpeg','image/png','image/webp']) on conflict (id) do nothing;
+create or replace function public.league_doc_can_write(p text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce(p, '') ~ '^[a-z0-9-]{1,45}/[0-9a-f-]{36}[.](pdf|jpg|png|webp)$' and is_league_admin(split_part(p, '/', 1), 'settings') and league_feature(split_part(p, '/', 1), 'public_page') $$;
+revoke all on function public.league_doc_can_write(text) from public, anon;
+grant execute on function public.league_doc_can_write(text) to authenticated;
+drop policy if exists ldocs_write on storage.objects;
+create policy ldocs_write on storage.objects for insert with check (bucket_id = 'league-docs' and league_doc_can_write(name));
+drop policy if exists ldocs_read on storage.objects;                          -- abrir uno es público por su dirección; hacer la lista, solo la liga
+create policy ldocs_read on storage.objects for select using (bucket_id = 'league-docs' and league_doc_can_write(name));
+drop policy if exists ldocs_delete on storage.objects;
+create policy ldocs_delete on storage.objects for delete using (bucket_id = 'league-docs' and league_doc_can_write(name));
+create or replace function public.doc_json(x league_docs) returns jsonb language sql immutable as $$
+  select jsonb_build_object('id', x.id, 'title', x.title, 'path', x.path, 'mime', x.mime, 'size', x.size, 'tournament_id', x.tournament_id, 'created_at', x.created_at) $$;
+create or replace function public.public_docs(l text) returns jsonb language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_agg(doc_json(x) order by x.created_at), '[]') from league_docs x left join tournaments t on t.id = x.tournament_id where x.league_id = l and (x.tournament_id is null or tournament_public(t)) $$;
+create or replace function public.tournament_has_rules(t tournaments) returns boolean language sql stable security definer set search_path = public as $$
+  select t.rules is not null or public_conf(t) <> '{}' or exists (select 1 from league_docs where tournament_id = t.id) $$;
+revoke all on function public.doc_json(league_docs), public.public_docs(text), public.tournament_has_rules(tournaments) from public, anon, authenticated;
+create or replace function public.league_rulebook(l text) returns jsonb language plpgsql stable security definer set search_path = public as $$
+begin
+  if not is_league_admin(l, 'settings') then raise exception 'Sin permiso'; end if;
+  return jsonb_build_object('text', coalesce((select settings->'rulebook'->>'text' from leagues where id = l), ''), 'at', (select settings->'rulebook'->>'at' from leagues where id = l),
+    'docs', coalesce((select jsonb_agg(doc_json(x) order by x.created_at) from league_docs x where x.league_id = l), '[]'));
+end $$;
+create or replace function public.set_league_rulebook(l text, t text) returns void language plpgsql security definer set search_path = public as $$
+declare x text := trim(coalesce(t, ''));
+begin
+  if not is_league_admin(l, 'settings') then raise exception 'Sin permiso'; end if;
+  if length(x) > 40000 then raise exception 'El reglamento es demasiado largo'; end if;
+  update leagues set settings = case when x = '' then coalesce(settings, '{}') - 'rulebook' else jsonb_set(coalesce(settings, '{}'), '{rulebook}', jsonb_build_object('text', x, 'at', now())) end where id = l;
+  perform log_action(l, 'rulebook.save', jsonb_build_object('chars', length(x)));
+end $$;
+create or replace function public.add_league_doc(l text, d jsonb) returns uuid language plpgsql security definer set search_path = public as $$
+declare i uuid; n text := trim(coalesce(d->>'title', '')); tt uuid := nullif(d->>'tournament', '')::uuid;
+begin
+  if not is_league_admin(l, 'settings') then raise exception 'Sin permiso'; end if;
+  if not league_doc_can_write(d->>'path') or split_part(d->>'path', '/', 1) <> l then raise exception 'Datos no válidos'; end if;
+  if length(n) not between 2 and 80 or n ~ '[<>]' then raise exception 'Ponle un nombre al documento'; end if;
+  perform 1 from leagues where id = l for update;
+  if (select count(*) from league_docs where league_id = l) >= 30 then raise exception 'Ya están los 30 documentos que caben'; end if;
+  if tt is not null and not exists (select 1 from tournaments where id = tt and league_id = l) then raise exception 'Torneo no encontrado'; end if;
+  insert into league_docs (league_id, tournament_id, title, path, mime, size, created_by) values (l, tt, n, d->>'path', d->>'mime', (d->>'size')::int, auth.uid()) returning id into i;
+  perform log_action(l, 'doc.add', jsonb_build_object('doc', i, 'title', n)); return i;
+end $$;
+create or replace function public.remove_league_doc(l text, doc uuid) returns text language plpgsql security definer set search_path = public as $$
+declare x league_docs;
+begin
+  if not is_league_admin(l, 'settings') then raise exception 'Sin permiso'; end if;
+  delete from league_docs where id = doc and league_id = l returning * into x;
+  if x.id is null then raise exception 'Documento no encontrado'; end if;
+  perform log_action(l, 'doc.remove', jsonb_build_object('doc', doc, 'title', x.title)); return x.path;
+end $$;
+grant execute on function public.league_rulebook(text), public.set_league_rulebook(text,text), public.add_league_doc(text,jsonb), public.remove_league_doc(text,uuid) to authenticated;
 
 -- ---- 3. Liguilla ----
 

@@ -9,6 +9,7 @@ import { docKey, docHint } from "./league/personas.js";
 // Lo que se agregó por funciones: cada archivo trae sus dos motores (base real y muestra).
 import * as fReglas from "./funciones/reglas.js";
 // reglamento y documentos
+import * as fDocs from "./funciones/reglamento.js";
 // liguilla
 // panel del equipo
 // inscripciones
@@ -183,6 +184,7 @@ async function supa() {
     // por funciones (app/funciones)
     ...fReglas.real({ sb, ok }),
     // reglamento y documentos
+    ...fDocs.real({ sb, ok }),
     // liguilla
     // panel del equipo
     // inscripciones
@@ -300,7 +302,7 @@ async function supa() {
       ok(await sb.rpc("set_league_brand", { l, color, logo }));
     },
     // ----- página pública (lectura sin cuenta; solo datos públicos) -----
-    async publicLeague(l) { const r = ok(await sb.rpc("public_league", { l })); if (r && r.league) r.league.brand = { color: r.league.brand.color, logo: pubPhoto(r.league.brand.logo_path) }; if (r && r.page) r.page.photos = (r.page.photos || []).map((x) => ({ ...x, url: pubPhoto(x.path) })); return r; },
+    async publicLeague(l) { const r = ok(await sb.rpc("public_league", { l })); if (r && r.league) r.league.brand = { color: r.league.brand.color, logo: pubPhoto(r.league.brand.logo_path) }; if (r && r.page) r.page.photos = (r.page.photos || []).map((x) => ({ ...x, url: pubPhoto(x.path) })); if (r && r.docs) r.docs = r.docs.map((x) => ({ ...x, url: this.docURL(x.path) })); return r; },
     // Teléfono, horarios y fotos de la página. photos: las que se quedan ({ path, text }); nuevas: [{ blob, text }].
     async leaguePage(l) { const p = ok(await sb.rpc("league_page", { l })); return { ...p, photos: (p.photos || []).map((x) => ({ ...x, url: pubPhoto(x.path) })) }; },
     async setLeaguePage(l, p, nuevas = []) {
@@ -619,6 +621,7 @@ function demo() {
     // por funciones (app/funciones)
     ...fReglas.prueba({ db, save, ensure, isLeagueAdmin, log, alDia: SU.alDia }),
     // reglamento y documentos
+    ...fDocs.prueba({ db, save, ensure, isLeagueAdmin, log, uuid }),
     // liguilla
     // panel del equipo
     // inscripciones
@@ -949,20 +952,22 @@ function demo() {
     async publicLeague(l) {
       const d = db(), lg = d.leagues.find((x) => x.id === l), ps = lg && pubSettings(d, l), e = lg && (await api.entitlement("league", l));
       if (!lg || !ps.enabled || !(e.features || []).includes("public_page")) return { error: "not_found" };
-      const b = (lg.settings || {}).brand || {};
+      const b = (lg.settings || {}).brand || {}, visto = (t) => ["published", "paused", "finished"].includes(t.status) && !(t.conf || {}).private;
+      const docs = await fDocs.conURL(d.ldocs.filter((x) => x.league_id === l && (!x.tournament_id || d.tourn.some((t) => t.id === x.tournament_id && visto(t)))).map(fDocs.publico));
       return {
         // reglamento
+        rulebook: (lg.settings || {}).rulebook || null, docs,
         // inscripciones
         // la liga
         league: { id: lg.id, name: lg.name, brand: { color: b.color || "#c8102e", logo: b.logo || null } }, chat: !!ps.chat, page: (lg.settings || {}).page || {}, privacy: (({ notice, contact } = {}) => (notice ? { notice, contact } : null))(pubPrivacy(d, l) || {}),
-        tournaments: d.tourn.filter((t) => t.league_id === l && ["published", "paused", "finished"].includes(t.status) && !(t.conf || {}).private).slice().reverse().map((t) => ({ id: t.id, name: t.name, season: t.season, category: t.category, modality: t.modality, status: t.status })) };
+        tournaments: d.tourn.filter((t) => t.league_id === l && ["published", "paused", "finished"].includes(t.status) && !(t.conf || {}).private).slice().reverse().map((t) => ({ id: t.id, name: t.name, season: t.season, category: t.category, modality: t.modality, status: t.status, rules: !!t.rules || Object.keys(publica(t.conf, t.fee, t.fee_note)).length > 0 || docs.some((x) => x.tournament_id === t.id) })) };
     },
     async publicTournament(l, tid) {
       const d = db(), lg = d.leagues.find((x) => x.id === l), t = d.tourn.find((x) => x.id === tid && x.league_id === l && ((["published", "paused", "finished"].includes(x.status) && !(x.conf || {}).private) || isLeagueAdmin(d, l))), e = lg && (await api.entitlement("league", l));
       if (!t || !pubSettings(d, l).enabled || !(e.features || []).includes("public_page")) return { error: "not_found" };
       const ps = pubSettings(d, l), nm = ps.names, dt = ps.details, ms = d.lmatches.filter((m) => m.tournament_id === tid), ids = new Set(ms.map((m) => m.id)), by = {};
       d.sanc.filter((x) => x.tournament_id === tid && x.kind === "puntos" && x.status !== "revoked").forEach((x) => (by[x.team_id] = (by[x.team_id] || 0) + x.points));
-      return { tournament: { id: t.id, name: t.name, season: t.season, category: t.category, modality: t.modality, status: t.status, pts_win: t.pts_win, pts_draw: t.pts_draw, pts_loss: t.pts_loss, tiebreakers: t.tiebreakers, format: t.format || "league", groups: t.groups || 0, advance: t.advance ?? 2, conf: publica(t.conf, t.fee, t.fee_note) },
+      return { tournament: { id: t.id, name: t.name, season: t.season, category: t.category, modality: t.modality, status: t.status, pts_win: t.pts_win, pts_draw: t.pts_draw, pts_loss: t.pts_loss, tiebreakers: t.tiebreakers, format: t.format || "league", groups: t.groups || 0, advance: t.advance ?? 2, conf: publica(t.conf, t.fee, t.fee_note), rules: t.rules || null },
         teams: d.ttems.filter((x) => x.tournament_id === tid).map((x) => ({ id: x.id, name: x.name, status: x.status, group_label: x.group_label || null, base: x.base || null })).sort((a, b) => a.name.localeCompare(b.name, "es")),
         matches: ms.map((m) => ({ id: m.id, round: m.round, starts_at: dt || !m.starts_at ? m.starts_at : new Date(m.starts_at).toLocaleDateString("en-CA", { timeZone: ps.tz }), venue: dt ? m.venue : null, home_id: m.home_id, away_id: m.away_id, status: m.status, home_goals: m.home_goals, away_goals: m.away_goals, stage: m.stage || "league", group_label: m.group_label || null, ko_round: m.ko_round ?? null, ko_slot: m.ko_slot ?? null, home_pens: m.home_pens ?? null, away_pens: m.away_pens ?? null })),
         events: d.mevents.filter((x) => ids.has(x.match_id) && ["goal", "yellow", "red"].includes(x.kind)).map((x) => ({ match_id: x.match_id, team_id: x.team_id, kind: x.kind, n: x.n, pk: nm !== "off" && x.kind === "goal" && x.player_id ? hashId(x.player_id) : null, player: x.kind !== "goal" ? "" : nm === "full" ? x.player : nm === "initials" ? shortName(x.player) : "" })),
