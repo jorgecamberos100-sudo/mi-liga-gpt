@@ -489,3 +489,11 @@ html.dia body.con-escena:not(.sitio) .view > .s[id]:not(.cl-card) { background: 
   .modo-web .tls .tl[href$="/credenciales"] { grid-column: span 2; background: linear-gradient(160deg, color-mix(in srgb, var(--azul-3, #2038ff) 22%, transparent), transparent 62%), var(--panel); }
   .modo-web .tls .tl:last-child:nth-child(even) { grid-column: auto; }
 }
+
+/* ---- Gradient mesh, solo de día: las tarjetas claras llevan una mezcla muy suave de los colores de la liga, como nubes.
+   Es apenas un tinte sobre el blanco de siempre: la letra oscura se lee igual. ---- */
+.dia .con-escena :is(.view > .cl-card, .hj-b > .cl-card, .tj, .tl) {
+  background: radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--naranja) 13%, transparent), transparent 55%),
+    radial-gradient(110% 80% at 100% 100%, color-mix(in srgb, var(--azul-3, #2038ff) 11%, transparent), transparent 58%),
+    radial-gradient(70% 60% at 85% 10%, color-mix(in srgb, var(--azul, #1d3b8f) 7%, transparent), transparent 70%), var(--panel);
+}
