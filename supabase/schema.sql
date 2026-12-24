@@ -4020,6 +4020,90 @@ end $$;
 revoke all on function public.lm_absent(), public.mp_absent() from public, anon, authenticated;
 grant execute on function public.record_noshow(text,uuid,uuid,int,int,text,int,int), public.team_absent(text,text) to authenticated;
 
+-- ---- 9. Credenciales: folio de por vida y versión de cada credencial ----
+-- Cada jugador del padrón tiene un folio de la liga para siempre (se escribe con el prefijo de la liga: LR-00012). Es del jugador, no del equipo:
+-- si cambia de equipo o regresa otra temporada, conserva su folio y su historial. Cada credencial impresa lleva su versión: al reponerla sube
+-- y la anterior deja de servir (su código cambia). El prefijo lo ajusta la liga (settings.card.prefix); si no, salen las iniciales de su nombre.
+alter table public.league_players add column if not exists folio int;
+alter table public.player_registrations add column if not exists card_v int not null default 1;
+create or replace function public.lp_folio() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if new.folio is null then
+    perform pg_advisory_xact_lock(hashtext('folio:' || new.league_id));
+    select coalesce(max(folio), 0) + 1 into new.folio from league_players where league_id = new.league_id;
+  end if;
+  return new;
+end $$;
+drop trigger if exists lp_folio on public.league_players;
+create trigger lp_folio before insert on public.league_players for each row execute function public.lp_folio();
+-- Los que ya estaban: en el orden en que entraron a la liga.
+update league_players lp set folio = n.f from (select id, coalesce((select max(z.folio) from league_players z where z.league_id = x.league_id), 0) + row_number() over (partition by league_id order by created_at, id) as f from league_players x where folio is null) n where n.id = lp.id;
+create unique index if not exists lp_folio_unico on public.league_players (league_id, folio);
+create or replace function public.lp_folio_fijo() returns trigger language plpgsql as $$ begin new.folio := old.folio; return new; end $$;
+drop trigger if exists lp_folio_fijo on public.league_players;
+create trigger lp_folio_fijo before update of folio on public.league_players for each row when (old.folio is not null) execute function public.lp_folio_fijo();
+revoke all on function public.lp_folio(), public.lp_folio_fijo() from public, anon, authenticated;
+
+create or replace function public.card_prefix(l text) returns text language sql stable security definer set search_path = public as $$
+  select nullif(upper(regexp_replace(coalesce(settings->'card'->>'prefix', ''), '[^A-Za-z0-9]', '', 'g')), '') from leagues where id = l $$;
+create or replace function public.set_card_prefix(l text, p text) returns void
+language plpgsql security definer set search_path = public as $$
+declare x text := upper(regexp_replace(coalesce(p, ''), '[^A-Za-z0-9]', '', 'g'));
+begin
+  if not is_league_admin(l, 'settings') then raise exception 'Sin permiso'; end if;
+  if length(x) > 4 then raise exception 'El prefijo lleva de 1 a 4 letras o números'; end if;
+  update leagues set settings = jsonb_set(coalesce(settings, '{}'), '{card}', coalesce(settings->'card', '{}') || jsonb_build_object('prefix', nullif(x, ''))) where id = l;
+  perform log_action(l, 'card.prefix', jsonb_build_object('prefix', nullif(x, '')));
+end $$;
+
+-- Reponer la credencial: código nuevo y una versión más.
+create or replace function public.renew_card(l text, rid uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not is_league_admin(l, 'registration') then raise exception 'Sin permiso'; end if;
+  update player_registrations set token = substr(md5(gen_random_uuid()::text || gen_random_uuid()::text), 1, 20), card_v = card_v + 1 where id = rid and league_id = l and status = 'active';
+  if not found then raise exception 'Registro no encontrado'; end if;
+  perform log_action(l, 'card.renew', jsonb_build_object('registration', rid));
+end $$;
+
+-- Lo mismo de antes en la cancha, ahora con su folio y la versión de la credencial.
+create or replace function public.check_card(p_token text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare r player_registrations; pl league_players; tt tournament_teams; tn tournaments; tk text := lower(regexp_replace(left(coalesce(p_token, ''), 60), '[^A-Za-z0-9]', '', 'g'));
+begin
+  if auth.uid() is null then return jsonb_build_object('error', 'login'); end if;
+  if not rate_ok('gate', auth.uid()::text, 200, 600) then return jsonb_build_object('error', 'rate'); end if;
+  select * into r from player_registrations where token = tk;
+  if r.id is null then return jsonb_build_object('error', case when exists (select 1 from league_admins where user_id = auth.uid() and status = 'active' and (role = 'owner' or perms && array['*','gate','registration'])) then 'invalid' else 'perm' end); end if;
+  if not (is_league_admin(r.league_id, 'gate') or is_league_admin(r.league_id, 'registration')) then return jsonb_build_object('error', 'perm'); end if;
+  select * into pl from league_players where id = r.player_id; select * into tt from tournament_teams where id = r.team_id; select * into tn from tournaments where id = r.tournament_id;
+  insert into gate_looks (user_id, player_id, league_id) values (auth.uid(), pl.id, r.league_id);
+  if random() < 0.02 then delete from gate_looks where at < now() - interval '90 days'; end if;
+  return jsonb_build_object('league_id', r.league_id, 'league', (select name from leagues where id = r.league_id), 'name', pl.name, 'photo_path', pl.photo_path, 'number', r.number, 'team', tt.name, 'tournament', tn.name, 'season', tn.season,
+    'checked', pl.id_checked_at is not null, 'folio', pl.folio, 'card_v', r.card_v, 'prefix', card_prefix(r.league_id)) || player_status(r, next_match(r.team_id));
+end $$;
+
+-- Las credenciales que ve el equipo, con su folio y su versión.
+create or replace function public.team_credentials(c text, t text) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare adm boolean := is_admin(c, t); yo text := my_player(c, t);
+begin
+  if not coalesce(adm, false) and not coalesce(is_member(c, t), false) then raise exception 'Sin permiso'; end if;
+  return coalesce((select jsonb_agg(jsonb_build_object('id', tt.id, 'team', tt.name, 'tournament', tn.name, 'season', tn.season, 'league', lg.name, 'prefix', card_prefix(lg.id),
+      'color', lg.settings->'brand'->>'color', 'logo_path', lg.settings->'brand'->>'logo_path',
+      'count', (select count(*) from player_registrations pr where pr.team_id = tt.id and pr.status = 'active'),
+      'players', coalesce((select jsonb_agg(jsonb_build_object('id', pr.id, 'name', lp.name, 'number', pr.number, 'member_player', rl.member_player, 'folio', lp.folio, 'card_v', pr.card_v,
+          'photo', case when lp.photo_new is not null then 'review' when lp.photo_path is null then 'none' else lp.photo_src end) order by pr.number nulls last, lp.norm)
+        from player_registrations pr join league_players lp on lp.id = pr.player_id
+        left join roster_links rl on rl.league_id = pr.league_id and rl.player_id = lp.id and rl.club_id = c and rl.team_id = t
+        where pr.team_id = tt.id and pr.status = 'active' and (coalesce(adm, false) or rl.member_player = yo)), '[]')) order by tn.created_at desc)
+    from league_teams lt join tournament_teams tt on tt.link_id = lt.id and tt.status = 'active' join tournaments tn on tn.id = tt.tournament_id and tn.status <> 'finished' join leagues lg on lg.id = lt.league_id
+    where lt.club_id = c and lt.team_id = t and lt.status = 'approved' and league_feature(lt.league_id, 'registration')), '[]');
+end $$;
+revoke all on function public.card_prefix(text) from public, anon, authenticated;
+grant execute on function public.set_card_prefix(text,text) to authenticated;
+grant execute on function public.card_prefix(text) to authenticated;
+
 -- =====================================================================================================
 -- Endurecimiento: los visitantes sin cuenta (anon) solo pueden ejecutar las funciones públicas de abajo.
 -- (En Postgres toda función nueva es ejecutable por PUBLIC y Supabase además la abre a anon; cada función ya valida

@@ -1,4 +1,5 @@
 // Sección Ajustes: administradores con permisos por función, y bitácora de cambios.
+import { prefijo, folio } from "../funciones/credencial.js";
 import { esc } from "../util.js";
 import { api, mode } from "../cloud.js";
 import { FUNCIONES, OCR } from "../config.js";
@@ -63,7 +64,9 @@ export async function render(ctx) {
     const b = await api.leagueBrand(ctx.id);
     brandCard = card("Escudo y colores de la liga", `<p>Los colores y el logo se usan en las credenciales y en la página pública.</p>
       <form data-lf="brand" class="fld"><div class="crest-prev">${b.logo ? `<img src="${esc(b.logo)}" alt="Logo actual" width="56" height="56">` : ""}<label>Logo<input type="file" name="logo" accept="image/*"></label></div>
-      <label>Color principal<input type="color" name="color" value="${esc(b.color)}"></label><button class="btn" type="submit">Guardar escudo y colores</button></form>`);
+      <label>Color principal<input type="color" name="color" value="${esc(b.color)}"></label><button class="btn" type="submit">Guardar escudo y colores</button></form>
+      <form data-lf="cardpre" class="fld"><label>Letras del folio de los jugadores<input name="pre" maxlength="4" autocapitalize="characters" placeholder="${esc(prefijo(ctx.l.name))}" value="${esc((await api.cardPrefix(ctx.id).catch(() => null)) || "")}"></label>
+      <p class="hint">Cada jugador tiene un folio de por vida en la liga, aunque cambie de equipo: ${esc(folio(prefijo(ctx.l.name), 12))}. Sin escribir nada salen las iniciales de la liga.</p><button class="btn ghost" type="submit">Guardar letras del folio</button></form>`);
   }
   let pagCard = "";
   if (ctx.can("settings") && hasFeature(ctx.ent, "public_page")) {
@@ -149,6 +152,7 @@ export const actions = {
 };
 export const forms = {
   ...regl.forms,
+  async cardpre(ctx, f, fd) { await api.setCardPrefix(ctx.id, String(fd.get("pre") || "").trim()); toast("Letras del folio guardadas"); done(ctx); },
   async brand(ctx, f, fd) {
     const file = fd.get("logo"); await api.setLeagueBrand(ctx.id, fd.get("color"), file && file.size ? await shrinkImage(file, 400, 0.9, "image/png") : null); toast("Marca guardada"); done(ctx);
   },

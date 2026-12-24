@@ -4,6 +4,7 @@
 import { normName, docKey, docHint, parecidos, dudas, dudosa, pareja, SERIAS } from "./league/personas.js";
 import { puede } from "./league/puede.js";
 import { proximo } from "./funciones/semaforo.js";
+import { ponFolios, prefijoGuardado } from "./funciones/credencial.js";
 
 export const PERMISO_CANCHA = "gate";
 const REPETIDO = "Registro repetido: se unió con el otro";
@@ -63,7 +64,7 @@ export function piezas({ ensure, uuid, regRules }) {
       if (oficina) { x.doc_id = x.doc_id || doc; x.doc_norm = x.doc_norm || dn; x.birth_date = x.birth_date || bd; } return x;
     }
     const taken = !!dn && L(d, l).some((x) => x.doc_norm === dn);
-    const x = { id: uuid(), league_id: l, name: nm, norm: q.norm, birth_date: bd, doc_id: doc, doc_norm: taken ? null : dn, doc_dup: taken, doc_try: taken ? dn : null, photo_path: null, status: st, created_at: hoy(), updated_at: hoy() };
+    ponFolios(d, l); const x = { id: uuid(), league_id: l, folio: 1 + Math.max(0, ...L(d, l).map((y) => y.folio || 0)), name: nm, norm: q.norm, birth_date: bd, doc_id: doc, doc_norm: taken ? null : dn, doc_dup: taken, doc_try: taken ? dn : null, photo_path: null, status: st, created_at: hoy(), updated_at: hoy() };
     d.lplayers.push(x); if (same === "new") parecidos(L(d, l), q, x.id).forEach((y) => distintos(d, x.id, y.player_id)); return x;
   };
   const conDuda = (d, l, p) => dudosa(L(d, l), pdis(d), p);
@@ -181,10 +182,10 @@ export function prueba(H) {
       const d = db(); if (!d.session) return { error: "login" }; if (!demoRate(d, "gate:" + d.session, 200, 600)) return { error: "rate" };
       const r = d.lregs.find((x) => x.token && x.token === String(token || "").toLowerCase().replace(/[^a-z0-9]/g, "")); if (!r) return { error: d.ladmins.some((a) => a.user_id === d.session && a.status === "active" && (a.role === "owner" || a.perms.some((x) => ["*", "gate", "registration"].includes(x)))) ? "invalid" : "perm" };
       const l = r.league_id; if (!isLeagueAdmin(d, l, "gate") && !isLeagueAdmin(d, l, "registration")) return { error: "perm" };
-      const p = d.lplayers.find((x) => x.id === r.player_id), T = eq(d, r.team_id), tn = to(d, r.tournament_id);
-      return { league_id: l, league: d.leagues.find((x) => x.id === l).name, name: p.name, photo_path: p.photo_path, number: r.number, team: T.name, tournament: tn.name, season: tn.season, ...estado(d, r), checked: !!p.id_checked_at };
+      if (ponFolios(d, l)) save(d); const p = d.lplayers.find((x) => x.id === r.player_id), T = eq(d, r.team_id), tn = to(d, r.tournament_id);
+      return { league_id: l, league: d.leagues.find((x) => x.id === l).name, name: p.name, photo_path: p.photo_path, number: r.number, team: T.name, tournament: tn.name, season: tn.season, ...estado(d, r), checked: !!p.id_checked_at, folio: p.folio, card_v: r.card_v || 1, prefix: prefijoGuardado(d, l) };
     },
-    async renewCard(l, rid) { const d = db(); reg(d, l); const r = d.lregs.find((x) => x.id === rid && x.league_id === l && x.status === "active"); ensure(r, "Registro no encontrado"); r.token = azar(); log(d, l, "card.renew", { registration: rid }); save(d); },
+    async renewCard(l, rid) { const d = db(); reg(d, l); const r = d.lregs.find((x) => x.id === rid && x.league_id === l && x.status === "active"); ensure(r, "Registro no encontrado"); r.token = azar(); r.card_v = (r.card_v || 1) + 1; log(d, l, "card.renew", { registration: rid }); save(d); },
     async exportLeague(l) {
       const d = db(); ensure(d.ladmins.some((a) => a.league_id === l && a.user_id === d.session && a.role === "owner" && a.status === "active")); const lg = d.leagues.find((x) => x.id === l), tables = { player_distinct: (d.pdis || []).map((x) => ({ a: x.split("|")[0], b: x.split("|")[1], league_id: l })) };
       for (const [k, t] of Object.entries(TABLAS)) tables[t] = (d[k] || []).filter((x) => x.league_id === l); lg.settings = { ...(lg.settings || {}), backup_at: hoy() }; log(d, l, "backup.export", { players: tables.league_players.length, matches: tables.league_matches.length }); save(d); return { formato: "mi-liga/1", at: hoy(), league: lg, tables };

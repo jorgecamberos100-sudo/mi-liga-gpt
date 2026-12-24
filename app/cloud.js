@@ -25,6 +25,8 @@ import * as fSem from "./funciones/semaforo.js";
 import * as fConf from "./funciones/confirma.js";
 // no se presenta
 import * as fAus from "./funciones/ausente.js";
+// credenciales: folio y versión
+import * as fCred from "./funciones/credencial.js";
 
 const DEMO = CLOUD.url === "demo" || /[?&]demo\b/.test(location.search);
 export const mode = DEMO ? "demo" : CLOUD.url && CLOUD.key ? "supabase" : "off";
@@ -209,6 +211,8 @@ async function supa() {
     ...fConf.real({ sb, ok }),
     // no se presenta
     ...fAus.real({ sb, ok }),
+    // credenciales: folio y versión
+    ...fCred.real({ sb, ok }),
     // fin de lo agregado por funciones
     async user() { const { data } = await sb.auth.getSession(); const u = data.session && data.session.user; return u ? { id: u.id, email: u.email } : null; },
     async signUp(email, pw) {
@@ -664,6 +668,8 @@ function demo() {
     ...fConf.prueba({ db, save, ensure, isAdmin, isLeagueAdmin, log, uuid, lneed }),
     // no se presenta
     ...fAus.prueba({ db, save, ensure, isLeagueAdmin, isAdmin, log, graba: (...a) => api.recordResult(...a) }),
+    // credenciales: folio y versión
+    ...fCred.prueba({ db, save, ensure, isLeagueAdmin, log }),
     // fin de lo agregado por funciones
     async user() { const d = db(); const u = d.users.find((x) => x.id === d.session); return u ? { id: u.id, email: u.email } : null; },
     async signUp(email, pw) {
@@ -1051,7 +1057,7 @@ function demo() {
       const d = db(); ensure(isLeagueAdmin(d, l, "settings")); const O = ["off", "optional", "required"]; ensure(O.includes(r.photo) && O.includes(r.doc) && typeof r.delegate_approval === "boolean", "Datos no válidos");
       const lg = d.leagues.find((x) => x.id === l); lg.settings = { ...(lg.settings || {}), registration: { photo: r.photo, doc: r.doc, delegate_approval: r.delegate_approval } }; log(d, l, "registration.rules", { rules: r }); save(d);
     },
-    async registry(l) { const d = db(); ensure(isLeagueAdmin(d, l, "registration")); const sin = d.lregs.filter((x) => !x.token); if (sin.length) { sin.forEach((x) => { x.token = nuevoCodigo(); }); save(d); } return { players: d.lplayers.filter((x) => x.league_id === l && x.status !== "merged").sort((a, b) => a.norm.localeCompare(b.norm)), regs: d.lregs.filter((x) => x.league_id === l).slice().reverse() }; },
+    async registry(l) { const d = db(); ensure(isLeagueAdmin(d, l, "registration")); const sin = d.lregs.filter((x) => !x.token); if (sin.length) { sin.forEach((x) => { x.token = nuevoCodigo(); }); save(d); } if (fCred.ponFolios(d, l)) save(d); return { players: d.lplayers.filter((x) => x.league_id === l && x.status !== "merged").sort((a, b) => a.norm.localeCompare(b.norm)), regs: d.lregs.filter((x) => x.league_id === l).slice().reverse() }; },
     async uploadPlayerPhoto(l, blob) { const d = db(); ensure(isLeagueAdmin(d, l, "registration")); checkImage(blob, LIMIT.player); return `${l}/${uuid()}/p.jpg#` + (await dataURL(blob)); },
     async playerPhotoUrl(path) { return path ? path.slice(path.indexOf("#") + 1) : null; },
     async officeRegister(l, tt, p) {
@@ -1165,8 +1171,9 @@ function demo() {
         for (const tt of d.ttems.filter((x) => x.link_id === lt.id && x.status === "active")) {
           const tn = d.tourn.find((x) => x.id === tt.tournament_id); if (!tn || tn.status === "finished") continue;
           const regs = d.lregs.filter((r) => r.team_id === tt.id && r.status === "active");
-          out.push({ id: tt.id, team: tt.name, tournament: tn.name, season: tn.season, league: lg.name, brand: { color: b.color, logo: b.logo || null }, count: regs.length,
-            players: regs.map((r) => { const p = d.lplayers.find((x) => x.id === r.player_id), k = d.rlk.find((x) => x.league_id === lt.league_id && same(c, t)(x) && x.player_id === p.id); return { id: r.id, name: p.name, number: r.number, member_player: k ? k.member_player : null, photo: p.photo_new ? "review" : !p.photo_path ? "none" : p.photo_src || "league" }; })
+          if (fCred.ponFolios(d, lt.league_id)) save(d);
+          out.push({ id: tt.id, team: tt.name, tournament: tn.name, season: tn.season, league: lg.name, prefix: fCred.prefijoGuardado(d, lt.league_id), brand: { color: b.color, logo: b.logo || null }, count: regs.length,
+            players: regs.map((r) => { const p = d.lplayers.find((x) => x.id === r.player_id), k = d.rlk.find((x) => x.league_id === lt.league_id && same(c, t)(x) && x.player_id === p.id); return { id: r.id, name: p.name, number: r.number, member_player: k ? k.member_player : null, folio: p.folio, card_v: r.card_v || 1, photo: p.photo_new ? "review" : !p.photo_path ? "none" : p.photo_src || "league" }; })
               .filter((p) => adm || (m.player_id && p.member_player === m.player_id)).sort((x, y) => (x.number ?? 999) - (y.number ?? 999)) });
         }
       }

@@ -10,6 +10,7 @@ import { card, chip, row, btn, empty, dshort, toast, copyText, waLink, appURL, s
 import * as sheet from "../sheet.js";
 import { codigo } from "../verificar.js";
 import { printCredentials, credId } from "./credentials.js";
+import { prefijo, folio } from "../funciones/credencial.js";
 import { consentFields, consentFrom } from "../consent.js";
 // El historial de cada quien es su propia pantalla.
 import * as historial from "./historial.js";
@@ -27,10 +28,10 @@ const tour = (id) => S.tours.find((t) => t.id === id) || {};
 export async function render(ctx) {
   if (!ctx.can("registration")) return card("Jugadores", empty("Tu cuenta no tiene permiso para ver el registro de jugadores."));
   if (ctx.parte) return historial.deLaLiga(ctx, ctx.parte);
-  const [reg, teams, tours, rules, brand, links, priv] = await Promise.all([api.registry(ctx.id), api.leagueTeams(ctx.id), api.tournaments(ctx.id), api.registrationRules(ctx.id), api.leagueBrand(ctx.id), api.regLinks(ctx.id), api.privacyState(ctx.id)]);
+  const [reg, teams, tours, rules, brand, links, priv, pre] = await Promise.all([api.registry(ctx.id), api.leagueTeams(ctx.id), api.tournaments(ctx.id), api.registrationRules(ctx.id), api.leagueBrand(ctx.id), api.regLinks(ctx.id), api.privacyState(ctx.id), api.cardPrefix(ctx.id).catch(() => null)]);
   const privacy = priv && priv.notice ? { notice: priv.notice, contact: priv.contact, version: priv.version } : null;
   if (!tours.some((t) => t.id === tid)) tid = (tours[0] || {}).id || null;
-  S = { ctx, ...reg, teams, tours, rules, brand, links, privacy };
+  S = { ctx, ...reg, teams, tours, rules, brand, links, privacy, prefix: pre }; const pf = prefijo(ctx.l.name, pre), fo = (p) => folio(pf, p.folio);
   const enabled = hasFeature(ctx.ent, "registration"), canSet = ctx.can("settings");
   const byP = new Map(reg.players.map((p) => [p.id, p])), cur = (pid) => reg.regs.find((r) => r.player_id === pid && ["pending", "active"].includes(r.status));
   const photos = new Map(await Promise.all(reg.players.filter((p) => p.photo_path).slice(0, 80).map(async (p) => [p.id, await api.playerPhotoUrl(p.photo_path).catch(() => null)])));
@@ -47,14 +48,14 @@ export async function render(ctx) {
       dup.aviso(r.player_id) + btn("Aprobar", `data-la="approve" data-id="${esc(r.id)}"`) + btn("Rechazar", `data-la="reject" data-id="${esc(r.id)}"`, "ghost")); }).join("")) : "");
 
   const act = new Set(reg.regs.filter((r) => r.status === "active").map((r) => r.player_id)).size;
-  const top = card("Registro de jugadores", `<p><b>${reg.players.length}</b> en el padrón · <b>${act}</b> activos en equipos${pend.length ? ` · <b>${pend.length}</b> por revisar` : ""}</p>
+  const top = card("Registro de jugadores", `<p><b>${reg.players.length}</b> en el padrón, cada uno con su folio de por vida · <b>${act}</b> activos en equipos${pend.length ? ` · <b>${pend.length}</b> por revisar` : ""}</p>
     <div class="row-acts">${enabled && teams.length ? btn("Registrar jugador", 'data-la="reg"') : ""}</div>
     ${enabled ? "" : '<p class="hint">Tu plan no incluye el registro de jugadores.</p>'}${enabled && !teams.length ? '<p class="hint">Primero inscribe equipos en un torneo.</p>' : ""}
     ${privacy ? "" : `<p class="msg" role="alert">Antes de registrar jugadores publica el aviso de privacidad de tu liga en Ajustes${canSet ? "" : " (lo hace quien tiene permiso de ajustes)"}.</p>${canSet ? `<div class="row-acts"><a class="btn sm" href="#/liga/${esc(ctx.id)}/ajustes/privacidad">Publicar el aviso</a></div>` : ""}`}
     <p class="hint">Cada jugador tiene un solo registro para siempre: si se va y regresa, conserva el suyo. Si alguien se parece a otro, te preguntamos si es la misma persona. Solo puede estar en un equipo por torneo.</p>`);
 
   const list = reg.players.map((p) => { const r = cur(p.id), a = age(p.birth_date), ph = photos.get(p.id), st = ST[p.status] || ["na", p.status || "—"];
-    return `<div class="cl-row static pl" data-n="${esc(p.norm)}"><span class="pl-ph">${ph ? `<img src="${esc(ph)}" alt="">` : "·"}</span><span><b>${esc(p.name)}</b><small>${esc([a != null && a + " años", veces[p.norm] > 1 && "nació el " + nacio(p.birth_date), r && tname(r.team_id) + (r.number != null ? " #" + r.number : ""), r && r.status === "pending" && "Pendiente", p.photo_path && p.photo_src === "player" && "Foto del jugador"].filter(Boolean).join("\u00a0· "))}</small></span>
+    return `<div class="cl-row static pl" data-n="${esc(p.norm)}"><span class="pl-ph">${ph ? `<img src="${esc(ph)}" alt="">` : "·"}</span><span><b>${esc(p.name)}</b><small>${esc([fo(p), a != null && a + " años", veces[p.norm] > 1 && "nació el " + nacio(p.birth_date), r && tname(r.team_id) + (r.number != null ? " #" + r.number : ""), r && r.status === "pending" && "Pendiente", p.photo_path && p.photo_src === "player" && "Foto del jugador"].filter(Boolean).join("\u00a0· "))}</small></span>
       <span class="acts">${a != null && a < 18 ? chip("Menor", "due") : ""}${chip(st[1], st[0])}
       ${marca(p)}
       <a class="btn sm" href="#/liga/${esc(ctx.id)}/jugadores/${esc(p.id)}">Historial</a>
@@ -142,7 +143,7 @@ export const actions = {
 async function printSel(regs) {
   regs = regs.filter(Boolean); if (!regs.length) return toast("No hay jugadores activos para imprimir.", true);
   const cards = await Promise.all(regs.map(async (r) => { const p = S.players.find((x) => x.id === r.player_id), t = tour(r.tournament_id);
-    return { id: r.id, name: p.name, number: r.number, team: tname(r.team_id), tournament: t.name, season: t.season, codigo: codigo(r.token), photo: await api.playerPhotoUrl(p.photo_path).catch(() => null) }; }));
+    return { id: r.id, name: p.name, number: r.number, team: tname(r.team_id), tournament: t.name, season: t.season, codigo: codigo(r.token), folio: p.folio, card_v: r.card_v || 1, prefix: S.prefix, photo: await api.playerPhotoUrl(p.photo_path).catch(() => null) }; }));
   await printCredentials(cards, S.brand, S.ctx.l.name);
 }
 

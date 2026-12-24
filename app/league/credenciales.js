@@ -13,7 +13,7 @@ const activos = (t) => S.regs.filter((r) => r.status === "active" && r.team_id =
 const deEquipo = (t) => { const x = S.tours.find((y) => y.id === t.tournament_id) || {}; return { tipo: "equipo", id: t.id, team: t.name, crest: S.escudos.get(t.link_id), tournament: x.name, season: x.season, players: activos(t).length, brand: S.brand, league: S.ctx.l.name }; };
 async function deJugadores(t) {
   const e = deEquipo(t);
-  return Promise.all(activos(t).map(async (r) => { const p = S.players.find((x) => x.id === r.player_id) || {}; return { ...e, tipo: "jugador", id: r.id, name: p.name, number: r.number, codigo: codigo(r.token), photo: p.photo_path ? await api.playerPhotoUrl(p.photo_path).catch(() => null) : null }; }));
+  return Promise.all(activos(t).map(async (r) => { const p = S.players.find((x) => x.id === r.player_id) || {}; return { ...e, tipo: "jugador", id: r.id, name: p.name, number: r.number, codigo: codigo(r.token), folio: p.folio, card_v: r.card_v || 1, prefix: S.prefix, photo: p.photo_path ? await api.playerPhotoUrl(p.photo_path).catch(() => null) : null }; }));
 }
 // El escudo que cada equipo vinculado tiene en su página.
 async function escudos(l, teams) {
@@ -25,8 +25,8 @@ async function escudos(l, teams) {
 
 export async function render(ctx) {
   if (!ctx.can("registration")) return card("Credenciales", empty("Tu cuenta no tiene permiso para ver las credenciales."));
-  const [reg, teams, tours, brand] = await Promise.all([api.registry(ctx.id), api.leagueTeams(ctx.id), api.tournaments(ctx.id), api.leagueBrand(ctx.id), estilos()]);
-  S = { ctx, ...reg, teams, tours, brand, escudos: await escudos(ctx.id, teams) };
+  const [reg, teams, tours, brand, , prefix] = await Promise.all([api.registry(ctx.id), api.leagueTeams(ctx.id), api.tournaments(ctx.id), api.leagueBrand(ctx.id), estilos(), api.cardPrefix(ctx.id).catch(() => null)]);
+  S = { ctx, ...reg, teams, tours, brand, prefix, escudos: await escudos(ctx.id, teams) };
   if (!tours.length) return card("Credenciales", empty("Aún no hay torneos. Crea uno con sus equipos y aquí salen sus credenciales."));
   // Empieza por un torneo que ya tenga jugadores registrados.
   if (!tours.some((t) => t.id === tid)) tid = (tours.find((t) => reg.regs.some((r) => r.status === "active" && r.tournament_id === t.id)) || tours[0]).id;
