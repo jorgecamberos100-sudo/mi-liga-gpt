@@ -151,7 +151,8 @@ export const forms = {
   async mklink(ctx, f, fd) { const c = await api.createRegLink(ctx.id, fd.get("team"), +fd.get("max") || 30, +fd.get("days") || 14); toast("Enlace creado: " + c); done(ctx); },
 };
 
-async function upload(ctx, file) { return api.uploadPlayerPhoto(ctx.id, await shrinkImage(file)); }
+// 1000 px por lado: nítida en la credencial impresa (la foto mide 4 cm de ancho) y por debajo del límite de 1 MB.
+async function upload(ctx, file) { return api.uploadPlayerPhoto(ctx.id, await shrinkImage(file, 1000, 0.86)); }
 sheet.wireNs("j", (k, el) => {
   if (k !== "forget") return;
   sheet.guard(async () => {
