@@ -24,6 +24,8 @@ async def main():
     foto = lambda d, n="Gabo Muestra": next(x for x in d["lplayers"] if x["name"] == n)
 
     await pg.goto(R + "?modo=app#/w/inicio"); await pg.wait_for_selector(".ap-n a"); await pg.wait_for_function("(JSON.parse(localStorage.getItem('demo-db') || '{}').rlk || []).length > 0"); L = (await base())["leagues"][0]["id"]
+    # La muestra trae retratos de Gabo y Andrés en la liga; esta prueba recorre el camino desde cero, así que empieza sin ellos.
+    await pg.evaluate("""(() => { const d = JSON.parse(localStorage.getItem('demo-db')); d.lplayers.filter((x) => ['Gabo Muestra', 'Andrés Muestra'].includes(x.name) && /muestra[.]webp#/.test(x.photo_path || '')).forEach((x) => { x.photo_path = null; x.photo_src = 'league'; }); localStorage.setItem('demo-db', JSON.stringify(d)); })()""")
     check("el torneo de muestra no sale en la página pública", "muestra" not in (await pg.inner_text("#app")).lower())
     # --- jugador
     await entra("jugador", "/muestra/principal/inicio"); txt = await sube(ROJA)

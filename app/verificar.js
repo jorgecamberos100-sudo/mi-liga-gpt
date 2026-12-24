@@ -11,18 +11,19 @@ import { cara } from "./league/persona.js";
 import { MAS } from "./league/historial.js";
 import { LETRERO, motivos } from "./semaforo.js";
 import { dibujo } from "./qr.js";
+import { prefijo, folio } from "./funciones/credencial.js";
 
 export const enlace = (token) => `${appURL()}#/v/${token}`;
 // Lo que se imprime en la credencial (ver docs/CREDENCIAL-CODIGO.md).
 export const codigo = (token) => (token ? dibujo(enlace(token)) : "");
 
 export async function render(token, user) {
-  if (!user) return card("Credencial de la liga", `<p>Solo la liga y sus árbitros pueden ver de quién es. Si te la encontraste, entrégala en la liga.</p>${googleBtn()}<button type="button" class="link" data-cl="auth-in">Entrar con correo</button>${mode === "demo" && MUESTRA ? `<div class="row-acts">${btn("Ver la muestra como encargado", "data-vz", "ghost")}</div>` : ""}`);
+  if (!user) return card("Credencial de la liga", `<p>Solo la liga y quien revisa en su mesa pueden ver de quién es. Si te la encontraste, entrégala en la liga.</p>${googleBtn()}<button type="button" class="link" data-cl="auth-in">Entrar con correo</button>${mode === "demo" && MUESTRA ? `<div class="row-acts">${btn("Ver la muestra como encargado", "data-vz", "ghost")}</div>` : ""}`);
   const r = await api.checkCard(token || "").catch((e) => ({ error: "red", m: friendly(e) }));
   if (r.error) return fallo(r);
   const url = await api.playerPhotoUrl(r.photo_path).catch(() => null), why = motivos(r);
   return `<section class="vz ${r.can}"><h2 class="vz-l"><i aria-hidden="true"></i>${LETRERO[r.can]}</h2>${why.length ? `<ul class="vz-w">${why.map((w) => `<li>${esc(w)}</li>`).join("")}</ul>` : ""}
-    <div class="vz-f">${cara(url, r.name)}<div class="vz-d"><b class="vz-n">${esc(r.name)}</b><span class="vz-e">${r.number != null ? `<em>#${esc(r.number)}</em>` : ""}${esc(r.team)}</span><small>${esc([r.tournament, r.season].filter(Boolean).join(" · "))}</small>${r.checked ? chip("La liga ya revisó su identificación", "ok") : chip("Identificación sin revisar", "na")}</div></div>
+    <div class="vz-f">${cara(url, r.name)}<div class="vz-d"><b class="vz-n">${esc(r.name)}</b><span class="vz-e">${r.number != null ? `<em>#${esc(r.number)}</em>` : ""}${esc(r.team)}</span><small>${esc([r.tournament, r.season].filter(Boolean).join(" · "))}</small>${r.folio ? `<small class="vz-fo">Folio ${esc(folio(prefijo(r.league, r.prefix), r.folio))} · Credencial versión ${esc(r.card_v || 1)}</small>` : ""}${r.checked ? chip("La liga ya revisó su identificación", "ok") : chip("Identificación sin revisar", "na")}</div></div>
     <p class="vz-c">Compara esta foto con la cara de la persona, no con la de la tarjeta. Si no es la misma, no la dejes jugar y avisa a la liga.</p></section>`;
 }
 function fallo(r) {

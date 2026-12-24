@@ -3854,7 +3854,240 @@ end $$;
 revoke all on function public.lm_absent(), public.mp_absent() from public, anon, authenticated;
 grant execute on function public.record_noshow(text,uuid,uuid,int,int,text,int,int), public.team_absent(text,text) to authenticated;
 
+-- ---- 9. Credenciales: folio de por vida y versión de cada credencial ----
+-- Cada jugador del padrón tiene un folio de la liga para siempre (se escribe con el prefijo de la liga: LR-00012). Es del jugador, no del equipo:
+-- si cambia de equipo o regresa otra temporada, conserva su folio y su historial. Cada credencial impresa lleva su versión: al reponerla sube
+-- y la anterior deja de servir (su código cambia). El prefijo lo ajusta la liga (settings.card.prefix); si no, salen las iniciales de su nombre.
+alter table public.league_players add column if not exists folio int;
+alter table public.player_registrations add column if not exists card_v int not null default 1;
+create or replace function public.lp_folio() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if new.folio is null then
+    perform pg_advisory_xact_lock(hashtext('folio:' || new.league_id));
+    select coalesce(max(folio), 0) + 1 into new.folio from league_players where league_id = new.league_id;
+  end if;
+  return new;
+end $$;
+drop trigger if exists lp_folio on public.league_players;
+create trigger lp_folio before insert on public.league_players for each row execute function public.lp_folio();
+-- Los que ya estaban: en el orden en que entraron a la liga.
+update league_players lp set folio = n.f from (select id, coalesce((select max(z.folio) from league_players z where z.league_id = x.league_id), 0) + row_number() over (partition by league_id order by created_at, id) as f from league_players x where folio is null) n where n.id = lp.id;
+create unique index if not exists lp_folio_unico on public.league_players (league_id, folio);
+create or replace function public.lp_folio_fijo() returns trigger language plpgsql as $$ begin new.folio := old.folio; return new; end $$;
+drop trigger if exists lp_folio_fijo on public.league_players;
+create trigger lp_folio_fijo before update of folio on public.league_players for each row when (old.folio is not null) execute function public.lp_folio_fijo();
+revoke all on function public.lp_folio(), public.lp_folio_fijo() from public, anon, authenticated;
+
+create or replace function public.card_prefix(l text) returns text language sql stable security definer set search_path = public as $$
+  select nullif(upper(regexp_replace(coalesce(settings->'card'->>'prefix', ''), '[^A-Za-z0-9]', '', 'g')), '') from leagues where id = l $$;
+create or replace function public.set_card_prefix(l text, p text) returns void
+language plpgsql security definer set search_path = public as $$
+declare x text := upper(regexp_replace(coalesce(p, ''), '[^A-Za-z0-9]', '', 'g'));
+begin
+  if not is_league_admin(l, 'settings') then raise exception 'Sin permiso'; end if;
+  if length(x) > 4 then raise exception 'El prefijo lleva de 1 a 4 letras o números'; end if;
+  update leagues set settings = jsonb_set(coalesce(settings, '{}'), '{card}', coalesce(settings->'card', '{}') || jsonb_build_object('prefix', nullif(x, ''))) where id = l;
+  perform log_action(l, 'card.prefix', jsonb_build_object('prefix', nullif(x, '')));
+end $$;
+
+-- Reponer la credencial: código nuevo y una versión más.
+create or replace function public.renew_card(l text, rid uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not is_league_admin(l, 'registration') then raise exception 'Sin permiso'; end if;
+  update player_registrations set token = substr(md5(gen_random_uuid()::text || gen_random_uuid()::text), 1, 20), card_v = card_v + 1 where id = rid and league_id = l and status = 'active';
+  if not found then raise exception 'Registro no encontrado'; end if;
+  perform log_action(l, 'card.renew', jsonb_build_object('registration', rid));
+end $$;
+
+-- Lo mismo de antes en la cancha, ahora con su folio y la versión de la credencial.
+create or replace function public.check_card(p_token text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare r player_registrations; pl league_players; tt tournament_teams; tn tournaments; tk text := lower(regexp_replace(left(coalesce(p_token, ''), 60), '[^A-Za-z0-9]', '', 'g'));
+begin
+  if auth.uid() is null then return jsonb_build_object('error', 'login'); end if;
+  if not rate_ok('gate', auth.uid()::text, 200, 600) then return jsonb_build_object('error', 'rate'); end if;
+  select * into r from player_registrations where token = tk;
+  if r.id is null then return jsonb_build_object('error', case when exists (select 1 from league_admins where user_id = auth.uid() and status = 'active' and (role = 'owner' or perms && array['*','gate','registration'])) then 'invalid' else 'perm' end); end if;
+  if not (is_league_admin(r.league_id, 'gate') or is_league_admin(r.league_id, 'registration')) then return jsonb_build_object('error', 'perm'); end if;
+  select * into pl from league_players where id = r.player_id; select * into tt from tournament_teams where id = r.team_id; select * into tn from tournaments where id = r.tournament_id;
+  insert into gate_looks (user_id, player_id, league_id) values (auth.uid(), pl.id, r.league_id);
+  if random() < 0.02 then delete from gate_looks where at < now() - interval '90 days'; end if;
+  return jsonb_build_object('league_id', r.league_id, 'league', (select name from leagues where id = r.league_id), 'name', pl.name, 'photo_path', pl.photo_path, 'number', r.number, 'team', tt.name, 'tournament', tn.name, 'season', tn.season,
+    'checked', pl.id_checked_at is not null, 'folio', pl.folio, 'card_v', r.card_v, 'prefix', card_prefix(r.league_id)) || player_status(r, next_match(r.team_id));
+end $$;
+
+-- Las credenciales que ve el equipo, con su folio y su versión.
+create or replace function public.team_credentials(c text, t text) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare adm boolean := is_admin(c, t); yo text := my_player(c, t);
+begin
+  if not coalesce(adm, false) and not coalesce(is_member(c, t), false) then raise exception 'Sin permiso'; end if;
+  return coalesce((select jsonb_agg(jsonb_build_object('id', tt.id, 'team', tt.name, 'tournament', tn.name, 'season', tn.season, 'league', lg.name, 'prefix', card_prefix(lg.id),
+      'color', lg.settings->'brand'->>'color', 'logo_path', lg.settings->'brand'->>'logo_path',
+      'count', (select count(*) from player_registrations pr where pr.team_id = tt.id and pr.status = 'active'),
+      'players', coalesce((select jsonb_agg(jsonb_build_object('id', pr.id, 'name', lp.name, 'number', pr.number, 'member_player', rl.member_player, 'folio', lp.folio, 'card_v', pr.card_v,
+          'photo', case when lp.photo_new is not null then 'review' when lp.photo_path is null then 'none' else lp.photo_src end) order by pr.number nulls last, lp.norm)
+        from player_registrations pr join league_players lp on lp.id = pr.player_id
+        left join roster_links rl on rl.league_id = pr.league_id and rl.player_id = lp.id and rl.club_id = c and rl.team_id = t
+        where pr.team_id = tt.id and pr.status = 'active' and (coalesce(adm, false) or rl.member_player = yo)), '[]')) order by tn.created_at desc)
+    from league_teams lt join tournament_teams tt on tt.link_id = lt.id and tt.status = 'active' join tournaments tn on tn.id = tt.tournament_id and tn.status <> 'finished' join leagues lg on lg.id = lt.league_id
+    where lt.club_id = c and lt.team_id = t and lt.status = 'approved' and league_feature(lt.league_id, 'registration')), '[]');
+end $$;
+revoke all on function public.card_prefix(text) from public, anon, authenticated;
+grant execute on function public.set_card_prefix(text,text) to authenticated;
+grant execute on function public.card_prefix(text) to authenticated;
+
 -- =====================================================================================================
+-- ---- 10. Foto original junto a la de fondo quitado ----
+-- La cámara quita el fondo en el celular; la foto tal como se tomó se sube junto, en la misma carpeta y con «-original» en el nombre.
+-- Se guarda solo mientras siga siendo la de la credencial: si la foto cambia, se olvida.
+alter table league_players add column if not exists photo_orig text check (photo_orig is null or length(photo_orig) <= 300);
+create or replace function public.lp_foto_orig() returns trigger
+language plpgsql set search_path = public as $$
+begin
+  if new.photo_path is distinct from old.photo_path and new.photo_orig is not distinct from old.photo_orig then new.photo_orig := null; end if;
+  return new;
+end $$;
+revoke all on function public.lp_foto_orig() from public, anon, authenticated;
+drop trigger if exists lp_foto_orig on league_players;
+create trigger lp_foto_orig before update on league_players for each row execute function lp_foto_orig();
+
+create or replace function public.member_can_photo(p text) returns boolean
+language plpgsql stable security definer set search_path = public as $$
+declare f text[] := string_to_array(coalesce(p, ''), '/');
+begin
+  return p ~ '^[a-z0-9-]{1,45}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/jugador-[0-9]{1,15}(-original)?\.jpg$' and league_feature(f[1], 'registration')
+    and exists (select 1 from roster_links rl where rl.league_id = f[1] and rl.player_id::text = f[2] and can_photo(rl.club_id, rl.team_id, rl.member_player));
+end $$;
+revoke all on function public.member_can_photo(text) from public, anon;
+grant execute on function public.member_can_photo(text) to authenticated;
+
+create or replace function public.keep_photo_orig(l text, p_path text) returns boolean
+language plpgsql security definer set search_path = public as $$
+declare pl league_players; o text := regexp_replace(coalesce(p_path, ''), '\.jpg$', '-original.jpg');
+begin
+  if p_path is null or p_path !~ ('^' || l || '/[0-9a-f-]{36}/[A-Za-z0-9._-]{1,80}\.jpg$') or p_path like '%-original.jpg' then raise exception 'Datos no válidos'; end if;
+  select * into pl from league_players where league_id = l and photo_path = p_path and status <> 'merged' for update;
+  if pl.id is null then return false; end if;
+  if not (is_league_admin(l, 'registration') or exists (select 1 from roster_links rl where rl.league_id = l and rl.player_id = pl.id and can_photo(rl.club_id, rl.team_id, rl.member_player))) then raise exception 'Sin permiso'; end if;
+  if not exists (select 1 from storage.objects s where s.bucket_id = 'player-photos' and s.name = o) then return false; end if;
+  update league_players set photo_orig = o where id = pl.id;
+  return true;
+end $$;
+revoke all on function public.keep_photo_orig(text,text) from public, anon;
+grant execute on function public.keep_photo_orig(text,text) to authenticated;
+
+-- ---- 11. Mesa del día de partido: el encargado escanea cada credencial y la asistencia queda sola ----
+-- Los árbitros no escanean: lo hace el encargado de la liga (o quien tenga el permiso «Cancha») en la mesa. Cada credencial válida que
+-- escanea para ese partido queda como presente; al capturar el resultado, los presentes salen ya marcados en «¿Quién jugó?».
+create table if not exists public.match_checkins (
+  match_id uuid not null references public.league_matches(id) on delete cascade,
+  player_id uuid not null references public.league_players(id),
+  team_id uuid not null references public.tournament_teams(id),
+  league_id text not null references public.leagues(id) on delete cascade,
+  card_v int, can text check (can in ('yes','check')), by_user uuid default auth.uid(), at timestamptz not null default now(),
+  primary key (match_id, player_id)
+);
+create index if not exists mc_league on public.match_checkins (league_id, at desc);
+alter table public.match_checkins enable row level security;
+revoke all on public.match_checkins from anon, authenticated;
+
+-- Los partidos de hoy (y de ayer y mañana, por si la hora cambió) para elegir en la mesa. Si no hay, los próximos por jugar (soon).
+create or replace function public.gate_matches(l text) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare hoy jsonb;
+begin
+  if not (is_league_admin(l, 'gate') or is_league_admin(l, 'results')) then raise exception 'Sin permiso'; end if;
+  select coalesce(jsonb_agg(x order by x->>'starts_at'), '[]') into hoy from (select jsonb_build_object('id', m.id, 'starts_at', m.starts_at, 'venue', m.venue, 'round', m.round, 'status', m.status, 'tournament', tn.name,
+      'home_id', m.home_id, 'home', h.name, 'away_id', m.away_id, 'away', a.name, 'checked', (select count(*) from match_checkins c where c.match_id = m.id)) x
+    from league_matches m join tournaments tn on tn.id = m.tournament_id join tournament_teams h on h.id = m.home_id join tournament_teams a on a.id = m.away_id
+    where m.league_id = l and tn.status <> 'finished' and m.starts_at between now() - interval '36 hours' and now() + interval '36 hours') q;
+  if jsonb_array_length(hoy) > 0 then return hoy; end if;
+  return coalesce((select jsonb_agg(x) from (select jsonb_build_object('id', m.id, 'starts_at', m.starts_at, 'venue', m.venue, 'round', m.round, 'status', m.status, 'tournament', tn.name, 'soon', true,
+      'home_id', m.home_id, 'home', h.name, 'away_id', m.away_id, 'away', a.name, 'checked', (select count(*) from match_checkins c where c.match_id = m.id)) x
+    from league_matches m join tournaments tn on tn.id = m.tournament_id join tournament_teams h on h.id = m.home_id join tournament_teams a on a.id = m.away_id
+    where m.league_id = l and tn.status <> 'finished' and m.status = 'scheduled' and (m.starts_at is null or m.starts_at > now()) order by m.starts_at nulls last limit 6) q), '[]');
+end $$;
+
+-- Escanear en la mesa: dice si puede jugar ESE partido y, si puede (o es por revisar), lo deja presente. Rojo nunca queda presente.
+create or replace function public.gate_checkin(l text, mid uuid, p_token text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare m league_matches; r player_registrations; pl league_players; v jsonb; tk text := lower(regexp_replace(left(coalesce(p_token, ''), 60), '[^A-Za-z0-9]', '', 'g')); ya boolean;
+begin
+  if not is_league_admin(l, 'gate') then raise exception 'Sin permiso'; end if;
+  if not rate_ok('gate', auth.uid()::text, 200, 600) then return jsonb_build_object('error', 'rate'); end if;
+  select * into m from league_matches where id = mid and league_id = l; if m.id is null then raise exception 'Partido no encontrado'; end if;
+  select * into r from player_registrations where token = tk and league_id = l;
+  if r.id is null then return jsonb_build_object('error', 'invalid'); end if;
+  select * into pl from league_players where id = r.player_id;
+  insert into gate_looks (user_id, player_id, league_id) values (auth.uid(), pl.id, l);
+  v := jsonb_build_object('name', pl.name, 'photo_path', pl.photo_path, 'number', r.number, 'team', (select name from tournament_teams where id = r.team_id), 'team_id', r.team_id,
+    'player_id', pl.id, 'checked', pl.id_checked_at is not null, 'folio', pl.folio, 'card_v', r.card_v, 'prefix', card_prefix(l), 'league', (select name from leagues where id = l));
+  if r.team_id not in (m.home_id, m.away_id) then   -- su folio es de por vida: si trae la credencial de otro torneo, se busca su registro en este partido
+    select * into r from player_registrations x where x.player_id = pl.id and x.league_id = l and x.status in ('active','pending') and x.team_id in (m.home_id, m.away_id) order by (x.status = 'active') desc, x.created_at desc limit 1;
+    if r.id is null then return v || jsonb_build_object('can', 'no', 'why', '["otro_partido"]'::jsonb, 'present', false); end if;
+    v := v || jsonb_build_object('number', r.number, 'team', (select name from tournament_teams where id = r.team_id), 'team_id', r.team_id, 'card_v', r.card_v, 'otra_credencial', true);
+  end if;
+  v := v || player_status(r, m);
+  if v->>'can' in ('yes','check') then
+    select exists (select 1 from match_checkins where match_id = mid and player_id = pl.id) into ya;
+    insert into match_checkins (match_id, player_id, team_id, league_id, card_v, can) values (mid, pl.id, r.team_id, l, r.card_v, v->>'can')
+      on conflict (match_id, player_id) do update set can = excluded.can, at = now(), by_user = auth.uid();
+    if not ya then perform log_action(l, 'match.checkin', jsonb_build_object('match', mid, 'player', pl.id, 'team', r.team_id)); end if;
+    return v || jsonb_build_object('present', true, 'again', ya, 'count', (select count(*) from match_checkins where match_id = mid and team_id = r.team_id));
+  end if;
+  return v || jsonb_build_object('present', false);
+end $$;
+
+-- Quién está presente en el partido, para la mesa y para marcar «¿Quién jugó?».
+create or replace function public.match_checkins_list(l text, mid uuid) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not (is_league_admin(l, 'gate') or is_league_admin(l, 'results')) then raise exception 'Sin permiso'; end if;
+  return coalesce((select jsonb_agg(jsonb_build_object('player_id', c.player_id, 'team_id', c.team_id, 'name', lp.name, 'can', c.can, 'at', c.at) order by c.at)
+    from match_checkins c join league_players lp on lp.id = c.player_id where c.match_id = mid and c.league_id = l), '[]');
+end $$;
+create or replace function public.gate_undo(l text, mid uuid, pid uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not is_league_admin(l, 'gate') then raise exception 'Sin permiso'; end if;
+  delete from match_checkins where match_id = mid and player_id = pid and league_id = l;
+  if found then perform log_action(l, 'match.checkin_undo', jsonb_build_object('match', mid, 'player', pid)); end if;
+end $$;
+-- Si dos registros resultan ser la misma persona, su asistencia pasa al que se queda.
+create or replace function public.mc_unir() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.merged_into is not null and new.merged_into is distinct from old.merged_into then
+    update match_checkins c set player_id = new.merged_into where c.player_id = new.id and not exists (select 1 from match_checkins d where d.match_id = c.match_id and d.player_id = new.merged_into);
+    delete from match_checkins where player_id = new.id;
+  end if;
+  return new;
+end $$;
+revoke all on function public.mc_unir() from public, anon, authenticated;
+drop trigger if exists mc_unir on league_players;
+create trigger mc_unir after update of merged_into on league_players for each row execute function mc_unir();
+revoke all on function public.gate_matches(text), public.gate_checkin(text,uuid,text), public.match_checkins_list(text,uuid), public.gate_undo(text,uuid,uuid) from public, anon;
+grant execute on function public.gate_matches(text), public.gate_checkin(text,uuid,text), public.match_checkins_list(text,uuid), public.gate_undo(text,uuid,uuid) to authenticated;
+
+-- ---- 12. Credenciales impresas ----
+-- Qué versión de cada credencial ya se imprimió y cuándo. Por imprimir: nunca impresa, o se repuso después (su versión subió).
+alter table player_registrations add column if not exists printed_v int, add column if not exists printed_at timestamptz;
+create or replace function public.mark_printed(l text, ids jsonb) returns int
+language plpgsql security definer set search_path = public as $$
+declare n int;
+begin
+  if not is_league_admin(l, 'registration') then raise exception 'Sin permiso'; end if;
+  if jsonb_typeof(ids) <> 'array' or jsonb_array_length(ids) > 500 or exists (select 1 from jsonb_array_elements_text(ids) x where x !~ '^[0-9a-f-]{36}$') then raise exception 'Datos no válidos'; end if;
+  update player_registrations set printed_v = coalesce(card_v, 1), printed_at = now() where league_id = l and status = 'active' and id in (select x::uuid from jsonb_array_elements_text(ids) x);
+  get diagnostics n = row_count;
+  perform log_action(l, 'card.print', jsonb_build_object('count', n));
+  return n;
+end $$;
+revoke all on function public.mark_printed(text,jsonb) from public, anon;
+grant execute on function public.mark_printed(text,jsonb) to authenticated;
+
 -- Endurecimiento: los visitantes sin cuenta (anon) solo pueden ejecutar las funciones públicas de abajo.
 -- (En Postgres toda función nueva es ejecutable por PUBLIC y Supabase además la abre a anon; cada función ya valida
 -- permisos por dentro, esto cierra la puerta antes de llegar.) Quien ya podía ejecutarlas con sesión (authenticated) sigue pudiendo;
