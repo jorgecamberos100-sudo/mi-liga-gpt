@@ -43,9 +43,11 @@ export async function render(ctx) {
   const needs = (p) => [S.rules.photo === "required" && !p.photo_path && "foto", S.rules.doc === "required" && !p.doc_norm && "documento"].filter(Boolean);
 
   const dupCard = await dup.tarjeta(ctx, S), veces = {}; reg.players.forEach((p) => { veces[p.norm] = (veces[p.norm] || 0) + 1; });   // los que se llaman igual llevan su fecha a la vista
-  const pendCard = dupCard + (pend.length ? card("Por revisar", pend.map((r) => { const p = byP.get(r.player_id) || {}; const miss = needs(p);
-    return row(p.name, `${tname(r.team_id)} · ${VIA[r.via]} · ${dshort(r.created_at)}${r.consent && r.consent.minor ? " · Menor, autoriza: " + (r.consent.guardian_name || "tutor") : ""}${miss.length ? " · Falta: " + miss.join(" y ") : ""}`,
-      dup.aviso(r.player_id) + btn("Aprobar", `data-la="approve" data-id="${esc(r.id)}"`) + btn("Rechazar", `data-la="reject" data-id="${esc(r.id)}"`, "ghost")); }).join("")) : "");
+  const pendCard = dupCard + (pend.length ? card("Por revisar", `<p class="hint">Compara la foto con su identificación y aprueba con un toque. Hasta que la apruebes, su credencial no vale ni se puede imprimir.</p>` + pend.map((r) => { const p = byP.get(r.player_id) || {}; const miss = needs(p);
+    // Con su foto en grande y la revisión de su identificación a la mano: se aprueba o se rechaza con un toque. Solo la aprobada vale y se imprime.
+    const ph = photos.get(p.id);
+    return `<div class="cl-row static pl pend"><span class="pl-ph gr">${ph ? `<img src="${esc(ph)}" alt="Foto de ${esc(p.name)}">` : "·"}</span><span><b>${esc(p.name)}</b><small>${esc([fo(p), tname(r.team_id), VIA[r.via], dshort(r.created_at)].filter(Boolean).join(" · "))}${r.consent && r.consent.minor ? " · Menor, autoriza: " + esc(r.consent.guardian_name || "tutor") : ""}${miss.length ? " · Falta: " + esc(miss.join(" y ")) : ""}</small></span>
+      <span class="acts">${ph ? "" : chip("Sin foto", "due")}${marca(p)}${dup.aviso(r.player_id)}${btn("Aprobar", `data-la="approve" data-id="${esc(r.id)}"`)}${btn("Rechazar", `data-la="reject" data-id="${esc(r.id)}"`, "ghost")}</span></div>`; }).join("")) : "");
 
   const act = new Set(reg.regs.filter((r) => r.status === "active").map((r) => r.player_id)).size;
   const top = card("Registro de jugadores", `<p><b>${reg.players.length}</b> en el padrón, cada uno con su folio de por vida · <b>${act}</b> activos en equipos${pend.length ? ` · <b>${pend.length}</b> por revisar` : ""}</p>
