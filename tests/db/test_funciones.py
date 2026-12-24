@@ -78,6 +78,37 @@ try:
     check("van en el respaldo", len(js("ana", f"select export_league('{L}')")["tables"]["league_docs"]) == 1)
 
     # -- 3. liguilla
+    print("Liguilla de una liga")
+    Q, H = torneo("Liguilla", "Uno", "Dos", "Tres", "Cuatro"); col = lambda m, c="stage,ko_round,ko_slot,ko_leg": val("srv", f"select concat_ws('|',{c}) from league_matches where id='{m}'")
+    par = lambda a, b, r, **k: dict(home=H[a], away=H[b], round=r, stage="knockout", **k); crea = lambda *ms, t=Q: q("ana", f"select league_create_matches('{L}','{t}','{json.dumps(list(ms))}')")
+    id_ = lambda r, a, t=Q: val("srv", f"select id from league_matches where tournament_id='{t}' and round='{r}' and '{a}' in (home_id, away_id) and status<>'canceled'")
+    fases = {"Jornada 5": "", "J3": "", "Dieciseisavos": "1", "Octavos de final": "2", "Cuartos, ida": "3", "Semifinal": "4", "Tercer lugar": "5", "Gran final": "6", "Final de consolación": "0", "Liguilla": "0", "": ""}
+    check("la fase sale del nombre de la jornada", all(val("srv", f"select ko_phase('{k}')") == v for k, v in fases.items()), {k: val("srv", f"select ko_phase('{k}')") for k in fases})
+    j = partido(Q, H["Uno"], H["Dos"], "Jornada 1", "2026-03-01T18:00:00Z"); check("jornada normal cuenta para la tabla", col(j, "stage") == "league")
+    s = partido(Q, H["Uno"], H["Dos"], "Semifinal", "2026-03-08T18:00:00Z"); check("si dice Semifinal no cuenta para la tabla", col(s) == "knockout|4", col(s))
+    ed = lambda m, r, **k: q("ana", f"select league_save_match('{L}','{J(id=m, round=r, **k)}')"); ed(s, "Jornada 2"); check("al cambiarle la jornada vuelve a contar", col(s) == "league"); ed(s, "Final, vuelta", home=H["Tres"]); check("y al regresar, entra a su fase con su pierna y sus equipos", col(s) == "knockout|6|2" and col(s, "home_id") == H["Tres"], col(s)); val("ana", f"select league_delete_match('{L}','{s}')")
+    check("una fase que no existe se rechaza", not crea(par("Uno", "Dos", "Jornada 9"))[0] and not crea(par("Uno", "Dos", "Final", ko_leg=3))[0] and not crea(par("Uno", "Dos", "Final", ko_slot=99))[0])
+    ok, o = crea(par("Cuatro", "Uno", "Semifinal, ida", ko_slot=1, ko_leg=1, home_seed=4, away_seed=1, starts_at="2026-04-01T18:00:00Z"), par("Uno", "Cuatro", "Semifinal, vuelta", ko_slot=1, ko_leg=2, home_seed=1, away_seed=4, starts_at="2026-04-08T18:00:00Z"), par("Tres", "Dos", "Semifinal, ida", ko_slot=2, ko_leg=1, home_seed=3, away_seed=2, starts_at="2026-04-01T20:00:00Z"), par("Dos", "Tres", "Semifinal, vuelta", ko_slot=2, ko_leg=2, home_seed=2, away_seed=3, starts_at="2026-04-08T20:00:00Z")); check("se arman ida y vuelta en la misma llave", ok and o == "4", o)
+    check("la llave no se repite", "lm_ko_slot" in crea(par("Uno", "Dos", "Semifinal, ida b", ko_slot=1, ko_leg=1))[1])
+    i1, v1, i2, v2 = id_("Semifinal, ida", H["Uno"]), id_("Semifinal, vuelta", H["Uno"]), id_("Semifinal, ida", H["Dos"]), id_("Semifinal, vuelta", H["Dos"]); gana = lambda m: val("srv", f"select ko_tie_winner(m) from league_matches m where id='{m}'")
+    ok, o = captura(i1, 1, 1); check("la ida puede quedar empatada, y sin penales", ok and col(i1, "home_pens") == "" and gana(i1) == "", o); marca(i1, 2, 1, pens=(4, 3)); check("si mandan penales en la ida, no se guardan", col(i1, "home_pens") == "")
+    ok, o = captura(v1, 1, 0); check("global empatado: pide penales aunque el partido no haya empatado", not ok and "global" in o, o); marca(v1, 1, 0, pens=(5, 4)); check("pasa el que ganó los penales", gana(v1) == H["Uno"] and gana(i1) == H["Uno"])
+    marca(v1, 2, 2, pens=(9, 8)); check("si el global no empata, los penales no cuentan aunque la vuelta empate", gana(v1) == H["Cuatro"] and col(v1, "home_pens") == ""); marca(v1, 3, 0)
+    marca(i2, 0, 0); marca(v2, 1, 1, pens=(2, 3)); check("la otra llave se define en penales", gana(v2) == H["Tres"])
+    crea(par("Uno", "Tres", "Final", ko_slot=1, home_seed=1, away_seed=3), par("Dos", "Cuatro", "Tercer lugar", ko_slot=1)); f = id_("Final", H["Uno"])
+    ok, o = captura(v1, 4, 0); check("con la final armada se puede corregir el marcador si pasa el mismo", ok, o); ok, o = captura(v1, 0, 2); check("pero no si cambia quién pasa", not ok and "siguiente ronda" in o and col(v1, "home_goals,away_goals") == "4|0", o)
+    check("ni borrar el resultado", not q("ana", f"select clear_result('{L}','{i1}')")[0]); ok, o = captura(f, 1, 1); check("final a un partido empatada se guarda sin campeón", ok and gana(f) == "", o); marca(f, 1, 1, pens=(3, 1)); check("con penales ya hay campeón", gana(f) == H["Uno"])
+    reglas(Q, ko_tie="seed"); marca(f, 1, 1); check("si la liga dice que pasa el mejor de la tabla, no pide penales", gana(f) == H["Uno"] and col(f, "home_pens") == "")
+    w = partido(Q, H["Uno"], H["Dos"], "Consolación", "2026-04-20T18:00:00Z"); check("consolación: puede empatar y no arma llaves", captura(w, 2, 2)[0] and col(w, "stage,ko_round") == "knockout")
+    ms = pub(Q)["matches"]; check("la página recibe la fase, la pierna y el lugar", all(k in ms[0] for k in ("ko_leg", "home_seed", "away_seed")))
+    p1, p2 = alta(H["Uno"], "Ana Juega", 1), alta(H["Uno"], "Eva Casi", 2); marca(j, 1, 0); q("ana", f"select set_match_players('{L}','{j}','{H['Uno']}','{json.dumps([p1])}')"); q("ana", f"select set_match_players('{L}','{f}','{H['Uno']}','{json.dumps([p1, p2])}')")
+    check("los partidos de liguilla no suman para el mínimo", {x["name"]: x["n"] for x in js("ana", f"select tournament_games('{L}','{Q}')")} == {"Ana Juega": 1, "Eva Casi": 0} and not q("fin", f"select tournament_games('{L}','{Q}')")[0])
+
+    FC, W = torneo("Cargada", "Sinpot X", "MAV X")      # como entra al cargar una liga: ronda 1 para la ida, 2 para la vuelta, y la ida sin llave
+    ins = lambda r, h, a, n, sl, st, g: val("srv", f"insert into league_matches (tournament_id,league_id,round,home_id,away_id,status,home_goals,away_goals,stage,ko_round,ko_slot) values ('{FC}','{L}','{r}','{W[h]}','{W[a]}','{st}',{g},'knockout',{n},{sl}) returning id").split("\n")[0]
+    ins("Cuartos, ida", "Sinpot X", "MAV X", 1, "null", "played", "2,2"); vc = ins("Cuartos, vuelta", "Sinpot X", "MAV X", 2, 4, "scheduled", "null,null")
+    check("la ida y la vuelta cargadas quedan en el mismo cruce", val("srv", f"select string_agg(ko_round||'/'||ko_leg, ' ' order by ko_leg) from league_matches where tournament_id='{FC}'") == "3/1 3/2")
+    ok, o = captura(vc, 1, 1); check("y el global empatado pide penales", not ok and "global" in o, o); check("con penales se sabe quién pasó", captura(vc, 1, 1, pens=(3, 4))[0] and val("srv", f"select ko_tie_winner(m) from league_matches m where id='{vc}'") == W["MAV X"])
     # -- 4. lo oficial del equipo
 
     # -- 6. semáforo
