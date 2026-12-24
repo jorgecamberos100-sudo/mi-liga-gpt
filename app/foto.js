@@ -36,18 +36,19 @@ export async function unir(c, t, pid, fd) {
 }
 
 // Manda la foto a las credenciales. Sin foto nueva, manda la que ya estaba en su perfil a las que todavía no tienen.
-export async function mandar(c, t, pid, ligas, nueva, actual) {
+export async function mandar(c, t, pid, ligas, nueva, actual, original) {
   const van = ligas.filter((l) => l.linked && (nueva || l.recien || l.photo === "none")); if (!van.length) return "";
   let blob = nueva; if (!blob) { if (!/^(https:|data:image\/)/.test(actual || "")) return ""; try { blob = await (await fetch(actual)).blob(); } catch (e) { return ""; } }
   try {
-    const r = []; for (const l of van) r.push(await api.sharePhoto(c, t, pid, l.league_id, l.player_id, blob));
+    const r = []; for (const l of van) r.push(await api.sharePhoto(c, t, pid, l.league_id, l.player_id, blob, nueva && original));
     return r.includes("review") ? "Foto guardada en tu tarjeta. La liga revisará la nueva para tu credencial." : "Foto guardada en tu tarjeta y en tu credencial";
   } catch (e) { console.error(friendly(e), e); return FALLO; }
 }
 
 // El administrador del equipo registra a un jugador en la liga y dice quién es: su foto se va con el registro.
-export async function conRegistro(c, t, rid, pid) {
+// Si la tomó en ese momento con la cámara (nueva), se va esa, con su original.
+export async function conRegistro(c, t, rid, pid, nueva, original) {
   await api.delegateLink(c, t, rid, pid);
   const [ligas, perfiles] = await Promise.all([api.photoRosters(c, t, pid), api.profiles(c)]), p = perfiles.find((x) => x.player_id === pid);
-  await mandar(c, t, pid, ligas, null, p && p.photo_url);
+  return mandar(c, t, pid, ligas, nueva || null, p && p.photo_url, original);
 }

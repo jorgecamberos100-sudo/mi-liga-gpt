@@ -1,4 +1,4 @@
-# Las credenciales: cada quien encuentra la suya, se gira y se voltea en la vitrina, y solo la liga las imprime.
+# Las credenciales: cada quien encuentra la suya, ve el frente y la vuelta en la vitrina (sin giros), y solo la liga las imprime.
 import asyncio, sys
 from lib import *
 
@@ -8,19 +8,20 @@ async def main():
         await pg.evaluate(f"""(() => {{ const d = JSON.parse(localStorage.getItem("demo-db")); d.session = "sr-u-{rol}"; localStorage.setItem("demo-db", JSON.stringify(d)); }})()""")
         await pg.goto(R + "?modo=app#/w/inicio"); await pg.wait_for_selector(".ap-n a"); await pg.goto(R + "?modo=app#" + ruta); await pg.reload(); await pg.wait_for_timeout(1800)
     txt = lambda s: pg.inner_text(s)
-    cara = lambda: pg.evaluate("(() => { const m = /rotateY\\((-?[\\d.]+)deg/.exec(document.querySelector('.vt-g').style.transform); return Math.cos(+m[1] * Math.PI / 180) > 0 ? 'frente' : 'vuelta'; })()")
+    cara = lambda: pg.evaluate("document.querySelector('.vt-g').dataset.cara")
     await pg.goto(R + "?modo=app#/w/inicio"); await pg.wait_for_selector(".ap-n a"); await pg.wait_for_function("(JSON.parse(localStorage.getItem('demo-db') || '{}').rlk || []).length > 0"); L = await pg.evaluate("JSON.parse(localStorage.getItem('demo-db')).leagues[0].id")
     # --- el jugador
     await entra("jugador", "/muestra/principal/inicio"); await pg.wait_for_selector(".mis-cr")
     check("el jugador encuentra su credencial en su inicio", "tu credencial" in (await txt(".mis-cr h2")).lower() and "Verla en grande" in await txt(".mis-cr"))
     check("la miniatura sí se pinta", await pg.evaluate("getComputedStyle(document.querySelector('.mis-cr .cr-mini')).visibility") == "visible")
-    await pg.click(".mis-cr .btn"); await pg.wait_for_selector("#vitrina .cr-f"); await pg.wait_for_timeout(2200)
+    await pg.click(".mis-cr .btn"); await pg.wait_for_selector("#vitrina .cr-f"); await pg.wait_for_timeout(600)
     check("se abre la suya, de frente", "gabo" in (await txt("#vitrina h2")).lower() and await cara() == "frente")
     check("el jugador la ve pero no la imprime", await pg.locator("#vitrina [data-vt=una], #vitrina [data-vt=todas]").count() == 0)
-    await pg.click("#vitrina [data-vt=voltear]"); await pg.wait_for_timeout(1800); check("se voltea", await cara() == "vuelta")
+    check("no gira ni se mueve: sin 3D", await pg.evaluate("!document.querySelector('#vitrina [style*=rotate], #vitrina .vt-fl, #vitrina .cr-ho')"))
+    await pg.click("#vitrina [data-vt=voltear]"); await pg.wait_for_timeout(200); check("Ver vuelta enseña la vuelta al instante", await cara() == "vuelta" and await pg.is_visible("#vitrina .cr-t") and not await pg.is_visible("#vitrina .cr-f"))
     h = await pg.evaluate("document.querySelector('.vt-g').innerHTML"); check("no lleva fecha de nacimiento ni documento", "1998" not in h and "nacimiento" not in h.lower() and "documento" not in h.lower())
     check("atrás lleva el folio y el lugar del código, sin un código falso", "A700-0000" in h and await pg.locator("#vitrina .cr-co:not(.si)").count() == 1)
-    await pg.click("#vitrina [data-vt=ir][data-v='1']"); await pg.wait_for_timeout(1800); check("sigue la del equipo; las de sus compañeros no", "equipo de muestra" in (await txt("#vitrina h2")).lower() and "2 de 2" in await txt("#vitrina .vt-h p"))
+    await pg.click("#vitrina [data-vt=ir][data-v='1']"); await pg.wait_for_timeout(300); check("sigue la del equipo; las de sus compañeros no", "equipo de muestra" in (await txt("#vitrina h2")).lower() and "2 de 2" in await txt("#vitrina .vt-h p"))
     await pg.click("#vitrina [data-vt=x]"); check("se cierra", await pg.locator("#vitrina").count() == 0)
     # --- el administrador del equipo
     await entra("admin", "/muestra/principal/plantel"); await pg.wait_for_selector(".mis-cr"); await pg.click(".mis-cr [data-cr=todas].btn"); await pg.wait_for_selector("#vitrina .cr-f")

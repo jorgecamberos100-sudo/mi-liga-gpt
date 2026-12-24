@@ -6,6 +6,8 @@ import { archivo, slug, SEMBRADO } from "./datos.js";
 import { LIGA, ZONA, MUESTRA } from "../config.js";
 import { sembrarHistorial } from "./semilla-historial.js";
 import { semana } from "./jornadas-muestra.js";
+// Retratos realistas de jugadores inventados (no son personas reales), a la medida de la pantalla; para imprimir, el mismo nombre con -hd.
+export const FOTO = (k) => new URL(`../../data/clubs/muestra/fotos/${{ p1: "andres", p7: "gabo", p11: "luis" }[k] || k}.webp`, import.meta.url).href;
 
 const K = "demo-db", EQ = { club_id: "muestra", team_id: "principal" };
 export const ACCESOS = {
@@ -20,7 +22,7 @@ let sembrado = false; // ya se revisó en esta visita: no volver a leer toda la 
 export async function sembrar() {
   if (mode !== "demo" || !MUESTRA || sembrado) return;
   const L = await archivo(), d = leer();
-  const VERSION = L.version + "+foto+historial+oficial+j5+cuenta+plantel+cred18+" + semana(); if (d.semilla === VERSION) { sembrado = true; return; } // cada semana se vuelve a sembrar, con las jornadas al día
+  const VERSION = L.version + "+foto+historial+oficial+j5+cuenta+plantel+cred18+fotos+" + semana(); if (d.semilla === VERSION) { sembrado = true; return; } // cada semana se vuelve a sembrar, con las jornadas al día
   const no = (k, f) => { d[k] = (d[k] || []).filter((x) => !f(x)); }, sr = (v) => String(v || "").startsWith(SEMBRADO), ya = new Date().toISOString();
   no("users", (x) => sr(x.id)); no("accounts", (x) => sr(x.user_id)); no("members", (x) => sr(x.user_id)); no("ladmins", (x) => x.league_id === L.id && sr(x.user_id));
   no("subs", (x) => x.subject_id === L.id); no("tourn", (x) => sr(x.id)); no("ttems", (x) => sr(x.tournament_id));
@@ -42,7 +44,8 @@ export async function sembrar() {
   d.tourn.push({ id: TM, league_id: L.id, status: "published", conf: { private: true }, created_at: ya, updated_at: ya, name: "Torneo de muestra", season: L.temporada, category: null, modality: 11, day: null, shift: null, fee: null, fee_note: null, rules: null, pts_win: 3, pts_draw: 1, pts_loss: 0, tiebreakers: ["dg", "gf", "h2h", "fairplay"], format: "league", groups: 0, advance: 2 });
   d.ttems.push({ base: null, id: TM + "-eq", tournament_id: TM, league_id: L.id, name: "Equipo de muestra", link_id: SEMBRADO + "lt", contact: null, status: "active", created_at: ya });
   [[1, "p1", "Andrés Muestra", "andres muestra", 1, "1994-04-12"], [7, "p7", "Gabo Muestra", "gabo muestra", 9, "1998-09-03"]].forEach(([n, mp, name, norm, number, birth_date]) => {
-    d.lplayers.push({ id: pid(n), league_id: L.id, name, norm, birth_date, doc_id: null, doc_norm: null, photo_path: null, photo_src: "league", photo_new: null, status: "active", created_at: ya, updated_at: ya });
+    // La foto que cada uno subió en su perfil del equipo (data/clubs/muestra/fotos): la misma sale en su credencial de la liga.
+    d.lplayers.push({ id: pid(n), league_id: L.id, name, norm, birth_date, doc_id: null, doc_norm: null, photo_path: `${L.id}/${pid(n)}/muestra.webp#${FOTO(mp)}`, photo_src: "player", photo_new: null, status: "active", created_at: ya, updated_at: ya });
     d.lregs.push({ id: `a${n}000000-0000-4000-8000-00000000000${n}`, league_id: L.id, player_id: pid(n), tournament_id: TM, team_id: TM + "-eq", number, status: "active", via: "office", requested_by: ACCESOS.liga.id, decided_by: ACCESOS.liga.id, decided_at: ya, note: null, consent: null, created_at: ya });
     d.rlk.push({ league_id: L.id, player_id: pid(n), ...EQ, member_player: mp });
   });

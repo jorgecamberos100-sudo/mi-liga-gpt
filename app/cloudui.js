@@ -154,7 +154,7 @@ function act(ctx, a, el) {
   if (a === "profile") return guard(() => profileSheet(ctx));
   if (a === "submit-profile") return guard(async () => {
     const f = new FormData(el), file = el.querySelector("input[type=file]").files[0];
-    const photo = file ? await shrink(file) : null;
+    const photo = file ? await shrink(file, 1000) : null;   // la misma foto va a la credencial impresa: 1000 px para que salga nítida
     const pid = ctx.live.member.player_id, ligas = await foto.unir(c, t, pid, f);   // primero la liga: si el nombre no coincide, se avisa antes de guardar
     await api.saveProfile(c, pid, { positions: f.getAll("pos"), photo });
     const r = await foto.mandar(c, t, pid, ligas, photo, (ctx.playersById[pid] || {}).photo); close(); reload(); if (photo || r) toast(r || "Foto guardada en tu tarjeta", r === foto.FALLO);

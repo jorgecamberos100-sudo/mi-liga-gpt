@@ -6,10 +6,17 @@
 // Para otra liga cambian solos los colores y el escudo (brand: { color, color2, logo }; sin logo propio, el escudo oficial de la carpeta de la liga).
 //
 // EL CÓDIGO PARA ESCANEAR: si la credencial trae c.codigo (el dibujo del código como <svg> propio o imagen https/data), se pinta en su lugar,
-// sobre blanco y a 21 mm. Mientras no lo traiga, ahí va el escudo grabado y el folio: nunca un código de adorno que parezca servir.
+// sobre blanco y a 21 mm.
+//
+// LA FOTO va en su recuadro (.cr-fw) y app/encuadre.js la acomoda sola: la cara completa, centrada, a la izquierda del escudo y arriba de las franjas. Mientras no lo traiga, ahí va el escudo grabado y el folio: nunca un código de adorno que parezca servir.
 import { esc } from "./util.js";
 import { LIGA, MARCA } from "./config.js";
 import { escudoDe } from "./reforma/escudos.js";
+import { prefijo, folio } from "./funciones/credencial.js";
+import { encuadraTodo } from "./encuadre.js";
+export { encuadraTodo };
+// En grande y en papel van las fotos de muestra a su versión nítida (el mismo nombre con -hd); en las miniaturas, la ligera.
+export const nitidas = (root) => root.querySelectorAll("img.cr-fo").forEach((im) => { const u = im.getAttribute("src") || "", h = u.replace(/(\/data\/clubs\/[\w-]+\/fotos\/[\w]+)\.webp$/, "$1-hd.webp"); if (h !== u) im.src = h; });
 
 const U = (f) => new URL(f, import.meta.url).href;
 export const ESCUDO = LIGA.carpeta ? LIGA.carpeta + "img/escudo.png" : U("../img/marca/escudo.png");
@@ -51,12 +58,13 @@ function nombre(n, entero) {
 const parche = (equipo, foto, c = "") => { const e = escudoDe(null, equipo), f = img(foto); return f ? `<img class="cr-pe ${c}" src="${esc(f)}" alt="">` : `<span class="cr-pe cr-in ${c}" style="--pf:${e.fondo};color:${e.letra}"><i>${esc(e.iniciales)}</i></span>`; };
 const micro = (liga, c) => { const s = [liga, c.season].filter(Boolean).join(" · ").toUpperCase() + " · "; return esc(s.repeat(Math.ceil(230 / s.length))); };
 
-// c: { tipo: "jugador" | "equipo", id, name, number, team, crest, tournament, season, photo, position, players, codigo, status }
+// c: { tipo: "jugador" | "equipo", id, name, number, team, crest, tournament, season, photo, position, players, codigo, status, folio, card_v, prefix }
+// folio: el del jugador en la liga, de por vida (se escribe con el prefijo de la liga: LR-00012); card_v: la versión de esta credencial. El equipo no lleva folio: va su clave.
 export function frente(c, brand, league) {
   const t = tonos(brand), id = "cr" + ++serie, eq = c.tipo === "equipo", foto = img(c.photo), oficial = esOficial(brand), logo = oficial ? ESCUDO : img(brand.logo) || ESCUDO;
   const L = oficial ? ESC : 196, X = CX - L * (oficial ? .4976 : .5), Y = CY - L * (oficial ? .3265 : .46), y0 = alt(0), y1 = alt(540);
   return `<div class="cr cr-f${eq ? " cr-eq" : ""}" style="${estilo(t)}">
-    ${eq ? `<img class="cr-ca" src="${CANCHA}" alt="">` : foto ? `<img class="cr-fo" src="${esc(foto)}" alt="">` : `<span class="cr-sf" title="Sin foto"><svg viewBox="0 0 540 660"><defs><linearGradient id="${id}s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".62"/><stop offset=".55" stop-color="#fff" stop-opacity=".2"/><stop offset="1" stop-color="#fff" stop-opacity=".06"/></linearGradient></defs><path fill="url(#${id}s)" d="M206 128c62 0 104 46 104 112 0 46-18 90-46 116v30c14 18 48 26 92 42 62 24 96 70 104 232H-62c8-162 44-208 106-232 44-16 86-24 100-42v-30c-28-26-44-70-44-116 0-66 44-112 106-112z"/></svg></span>`}
+    ${eq ? `<img class="cr-ca" src="${CANCHA}" alt="">` : foto ? `<span class="cr-fw"><img class="cr-fo" src="${esc(foto)}" alt=""></span>` : `<span class="cr-sf" title="Sin foto"><svg viewBox="0 0 540 660"><defs><linearGradient id="${id}s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".62"/><stop offset=".55" stop-color="#fff" stop-opacity=".2"/><stop offset="1" stop-color="#fff" stop-opacity=".06"/></linearGradient></defs><path fill="url(#${id}s)" transform="translate(-36 4)" d="M206 128c62 0 104 46 104 112 0 46-18 90-46 116v30c14 18 48 26 92 42 62 24 96 70 104 232H-62c8-162 44-208 106-232 44-16 86-24 100-42v-30c-28-26-44-70-44-116 0-66 44-112 106-112z"/></svg></span>`}
     <i class="cr-v1"></i>
     <svg class="cr-tz" viewBox="0 0 540 856" aria-hidden="true"><defs>
       <linearGradient id="${id}p" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" stop-color="${t.a}"/><stop offset=".62" stop-color="${t.hondo}"/><stop offset="1" stop-color="${t.noche}"/></linearGradient>
@@ -71,7 +79,7 @@ export function frente(c, brand, league) {
     ${!eq && c.number != null && c.number !== "" ? `<em class="cr-nu">${esc(c.number)}</em>` : ""}
     <div class="cr-pi">${eq ? nombre(c.team, true) : nombre(c.name)}
       <div class="cr-li"><span><b style="--n:${String(eq ? c.tournament || league : c.team || "").length}">${esc(eq ? c.tournament || league : c.team)}</b><small>${esc(eq ? league : c.tournament || "")}</small></span>${eq ? "" : parche(c.team, c.crest)}</div></div>
-    <i class="cr-ho"></i><i class="cr-br"></i></div>`;
+    <i class="cr-br"></i></div>`;
 }
 
 export function vuelta(c, brand, league) {
@@ -86,10 +94,10 @@ export function vuelta(c, brand, league) {
       ${franjas(t, 0, y0)}${franjas(t, 540, y1)}</svg>
     <header><b>${esc(league)}</b><small>${esc(c.tournament || "")}</small><small>${esc(c.season || "")}</small></header>
     <div class="cr-co${c.codigo ? " si" : ""}">${c.codigo ? codigo(c.codigo) : `<img src="${esc(logo)}" alt="">`}</div>
-    <p class="cr-id"><small>Folio</small><b>${esc(credId(c.id))}</b></p>
+    <p class="cr-id"><small>${c.folio ? `Folio · Versión ${esc(c.card_v || 1)}` : "Folio"}</small><b>${esc(c.folio ? folio(prefijo(league, c.prefix), c.folio) : credId(c.id))}</b></p>
     <dl>${eq ? dato("Equipo", c.team) + dato("Jugadores registrados", c.players) : dato("Jugador", c.name) + dato("Equipo", c.team) + dato("Número", c.number)}</dl>
     <p class="cr-av">${eq ? "Acredita al equipo como participante del torneo." : "Personal e intransferible."} Si la encuentras, entrégala a la liga.</p>
-    <i class="cr-ho"></i><i class="cr-br"></i></div>`;
+    <i class="cr-br"></i></div>`;
 }
 // Solo se acepta un <svg> sencillo hecho por la app (cuadros y trazos) o una imagen.
 const codigo = (k) => (/^<svg[\s>]/.test(k) && !/<(script|foreignObject|image|use|a)\b|\son\w+=|href/i.test(k) ? k : img(k) ? `<img src="${esc(k)}" alt="Código para escanear">` : "");

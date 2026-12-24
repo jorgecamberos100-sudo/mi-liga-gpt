@@ -1,6 +1,6 @@
 // Guarda la página en el celular desde la primera visita, para que abra sin internet.
 // Con señal siempre pide la versión más nueva; la copia guardada solo se usa si no hay red o si tarda demasiado.
-const CACHE = "reforma-v72", LETRA = "letra-v1";
+const CACHE = "reforma-v73", LETRA = "letra-v1", HERR = "herramientas-v1";
 // La liga puesta y si trae su propio recorrido (lo escribe herramientas/poner-liga.mjs).
 const LIGA = "ligas/liga-reforma-tijuana/", PROPIO = true, COMUN = PROPIO ? LIGA : "";
 // Lo que hace falta para abrir la página y la app. tests/unit/test_sinred.mjs comprueba que la lista esté completa.
@@ -30,7 +30,7 @@ const BASE = [
   "app/reforma/semilla.js", "app/reforma/sitio.js", "app/reforma/tema.js", "app/sheet.js", "app/teamadmin.js", "app/theme.js", "app/ui.js", "app/util.js",
   "app/reforma/semilla-historial.js", "app/reforma/jornadas-muestra.js",
   // credenciales nuevas (fondos y credenciales)
-  "app/credencial.js", "app/league/credenciales.js", "app/miscredenciales.js", "app/vitrina.js",
+  "app/credencial.js", "app/encuadre.js", "app/fondo.js", "app/league/mesa.js", "app/funciones/mesa.js", "app/funciones/credencial.js", "app/league/credenciales.js", "app/miscredenciales.js", "app/vitrina.js",
   "app/views/alineacion.js", "app/views/cuentas.js", "app/views/entrenamiento.js", "app/views/inicio.js", "app/views/partidos.js",
   "app/views/plantel.js",
   // Lo agregado por funciones: un renglón por función, para que cada una se pueda quitar sola.
@@ -59,6 +59,8 @@ const BASE = [
 const DESPUES = [COMUN + "video/cuadros-a.bin", COMUN + "video/cuadros-b.bin", LIGA + "img/escudo.png" /* de día */, "ligas/liga-reforma-tijuana/img/dia/dron.webp", "img/entrada/dia/aerea.webp", "img/entrada/dia/pasto.webp", "img/entrada/dia/circulo.webp", "img/entrada/dia/arboles.webp", "ligas/liga-reforma-tijuana/video/dia/cuadros-a.bin", "ligas/liga-reforma-tijuana/video/dia/cuadros-b.bin"];
 if (PROPIO) DESPUES.push(LIGA + "img/centro.webp", LIGA + "img/dia/centro.webp"); // el escudo del centro, de cerca (solo con su propio recorrido)
 const FUENTE = /^https:\/\/fonts\.(googleapis|gstatic)\.com\//;
+// Las herramientas libres que trabajan en el celular (quitar el fondo de la foto, leer el código): se guardan la primera vez que se usan.
+const HERRAMIENTA = /^https:\/\/(cdn\.jsdelivr\.net\/npm\/(@mediapipe\/tasks-vision@|jsqr@)|storage\.googleapis\.com\/mediapipe-models\/)/;
 const HOJA = "https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,400..900;1,62..125,400..900&display=swap";
 
 const dir = (u) => new URL(u, self.registration.scope).href;
@@ -78,7 +80,7 @@ async function guardarTodo() {
 }
 self.addEventListener("install", (e) => { self.skipWaiting(); e.waitUntil(guardarTodo()); });
 self.addEventListener("activate", (e) => {
-  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => /^(reforma|letra)-/.test(k) && k !== CACHE && k !== LETRA).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => /^(reforma|letra)-/.test(k) && k !== CACHE && k !== LETRA && k !== HERR).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
 
 let sinRed = 0; // hasta cuándo servir primero lo guardado, para que todo salga de la misma versión
@@ -99,14 +101,15 @@ async function responder(req) {
   sinRed = Date.now() + 15000;
   return copia;
 }
-async function tipo(req) {
-  const c = await caches.open(LETRA), v = await c.match(req.url); if (v) return v;
+async function tipo(req, n = LETRA) {
+  const c = await caches.open(n), v = await c.match(req.url); if (v) return v;
   const r = await fetch(req.url); if (r.ok) await c.put(req.url, r.clone()); return r;
 }
 
 self.addEventListener("fetch", (e) => {
   const req = e.request; if (req.method !== "GET") return;
   if (FUENTE.test(req.url)) return e.respondWith(tipo(req).catch(() => fetch(req)));
+  if (HERRAMIENTA.test(req.url)) return e.respondWith(tipo(req, HERR).catch(() => fetch(req)));
   const u = new URL(req.url);
   if (u.origin !== location.origin || /\.mp4$/.test(u.pathname)) return; // los videos los maneja el navegador por partes
   // Si el celular borró lo guardado (poco espacio), al abrir la página se vuelve a guardar.
