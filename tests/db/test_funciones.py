@@ -20,6 +20,7 @@ try:
     def captura(m, hg, ag, ev=(), pens=None, who="ana"): return q(who, f"select record_result('{L}','{m}',{hg},{ag},'{json.dumps(list(ev))}',null{',%s,%s' % pens if pens else ''})")
     def marca(*a, **k):
         ok, o = captura(*a, **k); assert ok, o; return o
+    def mano(**k): o = val("ana", f"select save_sanction('{L}','{J(**k)}')"); assert len(o) == 36, o; return o
     alta = lambda tt, n, num=None: val("srv", "select player_id from player_registrations where id='" + val("gus", f"select office_register('{L}','{tt}','{json.dumps(dict(name=n, birth_date='1995-01-0' + str(1 + len(n) % 9), number=num, consent=dict(accepted=True, by='self', version=1)))}')") + "'")
 
     print("Reglas que ajusta la liga")
@@ -52,7 +53,6 @@ try:
     sid = fila("id", "ama dos"); val("ana", f"select set_sanction_status('{L}','{sid}','revoked','Se revisó')"); marca(m4, 0, 0, []); check("lo que la liga perdonó no revive", sus() == [], sus())
     reglas(S, red_games=2, yellow_every=2, yellow_games=1, hide_sanctions=True); marca(m4, 0, 0, [ev("Dos", "red", "Nuevo Dos")]); check("la liga puede no mostrarlos", sus() == [] and fila("status", "Nuevo Dos") == "active"); reglas(S, red_games=2, yellow_every=2, yellow_games=1); check("y volver a mostrarlos", sus() == [("Nuevo Dos", 2)], sus())
     val("ana", f"select set_public_page('{L}','{J(enabled=True, names='initials')}')"); check("respeta cómo salen los nombres", sus() == [("Nuevo D.", 2)], sus()); val("ana", f"select set_public_page('{L}','{J(enabled=True, names='off')}')"); check("con nombres apagados no sale nadie", sus() == []); val("ana", f"select set_public_page('{L}','{J(enabled=True, names='full')}')")
-    def mano(**k): o = val("ana", f"select save_sanction('{L}','{J(**k)}')"); assert len(o) == 36, o; return o
     mano(team=B["Tres"], player="Mano Tres", kind="suspension", reason="Asunto interno", matches=3, starts_on="2026-01-20"); check("una puesta a mano cuenta desde su fecha", ("Mano Tres", 2) in sus(), sus()); check("el motivo no se filtra", "Asunto interno" not in json.dumps(pub(S)))
     mano(team=B["Tres"], player="Vieja Tres", kind="suspension", reason="Otra cosa", ends_on="2020-01-01"); mano(team=B["Tres"], player="Multa Tres", kind="multa", reason="Otra cosa", amount=100); mano(team=B["Tres"], player="Fuera Tres", kind="expulsion", reason="Otra cosa"); n = [x["player"] for x in pub(S)["sanctioned"]]; check("ni vencidas ni multas; la expulsión sí", "Vieja Tres" not in n and "Multa Tres" not in n and "Fuera Tres" in n, n)
     reglas(S, red_games=1, manual_serve=True); R, C = torneo("Doble", "Ay", "Be"); reglas(R, red_games=1, double_yellow=True, yellow_every=2, yellow_games=1); a = partido(R, C["Ay"], C["Be"], "Jornada 1", "2026-02-01T18:00:00Z"); marca(a, 0, 0, [dict(team=C["Ay"], player="Doble Ay", kind="yellow", n=2)]); check("doble amarilla: una sola suspensión, como roja", [(x["player"], x["left"]) for x in pub(R)["sanctioned"]] == [("Doble Ay", 1)] and val("srv", f"select origin from sanctions where tournament_id='{R}'") == "red", pub(R)["sanctioned"])
