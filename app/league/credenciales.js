@@ -6,13 +6,14 @@ import { loadClub, assetURL } from "../data.js";
 import { estilos } from "../credencial.js";
 import { abrir, mini } from "../vitrina.js";
 import { imprimir } from "./credentials.js";
+import { codigo } from "../verificar.js";
 
 let S = null, tid = null;
 const activos = (t) => S.regs.filter((r) => r.status === "active" && r.team_id === t.id).sort((a, b) => (a.number ?? 999) - (b.number ?? 999));
 const deEquipo = (t) => { const x = S.tours.find((y) => y.id === t.tournament_id) || {}; return { tipo: "equipo", id: t.id, team: t.name, crest: S.escudos.get(t.link_id), tournament: x.name, season: x.season, players: activos(t).length, brand: S.brand, league: S.ctx.l.name }; };
 async function deJugadores(t) {
   const e = deEquipo(t);
-  return Promise.all(activos(t).map(async (r) => { const p = S.players.find((x) => x.id === r.player_id) || {}; return { ...e, tipo: "jugador", id: r.id, name: p.name, number: r.number, photo: p.photo_path ? await api.playerPhotoUrl(p.photo_path).catch(() => null) : null }; }));
+  return Promise.all(activos(t).map(async (r) => { const p = S.players.find((x) => x.id === r.player_id) || {}; return { ...e, tipo: "jugador", id: r.id, name: p.name, number: r.number, codigo: codigo(r.token), photo: p.photo_path ? await api.playerPhotoUrl(p.photo_path).catch(() => null) : null }; }));
 }
 // El escudo que cada equipo vinculado tiene en su página.
 async function escudos(l, teams) {

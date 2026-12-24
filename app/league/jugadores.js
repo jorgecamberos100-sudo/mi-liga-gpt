@@ -142,7 +142,7 @@ export const actions = {
 async function printSel(regs) {
   regs = regs.filter(Boolean); if (!regs.length) return toast("No hay jugadores activos para imprimir.", true);
   const cards = await Promise.all(regs.map(async (r) => { const p = S.players.find((x) => x.id === r.player_id), t = tour(r.tournament_id);
-    return { id: r.id, name: p.name, number: r.number, team: tname(r.team_id), tournament: t.name, season: t.season, qr: codigo(r.token), photo: await api.playerPhotoUrl(p.photo_path).catch(() => null) }; }));
+    return { id: r.id, name: p.name, number: r.number, team: tname(r.team_id), tournament: t.name, season: t.season, codigo: codigo(r.token), photo: await api.playerPhotoUrl(p.photo_path).catch(() => null) }; }));
   await printCredentials(cards, S.brand, S.ctx.l.name);
 }
 
