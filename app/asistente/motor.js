@@ -12,7 +12,8 @@ export const plano = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g,
 const suena = (w) => w.replace(/h/g, "").replace(/qu/g, "k").replace(/c(?=[ei])/g, "s").replace(/z/g, "s").replace(/c/g, "k").replace(/v/g, "b").replace(/ll/g, "y").replace(/x/g, "ks").replace(/w/g, "u").replace(/(.)\1+/g, "$1");
 const RELLENO = new Set(["fc", "f", "c", "club", "deportivo", "dep", "el", "la", "los", "las", "de", "del", "team", "equipo", "futbol", "soccer", "atletico", "real", "cf", "sc", "ac", "y"]);
 const tokens = (s) => plano(s).split(" ").filter(Boolean);
-const nucleo = (s) => { const t = tokens(s).filter((w) => !RELLENO.has(w)); return t.length ? t : tokens(s); };
+// Las iniciales sueltas ("Farmacia D.L.A.") no cuentan si el nombre tiene una palabra de verdad: la gente dice «la Farmacia».
+const nucleo = (s) => { let t = tokens(s).filter((w) => !RELLENO.has(w)); if (t.some((w) => w.length > 2)) t = t.filter((w) => w.length > 1); return t.length ? t : tokens(s); };
 function lev(a, b) {
   if (a === b) return 0; const m = a.length, n = b.length; if (!m || !n) return m || n;
   let p = Array.from({ length: n + 1 }, (_, j) => j);
