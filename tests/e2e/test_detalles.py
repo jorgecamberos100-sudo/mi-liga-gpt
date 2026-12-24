@@ -46,8 +46,10 @@ TEMAS = os.environ.get("TEMAS", "oscura clara").split()
 async def main():
     p, br, pg = await browser()
     L = "liga/liga-reforma-tijuana/"
-    PAG = ["w/inicio", "w/torneos", "w/info", "w/entrar", "w/inscripciones", "w/patrocinios"] + ["w/t/primera/" + s for s in ("resumen", "liga", "resultados", "goleo", "equipos", "sancionados", "equipo/sinpot/resumen", "equipo/sinpot/plantilla", "equipo/sinpot/calendario")]
-    PAN = {"admin": ["muestra/principal/" + s for s in ("inicio", "partidos", "plantel", "alineacion", "finanzas")] + ["cuenta"], "jugador": ["muestra/principal/inicio", "muestra/principal/alineacion"], "liga": [L + s for s in ("inicio", "torneos", "equipos", "jugadores", "sanciones", "finanzas", "ajustes")]}
+    PAG = ["w/inicio", "w/torneos", "w/info", "w/entrar", "w/inscripciones", "w/patrocinios"] + ["w/t/primera/" + s for s in ("resumen", "liga", "resultados", "goleo", "equipos", "sancionados", "equipo/sinpot/resumen", "equipo/sinpot/plantilla", "equipo/sinpot/calendario")] + ["v/muestra0000000000101"]
+    J = "00000000-0000-4000-8000-000000000"
+    PAN = {"admin": ["muestra/principal/" + s for s in ("inicio", "partidos", "plantel", "alineacion", "finanzas")] + ["cuenta"], "jugador": ["muestra/principal/inicio", "muestra/principal/alineacion", "mi-historial/muestra/principal"], "liga": [L + s for s in ("inicio", "torneos", "equipos", "jugadores", "sanciones", "finanzas", "ajustes")] + [L + "jugadores/" + J + n for n in ("101", "105", "106")] + ["v/muestra0000000000" + n for n in ("101", "106", "111")]}
+    if os.environ.get("SOLO"): PAG, PAN = [r for r in PAG if os.environ["SOLO"] in r], {k: [r for r in v if os.environ["SOLO"] in r] for k, v in PAN.items()}   # SOLO=jugadores revisa nada más esas pantallas
     visto = {}
     async def ver(modo, ruta, rol=""):
         await pg.evaluate(f"location.hash = '#/{ruta}'"); await pg.wait_for_timeout(1700)

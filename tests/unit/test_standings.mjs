@@ -51,6 +51,11 @@ const sc = scorers(teams, [M(1, "a", "b", 2, 1), M(2, "c", "d", 1, 0, "scheduled
 t("goleo suma por jugador y equipo (mayúsculas/espacios)", sc[0].player === "Pepe" && sc[0].goals === 2 && sc[0].team_id === "a", JSON.stringify(sc));
 t("mismo nombre en otro equipo es otro jugador", sc.length === 2 && sc[1].goals === 1);
 t("autogol y partidos no jugados no cuentan", !sc.some((s) => s.player === "Ana" || s.player === "Luis"));
+const G = (p, player, n = 1) => ({ match_id: 1, team_id: "a", player, player_id: p, kind: "goal", n }), M1 = [M(1, "a", "b", 9, 0)];
+const ho = scorers(teams, M1, [G("x", "Juan Pérez", 2), G("y", "Juan Pérez"), G(null, "juan pérez")]);
+t("dos con el mismo nombre en el mismo equipo no se mezclan", ho.length === 3 && ho[0].goals === 2, JSON.stringify(ho));
+const un = scorers(teams, M1, [G("x", "Juan Pérez", 2), G(null, "juan pérez")]);
+t("los goles viejos con solo el nombre se suman al único que se llama así", un.length === 1 && un[0].goals === 3, JSON.stringify(un));
 
 // calendario todos contra todos
 const rr = roundRobin(["a", "b", "c", "d"]);
