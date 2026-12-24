@@ -2,6 +2,7 @@
 const LABEL = {
   "tournament.create": "Creó un torneo", "tournament.update": "Editó un torneo", "tournament.status": "Cambió el estado del torneo", "tournament.rules": "Cambió las reglas del torneo", "tournament.team_add": "Inscribió un equipo", "tournament.team_remove": "Quitó un equipo del torneo",
   // inscripciones
+  "signup.save": "Cambió las inscripciones de la página", "signup.accept": "Aceptó una solicitud de inscripción", "signup.reject": "Rechazó una solicitud de inscripción", "signup.delete": "Borró una solicitud de inscripción",
   // reglamento
   "rulebook.save": "Guardó el reglamento", "doc.add": "Subió un documento", "doc.remove": "Quitó un documento",
   // protestas

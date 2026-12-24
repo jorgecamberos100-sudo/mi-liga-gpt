@@ -2239,6 +2239,7 @@ begin
   select * into lg from leagues where id = l;
   if lg.id is null or not (ps->>'enabled')::boolean or not league_feature(l, 'public_page') then return jsonb_build_object('error', 'not_found'); end if;
   return jsonb_build_object('league', jsonb_build_object('id', lg.id, 'name', lg.name, 'brand', jsonb_build_object('color', coalesce(lg.settings->'brand'->>'color', '#c8102e'), 'logo_path', lg.settings->'brand'->>'logo_path')),
+    'signup', signup_public(lg),
     'chat', (ps->>'chat')::boolean, 'page', coalesce(lg.settings->'page', '{}'),
     'rulebook', lg.settings->'rulebook', 'docs', public_docs(l),
     'privacy', case when coalesce(trim(lg.settings->'privacy'->>'notice'), '') = '' then null else jsonb_build_object('notice', lg.settings->'privacy'->>'notice', 'contact', lg.settings->'privacy'->>'contact') end,
@@ -3581,6 +3582,88 @@ end $$;
 grant execute on function public.team_official(text,text) to authenticated;
 
 -- ---- 5. Solicitudes de inscripción ----
+-- Un equipo pide inscribirse desde la página, sin cuenta. Solo lo indispensable: equipo, quién llama y a qué teléfono. Solo lo ve la liga.
+create table if not exists public.team_requests (
+  id uuid primary key default gen_random_uuid(),
+  league_id text not null references public.leagues(id) on delete cascade,
+  team_name text not null check (length(team_name) between 2 and 60),
+  wants text check (wants is null or length(wants) <= 80),
+  contact_name text not null check (length(contact_name) between 3 and 80),
+  phone text not null check (phone ~ '^[0-9]{10,15}$'),
+  note text check (note is null or length(note) <= 300),
+  status text not null default 'new' check (status in ('new','accepted','rejected')),
+  team_id uuid references public.tournament_teams(id) on delete set null,
+  consent jsonb,
+  decided_by uuid references auth.users(id) on delete set null, decided_at timestamptz,
+  created_at timestamptz not null default now());
+create index if not exists treq_liga on public.team_requests (league_id, status, created_at desc);
+alter table public.team_requests enable row level security;                  -- sin políticas: todo pasa por las funciones de abajo
+revoke all on public.team_requests from anon, authenticated;
+-- Lo que ve la página: null si no están abiertas, si ya pasó la fecha o si la liga no ha publicado su aviso de privacidad.
+create or replace function public.signup_public(lg leagues) returns jsonb language sql stable security definer set search_path = public as $$
+  select case when coalesce((lg.settings->'signup'->>'open')::boolean, false) and coalesce(trim(lg.settings->'privacy'->>'notice'), '') <> '' and coalesce((lg.settings->'signup'->>'until')::date >= league_today(lg.id), true)
+    then jsonb_build_object('note', lg.settings->'signup'->>'note', 'until', lg.settings->'signup'->>'until', 'privacy', jsonb_build_object('notice', lg.settings->'privacy'->>'notice', 'contact', lg.settings->'privacy'->>'contact', 'version', (lg.settings->'privacy'->>'version')::int)) end $$;
+revoke all on function public.signup_public(leagues) from public, anon, authenticated;
+create or replace function public.request_team(l text, d jsonb) returns jsonb language plpgsql security definer set search_path = public as $$
+declare lg leagues; s jsonb; tn text := regexp_replace(trim(coalesce(d->>'team', '')), '\s+', ' ', 'g'); cn text := regexp_replace(trim(coalesce(d->>'name', '')), '\s+', ' ', 'g');
+        ph text := regexp_replace(coalesce(d->>'phone', ''), '\D', '', 'g'); w text := nullif(left(regexp_replace(trim(coalesce(d->>'wants', '')), '\s+', ' ', 'g'), 80), ''); nt text := nullif(trim(coalesce(d->>'note', '')), ''); ya uuid;
+begin
+  if not rate_ok('team-request-try', client_key(), 30, 3600) then return jsonb_build_object('error', 'rate', 'message', 'Recibimos muchas solicitudes. Vuelve a intentar en una hora.'); end if;
+  select * into lg from leagues where id = l; s := case when lg.id is not null and (public_settings(l)->>'enabled')::boolean and league_feature(l, 'public_page') then signup_public(lg) end;
+  if s is null then return jsonb_build_object('error', 'cerrada', 'message', 'La liga no está recibiendo solicitudes en este momento.'); end if;
+  if trim(coalesce(d->>'sitio', '')) <> '' then return jsonb_build_object('ok', true); end if;      -- campo escondido: solo lo llena un robot; se le contesta igual y no se guarda
+  if not coalesce(d->>'secs', '') ~ '^[0-9]{1,7}$' or (d->>'secs')::int < 3 then return jsonb_build_object('error', 'datos', 'message', 'Revisa tus datos y vuelve a enviar.'); end if;
+  if length(tn) not between 2 and 60 then return jsonb_build_object('error', 'datos', 'message', 'Escribe el nombre de tu equipo.'); end if;
+  if length(cn) not between 3 and 80 then return jsonb_build_object('error', 'datos', 'message', 'Escribe tu nombre completo.'); end if;
+  if ph !~ '^[0-9]{10,15}$' then return jsonb_build_object('error', 'datos', 'message', 'Escribe tu teléfono con lada, 10 dígitos.'); end if;
+  if concat_ws(' ', tn, cn, w, nt) ~* '[<>]|https?:|www[.]' then return jsonb_build_object('error', 'datos', 'message', 'Escribe sin enlaces ni símbolos raros.'); end if;
+  if length(nt) > 300 then return jsonb_build_object('error', 'datos', 'message', 'El mensaje es demasiado largo.'); end if;
+  if coalesce(d->>'accept', '') <> 'true' then return jsonb_build_object('error', 'datos', 'message', 'Falta aceptar el aviso de privacidad.'); end if;
+  if d->>'version' is distinct from s->'privacy'->>'version' then return jsonb_build_object('error', 'datos', 'message', 'El aviso de privacidad cambió. Vuelve a abrir la página y léelo de nuevo.'); end if;
+  if not rate_ok('team-request', client_key(), 5, 3600) or not rate_ok('team-request-league', l, 60, 86400) then return jsonb_build_object('error', 'rate', 'message', 'Recibimos muchas solicitudes. Vuelve a intentar en una hora.'); end if;
+  perform 1 from leagues where id = l for update;      -- dos toques seguidos no hacen dos solicitudes
+  select id into ya from team_requests where league_id = l and status = 'new' and phone = ph and norm_name(team_name) = norm_name(tn) limit 1;
+  if ya is not null then update team_requests set team_name = tn, wants = w, contact_name = cn, note = nt where id = ya;
+  else insert into team_requests (league_id, team_name, wants, contact_name, phone, note, consent) values (l, tn, w, cn, ph, nt, jsonb_build_object('version', s->'privacy'->'version', 'at', now())); end if;
+  return jsonb_build_object('ok', true);
+end $$;
+create or replace function public.team_requests_list(l text) returns jsonb language plpgsql security definer set search_path = public as $$
+begin
+  if not is_league_admin(l, 'teams') then raise exception 'Sin permiso'; end if;
+  delete from team_requests where league_id = l and status = 'rejected' and decided_at < now() - interval '90 days';      -- no se guardan datos de quien no entró
+  return (select jsonb_build_object('signup', jsonb_build_object('open', coalesce((settings->'signup'->>'open')::boolean, false), 'until', settings->'signup'->>'until', 'note', settings->'signup'->>'note'), 'notice', coalesce(trim(settings->'privacy'->>'notice'), '') <> '',
+    'list', coalesce((select jsonb_agg(jsonb_build_object('id', r.id, 'team_name', r.team_name, 'wants', r.wants, 'contact_name', r.contact_name, 'phone', r.phone, 'note', r.note, 'status', r.status, 'team_id', r.team_id, 'decided_at', r.decided_at, 'created_at', r.created_at) order by r.status <> 'new', r.created_at desc) from team_requests r where r.league_id = l), '[]')) from leagues where id = l);
+end $$;
+create or replace function public.set_signup(l text, s jsonb) returns void language plpgsql security definer set search_path = public as $$
+declare o boolean := coalesce((s->>'open')::boolean, false); u date := nullif(s->>'until', '')::date; n text := nullif(trim(coalesce(s->>'note', '')), '');
+begin
+  if not is_league_admin(l, 'teams') then raise exception 'Sin permiso'; end if;
+  if o and coalesce(trim((select settings->'privacy'->>'notice' from leagues where id = l)), '') = '' then raise exception 'Primero publica el aviso de privacidad'; end if;
+  if length(n) > 400 or n ~ '[<>]' then raise exception 'Datos no válidos'; end if;
+  update leagues set settings = jsonb_set(coalesce(settings, '{}'), '{signup}', jsonb_build_object('open', o, 'until', u, 'note', n)) where id = l;
+  perform log_action(l, 'signup.save', jsonb_build_object('open', o, 'until', u));
+end $$;
+create or replace function public.decide_team_request(l text, rid uuid, yes boolean, tid uuid default null, charge boolean default false) returns uuid language plpgsql security definer set search_path = public as $$
+declare r team_requests; tt uuid; f numeric;
+begin
+  if not is_league_admin(l, 'teams') then raise exception 'Sin permiso'; end if;
+  select * into r from team_requests where id = rid and league_id = l for update;
+  if r.id is null then raise exception 'Solicitud no encontrada'; end if;
+  if r.status <> 'new' then raise exception 'Esa solicitud ya se contestó'; end if;
+  if yes and tid is not null then
+    tt := add_tournament_team(l, tid, r.team_name, null, left(r.contact_name || ', ' || r.phone, 120));      -- pide permiso de torneos y avisa si ya está inscrito
+    if coalesce(charge, false) then select fee into f from tournaments where id = tid; perform create_charges(l, tid, 'Inscripción', f, null, tt); end if;
+  end if;
+  update team_requests set status = case when yes then 'accepted' else 'rejected' end, team_id = tt, decided_by = auth.uid(), decided_at = now() where id = rid;
+  perform log_action(l, case when yes then 'signup.accept' else 'signup.reject' end, jsonb_build_object('team', r.team_name)); return tt;
+end $$;
+create or replace function public.delete_team_request(l text, rid uuid) returns void language plpgsql security definer set search_path = public as $$
+begin
+  if not is_league_admin(l, 'teams') then raise exception 'Sin permiso'; end if;
+  delete from team_requests where id = rid and league_id = l; if not found then raise exception 'Solicitud no encontrada'; end if;
+  perform log_action(l, 'signup.delete', '{}');
+end $$;
+grant execute on function public.request_team(text,jsonb), public.team_requests_list(text), public.set_signup(text,jsonb), public.decide_team_request(text,uuid,boolean,uuid,boolean), public.delete_team_request(text,uuid) to authenticated;
 
 -- ---- 6. Semáforo antes del partido ----
 
@@ -3609,3 +3692,4 @@ begin
 end $$;
 grant execute on function public.claimed(text,text), public.team_paid(text,text), public.team_doc(text,text), public.reg_link_info(text), public.register_by_link(text,jsonb),
   public.public_league(text), public.public_tournament(text,uuid), public.chat_take(text), public.training_identify(text,jsonb), public.training_save_self(text,jsonb) to anon;
+grant execute on function public.request_team(text,jsonb) to anon;      -- solicitud de inscripción desde la página

@@ -20,6 +20,7 @@ run "Reglamento escrito" node tests/unit/test_texto.mjs
 # liguilla
 run "Liguilla con ida, vuelta y global" node tests/unit/test_liguilla.mjs
 # inscripciones
+run "Solicitud de inscripción" node tests/unit/test_inscripcion.mjs
 # semáforo
 # registro
 run "Registro único" node tests/unit/test_personas.mjs

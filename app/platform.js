@@ -3,6 +3,7 @@
 //   #/liga/<liga>/<sección>   -> Panel del organizador de liga
 // Los equipos siguen en #/<club>/<equipo>/<vista>; nada de eso cambia.
 // inscripciones
+import { aviso as avisoSolicitudes } from "./league/solicitudes.js";
 // protestas
 // lo demás
 import { esc, icon } from "./util.js";
@@ -29,6 +30,7 @@ import { mio } from "./league/historial.js";
 // Lo que está esperando respuesta de la liga, arriba en su inicio.
 const AVISOS = [
   // inscripciones
+  avisoSolicitudes,
   // protestas
 ];
 const MODULES = { equipos, torneos, jugadores, sanciones, finanzas, ajustes };

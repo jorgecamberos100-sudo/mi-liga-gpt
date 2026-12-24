@@ -79,6 +79,7 @@ export async function pagina() {
   return {
     ...(p.page || {}),
     // inscripciones
+    signup: p.signup || null,
     // reglamento
     rulebook: p.rulebook || null, docs: p.docs || [], reglas: !!p.rulebook || (p.docs || []).length > 0 || (p.tournaments || []).some((t) => t.rules),
   };
