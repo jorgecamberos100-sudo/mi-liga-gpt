@@ -7,7 +7,8 @@
 <div id="z"></div>
 <script type="module">
 const Q = new URLSearchParams(location.search), z = document.getElementById("z");
-const foto = await new Promise((ok) => { const k = new Image(); k.crossOrigin = "anonymous"; k.onload = () => ok(k); k.src = `../data/clubs/muestra/fotos/${Q.get("foto") || "gabo"}-hd.webp`; });
+const blob = await fetch(`../data/clubs/muestra/fotos/${Q.get("foto") || "gabo"}-hd.webp`).then((r) => r.blob());
+const foto = await new Promise((ok) => { const k = new Image(); k.onload = () => ok(k); k.src = URL.createObjectURL(blob); });
 const lienzo = (s = 1, luz = 1, dx = 0) => { const c = document.createElement("canvas"); c.width = 960; c.height = 1200; const x = c.getContext("2d"); x.fillStyle = "#777"; x.fillRect(0, 0, 960, 1200); const w = 960 * s, h = w * foto.height / foto.width; x.filter = `brightness(${luz})`; x.drawImage(foto, (960 - w) / 2 + dx * 960, (1200 - h) / 2, w, h); return c; };
 if (Q.get("modo") === "fondo") {
   const { quitaFondo } = await import("../app/fondo.js"), { frente } = await import("../app/credencial.js");
