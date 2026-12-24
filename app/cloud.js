@@ -27,6 +27,7 @@ import * as fConf from "./funciones/confirma.js";
 import * as fAus from "./funciones/ausente.js";
 // credenciales: folio y versión
 import * as fCred from "./funciones/credencial.js";
+import * as fMesa from "./funciones/mesa.js";
 
 const DEMO = CLOUD.url === "demo" || /[?&]demo\b/.test(location.search);
 export const mode = DEMO ? "demo" : CLOUD.url && CLOUD.key ? "supabase" : "off";
@@ -214,6 +215,7 @@ async function supa() {
     ...fAus.real({ sb, ok }),
     // credenciales: folio y versión
     ...fCred.real({ sb, ok }),
+    ...fMesa.real({ sb, ok }),
     // fin de lo agregado por funciones
     async user() { const { data } = await sb.auth.getSession(); const u = data.session && data.session.user; return u ? { id: u.id, email: u.email } : null; },
     async signUp(email, pw) {
@@ -668,6 +670,7 @@ function demo() {
     ...fAus.prueba({ db, save, ensure, isLeagueAdmin, isAdmin, log, graba: (...a) => api.recordResult(...a) }),
     // credenciales: folio y versión
     ...fCred.prueba({ db, save, ensure, isLeagueAdmin, log }),
+    ...fMesa.prueba({ db, save, ensure, isLeagueAdmin, log, demoRate, estado: (...a) => SU.estado(...a) }),
     // fin de lo agregado por funciones
     async user() { const d = db(); const u = d.users.find((x) => x.id === d.session); return u ? { id: u.id, email: u.email } : null; },
     async signUp(email, pw) {

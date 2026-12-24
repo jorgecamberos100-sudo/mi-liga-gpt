@@ -9,6 +9,7 @@ export const LETRERO = { yes: "Puede jugar", no: "No puede jugar", check: "Reví
 const POR = {
   baja: "Ya no está en este equipo: se le dio de baja.", pendiente: "La liga todavía no aprueba su registro.", retirado: "Su equipo ya no está en el torneo.", terminado: "Este torneo ya terminó.",
   sin_foto: "La liga no tiene su foto. Pídele una identificación.", por_unir: "Hay una suspensión con su mismo nombre y nadie ha dicho si es suya. Pregunta en la liga.",
+  otro_partido: "Su equipo no juega este partido. Revisa que sea el partido correcto.",
   sin_cuenta: "Es liguilla y en su equipo no se ha marcado quién jugó, así que no se sabe si junta sus partidos.",
 };
 const partidos = (n) => `${n} ${n === 1 ? "partido" : "partidos"}`;

@@ -52,6 +52,23 @@ try:
     check("no acepta la original como si fuera la foto", not q("gus", f"select keep_photo_orig('{L}','{orig}')")[0])
     val("gus", f"""select update_league_player('{L}','{p5}','{J(photo_path=orig)}')"""); check("si la foto cambia (aunque sea por la original), ya no queda otra original", po(p5) == "")
     check("el jugador también puede subir su original", val("srv", "select bool_and(prosrc like '%(-original)?%') from pg_proc where proname='member_can_photo'") == "t")
+
+    print("Mesa del día de partido")
+    T3, (A3, B3, C3) = torneo("Mesa", "Rayos", "Lobos", "Toros")
+    m1 = val("srv", f"insert into league_matches (tournament_id, league_id, round, home_id, away_id, starts_at) values ('{T3}','{L}','J1','{A3}','{B3}', now() + interval '1 hour') returning id").split()[0]
+    ra = alta(A3, "Raúl Mesa", "1994-01-01", number=5, photo_path=foto); rb = alta(B3, "Beni Mesa", "1993-02-02", number=8); rc = alta(C3, "Ciro Mesa", "1992-03-03", number=3)
+    q("srv", f"update league_players set photo_path = '{F}/p-2.jpg' where id in ('{de(rb)}','{de(rc)}')")
+    gm = js("mesa", f"select gate_matches('{L}')"); check("en la mesa salen los partidos de hoy", any(x["id"] == m1 for x in gm), gm)
+    ci = lambda tok, who="mesa": js(who, f"select gate_checkin('{L}','{m1}','{tok}')")
+    a1 = ci(tk(ra)); check("una credencial válida sale en verde y queda presente", a1.get("can") == "yes" and a1.get("present") is True and a1.get("count") == 1, a1)
+    check("trae la foto guardada, no la impresa", a1.get("photo_path") == foto)
+    check("escanearla otra vez no la cuenta doble", ci(tk(ra)).get("again") is True and js("mesa", f"select match_checkins_list('{L}','{m1}')").__len__() == 1)
+    c1 = ci(tk(rc)); check("un jugador de otro equipo sale en rojo y no queda presente", c1.get("can") == "no" and "otro_partido" in c1.get("why", []) and c1.get("present") is False, c1)
+    q("srv", f"update player_registrations set status = 'pending' where id = '{rb}'")
+    b1 = ci(tk(rb)); check("uno sin aprobar sale en rojo", b1.get("can") == "no" and b1.get("present") is False, b1)
+    check("una credencial vieja no sirve", ci("0000000000aaaaaaaaaa") == {"error": "invalid"})
+    check("solo con permiso de cancha", not q("ajeno", f"select gate_checkin('{L}','{m1}','{tk(ra)}')")[0] and not q("gus", f"select gate_checkin('{L}','{m1}','{tk(ra)}')")[0])
+    val("mesa", f"select gate_undo('{L}','{m1}','{de(ra)}')"); check("se puede quitar si se escaneó por error", js("mesa", f"select match_checkins_list('{L}','{m1}')") == [])
 except BaseException:
     import traceback; traceback.print_exc(); import harness; harness.failed += 1; print("  FALLA la prueba se interrumpió con una excepción (arriba)")
 finally:

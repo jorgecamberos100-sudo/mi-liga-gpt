@@ -61,3 +61,12 @@
 @media (min-width: 620px) { .vz-f { grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 28px; } } @media (min-width: 1024px) { .modo-web:not(.sitio) .view > .vz { grid-column: 1 / -1; } }
 
 /* == respaldo == */
+/* Mesa del día de partido: cámara arriba, el resultado en grande encima, la lista de presentes abajo. */
+.ms { position: fixed; inset: 0; z-index: 90; display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; background: #050506; color: #fff; padding-bottom: env(safe-area-inset-bottom, 0px); } .ms [hidden] { display: none !important; }
+.ms-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; } .ms-h b { display: block; font-size: 17px; } .ms-h small { display: block; font-size: 14px; opacity: .85; } .ms .btn.ghost { background: #26262e; color: #fff; }
+.ms-v { position: relative; overflow: hidden; display: grid; place-items: center; min-height: 220px; } .ms-v video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #111; }
+.ms-o { position: absolute; width: min(64vw, 46vh, 320px); aspect-ratio: 1; border: 4px solid #fff; border-radius: 14px; box-shadow: 0 0 0 200vmax rgba(5, 5, 6, .42); }
+.ms-t { position: absolute; left: 0; right: 0; bottom: 12px; margin: 0 auto; max-width: 340px; padding: 9px 14px; text-align: center; font-weight: 700; font-size: 15px; background: rgba(5, 5, 6, .8); border-radius: 10px; }
+.ms-r { position: absolute; inset: 0; z-index: 2; overflow: auto; padding: 14px; background: rgba(5, 5, 6, .94); } .ms-r .vz { max-width: 760px; margin: 0 auto; } .ms-r .dec { margin-inline: 18px; } .ms-r .dec .btn { min-height: 54px; width: 100%; font-size: 18px; }
+.ms-a { display: flex; gap: 8px; padding: 10px 14px 4px; } .ms-a input { flex: 1; min-width: 0; min-height: 46px; padding: 0 12px; border-radius: 10px; border: 1px solid #3a3a44; background: #15151a; color: #fff; font-size: 16px; }
+.ms-l { padding: 4px 14px 12px; max-height: 34svh; overflow: auto; } .ms-l summary { cursor: pointer; font-weight: 800; padding: 6px 0; } .ms-l h4 { margin: 10px 0 4px; font-size: 15px; } .ms-l .cl-row { background: #15151a; color: #fff; } .ms-l .hint { color: #b9b9c4; }

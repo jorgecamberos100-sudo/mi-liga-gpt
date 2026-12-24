@@ -7,7 +7,13 @@ import { normName } from "./personas.js";
 import { cuantos } from "./persona.js";
 
 let R = [];   // la lista del partido abierto
-export async function cargar(l, mid) { R = await api.matchRoster(l, mid).catch(() => []); return R; }
+// Los que se escanearon en la mesa ese día salen ya marcados, si en su equipo todavía no se ha dicho quién jugó.
+export async function cargar(l, mid) {
+  const [r, mesa] = await Promise.all([api.matchRoster(l, mid).catch(() => []), api.matchCheckins ? api.matchCheckins(l, mid).catch(() => []) : []]); R = r;
+  const ya = new Set(R.filter((x) => x.played).map((x) => x.team_id)), vino = new Set(mesa.map((x) => x.player_id));
+  R.forEach((x) => { if (!ya.has(x.team_id) && vino.has(x.player_id)) { x.played = true; x.mesa = true; } });
+  return R;
+}
 export const olvida = () => { R = []; };
 const de = (t) => R.filter((x) => x.team_id === t), et = (x) => (x.number != null ? "#" + x.number + " " : "") + x.name;
 
@@ -31,7 +37,7 @@ const boton = (x) => `<button type="button" class="jg${x.susp ? " susp" : ""}" d
 export function lista(equipos, previo) {
   const con = equipos.filter((t) => de(t.id).length); if (!con.length) return "";
   if (previo) R.forEach((x) => { x.played = (previo[x.team_id] || []).includes(x.player_id); });
-  return `<h3>¿Quién jugó?</h3><p class="hint">Toca a los que jugaron; así se cuentan sus partidos. Si no lo sabes, déjalo en blanco y no pasa nada.</p>` + con.map((t) => `<div class="jgs" data-t="${esc(t.id)}"><div class="jgs-h"><b>${esc(t.name)}</b><span aria-live="polite"></span></div>
+  return `<h3>¿Quién jugó?</h3><p class="hint">Toca a los que jugaron; así se cuentan sus partidos. Si no lo sabes, déjalo en blanco y no pasa nada.${R.some((x) => x.mesa) ? " Ya salen marcados los que se escanearon en la mesa." : ""}</p>` + con.map((t) => `<div class="jgs" data-t="${esc(t.id)}"><div class="jgs-h"><b>${esc(t.name)}</b><span aria-live="polite"></span></div>
     <div class="jgs-a"><button type="button" class="btn sm ghost" data-jga="todos">Todos</button>${de(t.id).some((x) => x.last) ? `<button type="button" class="btn sm ghost" data-jga="last">Los del partido pasado</button>` : ""}<button type="button" class="btn sm ghost" data-jga="nadie">Quitar</button></div>
     <div class="jgs-l">${de(t.id).map(boton).join("")}</div></div>`).join("");
 }
