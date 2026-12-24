@@ -10,7 +10,8 @@ import * as alineacion from "./views/alineacion.js";
 import * as finanzas from "./views/cuentas.js";
 import { enrich } from "./live.js";
 import { mount, wireSheet } from "./cloudui.js";
-import { restoreRoute, on } from "./cloud.js";
+import { restoreRoute, on, mode } from "./cloud.js";
+import { MUESTRA } from "./config.js";
 // Lo que no usa quien solo visita la página baja después, cuando ya se ve; al entrar a un panel ya está listo.
 const PLATAFORMA = () => import("./platform.js"), PUBLICA = () => import("./public.js"), ENTRENA = () => import("./views/entrenamiento.js");
 import { mountChat } from "./chatbot.js";
@@ -56,10 +57,25 @@ function installHint() {
   return `<div class="install"><span>${txt}</span>${ios ? "" : `<button type="button" class="btn" id="install-go"${installEvt ? "" : " hidden"}>Instalar</button>`}<button type="button" class="x sm" id="install-x" aria-label="Cerrar aviso">${icon.close}</button></div>`;
 }
 
+// Con la pantalla de Entrar a la vista se va adelantando lo del panel (código, estilos, escudos y, en la presentación, los datos del equipo):
+// al tocar ya está todo y la bandera no compite con las descargas. Lo adelantado se usa una vez y solo si es reciente.
+let previo = null; const guarda = [];
+const pide = (c, t) => Promise.all([loadClub(c), loadTeam(c, t)]);
+function adelantar() {
+  if ((navigator.connection || {}).saveData) return;
+  (window.requestIdleCallback || ((f) => setTimeout(f, 900)))(() => {
+    PLATAFORMA().catch(() => {});
+    import("./miscredenciales.js").then((m) => m.alistar()).catch(() => {});
+    if (!guarda.length) for (const u of ["img/marca/escudo-borde.webp", GENERIC]) { const i = new Image(); i.src = u; guarda.push(i); } // a la mano, para que no se vuelvan a pedir
+    if (mode === "demo" && MUESTRA) { const p = pide("muestra", "principal"); p.catch(() => {}); previo = { k: "muestra/principal", t: Date.now(), p }; }
+  }, { timeout: 2500 });
+}
+
 async function getCtx(clubId, teamId) {
   const k = clubId + "/" + teamId;
   if (!cache[k]) {
-    const [base, team0] = await Promise.all([loadClub(clubId), loadTeam(clubId, teamId)]);
+    const q = previo && previo.k === k && Date.now() - previo.t < 120000 ? previo.p : null; previo = null;
+    const [base, team0] = await (q ? q.catch(() => pide(clubId, teamId)) : pide(clubId, teamId));
     const { team, players: ps0, live } = await enrich(clubId, team0, base.players);
     // Posiciones propias del equipo (p. ej. fut 7 con otras posiciones que el fut 11): las del plantel mandan.
     const own = Object.fromEntries((team.roster || []).filter((r) => Array.isArray(r.positions)).map((r) => [r.player, r.positions]));
@@ -93,7 +109,7 @@ const flechas = () => document.querySelectorAll(FILAS).forEach((n) => { if (!n.d
 addEventListener("resize", flechas); if (document.fonts) document.fonts.ready.then(flechas);
 const route = () => dibujar().then(centrar).then(flechas).then(() => { try { sessionStorage.removeItem("reintento"); } catch (e) { /* sin almacenamiento */ } });
 async function dibujar() {
-  let { club, team, view } = parse(), abre = null; // abre: quita las franjas cuando la pantalla nueva ya está puesta
+  let { club, team, view } = parse(), abre = null, listas = null; // abre: quita las franjas cuando la pantalla nueva ya está puesta
   retratar(); // cómo estaba la pantalla, para la bandera entre secciones
   document.body.classList.remove("sitio", "fijo", "aerea");
   document.body.classList.toggle("modo-app", esApp()); document.body.classList.toggle("modo-web", !esApp());
@@ -102,7 +118,7 @@ async function dibujar() {
     // Página de la liga: es lo primero que ve la gente. Los equipos y paneles siguen en sus rutas de siempre.
     if (!club || club === "w") {
       current = null;
-      await renderSitio(app, location.hash.replace(/^#\/?/, "").split("/"));
+      const s = location.hash.replace(/^#\/?/, "").split("/"); await renderSitio(app, s); if (s[1] === "entrar") adelantar();
       return;
     }
     // Los paneles también van sobre la cancha: la cámara baja al entrar y sube al volver al inicio. La alineación va sobre la toma aérea.
@@ -153,7 +169,7 @@ async function dibujar() {
       <nav class="tabbar" style="--n:${tabs.length}" aria-label="Secciones">${tabs.map(([k, v]) => `<a href="#/${club}/${team}/${k}"${k === view ? ' aria-current="page"' : ""}>${icon[k]}<span>${v.label}</span></a>`).join("")}</nav>`;
     current = ctx;
     V.bind(document.getElementById("view"), ctx);
-    mount(document.getElementById("view"), ctx, view);
+    listas = mount(document.getElementById("view"), ctx, view);
     wireSheet(() => current);
     const ix = document.getElementById("install-x");
     if (ix) ix.onclick = () => { store("install:closed", 1); ix.parentElement.remove(); };
@@ -163,7 +179,7 @@ async function dibujar() {
   } catch (err) {
     app.innerHTML = `<div class="error"><h1>No se pudo abrir</h1><p>Revisa tu conexión a internet y vuelve a abrir la app.</p><button type="button" class="btn" onclick="location.reload()">Intentar de nuevo</button></div>`;
     console.error(err);
-  } finally { if (abre) abre(); }
+  } finally { if (abre) abre(listas); }
 }
 
 window.addEventListener("hashchange", () => { document.getElementById("sheet").hidden = true; route(); });

@@ -108,18 +108,18 @@ async def main():
 
     # --- baja y credenciales
     await pg.evaluate("window.__printed = null; window.print = () => { window.__printed = document.getElementById('print-root').innerHTML; }; 0")
-    await pg.locator(".pl:has-text('Juan Pérez')").locator("button:text-is('Credencial')").click(); await pg.wait_for_function("window.__printed")
+    await pg.locator(".pl:has-text('Juan Pérez')").locator("button:text-is('Credencial')").click(); await pg.click("#vitrina [data-vt=una]"); await pg.wait_for_function("window.__printed"); await pg.click("#vitrina [data-vt=x]")
     html = await pg.evaluate("window.__printed")
-    check("la credencial lleva nombre, número, equipo, torneo y código", all(x in html for x in ["Juan Pérez", "#9", "Rayos", "Apertura", "Credencial "]), html[:300])
+    check("la credencial lleva nombre, número, equipo, torneo y código", all(x in html for x in ["Juan Pérez", ">9</em>", "Rayos", "Apertura", "Folio"]), html[:300])
     check("la credencial no lleva documento ni fecha de nacimiento", "2000" not in html and "doc" not in html.lower().replace("<div", ""))
-    await pg.evaluate("window.__printed = null"); await pg.click("button:text-is('Todo el torneo')"); await pg.wait_for_function("window.__printed")
-    check("la hoja del torneo imprime una credencial por jugador activo", (await pg.evaluate("window.__printed")).count('class="cred"') == 2)
+    await pg.evaluate("window.__printed = null"); await pg.click("button:text-is('Todo el torneo')"); await pg.click("#vitrina [data-vt=todas]"); await pg.wait_for_function("window.__printed"); await pg.click("#vitrina [data-vt=x]")
+    check("la hoja del torneo imprime una credencial por jugador activo", (await pg.evaluate("window.__printed")).count('class="cr-par"') == 2)
     # marca
     await tab(pg, "Ajustes"); await pg.wait_for_selector("form[data-lf=brand]"); await pg.fill("form[data-lf=brand] input[name=color]", "#1a5cff") if False else await pg.evaluate("(()=>{const i=document.querySelector('form[data-lf=brand] input[name=color]'); i.value='#1a5cff'; i.dispatchEvent(new Event('input',{bubbles:true}));})()")
     await pg.set_input_files("form[data-lf=brand] input[name=logo]", IMG); await pg.click("form[data-lf=brand] button[type=submit]"); await toast(pg, "Marca guardada")
     await tab(pg, "Jugadores"); await pg.evaluate("window.__printed = null; window.print = () => { window.__printed = document.getElementById('print-root').innerHTML; }; 0")
-    await pg.locator(".pl:has-text('Juan Pérez')").locator("button:text-is('Credencial')").click(); await pg.wait_for_function("window.__printed")
-    html = await pg.evaluate("window.__printed"); check("la credencial usa el color y el logo de la liga", "--cc:#1a5cff" in html and "data:image" in html.split("cred-h")[1][:300], html[:400])
+    await pg.locator(".pl:has-text('Juan Pérez')").locator("button:text-is('Credencial')").click(); await pg.click("#vitrina [data-vt=una]"); await pg.wait_for_function("window.__printed"); await pg.click("#vitrina [data-vt=x]")
+    html = await pg.evaluate("window.__printed"); check("la credencial usa el color y el logo de la liga", "--ca:#1a5cff" in html and 'class="cr-es" src="data:image' in html, html[:400])
     # baja
     pg.dialog_text = "Se mudó"
     await pg.locator(".pl:has-text('Juan Pérez')").locator("button:text-is('Baja')").click(); await toast(pg, "Baja registrada")

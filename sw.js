@@ -1,11 +1,11 @@
 // Guarda la página en el celular desde la primera visita, para que abra sin internet.
 // Con señal siempre pide la versión más nueva; la copia guardada solo se usa si no hay red o si tarda demasiado.
-const CACHE = "reforma-v58", LETRA = "letra-v1";
+const CACHE = "reforma-v59", LETRA = "letra-v1";
 // La liga puesta y si trae su propio recorrido (lo escribe herramientas/poner-liga.mjs).
 const LIGA = "ligas/liga-reforma-tijuana/", PROPIO = true, COMUN = PROPIO ? LIGA : "";
 // Lo que hace falta para abrir la página y la app. tests/unit/test_sinred.mjs comprueba que la lista esté completa.
 const BASE = [
-  "./", "manifest.webmanifest", "manifest-dia.webmanifest", "styles/app.css", "styles/reforma.css",
+  "./", "manifest.webmanifest", "manifest-dia.webmanifest", "styles/app.css", "styles/reforma.css", "styles/credencial.css",
   "styles/historial.css",
   LIGA + "icons/favicon.png", LIGA + "icons/icon-192.png", LIGA + "icons/apple-touch-icon.png", "icons/escudo-generico.svg",
   "data/clubs.json", LIGA + "liga.json",
@@ -29,6 +29,8 @@ const BASE = [
   "app/registro-datos.js",
   "app/reforma/semilla.js", "app/reforma/sitio.js", "app/reforma/tema.js", "app/sheet.js", "app/teamadmin.js", "app/theme.js", "app/ui.js", "app/util.js",
   "app/reforma/semilla-historial.js",
+  // credenciales nuevas (fondos y credenciales)
+  "app/credencial.js", "app/league/credenciales.js", "app/miscredenciales.js", "app/vitrina.js",
   "app/views/alineacion.js", "app/views/cuentas.js", "app/views/entrenamiento.js", "app/views/inicio.js", "app/views/partidos.js",
   "app/views/plantel.js",
   // Lo agregado por funciones: un renglón por función, para que cada una se pueda quitar sola.
@@ -52,6 +54,7 @@ const BASE = [
 ];
 // El recorrido de la cámara en cuadros: también sin señal. Si no alcanzan a bajar, la página abre igual.
 const DESPUES = [COMUN + "video/cuadros-a.bin", COMUN + "video/cuadros-b.bin", LIGA + "img/escudo.png" /* de día */, "ligas/liga-reforma-tijuana/img/dia/dron.webp", "img/entrada/dia/aerea.webp", "img/entrada/dia/pasto.webp", "img/entrada/dia/circulo.webp", "img/entrada/dia/arboles.webp", "ligas/liga-reforma-tijuana/video/dia/cuadros-a.bin", "ligas/liga-reforma-tijuana/video/dia/cuadros-b.bin"];
+if (PROPIO) DESPUES.push(LIGA + "img/centro.webp", LIGA + "img/dia/centro.webp"); // el escudo del centro, de cerca (solo con su propio recorrido)
 const FUENTE = /^https:\/\/fonts\.(googleapis|gstatic)\.com\//;
 const HOJA = "https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,400..900;1,62..125,400..900&display=swap";
 

@@ -1,0 +1,33 @@
+<!doctype html><meta charset="utf-8"><title>midiendo</title>
+<!-- Mide la bandera al entrar como jugador o administrador de equipo, con el procesador ocupado para imitar un celular modesto.
+     entrar.html?dirs=../antes/,../&casos=web:oscura:jugador,app:clara:admin&carga=1&veces=1
+     toque: ms desde que se pica hasta que la bandera se mueve · dura: lo que tarda en pasar · más largo y >34: cuadros lentos mientras pasa
+     cambios: veces que el panel se movió por dentro con la bandera pasando · luego, los trabajos largos (ms desde el toque + duración) y quién los hizo. -->
+<style>body{margin:6px;font:13px monospace;background:#fff;display:flex;gap:12px}iframe{border:0;flex:none}pre{margin:0;white-space:pre-wrap;width:1350px}</style>
+<body><pre id="r">midiendo…</pre><script type="module">
+const Q = new URLSearchParams(location.search), espera = (ms) => new Promise((ok) => setTimeout(ok, ms)), carga = +(Q.get("carga") ?? 1), r = document.getElementById("r");
+const casos = (Q.get("casos") || "web:oscura:jugador,web:oscura:admin").split(","), dirs = (Q.get("dirs") || "../").split(","), veces = +(Q.get("veces") || 1), entradas = +(Q.get("entradas") || 2);
+const N = Math.round(navigator.hardwareConcurrency * carga), W = [], quema = URL.createObjectURL(new Blob(["let on=0;onmessage=e=>{on=e.data;v()};function v(){const t=performance.now();while(on&&performance.now()-t<40);if(on)setTimeout(v,0)}"]));
+for (let i = 0; i < N; i++) W.push(new Worker(quema));
+const frena = (x) => W.forEach((w) => w.postMessage(x)), filas = ["núcleos " + navigator.hardwareConcurrency + "  carga " + N, "caso                              toque  dura | cuadros más largo  >34 | cambios | trabajos largos"], pinta = () => { r.textContent = filas.join("\n"); };
+const hasta = async (f, ms = 9000) => { const t = performance.now(); let x; while (!(x = f()) && performance.now() - t < ms) await espera(30); return x; };
+for (let k = 0; k < veces; k++) for (const c of casos) for (const dir of dirs) {
+  const [modo, tema, rol] = c.split(":"), eti = dirs.length > 1 ? (dir === "../" ? "ahora " : "antes ") : ""; localStorage.removeItem("demo-db");
+  const f = document.createElement("iframe"); f.width = +(Q.get("w") || 390); f.height = 844; f.src = `${dir}index.html?modo=${modo}&tema=${tema}#/w/inicio`; document.body.append(f); await espera(4500);
+  const v = f.contentWindow, d = f.contentDocument;
+  for (let e = 1; e <= entradas; e++) {
+    v.location.hash = "#/w/entrar"; const b = await hasta(() => d.querySelector(`[data-rol="${rol}"]:not(:disabled)`)); await espera(+(Q.get("antes") || 2600)); if (!b) { filas.push(c + " sin botón"); pinta(); continue; }
+    const L = [], o = new v.PerformanceObserver((l) => l.getEntries().forEach((x) => L.push(x))); try { o.observe({ type: "long-animation-frame" }); } catch (x) { /* otro navegador */ }
+    frena(1); await espera(300);
+    const T = [], P = [], t0 = v.performance.now(), ch = new v.MessageChannel(); let pu = t0; ch.port1.onmessage = () => { const n = v.performance.now(); if (n - pu > 24) P.push([Math.round(pu - t0), Math.round(n - pu)]); pu = n; if (sigue) v.setTimeout(() => { pu = v.performance.now(); ch.port2.postMessage(0); }, 1); }; let sigue = true, a = null, ini = 0, fin = 0, cam = 0, pone = 0;
+    const mo = new v.MutationObserver((l) => { if (a && a.startTime != null && !fin) cam += l.length; }); mo.observe(d.getElementById("app"), { childList: true, subtree: true });
+    const g = (t) => { const p = d.querySelector("#paso .ps-bandera"); if (p && !pone) pone = t - t0; if (p && !a) a = p.getAnimations()[0] || null; if (a && !ini && a.startTime != null) ini = a.startTime - t0; if (ini && !p && !fin) fin = t - t0; T.push([t - t0, a ? a.currentTime : null]); if (sigue) v.requestAnimationFrame(g); }; v.requestAnimationFrame(g);
+    ch.port2.postMessage(0); let cl = v.performance.now(); b.click(); cl = v.performance.now() - cl; await espera(3400); sigue = false; frena(0); await espera(500); o.disconnect(); mo.disconnect();
+    const D = T.map((t, i) => [t[0], i ? t[0] - T[i - 1][0] : 0]).filter((z) => z[0] > ini && z[0] < fin + 20), mx = Math.round(Math.max(0, ...D.map((z) => z[1])));
+    const quien = (x) => (x.scripts || []).filter((s) => s.duration > 12).map((s) => `${(s.sourceURL || "").split("/").pop().split("?")[0] || s.invoker}:${s.sourceFunctionName || s.invokerType} ${Math.round(s.duration)}`).join(",");
+    filas.push(`${(eti + c + " " + e + "ª").padEnd(33)} ${String(Math.round(ini)).padStart(5)} ${String(Math.round(fin - ini)).padStart(5)} | ${String(D.length).padStart(7)} ${String(mx).padStart(9)} ${String(D.filter((z) => z[1] > 34).length).padStart(4)} | ${String(cam).padStart(7)} | ` + `puesta ${Math.round(pone)} · atorada ` + P.filter((x) => x[0] < 2500).map((x) => x.join('+')).join(' ') + ' · ' + L.filter((x) => x.startTime > t0 - 20 && x.startTime < t0 + 3000).map((x) => `${Math.round(x.startTime - t0)}+${Math.round(x.duration)}${x.styleAndLayoutStart ? "(e" + Math.round(x.startTime + x.duration - x.styleAndLayoutStart) + ")" : ""}[${quien(x)}]`).join(" ")); pinta();
+  }
+  f.remove();
+}
+filas.push("FIN"); pinta(); document.title = "FIN";
+</script></body>
