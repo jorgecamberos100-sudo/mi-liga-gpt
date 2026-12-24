@@ -38,6 +38,27 @@ try:
     reglas(T, reg_close="2099-01-01"); check("con fecha por venir sí registra", reg(k, "Tiempo Pérez").get("ok") is True); reglas(T)
 
     # -- 1. sancionados
+    print("Sancionados y suspensión por tarjetas")
+    S, B = torneo("Tarjetas", "Uno", "Dos", "Tres"); ev = lambda t, kind, who, n=1: dict(team=B[t], player=who, kind=kind, n=n)
+    sus = lambda: sorted((x["player"], x["left"]) for x in pub(S)["sanctioned"]); fila = lambda c, w: val("srv", f"select {c} from sanctions where tournament_id='{S}' and player='{w}' order by created_at desc limit 1")
+    m1 = partido(S, B["Uno"], B["Dos"], "Jornada 1", "2026-01-04T18:00:00Z"); m2 = partido(S, B["Uno"], B["Tres"], "Jornada 2", "2026-01-11T18:00:00Z"); m3 = partido(S, B["Dos"], B["Uno"], "Jornada 3", "2026-01-18T18:00:00Z"); m4 = partido(S, B["Dos"], B["Tres"], "Jornada 4", "2026-01-25T18:00:00Z")
+    marca(m1, 1, 0, [ev("Uno", "red", "Raúl Roja")]); check("sin regla, una roja no suspende a nadie", sus() == [])
+    ok, o = reglas(S, red_games=2, yellow_every=2, yellow_games=1); check("al poner la regla se aplica a lo ya jugado", ok and sus() == [("Raúl Roja", 2)], (o, sus()))
+    p = pub(S)["sanctioned"][0]; check("la página no recibe el motivo ni la evidencia", set(p) == {"player", "team_id", "left", "until", "out"}, p)
+    marca(m2, 0, 0, [ev("Uno", "yellow", "Ama Dos")]); check("su equipo jugó: le falta uno", sus() == [("Raúl Roja", 1)], sus())
+    marca(m3, 1, 1, [ev("Uno", "yellow", "ama dos"), ev("Dos", "yellow", "Otro Dos")]); check("cumplió, y la segunda amarilla suspende aunque cambien las mayúsculas", sus() == [("ama dos", 1)] and fila("status", "Raúl Roja") == "served", sus())
+    val("ana", f"select clear_result('{L}','{m3}')"); check("al borrar ese resultado todo regresa", sus() == [("Raúl Roja", 1)], sus())
+    marca(m3, 1, 1, [ev("Uno", "yellow", "ama dos")]); check("y al capturarlo otra vez no se duplica", sus() == [("ama dos", 1)] and val("srv", f"select count(*) from sanctions where tournament_id='{S}'") == "2", sus())
+    marca(m1, 1, 0, []); check("si la roja estaba mal, se quita sola", fila("status", "Raúl Roja") in ("revoked", "served"), fila("status", "Raúl Roja")); marca(m1, 1, 0, [ev("Uno", "red", "Raúl Roja")])
+    sid = fila("id", "ama dos"); val("ana", f"select set_sanction_status('{L}','{sid}','revoked','Se revisó')"); marca(m4, 0, 0, []); check("lo que la liga perdonó no revive", sus() == [], sus())
+    reglas(S, red_games=2, yellow_every=2, yellow_games=1, hide_sanctions=True); marca(m4, 0, 0, [ev("Dos", "red", "Nuevo Dos")]); check("la liga puede no mostrarlos", sus() == [] and fila("status", "Nuevo Dos") == "active"); reglas(S, red_games=2, yellow_every=2, yellow_games=1); check("y volver a mostrarlos", sus() == [("Nuevo Dos", 2)], sus())
+    val("ana", f"select set_public_page('{L}','{J(enabled=True, names='initials')}')"); check("respeta cómo salen los nombres", sus() == [("Nuevo D.", 2)], sus()); val("ana", f"select set_public_page('{L}','{J(enabled=True, names='off')}')"); check("con nombres apagados no sale nadie", sus() == []); val("ana", f"select set_public_page('{L}','{J(enabled=True, names='full')}')")
+    mano(team=B["Tres"], player="Mano Tres", kind="suspension", reason="Asunto interno", matches=3, starts_on="2026-01-20"); check("una puesta a mano cuenta desde su fecha", ("Mano Tres", 2) in sus(), sus()); check("el motivo no se filtra", "Asunto interno" not in json.dumps(pub(S)))
+    mano(team=B["Tres"], player="Vieja Tres", kind="suspension", reason="Otra cosa", ends_on="2020-01-01"); mano(team=B["Tres"], player="Multa Tres", kind="multa", reason="Otra cosa", amount=100); mano(team=B["Tres"], player="Fuera Tres", kind="expulsion", reason="Otra cosa"); n = [x["player"] for x in pub(S)["sanctioned"]]; check("ni vencidas ni multas; la expulsión sí", "Vieja Tres" not in n and "Multa Tres" not in n and "Fuera Tres" in n, n)
+    reglas(S, red_games=1, manual_serve=True); R, C = torneo("Doble", "Ay", "Be"); reglas(R, red_games=1, double_yellow=True, yellow_every=2, yellow_games=1); a = partido(R, C["Ay"], C["Be"], "Jornada 1", "2026-02-01T18:00:00Z"); marca(a, 0, 0, [dict(team=C["Ay"], player="Doble Ay", kind="yellow", n=2)]); check("doble amarilla: una sola suspensión, como roja", [(x["player"], x["left"]) for x in pub(R)["sanctioned"]] == [("Doble Ay", 1)] and val("srv", f"select origin from sanctions where tournament_id='{R}'") == "red", pub(R)["sanctioned"])
+    check("cuentas del panel solo con permiso", not q("gus", f"select sanctions_served('{L}')")[0] and len(js("ana", f"select sanctions_served('{L}')")) > 3)
+    check("nadie de fuera llama lo de adentro", all(not q(w, f"select {f}")[0] for w in ("anon", "ajeno") for f in (f"sync_suspensions('{S}')", f"public_sanctions('{S}','full')", f"card_triggers('{S}')")))
+
     # -- 2. reglamento
 
     # -- 3. liguilla

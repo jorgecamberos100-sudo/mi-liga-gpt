@@ -13,6 +13,7 @@ import * as fReglas from "./funciones/reglas.js";
 // panel del equipo
 // inscripciones
 // sancionados
+import * as fSanc from "./funciones/sancionados.js";
 // semáforo
 // resultado confirmado
 // no se presenta
@@ -186,6 +187,7 @@ async function supa() {
     // panel del equipo
     // inscripciones
     // sancionados
+    ...fSanc.real({ sb, ok }),
     // semáforo
     // resultado confirmado
     // no se presenta
@@ -501,6 +503,7 @@ function demo() {
   // Lo mínimo de una suspensión: lo usan el historial, las reglas y el panel del equipo, aunque no estén puestas las suspensiones por tarjetas.
   const SU = { alDia() {}, sirve: () => true, debe: (d, s) => s.matches ?? null, vigente: (d, s) => s.status === "active" && ["suspension", "expulsion"].includes(s.kind), van: (d, s) => d.lmatches.filter((m) => SU.sirve(d, m) && m.status === "played" && [m.home_id, m.away_id].includes(s.team_id) && String(m.starts_at || "") > s.created_at).length };
   // sancionados
+  Object.assign(SU, fSanc.piezas({ uuid, log, tz: (d, l) => pubSettings(d, l).tz, sirve: (d, m) => SU.sirve(d, m) }));   // suspensiones por tarjetas, al día
   // Planes de entrenamiento: mismo espejo que training_check en SQL.
   const TRAIN_FOCUS = ["vel", "tir", "pas", "reg", "def", "fis", "res", "agi", "aer", "por"];
   const TRAIN_ROL_LINEA = { POR: "portero", DFC: "defensa", LAT: "defensa", MCD: "mediocampo", MC: "mediocampo", MCO: "mediocampo", MI: "mediocampo", MD: "mediocampo", EXT: "delantero", DC: "delantero" };
@@ -629,6 +632,7 @@ function demo() {
     // panel del equipo
     // inscripciones
     // sancionados
+    ...fSanc.prueba({ db, ensure, isLeagueAdmin }, SU),
     // semáforo
     // resultado confirmado
     // no se presenta
@@ -975,6 +979,7 @@ function demo() {
         matches: ms.map((m) => ({ id: m.id, round: m.round, starts_at: dt || !m.starts_at ? m.starts_at : new Date(m.starts_at).toLocaleDateString("en-CA", { timeZone: ps.tz }), venue: dt ? m.venue : null, home_id: m.home_id, away_id: m.away_id, status: m.status, home_goals: m.home_goals, away_goals: m.away_goals, stage: m.stage || "league", group_label: m.group_label || null, ko_round: m.ko_round ?? null, ko_slot: m.ko_slot ?? null, home_pens: m.home_pens ?? null, away_pens: m.away_pens ?? null })),
         events: d.mevents.filter((x) => ids.has(x.match_id) && ["goal", "yellow", "red"].includes(x.kind)).map((x) => ({ match_id: x.match_id, team_id: x.team_id, kind: x.kind, n: x.n, pk: nm !== "off" && x.kind === "goal" && x.player_id ? hashId(x.player_id) : null, player: x.kind !== "goal" ? "" : nm === "full" ? x.player : nm === "initials" ? shortName(x.player) : "" })),
         adjust: Object.entries(by).map(([team_id, points]) => ({ team_id, points })),
+        sanctioned: SU.publicos(d, t, { full: (x) => x, initials: shortName }[nm]),
         // no se presenta
         // lo demás
         scorers: nm !== "off", names: nm, details: dt, preview: !["published", "paused", "finished"].includes(t.status) || !!(t.conf || {}).private };

@@ -229,7 +229,7 @@ const vEquipos = (T) => `<section class="tj"><header class="tj-h"><h2>${T.equipo
 
 function vEquipo(T, e, sub) {
   const ps = T.partidos.filter((p) => p.local === e.nombre || p.visita === e.nombre), hechos = ps.filter((p) => jugado(p) || paso(p)), u = hechos[hechos.length - 1], prox = ps.filter((p) => !hechos.includes(p));
-  const tabs = { resumen: "Resumen", plantilla: "Plantilla", calendario: "Calendario" }, S = tabs[sub] ? sub : "resumen", tf = T.tabla && T.tabla.filas.findIndex((f) => f.equipo === e.nombre), gs = T.goleo.filter((g) => g.equipo === e.nombre);
+  const tabs = { resumen: "Resumen", plantilla: "Plantilla", calendario: "Calendario" }, S = tabs[sub] ? sub : "resumen", tf = T.tabla && T.tabla.filas.findIndex((f) => f.equipo === e.nombre), gs = T.goleo.filter((g) => g.equipo === e.nombre), sus = T.sancionados.filter((x) => x.equipo === e.nombre);
   const tabsH = `<nav class="sts" aria-label="Secciones del equipo">${Object.entries(tabs).map(([k, v]) => `<a href="${rutaEq(T.id, e.nombre, k)}"${k === S ? ' aria-current="page"' : ""}>${v}</a>`).join("")}</nav>`, cab = `<div class="por-t ce" style="--l:${Math.max(...e.nombre.split(/\s+/).map((w) => w.length), 6)}">${escudo(T, e.nombre, "xl")}<div><h1>${esc(e.nombre)}</h1><p>${esc(T.nombre)}</p><p>${esc(T.temporada)}</p></div></div>`;
   let c;
   if (S === "calendario") c = tarjeta("Calendario", lista(T, ps, "Todavía no están cargados los partidos de este equipo."));
@@ -238,6 +238,7 @@ function vEquipo(T, e, sub) {
     ${tf >= 0 && T.tabla ? tarjeta("En la tabla", `<div class="lugar"><b>${T.tabla.filas[tf].lugar || tf + 1}º</b><span>lugar con ${T.tabla.filas[tf].pts} puntos</span></div>`, { der: mas(ruta(T.id, "liga"), "Ver tabla") }) : ""}
     ${prox.length ? tarjeta("Próximos partidos", lista(T, prox, "")) : ""}
     ${gs.length ? tarjeta("Goleadores", goleo({ goleo: gs })) : ""}
+    ${sus.length ? tarjeta("No pueden jugar", sanc({ ...T, sancionados: sus })) : ""}
     ${hechos.length > 1 ? tarjeta("Últimos resultados", lista(T, hechos.slice().reverse().slice(0, 5), "")) : ""}</div>`;
   return { cab, tabsH, c };
 }
