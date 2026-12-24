@@ -107,6 +107,11 @@ try:
     b4 = ine(rb); check("después de la fecha, sin credencial no juega (rojo)", b4.get("can") == "no" and "sin_credencial" in b4.get("why", []) and b4.get("present") is False, b4)
     check("después de la fecha ya no se anota a nadie nuevo", js("mesa", f"select gate_guest('{L}','{m1}','{B3}','Tarde Nuevo')").get("can") == "no")
     check("la mesa sin INE solo con permiso de cancha", not q("ajeno", f"select gate_ine('{L}','{m1}','{rb}',false)")[0] and not q("gus", f"select gate_roster('{L}','{m1}')")[0])
+
+    print("Registro con INE")
+    chk = lambda rid: val("srv", f"select coalesce(id_kind,'') || '|' || (id_checked_at is not null)::text || '|' || coalesce(doc_id,'') from league_players where id='{de(rid)}'")
+    ri = alta(A1, "Iván Ine", "1999-09-09", photo_path=foto, id_kind="ine"); check("en la oficina, si revisó su INE y tiene foto, queda «INE revisada» con fecha (sin guardar su número)", chk(ri) == "ine|true|", chk(ri))
+    rj = alta(A1, "Jorge Sinfoto", "1998-08-08", id_kind="ine"); check("sin foto no se marca (la marca va con la cara)", chk(rj) == "|false|", chk(rj))
 except BaseException:
     import traceback; traceback.print_exc(); import harness; harness.failed += 1; print("  FALLA la prueba se interrumpió con una excepción (arriba)")
 finally:

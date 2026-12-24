@@ -7,6 +7,7 @@ import { consentFields, consentFrom } from "../consent.js";
 import { loadClub } from "../data.js";
 import * as foto from "../foto.js";
 import * as camara from "../camara.js";
+import * as ine from "../ine.js";
 import { shrinkImage } from "../ui.js";
 import { opcionesCargo } from "../funciones/credencial.js";
 
@@ -30,7 +31,7 @@ export async function open(c, t) {
       ${consentFields(pv || null, "attest")}
       <button class="btn" type="submit"${pv ? "" : " disabled"}>Enviar a la liga</button></form>`;
   sheet.open("Registrar jugadores en la liga", "", body + (mine.length ? `<h3>Lo que has enviado</h3>${mine.map((m) => { const st = ST[m.status] || ["na", m.status || "—"]; return row(m.name, `${m.team} · ${dshort(m.created_at)}${m.number != null ? " · #" + m.number : ""}`, chip(st[1], st[0])); }).join("")}` : ""));
-  camara.pon(document.querySelector("#sheet form[data-dform]"), { soloCamara: true, color: targets[0] && targets[0].color });
+  camara.pon(document.querySelector("#sheet form[data-dform]"), { soloCamara: true, color: targets[0] && targets[0].color }); ine.pon(document.querySelector("#sheet form[data-dform]"));
 }
 sheet.wireNs("d", () => {}, (k, f, fd) => {
   sheet.guard(async () => {

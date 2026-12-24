@@ -1,6 +1,7 @@
 // Sección Jugadores: padrón central de la liga, registro (oficina, delegado, enlace), aprobaciones, baja y credenciales.
 import { esc } from "../util.js";
 import * as camara from "../camara.js";
+import * as ine from "../ine.js";
 import { marca } from "./identificacion.js";
 import { api } from "../cloud.js";
 import * as dup from "./duplicados.js";
@@ -104,7 +105,7 @@ export const actions = {
       ${r.doc === "off" ? "" : `<label>Documento de identidad${r.doc === "required" ? " (obligatorio)" : " (opcional)"}<input name="doc" maxlength="30"${r.doc === "required" ? " required" : ""}></label>`}
       ${photoInput(r.photo)}<p class="hint">Si ya hay alguien parecido en la liga, te lo mostramos para que digas si es la misma persona.</p>
       ${consentFields(S.privacy, "attest")}<button class="btn" type="submit"${S.privacy ? "" : " disabled"}>Registrar</button></form>`);
-    camara.pon(document.querySelector("#sheet form"), { color: S.brand && S.brand.color });
+    camara.pon(document.querySelector("#sheet form"), { color: S.brand && S.brand.color }); ine.pon(document.querySelector("#sheet form"), { revisa: true });
   },
   async edit(ctx, el) {
     const p = S.players.find((x) => x.id === el.dataset.id), r = S.rules;
@@ -173,7 +174,7 @@ sheet.wireNs("j", (k, el) => {
   sheet.guard(async () => {
     const file = fd.get("photo"), has = file && file.size > 0;
     if (k === "reg") {
-      const p = { name: fd.get("name").trim(), birth_date: fd.get("birth") || null, doc_id: (fd.get("doc") || "").trim() || null, number: fd.get("number") === "" ? null : +fd.get("number"), role: fd.get("role") || "player", consent: consentFrom(fd) };
+      const p = { name: fd.get("name").trim(), birth_date: fd.get("birth") || null, doc_id: (fd.get("doc") || "").trim() || null, number: fd.get("number") === "" ? null : +fd.get("number"), role: fd.get("role") || "player", consent: consentFrom(fd) }; if (fd.get("ine_vista")) p.id_kind = "ine";   // «INE revisada», con fecha y quién; la INE misma no se guarda
       const same = await dup.quienEs(ctx, p); if (same === null) return; if (same) p.same = same;
       if (has) p.photo_path = await upload(ctx, file, f);
       await api.officeRegister(ctx.id, fd.get("team"), p); await guardaOriginal(ctx);

@@ -42,6 +42,7 @@ run "Orden del marcador" node tests/unit/test_marcador.mjs
 run "Folio de por vida" node tests/unit/test_folio.mjs
 run "Cámara: cara, centro y luz" node tests/unit/test_camara.mjs
 run "Mesa: código de la credencial" node tests/unit/test_mesa.mjs
+run "Registro con INE: solo nombre y fecha" node tests/unit/test_ine.mjs
 run "Abrir sin internet" node tests/unit/test_sinred.mjs
 run "Asistente: escribir y llamar" node tests/unit/test_asistente.mjs
 run "Video resumen de la jornada" node tests/unit/test_video.mjs

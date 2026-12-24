@@ -1948,6 +1948,8 @@ begin
   perform check_can_activate(l, pid);
   rid := add_registration(l, tt, pid, num, 'active', 'office', cons);
   update player_registrations set role = reg_role(p->>'role') where id = rid;   -- 13. cargo: Jugador, Capitán o DT
+  if p->>'id_kind' = 'ine' and (select photo_path from league_players where id = pid) is not null then   -- 15. «INE revisada» con fecha y quién; la INE no se guarda
+    update league_players set id_kind = 'ine', id_checked_at = now(), id_checked_by = auth.uid() where id = pid; end if;
   perform log_action(l, 'player.register', jsonb_build_object('player', pid, 'registration', rid, 'team', tt.id, 'via', 'office'));
   return rid;
 end $$;
