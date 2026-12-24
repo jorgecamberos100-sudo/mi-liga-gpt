@@ -5,7 +5,7 @@ import { ICONO } from "./chat.js";
 const CSS = new URL("../../styles/asistente.css", import.meta.url).href;
 let fab = null, menu = null, panel = null, chat = null;
 export const estilo = () => new Promise((ok) => {
-  const ya = document.querySelector(`link[href="${CSS}"]`); if (ya) return ya.sheet ? ok() : ya.addEventListener("load", ok, { once: true });
+  const ya = document.querySelector('link[href$="styles/asistente.css"]'); if (ya) return ya.sheet ? ok() : ya.addEventListener("load", ok, { once: true });
   const l = document.createElement("link"); l.rel = "stylesheet"; l.href = CSS; l.onload = ok; l.onerror = ok; document.head.append(l);
 });
 
