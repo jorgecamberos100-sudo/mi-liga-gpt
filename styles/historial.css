@@ -87,4 +87,4 @@
 
 /* Registro con INE: el botón para leerla y la palomita de «Revisé su INE». */
 .ine-p { display: grid; gap: 8px; justify-items: start; padding: 12px; border-radius: 12px; background: color-mix(in srgb, var(--azul, #1d3b8f) 8%, transparent); border: 1px dashed color-mix(in srgb, var(--azul, #1d3b8f) 40%, transparent); }
-.ine-p .hint { margin: 0; } .ine-b { cursor: pointer; } .ine-b.ocupado { opacity: .6; pointer-events: none; } .ine-p label.chk { display: flex; gap: 8px; align-items: center; font-weight: 600; }
+.ine-p .hint { margin: 0; } .ine-b { cursor: pointer; } .ine-b.ocupado { opacity: .6; pointer-events: none; } .ine-p label.chk, .fld .ine-p label.chk { display: flex; flex-direction: row; gap: 10px; align-items: center; font-weight: 600; } .ine-p label.chk input { width: 22px; height: 22px; min-height: 0; flex: none; margin: 0; }
