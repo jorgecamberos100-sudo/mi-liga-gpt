@@ -12,7 +12,7 @@ const NOMBRE_ESC = { portada: "Portada", resultados: "Resultados", goleo: "Goleo
 const MIN = { portada: 3.4, resultados: 4.4, goleo: 4.6, lider: 4.6, ultimo: 3.8, proximos: 4.6, cierre: 3.8 };
 let S = null; // lo que se está armando
 
-const sencillo = () => (navigator.deviceMemory && navigator.deviceMemory <= 4) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4);
+const sencillo = () => (navigator.deviceMemory && navigator.deviceMemory <= 3) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency < 4);
 const caja = () => document.querySelector("#sheet .vr");
 const pinta = (html) => { const c = caja(); if (c) c.innerHTML = html; };
 

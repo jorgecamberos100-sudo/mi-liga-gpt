@@ -12,7 +12,8 @@
 export const NOMBRE = "Voz de Piper (español de México)";
 export const PESO_MB = 77;
 const VOZ = "es_MX-ald-medium";
-const LIB = "https://cdn.jsdelivr.net/npm/@mintplex-labs/piper-tts-web@1.0.5/dist/piper-tts-web.js";
+// esm.sh resuelve la pieza onnxruntime-web que la librería pide por nombre; se fija la 1.18.0, la misma de sus archivos wasm.
+const LIB = "https://esm.sh/@mintplex-labs/piper-tts-web@1.0.5?deps=onnxruntime-web@1.18.0";
 let P = null;
 const lib = () => (P = P || import(/* @vite-ignore */ LIB));
 
