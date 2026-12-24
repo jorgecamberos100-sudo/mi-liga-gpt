@@ -6,6 +6,7 @@ fail=0
 run() { echo "== $1"; shift; "$@" > /tmp/run_all.out 2>&1 || { fail=1; tail -15 /tmp/run_all.out; }; tail -1 /tmp/run_all.out; }
 run "Sintaxis de módulos" sh tests/check_syntax.sh
 run "Sin secretos" sh tests/check_secrets.sh
+run "Versiones de librerías" sh tests/check_versiones.sh
 run "Base de datos" python3 tests/db/test_db.py
 run "Base de datos sin planes" python3 tests/db/test_sin_planes.py
 run "Registro único e historial en la base" python3 tests/db/test_historial.py
