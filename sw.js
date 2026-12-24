@@ -1,6 +1,6 @@
 // Guarda la página en el celular desde la primera visita, para que abra sin internet.
 // Con señal siempre pide la versión más nueva; la copia guardada solo se usa si no hay red o si tarda demasiado.
-const CACHE = "reforma-v73", LETRA = "letra-v1", HERR = "herramientas-v1";
+const CACHE = "reforma-v74", LETRA = "letra-v1", HERR = "herramientas-v1";
 // Lo que hace falta para abrir la página y la app. tests/unit/test_sinred.mjs comprueba que la lista esté completa.
 const BASE = [
   "./", "manifest.webmanifest", "manifest-dia.webmanifest", "styles/app.css", "styles/reforma.css",
@@ -28,7 +28,7 @@ const BASE = [
   "app/reforma/semilla.js", "app/reforma/sitio.js", "app/reforma/tema.js", "app/sheet.js", "app/teamadmin.js", "app/theme.js", "app/ui.js", "app/util.js",
   "app/reforma/semilla-historial.js", "app/reforma/jornadas-muestra.js",
   // credenciales nuevas (fondos y credenciales)
-  "app/credencial.js", "app/encuadre.js", "app/fondo.js", "app/league/mesa.js", "app/funciones/mesa.js", "app/league/credenciales.js", "app/miscredenciales.js", "app/vitrina.js", "styles/credencial.css",
+  "app/credencial.js", "app/encuadre.js", "app/fondo.js", "app/ine.js", "app/league/mesa.js", "app/funciones/mesa.js", "app/league/credenciales.js", "app/miscredenciales.js", "app/vitrina.js", "styles/credencial.css",
   "app/views/alineacion.js", "app/views/cuentas.js", "app/views/entrenamiento.js", "app/views/inicio.js", "app/views/partidos.js",
   "app/views/plantel.js",
   // Lo agregado por funciones: un renglón por función, para que cada una se pueda quitar sola.

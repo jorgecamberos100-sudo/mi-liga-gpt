@@ -38,7 +38,7 @@ body { --tx: #fff; --tx2: #d6d6de; --muted: #bdbdc7; --velo: 5, 5, 6; --barra: #
 @media (min-width: 1024px) { .sitio.modo-web :is(#escena[data-punto="balon"], .ps-fondo) .esc-luz::before { content: ""; position: absolute; inset: 0; height: calc(var(--g) + var(--gh) + 60px); background: linear-gradient(90deg, rgba(var(--velo), .62), transparent 46%); -webkit-mask: linear-gradient(#000 75%, transparent); mask: linear-gradient(#000 75%, transparent); } } /* en computadora el título va a la izquierda: ahí se oscurece un poco */
 /* al bajar por la página se oscurece pareja, y la cancha se sigue viendo entre las tarjetas y detrás de ellas */
 .esc-luz::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(var(--velo), .56) calc(var(--g) + var(--alto) - 34px), rgba(var(--velo), .1) calc(var(--g) + var(--alto) + 60px)); opacity: 0; transition: opacity .35s; } .leyendo .esc-luz::after { opacity: 1; }
-.esc-foto { position: absolute; transform-origin: 50% 45%; transition: opacity .16s; } .esc-foto img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
+.esc-foto { position: absolute; transform-origin: 50% 45%; transition: opacity .16s; translate: 0 calc(var(--px, 0px) * -1); } /* parallax: escena.js */ .esc-foto img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
 .esc-toma { position: absolute; left: 0; top: 0; width: 704px; height: 1248px; transform-origin: 0 0; will-change: transform; } .esc-toma :is(img, video, canvas) { position: absolute; inset: 0; width: 100%; height: 100%; }
 /* al final de la bajada (y al principio de la subida) el resto del pasto asoma debajo del video: un pedazo de la misma foto, ya dibujado desde antes */
 .esc-toma .esc-suelo { inset: auto; left: -16.4px; top: 1135.9px; width: 733.63px; height: 461.24px; max-width: none; }
@@ -210,7 +210,7 @@ body { --tx: #fff; --tx2: #d6d6de; --muted: #bdbdc7; --velo: 5, 5, 6; --barra: #
   .por { padding: 26px 48px 0; } .por-t h1, .por-t h1.lg { font-size: clamp(38px, 4.4vw, 84px); } .ce { gap: 24px; } .por .ce h1 { font-size: clamp(34px, 3.4vw, 62px); } .ce .es.xl { width: 108px; height: 122px; } .ce .es.ini.xl i { font-size: 40px !important; } .por-t p { font-size: 20px; margin-top: 12px; } .por-t p + p { margin-top: 3px; }
   .cu { padding: 0 48px 60px; max-width: 1420px; width: 100%; margin-inline: auto; gap: 26px; } .ini .cu { max-width: none; padding: 20px max(48px, calc(50vw - 662px)) 60px; }
   .cols { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 24px; } .eqs { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; }
-  .dos { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 24px; } .dos-d { display: contents; } .dos .insc { align-items: center; } .dos .lide { order: 1; } .dos .lide + .tj { order: 2; } .insc:not(.lisa) { min-height: 380px; } .insc.lisa > div { padding: 40px 120px 42px 40px; } .insc.lisa::before { width: 84px; } .insc h2 { font-size: 34px; }
+  .dos { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 24px; } .dos-d { display: contents; } .dos .insc { align-items: center; } .dos .lide { order: 1; } .dos .lide + .tj { order: 2; grid-column: 1 / -1; } .insc:not(.lisa) { min-height: 380px; } .insc.lisa > div { padding: 40px 120px 42px 40px; } .insc.lisa::before { width: 84px; } .insc h2 { font-size: 34px; }
   .tj-h h2 { font-size: 24px; } .tb td { padding: 10px; } .bn { min-height: 220px; padding: 26px 26px; align-content: start; } .bn b { font-size: clamp(22px, 1.95vw, 34px); } .bn::before { width: 74px; right: -6px; }
   .pie { padding: 48px max(48px, calc(50vw - 662px)) 28px; background: rgba(var(--velo), .82); }
   .cu > .ancha .pts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 28px; padding-inline: 8px; } .cu > .ancha .pt { grid-template-columns: minmax(0, 1fr) 128px minmax(0, 1fr); } .cu > .ancha .pt, .cu > .ancha .pt:nth-child(odd) { background: none; box-shadow: inset 0 1px 0 var(--line); }
@@ -466,3 +466,33 @@ html.dia body.con-escena:not(.sitio) .view > .s[id]:not(.cl-card) { background: 
 .me-chg summary { padding-block: 10px; margin-block: -6px; } .me-chg > summary { min-height: 32px; box-sizing: border-box; display: flex; align-items: center; }
 .cl-list.otra > summary { padding-block: 8px; }
 :root:not(.dia) .view .grp:not(.ok) { color: #ff6b72; background: rgba(5, 5, 6, .8); width: fit-content; padding: 5px 9px; border-radius: 6px; }
+
+/* ---- Vidrio (glassmorphism): las tarjetas que van sobre la cancha la dejan ver borrosa detrás, con un filo de luz arriba.
+   El color de la tarjeta es el mismo de antes, así que se lee igual o mejor; donde el navegador no lo hace, se ven como siempre. ---- */
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  .con-escena :is(.view > .cl-card, .hj-b > .cl-card, .tj, .tl) { -webkit-backdrop-filter: blur(12px) saturate(1.3); backdrop-filter: blur(12px) saturate(1.3); }
+  .con-escena :is(.view > .cl-card, .hj-b > .cl-card, .tj) { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 10px 28px -18px rgba(0, 0, 0, .55); }
+  .dia .con-escena :is(.view > .cl-card, .hj-b > .cl-card, .tj) { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 10px 28px -18px rgba(11, 14, 23, .35); }
+}
+
+/* ---- Bento: el panel del encargado como tablero, con cajas de tamaños distintos. Torneos y Credenciales, lo de todos los días, van grandes. ---- */
+.tls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.tls .tl { grid-template-columns: minmax(0, 1fr); align-content: start; gap: 8px; padding: 16px 14px 18px; } .tls .tl small { grid-column: 1; }
+.tls .tl:is([href$="/torneos"], [href$="/credenciales"], [href$="/ajustes"]) { grid-column: 1 / -1; grid-template-columns: 40px minmax(0, 1fr); gap: 4px 14px; align-items: center; padding: 20px 18px; } .tls .tl:is([href$="/torneos"], [href$="/credenciales"], [href$="/ajustes"]) small { grid-column: 2; }
+.tls .tl:last-child:nth-child(even) { grid-column: 1 / -1; }   /* si queda una sola al final, ocupa el renglón */
+@media (min-width: 1024px) {
+  .modo-web .tls { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-flow: row dense; }
+  .modo-web .tls .tl, .modo-web .tls .tl:is([href$="/torneos"], [href$="/credenciales"], [href$="/ajustes"]) { grid-template-columns: minmax(0, 1fr); align-content: start; gap: 12px; padding: 26px 24px 28px; } .modo-web .tls .tl small { grid-column: 1; }
+  .modo-web .tls .tl[href$="/torneos"] { grid-column: span 2; grid-row: span 2; align-content: end; background: linear-gradient(160deg, color-mix(in srgb, var(--naranja) 22%, transparent), transparent 62%), var(--panel); }
+  .modo-web .tls .tl[href$="/torneos"] b { font-size: 34px; } .modo-web .tls .tl[href$="/torneos"] svg { width: 52px; height: 52px; }
+  .modo-web .tls .tl[href$="/credenciales"] { grid-column: span 2; background: linear-gradient(160deg, color-mix(in srgb, var(--azul-3, #2038ff) 22%, transparent), transparent 62%), var(--panel); }
+  .modo-web .tls .tl:last-child:nth-child(even) { grid-column: auto; } .modo-web .tls .tl[href$="/ajustes"] { grid-column: span 2; }   /* Ajustes cierra el último renglón del tablero: sin hueco al final */
+}
+
+/* ---- Gradient mesh, solo de día: las tarjetas claras llevan una mezcla muy suave de los colores de la liga, como nubes.
+   Es apenas un tinte sobre el blanco de siempre: la letra oscura se lee igual. ---- */
+.dia .con-escena :is(.view > .cl-card, .hj-b > .cl-card, .tj, .tl) {
+  background: radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--naranja) 13%, transparent), transparent 55%),
+    radial-gradient(110% 80% at 100% 100%, color-mix(in srgb, var(--azul-3, #2038ff) 11%, transparent), transparent 58%),
+    radial-gradient(70% 60% at 85% 10%, color-mix(in srgb, var(--azul, #1d3b8f) 7%, transparent), transparent 70%), var(--panel);
+}

@@ -1,6 +1,7 @@
 // Sección Jugadores: padrón central de la liga, registro (oficina, delegado, enlace), aprobaciones, baja y credenciales.
 import { esc } from "../util.js";
 import * as camara from "../camara.js";
+import * as ine from "../ine.js";
 import { marca } from "./identificacion.js";
 import { api } from "../cloud.js";
 import * as dup from "./duplicados.js";
@@ -10,7 +11,7 @@ import { card, chip, row, btn, empty, dshort, toast, copyText, waLink, appURL, s
 import * as sheet from "../sheet.js";
 import { codigo } from "../verificar.js";
 import { printCredentials, credId } from "./credentials.js";
-import { prefijo, folio } from "../funciones/credencial.js";
+import { prefijo, folio, opcionesCargo } from "../funciones/credencial.js";
 import { consentFields, consentFrom } from "../consent.js";
 // El historial de cada quien es su propia pantalla.
 import * as historial from "./historial.js";
@@ -100,16 +101,20 @@ export const actions = {
       <label>Equipo<select name="team" required>${S.teams.map((t) => `<option value="${esc(t.id)}"${t.tournament_id === tid ? " selected" : ""}>${esc(t.name)} · ${esc(tour(t.tournament_id).name || "")}</option>`).join("")}</select></label>
       <label>Nombre completo<input name="name" required minlength="2" maxlength="80"></label>
       <div class="two"><label>Fecha de nacimiento<input name="birth" type="date" required max="${new Date().toISOString().slice(0, 10)}"></label><label>Número<input name="number" type="number" min="0" max="99"></label></div>
+      <label>Cargo en el equipo<select name="role">${opcionesCargo()}</select></label>
       ${r.doc === "off" ? "" : `<label>Documento de identidad${r.doc === "required" ? " (obligatorio)" : " (opcional)"}<input name="doc" maxlength="30"${r.doc === "required" ? " required" : ""}></label>`}
       ${photoInput(r.photo)}<p class="hint">Si ya hay alguien parecido en la liga, te lo mostramos para que digas si es la misma persona.</p>
       ${consentFields(S.privacy, "attest")}<button class="btn" type="submit"${S.privacy ? "" : " disabled"}>Registrar</button></form>`);
-    camara.pon(document.querySelector("#sheet form"), { color: S.brand && S.brand.color });
+    camara.pon(document.querySelector("#sheet form"), { color: S.brand && S.brand.color }); ine.pon(document.querySelector("#sheet form"), { revisa: true });
   },
   async edit(ctx, el) {
     const p = S.players.find((x) => x.id === el.dataset.id), r = S.rules;
-    sheet.open("Editar jugador", p.name, `<form data-jform="edit" class="fld"><input type="hidden" name="id" value="${esc(p.id)}">
+    const suyos = S.regs.filter((x) => x.player_id === p.id && ["active", "pending"].includes(x.status)).sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")));
+    const vig = suyos.find((x) => x.tournament_id === tid) || suyos.find((x) => tour(x.tournament_id).status !== "finished") || suyos[0];   // su registro vigente (el del torneo elegido, si no el más nuevo): ahí se cambia el cargo
+    sheet.open("Editar jugador", p.name, `<form data-jform="edit" class="fld"><input type="hidden" name="id" value="${esc(p.id)}">${vig ? `<input type="hidden" name="reg" value="${esc(vig.id)}">` : ""}
       <label>Nombre completo<input name="name" required minlength="2" maxlength="80" value="${esc(p.name)}"></label>
       <label>Fecha de nacimiento<input name="birth" type="date" value="${esc(p.birth_date || "")}"></label>
+      ${vig ? `<label>Cargo en ${esc(tname(vig.team_id))}<select name="role">${opcionesCargo(vig.role)}</select></label>` : ""}
       ${r.doc === "off" ? "" : `<label>Documento de identidad<input name="doc" maxlength="30" autocomplete="off"${p.doc_norm ? ` placeholder="${esc(p.doc_id || "Guardado")}"` : ""}></label>
       ${p.doc_norm ? `<label class="opt"><input type="checkbox" name="sindoc"><span>Quitar el documento guardado</span></label><p class="hint">Ya tiene uno guardado. Escríbelo solo si cambió. ${NO_NUM}</p>` : `<p class="hint">${NO_NUM}</p>`}`}
       ${r.photo === "off" ? "" : `<label>${p.photo_path ? "Cambiar foto" : "Agregar foto"}<input type="file" name="photo" accept="image/*" capture="environment"></label>`}
@@ -122,7 +127,7 @@ export const actions = {
     if (dup.frena((S.regs.find((x) => x.id === el.dataset.id) || {}).player_id)) return;
     const reg = S.regs.find((x) => x.id === el.dataset.id), p = S.players.find((x) => x.id === reg.player_id), [ph, po] = await Promise.all([p.photo_path, p.photo_orig].map((x) => x && api.playerPhotoUrl(x).catch(() => null)));
     sheet.open("Aprobar registro", `${p.name} · ${tname(reg.team_id)}`, `<form data-jform="approve" class="fld"><input type="hidden" name="id" value="${esc(reg.id)}"><input type="hidden" name="player" value="${esc(p.id)}">
-      <label>Número de camiseta (opcional)<input name="number" type="number" min="0" max="99"></label>
+      <div class="two"><label>Número de camiseta (opcional)<input name="number" type="number" min="0" max="99"></label><label>Cargo en el equipo<select name="role">${opcionesCargo(reg.role)}</select></label></div>
       ${ph ? `<div class="cl-row static pl"><span class="pl-ph gr"><img src="${esc(ph)}" alt=""></span><span><b>Foto de su credencial</b><small>${p.photo_src === "player" ? "La subió el jugador" : "La puso la liga"}${po ? " · con el fondo quitado" : ""}</small></span></div>` : ""}
       ${ph && po ? `<div class="cl-row static pl"><span class="pl-ph gr"><img src="${esc(po)}" alt=""></span><span><b>La original, tal como se tomó</b><small>Si el fondo no quedó bien quitado, usa esta.</small></span><button type="button" class="btn ghost sm" data-jj="orig" data-id="${esc(p.id)}">Usar la original</button></div>` : ""}
       ${S.rules.photo === "off" ? "" : `<label>${p.photo_path ? "Cambiar foto (opcional)" : "Foto" + (S.rules.photo === "required" ? " (obligatoria)" : " (opcional)")}<input type="file" name="photo" accept="image/*" capture="environment"${S.rules.photo === "required" && !p.photo_path ? " required" : ""}></label>`}
@@ -146,7 +151,7 @@ export const actions = {
 async function printSel(regs) {
   regs = regs.filter(Boolean); if (!regs.length) return toast("No hay jugadores activos para imprimir.", true);
   const cards = await Promise.all(regs.map(async (r) => { const p = S.players.find((x) => x.id === r.player_id), t = tour(r.tournament_id);
-    return { id: r.id, name: p.name, number: r.number, team: tname(r.team_id), tournament: t.name, season: t.season, codigo: codigo(r.token), folio: p.folio, card_v: r.card_v || 1, prefix: S.prefix, photo: await api.playerPhotoUrl(p.photo_path).catch(() => null) }; }));
+    return { id: r.id, name: p.name, number: r.number, role: r.role, team: tname(r.team_id), tournament: t.name, season: t.season, codigo: codigo(r.token), folio: p.folio, card_v: r.card_v || 1, prefix: S.prefix, photo: await api.playerPhotoUrl(p.photo_path).catch(() => null) }; }));
   await printCredentials(cards, S.brand, S.ctx.l.name);
 }
 
@@ -172,17 +177,19 @@ sheet.wireNs("j", (k, el) => {
   sheet.guard(async () => {
     const file = fd.get("photo"), has = file && file.size > 0;
     if (k === "reg") {
-      const p = { name: fd.get("name").trim(), birth_date: fd.get("birth") || null, doc_id: (fd.get("doc") || "").trim() || null, number: fd.get("number") === "" ? null : +fd.get("number"), consent: consentFrom(fd) };
+      const p = { name: fd.get("name").trim(), birth_date: fd.get("birth") || null, doc_id: (fd.get("doc") || "").trim() || null, number: fd.get("number") === "" ? null : +fd.get("number"), role: fd.get("role") || "player", consent: consentFrom(fd) }; if (fd.get("ine_vista")) p.id_kind = "ine";   // «INE revisada», con fecha y quién; la INE misma no se guarda
       const same = await dup.quienEs(ctx, p); if (same === null) return; if (same) p.same = same;
       if (has) p.photo_path = await upload(ctx, file, f);
       await api.officeRegister(ctx.id, fd.get("team"), p); await guardaOriginal(ctx);
     } else if (k === "edit") {
       const p = { name: fd.get("name").trim(), birth_date: fd.get("birth") || null }; if (fd.get("sindoc")) p.doc_id = ""; else if ((fd.get("doc") || "").trim()) p.doc_id = fd.get("doc").trim(); if (has) p.photo_path = await upload(ctx, file, f);
       await api.updateLeaguePlayer(ctx.id, fd.get("id"), p); await guardaOriginal(ctx);
+      if (fd.get("reg") && fd.get("role") && fd.get("role") !== ((S.regs.find((x) => x.id === fd.get("reg")) || {}).role || "player")) await api.setRegRole(ctx.id, fd.get("reg"), fd.get("role"));
     } else if (k === "approve") {
       const upd = {}; if (has) upd.photo_path = await upload(ctx, file, f); if (fd.get("doc")) upd.doc_id = fd.get("doc").trim();
       if (Object.keys(upd).length) { await api.updateLeaguePlayer(ctx.id, fd.get("player"), upd); await guardaOriginal(ctx); }
       await api.decideRegistration(ctx.id, fd.get("id"), true, fd.get("number") === "" ? null : +fd.get("number"));
+      if (fd.get("role") && fd.get("role") !== ((S.regs.find((x) => x.id === fd.get("id")) || {}).role || "player")) await api.setRegRole(ctx.id, fd.get("id"), fd.get("role"));
     }
     sheet.close(); toast("Guardado"); ctx.reload();
   });

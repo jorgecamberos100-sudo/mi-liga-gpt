@@ -2,13 +2,16 @@
 // Enseña la foto que tiene la liga y, en grande, si puede jugar ese partido. Si puede, queda presente: la asistencia se guarda sola
 // y al capturar el resultado ya salen marcados en «¿Quién jugó?». Rojo (suspendido, sin aprobar, de otro equipo) nunca queda presente.
 // Sin señal, el código se guarda en el celular y se revisa en cuanto vuelve.
+// Quien llega sin credencial: hasta la fecha límite del torneo (el «Último día para dar de alta» de sus reglas) juega enseñando su INE:
+// se busca en la lista de su equipo, sale en amarillo y el encargado confirma que la vio. Un jugador nuevo, aún sin registro, se anota con su nombre.
+// Después de esa fecha, sin credencial no juega.
 import { esc } from "../util.js";
 import { api, friendly } from "../cloud.js";
-import { card, btn, toast, dtime } from "../ui.js";
+import { card, btn, toast, dtime, dshort } from "../ui.js";
 import * as sheet from "../sheet.js";
 import { cara } from "./persona.js";
 import { LETRERO, motivos } from "../semaforo.js";
-import { prefijo, folio } from "../funciones/credencial.js";
+import { prefijo, folio, cargoTexto } from "../funciones/credencial.js";
 import { deCodigo } from "../funciones/mesa.js";
 
 const JSQR = "https://cdn.jsdelivr.net/npm/jsqr@1.4.0/+esm";   // lector libre (Apache 2.0) para celulares sin lector propio
@@ -34,15 +37,38 @@ function abre(ctx, m) {
     <div class="ms-v"><video autoplay playsinline muted></video><i class="ms-o" aria-hidden="true"></i><p class="ms-t" role="status">Pon el código de la credencial dentro del cuadro.</p></div>
     <div class="ms-r" hidden aria-live="assertive"></div>
     <form class="ms-a" data-ms="mano"><input name="cod" autocomplete="off" inputmode="text" maxlength="80" placeholder="O escribe el código" aria-label="Código de la credencial"><button class="btn ghost sm">Revisar</button></form>
+    <div class="ms-b"><button type="button" class="btn ghost sm" data-ms="sin">Llegó sin credencial</button></div>
     <details class="ms-l"><summary>Presentes</summary><div data-ms="lista"></div></details>`;
   document.body.append(c);
   const v = c.querySelector("video"), r = c.querySelector(".ms-r"), t = c.querySelector(".ms-t");
-  let flujo = null, vivo = true, ocupado = false, ultimo = { k: "", at: 0 }, lector = null, presentes = [], timer = 0;
+  let flujo = null, vivo = true, ocupado = false, ultimo = { k: "", at: 0 }, lector = null, presentes = [], timer = 0, nuevos = [], ro = null;
   const pinta = () => {
-    c.querySelector('[data-ms="cuenta"]').textContent = `Presentes: ${m.home} ${cuenta(presentes, m.home_id)} · ${m.away} ${cuenta(presentes, m.away_id)}` + (cola(m.id).length ? ` · ${cola(m.id).length} por revisar sin señal` : "");
-    c.querySelector('[data-ms="lista"]').innerHTML = [[m.home_id, m.home], [m.away_id, m.away]].map(([id, nm]) => `<h4>${esc(nm)}</h4>${presentes.filter((x) => x.team_id === id).map((x) => `<div class="cl-row static"><span><b>${esc(x.name)}</b><small>${esc(dtime(x.at))}</small></span><button type="button" class="btn ghost sm" data-ms="quita" data-id="${esc(x.player_id)}">Quitar</button></div>`).join("") || `<p class="hint">Nadie todavía.</p>`}`).join("");
+    c.querySelector('[data-ms="cuenta"]').textContent = `Presentes: ${m.home} ${cuenta(presentes, m.home_id) + cuenta(nuevos, m.home_id)} · ${m.away} ${cuenta(presentes, m.away_id) + cuenta(nuevos, m.away_id)}` + (cola(m.id).length ? ` · ${cola(m.id).length} por revisar sin señal` : "");
+    c.querySelector('[data-ms="lista"]').innerHTML = [[m.home_id, m.home], [m.away_id, m.away]].map(([id, nm]) => `<h4>${esc(nm)}</h4>${presentes.filter((x) => x.team_id === id).map((x) => `<div class="cl-row static"><span><b>${esc(x.name)}</b><small>${esc([x.can === "ine" ? "Con INE" : "", dtime(x.at)].filter(Boolean).join(" · "))}</small></span><button type="button" class="btn ghost sm" data-ms="quita" data-id="${esc(x.player_id)}">Quitar</button></div>`).join("") + nuevos.filter((g) => g.team_id === id).map((g) => `<div class="cl-row static"><span><b>${esc(g.name)}</b><small>Nuevo, con INE y sin registro · ${esc(dtime(g.at))}</small></span><button type="button" class="btn ghost sm" data-ms="quitan" data-id="${esc(g.id)}">Quitar</button></div>`).join("") || `<p class="hint">Nadie todavía.</p>`}`).join("");
   };
-  const lista = async () => { presentes = await api.matchCheckins(ctx.id, m.id).catch(() => presentes); pinta(); };
+  const lista = async () => { const [p, x] = await Promise.all([api.matchCheckins(ctx.id, m.id).catch(() => presentes), api.gateRoster(ctx.id, m.id).catch(() => ro)]); presentes = p; ro = x || ro; nuevos = (ro && ro.guests) || nuevos; pinta(); };
+  // Sin credencial: la lista de los dos equipos para buscarlo, y el jugador nuevo que todavía no está registrado.
+  const fecha = (f) => dshort(f + "T12:00:00");
+  async function sin() {
+    clearTimeout(timer); ocupado = true; ro = await api.gateRoster(ctx.id, m.id).catch((e) => { toast(friendly(e), true); return null; }); if (!ro) { ocupado = false; return; }
+    const aviso = ro.ine ? (ro.deadline ? `Hasta el ${fecha(ro.deadline)} se juega enseñando la INE u otra identificación oficial. Después, sin credencial no se juega.` : "La liga no ha puesto fecha límite para tener credencial: por ahora se juega enseñando la INE u otra identificación oficial.")
+      : `Ya pasó la fecha límite (${fecha(ro.deadline)}): sin credencial no se juega.`;
+    r.innerHTML = `<section class="ms-s"><h2>Llegó sin credencial</h2><p class="${ro.ine ? "" : "ms-x"}">${esc(aviso)}</p>
+      <input type="search" data-ms="busca" placeholder="Busca su nombre o número" aria-label="Buscar jugador" autocomplete="off">
+      ${ro.teams.map((t) => `<h3>${esc(t.team)}</h3><div class="ms-p">${t.players.map((p) => `<button type="button" class="cl-row" data-ms="uno" data-id="${esc(p.id)}" data-q="${esc((p.name + " " + (p.number ?? "")).toLowerCase())}"><span><b>${p.number != null ? `<em>#${esc(p.number)}</em> ` : ""}${esc(p.name)}</b><small>${esc([p.role && p.role !== "player" ? cargoTexto(p.role) : "", p.status === "pending" ? "Registro sin aprobar" : "", p.present ? "Ya está presente" : ""].filter(Boolean).join(" · "))}</small></span></button>`).join("") || `<p class="hint">No tiene jugadores registrados.</p>`}</div>`).join("")}
+      ${ro.ine ? `<h3>¿Es nuevo y no sale en la lista?</h3><form class="fld ms-n" data-ms="nuevo"><label>Equipo<select name="team">${ro.teams.map((t) => `<option value="${esc(t.team_id)}">${esc(t.team)}</option>`).join("")}</select></label><label>Su nombre, como viene en su INE<input name="name" required minlength="2" maxlength="80" autocomplete="off"></label><button class="btn">Vi su INE: anotarlo</button><p class="hint">Queda anotado en este partido. Su equipo tiene hasta la fecha límite para registrarlo.</p></form>` : ""}
+      <div class="dec">${btn("Volver a escanear", 'data-ms="sig"', "ghost")}</div></section>`;
+    r.hidden = false; r.scrollTop = 0;
+    const b = r.querySelector('[data-ms="busca"]'); b.oninput = () => { const q = b.value.trim().toLowerCase(); r.querySelectorAll('[data-ms="uno"]').forEach((x) => { x.hidden = !!q && !x.dataset.q.includes(q); }); };
+    r.querySelector('[data-ms="nuevo"]') && (r.querySelector('[data-ms="nuevo"]').onsubmit = (e) => { e.preventDefault(); const f = e.target; sheet.guard(async () => { const x = await api.gateGuest(ctx.id, m.id, f.team.value, f.name.value); if (x.can !== "ine") return toast(POR_TARDE(x), true); toast(`${x.name} quedó anotado con su INE`); await lista(); sigue(); }); });
+  }
+  const POR_TARDE = (x) => `Ya pasó la fecha límite (${fecha(x.deadline)}): sin credencial no se juega.`;
+  async function uno(rid, confirma) {
+    let x; try { x = await api.gateIne(ctx.id, m.id, rid, confirma); } catch (e) { return toast(friendly(e), true); }
+    if (x.error) return muestra(x);
+    await muestra(x);
+    if (x.can === "ine" && !x.present) { const d = r.querySelector(".dec"); d.innerHTML = btn("Vi su INE: queda presente", `data-ms="vi" data-id="${esc(rid)}"`) + btn("Cancelar", 'data-ms="sig"', "ghost"); d.querySelector("button").focus({ preventScroll: true }); }
+  }
   const fin = () => { vivo = false; clearTimeout(timer); if (flujo) flujo.getTracks().forEach((x) => x.stop()); c.remove(); document.removeEventListener("keydown", tecla, true); };
   const tecla = (e) => { if (e.key === "Escape") { e.stopPropagation(); fin(); } };
   document.addEventListener("keydown", tecla, true);
@@ -56,9 +82,9 @@ function abre(ctx, m) {
     } else {
       const url = await api.playerPhotoUrl(x.photo_path).catch(() => null), why = motivos(x);
       r.innerHTML = `<section class="vz ${x.can}"><h2 class="vz-l"><i aria-hidden="true"></i>${LETRERO[x.can]}</h2>${why.length ? `<ul class="vz-w">${why.map((w) => `<li>${esc(w)}</li>`).join("")}</ul>` : ""}
-        <div class="vz-f">${cara(url, x.name)}<div class="vz-d"><b class="vz-n">${esc(x.name)}</b><span class="vz-e">${x.number != null ? `<em>#${esc(x.number)}</em>` : ""}${esc(x.team || "")}</span>${x.folio ? `<small>Folio ${esc(folio(prefijo(x.league, x.prefix), x.folio))} · Versión ${esc(x.card_v || 1)}</small>` : ""}
-        <small>${x.present ? (x.again ? "Ya estaba presente" : "Quedó presente") : "No quedó presente"}</small></div></div>
-        <p class="vz-c">${url ? "Compara esta foto con la cara de la persona, no con la de la tarjeta." : "No hay foto para comparar."}</p><div class="dec">${btn("Siguiente", 'data-ms="sig"')}</div></section>`;
+        <div class="vz-f">${cara(url, x.name)}<div class="vz-d"><b class="vz-n">${esc(x.name)}</b><span class="vz-e">${x.number != null ? `<em>#${esc(x.number)}</em>` : ""}${esc(x.team || "")}</span>${x.folio ? `<small>Folio ${esc(folio(prefijo(x.league, x.prefix), x.folio))}${x.sin_credencial ? "" : ` · Versión ${esc(x.card_v || 1)}`}</small>` : ""}${x.role && x.role !== "player" ? `<small>${esc(cargoTexto(x.role))}</small>` : ""}
+        <small>${x.present ? (x.again ? "Ya estaba presente" : "Quedó presente") + (x.can === "ine" ? " con su INE" : "") : x.can === "ine" ? "Revisa su INE: que el nombre y la cara sean los de esta persona" : "No quedó presente"}</small></div></div>
+        <p class="vz-c">${x.sin_credencial && x.can === "no" ? ((x.why || []).includes("sin_credencial") && x.deadline ? esc(`La fecha límite fue el ${fecha(x.deadline)}.`) : "Aunque enseñe su INE, hoy no puede jugar.") : url ? (x.sin_credencial ? "Compara esta foto y la de su INE con la cara de la persona." : "Compara esta foto con la cara de la persona, no con la de la tarjeta.") : x.sin_credencial ? "La liga no tiene su foto: compara la de su INE con su cara." : "No hay foto para comparar."}</p><div class="dec">${btn("Siguiente", 'data-ms="sig"')}</div></section>`;
       if (x.present) { await lista(); if (x.can === "yes" && url) timer = setTimeout(sigue, 4000); }   // verde con foto sigue solo; sin foto, rojo o por revisar esperan a que lo toquen
     }
     r.hidden = false; r.scrollTop = 0; r.querySelector('[data-ms="sig"]').focus({ preventScroll: true });   // que se vea primero si puede jugar
@@ -82,6 +108,10 @@ function abre(ctx, m) {
     const a = (e.target.closest("[data-ms]") || { dataset: {} }).dataset.ms;
     if (a === "fin") { window.removeEventListener("online", manda); fin(); }
     if (a === "sig") sigue();
+    if (a === "sin") sin();
+    if (a === "uno") uno(e.target.closest("[data-ms]").dataset.id, false);
+    if (a === "vi") sheet.guard(async () => { await uno(e.target.closest("[data-ms]").dataset.id, true); });
+    if (a === "quitan") sheet.guard(async () => { await api.gateGuestUndo(ctx.id, e.target.closest("[data-ms]").dataset.id); await lista(); toast("Ya no está anotado"); });
     if (a === "quita") sheet.guard(async () => { await api.gateUndo(ctx.id, m.id, e.target.closest("[data-ms]").dataset.id); await lista(); toast("Ya no está presente"); });
   };
   c.querySelector('[data-ms="mano"]').onsubmit = (e) => { e.preventDefault(); const i = e.target.cod; revisa(i.value); i.value = ""; };

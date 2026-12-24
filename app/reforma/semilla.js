@@ -21,7 +21,7 @@ let sembrado = false; // ya se revisó en esta visita: no volver a leer toda la 
 export async function sembrar() {
   if (mode !== "demo" || !MUESTRA || sembrado) return;
   const L = await archivo(), d = leer();
-  const VERSION = L.version + "+foto+historial+oficial+j5+cuenta+plantel+cred18+fotos+" + semana(); if (d.semilla === VERSION) { sembrado = true; return; } // cada semana se vuelve a sembrar, con las jornadas al día
+  const VERSION = L.version + "+foto+historial+oficial+j5+cuenta+plantel+cred18+fotos+ine+" + semana(); if (d.semilla === VERSION) { sembrado = true; return; } // cada semana se vuelve a sembrar, con las jornadas al día
   const no = (k, f) => { d[k] = (d[k] || []).filter((x) => !f(x)); }, sr = (v) => String(v || "").startsWith(SEMBRADO), ya = new Date().toISOString();
   no("users", (x) => sr(x.id)); no("accounts", (x) => sr(x.user_id)); no("members", (x) => sr(x.user_id)); no("ladmins", (x) => x.league_id === L.id && sr(x.user_id));
   no("subs", (x) => x.subject_id === L.id); no("tourn", (x) => sr(x.id)); no("ttems", (x) => sr(x.tournament_id));
@@ -32,7 +32,9 @@ export async function sembrar() {
   d.leagues = (d.leagues || []); let lg = d.leagues.find((x) => x.id === L.id);
   if (!lg) { lg = { id: L.id, owner: ACCESOS.liga.id, created_at: ya, settings: {} }; d.leagues.push(lg); }
   lg.name = L.nombre; lg.settings = { public: { enabled: true, names: "full", details: true, chat: true, chat_daily: 100, tz: "America/Tijuana" }, brand: { color: L.color, logo: new URL("../../img/marca/escudo.png", import.meta.url).href }, ...lg.settings };
-  if (!lg.settings.signup) lg.settings.signup = { muestra: true, open: true, until: null, note: null };   // con aviso de privacidad de muestra (app/funciones/inscripcion.js)
+  if (!lg.settings.signup) lg.settings.signup = { muestra: true, open: true, until: null, note: null };
+  // Un aviso de privacidad de muestra, para que en la presentación se pueda recorrer el registro de un jugador (con su INE). La liga pone el suyo en Ajustes.
+  if (!lg.settings.privacy) lg.settings.privacy = { notice: `Aviso de privacidad de muestra de ${L.nombre}. Es solo para la presentación: la liga pone el suyo en Ajustes, Privacidad.\n\nPedimos nombre, fecha de nacimiento y foto para registrar a cada jugador en su equipo, verificar su identidad en los partidos e imprimir su credencial. El celular puede leer el frente de la INE para llenar el nombre y la fecha; la foto de la INE no se guarda ni se envía, y no guardamos su número, la CURP, la clave de elector ni el domicilio. Solo anotamos que se revisó, cuándo y quién.`, contact: "La liga pone aquí su correo o teléfono", minors: false, version: 1, updated_at: ya, muestra: true };   // con aviso de privacidad de muestra (app/funciones/inscripcion.js)
   d.ladmins.push({ league_id: L.id, user_id: ACCESOS.liga.id, role: "owner", perms: ["*"], status: "active" });
   d.subs.push({ subject_type: "league", subject_id: L.id, plan_id: "league-plus", status: "active", source: "own", ends_at: null });
   // El equipo de muestra, dentro de la liga: un torneo solo para sus equipos (no sale en la página pública) con sus dos accesos ya registrados,
@@ -40,7 +42,8 @@ export async function sembrar() {
   const TM = SEMBRADO + "muestra", pid = (n) => `00000000-0000-4000-8000-00000000000${n}`;
   no("lteams", (x) => sr(x.id)); no("lregs", (x) => sr(x.tournament_id)); no("rlk", (x) => x.club_id === EQ.club_id); no("lplayers", (x) => [pid(1), pid(7)].includes(x.id));
   d.lteams.push({ id: SEMBRADO + "lt", league_id: L.id, ...EQ, team_name: "Equipo de muestra", status: "approved", pro: false, requested_at: ya });
-  d.tourn.push({ id: TM, league_id: L.id, status: "published", conf: { private: true }, created_at: ya, updated_at: ya, name: "Torneo de muestra", season: L.temporada, category: null, modality: 11, day: null, shift: null, fee: null, fee_note: null, rules: null, pts_win: 3, pts_draw: 1, pts_loss: 0, tiebreakers: ["dg", "gf", "h2h", "fairplay"], format: "league", groups: 0, advance: 2 });
+  d.tourn.push({ id: TM, league_id: L.id, status: "published", conf: { private: true, reg_close: new Date(Date.now() + 21 * 864e5).toLocaleDateString("en-CA", { timeZone: "America/Tijuana" }) },   // fecha límite de credenciales: en 3 semanas, para ver «Juega con INE» en la mesa
+     created_at: ya, updated_at: ya, name: "Torneo de muestra", season: L.temporada, category: null, modality: 11, day: null, shift: null, fee: null, fee_note: null, rules: null, pts_win: 3, pts_draw: 1, pts_loss: 0, tiebreakers: ["dg", "gf", "h2h", "fairplay"], format: "league", groups: 0, advance: 2 });
   d.ttems.push({ base: null, id: TM + "-eq", tournament_id: TM, league_id: L.id, name: "Equipo de muestra", link_id: SEMBRADO + "lt", contact: null, status: "active", created_at: ya });
   [[1, "p1", "Andrés Muestra", "andres muestra", 1, "1994-04-12"], [7, "p7", "Gabo Muestra", "gabo muestra", 9, "1998-09-03"]].forEach(([n, mp, name, norm, number, birth_date]) => {
     // La foto que cada uno subió en su perfil del equipo (data/clubs/muestra/fotos): la misma sale en su credencial de la liga.

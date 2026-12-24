@@ -67,10 +67,24 @@
 .ms-v { position: relative; overflow: hidden; display: grid; place-items: center; min-height: 220px; } .ms-v video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #111; }
 .ms-o { position: absolute; width: min(64vw, 46vh, 320px); aspect-ratio: 1; border: 4px solid #fff; border-radius: 14px; box-shadow: 0 0 0 200vmax rgba(5, 5, 6, .42); }
 .ms-t { position: absolute; left: 0; right: 0; bottom: 12px; margin: 0 auto; max-width: 340px; padding: 9px 14px; text-align: center; font-weight: 700; font-size: 15px; background: rgba(5, 5, 6, .8); border-radius: 10px; }
-.ms-r { position: absolute; inset: 0; z-index: 2; overflow: auto; padding: 14px; background: rgba(5, 5, 6, .94); } .ms-r .vz { max-width: 760px; margin: 0 auto; --panel: #15151a; --raise: #1f1f27; --line: #34343e; --muted: #b9b9c4; color: #fff; } .ms-r .dec { margin-inline: 18px; } .ms-r .vz .cara { max-height: 44svh; width: auto; margin-inline: auto; } .ms-r .vz-f { justify-items: center; } .ms-r .dec .btn { min-height: 54px; width: 100%; font-size: 18px; }
+.ms-r { position: absolute; inset: 0; z-index: 2; overflow: auto; padding: 14px; background: #050506; } .ms-r .vz { max-width: 760px; margin: 0 auto; --panel: #15151a; --raise: #1f1f27; --line: #34343e; --muted: #b9b9c4; color: #fff; } .ms-r .dec { margin-inline: 18px; } .ms-r .vz .cara { max-height: 44svh; width: auto; margin-inline: auto; } .ms-r .vz-f { justify-items: center; } .ms-r .dec .btn { min-height: 54px; width: 100%; font-size: 18px; }
 .ms-a { display: flex; gap: 8px; padding: 10px 14px 4px; } .ms-a input { flex: 1; min-width: 0; min-height: 46px; padding: 0 12px; border-radius: 10px; border: 1px solid #3a3a44; background: #15151a; color: #fff; font-size: 16px; }
-.ms-l { padding: 4px 14px 12px; max-height: 34svh; overflow: auto; } .ms-l summary { cursor: pointer; font-weight: 800; padding: 6px 0; } .ms-l h4 { margin: 10px 0 4px; font-size: 15px; } .ms-l .cl-row { background: #15151a; color: #fff; } .ms-l .hint { color: #b9b9c4; }
+.ms-l { padding: 4px 14px 12px; max-height: 34svh; overflow: auto; } .ms-l summary { cursor: pointer; font-weight: 800; padding: 6px 0; } .ms-l h4 { margin: 10px 0 4px; font-size: 15px; } .ms-l .cl-row { background: #15151a; color: #fff; } .ms-l .hint, .ms-l .cl-row small { color: #b9b9c4; }
 /* Elegir qué credenciales imprimir: la lista con casillas, de uno o varios equipos. */
 .pr-l { display: grid; gap: 6px; max-height: 52svh; overflow: auto; padding: 2px; } .fld .pr-l label.pr-r, .pr-r { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; justify-items: start; gap: 12px; margin: 0; text-align: left; cursor: pointer; } .fld .pr-l label.pr-r > :last-child { justify-self: end; } .pr-r[hidden] { display: none !important; } .pr-r input { width: 22px; height: 22px; accent-color: var(--azul, #0018d6); } .pr-r small { display: block; }
 .pr-m { border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; display: grid; gap: 8px; } .pr-m legend { font-weight: 800; padding: 0 6px; }
 .fld label.chk { display: flex; align-items: center; gap: 10px; flex-direction: row; font-weight: 700; } .fld label.chk input { width: 22px; height: 22px; flex: none; margin: 0; accent-color: var(--azul, #0018d6); }
+
+/* Mesa: el que llega sin credencial. Amarillo «Juega con INE» antes de la fecha límite; la lista de los dos equipos para buscarlo. */
+.vz.ine { --vz: #ffc400; --vt: #111; } .vz.ine .vz-l i::before { content: "ID"; font-size: .5em; letter-spacing: 0; }
+.ms-b { display: flex; justify-content: center; padding: 4px 14px 6px; } .ms-b .btn { width: 100%; max-width: 420px; }
+.ms-s { max-width: 760px; margin: 0 auto; display: grid; gap: 10px; color: #fff; --panel: #15151a; --raise: #1f1f27; --line: #34343e; --muted: #b9b9c4; --text: #fff; }
+.ms-s h2 { margin: 6px 0 0; font: italic 900 26px/1.05 var(--letra, var(--display)); text-transform: uppercase; } .ms-s h3 { margin: 10px 0 0; font-size: 15px; color: #c9c9d2; }
+.ms-s p { margin: 0; color: #e4e4ea; } .ms-s p.ms-x { color: #ff8a92; font-weight: 700; }
+.ms-s input[type=search] { min-height: 46px; padding: 0 12px; border-radius: 10px; border: 1px solid #3a3a44; background: #1f1f27; color: #fff; font-size: 16px; }
+.ms-p { display: grid; gap: 6px; } .ms-p .cl-row { background: #1f1f27; border-color: #34343e; color: #fff; } .ms-p .cl-row small { color: #b9b9c4; } .ms-p .cl-row em { color: var(--naranja, #ff7a00); font-style: normal; }
+.ms-n { gap: 8px; } .ms-n label { color: #e4e4ea; } .ms-n select, .ms-n input { background: #1f1f27; color: #fff; border-color: #3a3a44; }
+
+/* Registro con INE: el botón para leerla y la palomita de «Revisé su INE». */
+.ine-p { display: grid; gap: 8px; justify-items: start; padding: 12px; border-radius: 12px; background: color-mix(in srgb, var(--azul, #1d3b8f) 8%, transparent); border: 1px dashed color-mix(in srgb, var(--azul, #1d3b8f) 40%, transparent); }
+.ine-p .hint { margin: 0; } .ine-b { cursor: pointer; } .ine-b.ocupado { opacity: .6; pointer-events: none; } .ine-p label.chk, .fld .ine-p label.chk { display: flex; flex-direction: row; gap: 10px; align-items: center; font-weight: 600; } .ine-p label.chk input { width: 22px; height: 22px; min-height: 0; flex: none; margin: 0; }

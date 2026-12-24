@@ -187,6 +187,7 @@ async function registro(app, code) {
     ${consentFields(info.privacy, "self")}
     <button class="btn" type="submit"${info.privacy ? "" : " disabled"}>Enviar mi registro</button><p class="msg" role="alert" hidden></p></form>
     <p class="hint">¿Ya te registraste antes? <a href="#/mi-entrenamiento">Arma tu plan de entrenamiento</a> mientras la liga aprueba tu registro.</p>`));
+  import("./ine.js").then((m) => m.pon(app.querySelector('form[data-pf="reglink"]'))).catch(() => {});   // leer su INE para llenar nombre y fecha
 }
 
 // ---------- Panel de liga ----------
