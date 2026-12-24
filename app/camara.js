@@ -13,7 +13,8 @@ export function pon(f, o = {}) {
   const i = f && f.querySelector("input[type=file][name=photo]"); if (!i || i.dataset.cam) return; i.dataset.cam = 1;
   const n = document.createElement("div"); n.className = "cam-p"; n.innerHTML = `<span class="cara" hidden></span><div>${PUEDE() ? `<button type="button" class="btn">Tomar la foto ahora</button>` : ""}<p class="hint">Tómala tú, con el jugador enfrente. No aceptes fotos de otra foto ni de un documento.</p></div>`;
   const lb = i.closest("label"); lb.before(n); let u = null;
-  if (o.soloCamara) { lb.hidden = true; if (i.required) { i.required = false; i.dataset.falta = 1; } if (!PUEDE()) n.querySelector(".hint").textContent = "Para tomar la foto en el momento, abre esto desde el celular y deja usar la cámara."; }
+  if (o.soloCamara) { lb.hidden = true; lb.style.display = "none";   // el estilo de los campos le gana a hidden: así de veras no se ve el botón de elegir archivo
+    if (i.required) { i.required = false; i.dataset.falta = 1; } if (!PUEDE()) n.querySelector(".hint").textContent = "Para tomar la foto en el momento, abre esto desde el celular y deja usar la cámara."; }
   const ve = () => { if (u) URL.revokeObjectURL(u); u = i.files[0] ? URL.createObjectURL(i.files[0]) : null; const c = n.querySelector(".cara"); c.hidden = !u; c.innerHTML = u ? `<img src="${esc(u)}" alt="La foto que se va a guardar">` : ""; };
   i.addEventListener("change", () => { i._orig = null; ve(); }); const b = n.querySelector("button"); if (!b) return;
   b.onclick = async () => { const x = await toma(o); b.focus(); if (x === "sin") return o.soloCamara ? toast("Sin cámara aquí no se puede tomar la foto. Ábrelo desde el celular.", true) : i.click(); if (!x) return; try { const d = new DataTransfer(); d.items.add(x); i.files = d.files; i._orig = x.original || null; ve(); b.textContent = "Tomar otra"; } catch (e) { if (!o.soloCamara) i.click(); } };
