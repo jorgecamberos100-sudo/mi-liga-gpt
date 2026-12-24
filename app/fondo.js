@@ -24,7 +24,7 @@ const mez = (a, b, t) => "#" + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(
 // Los mismos tonos que lleva la credencial detrás de la foto, para que la persona se funda con ella.
 export function coloresLiga(color) {
   const css = typeof document === "undefined" ? null : getComputedStyle(document.documentElement);
-  const a = hex(color) || hex(css && css.getPropertyValue("--azul").trim()) || "#0018d6";
+  const a = hex(color) || hex(css && css.getPropertyValue("--azul").trim()) || "#1d3b8f";   // si la página no dice su color
   return { arriba: mez(a, "#ffffff", .08), medio: mez(a, "#02030d", .22), abajo: mez(a, "#02030d", .62) };
 }
 
