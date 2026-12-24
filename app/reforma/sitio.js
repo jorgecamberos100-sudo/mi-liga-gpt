@@ -43,7 +43,7 @@ function escudo(T, nombre, cls = "") {
 const tarjeta = (t, cuerpo, { der = "", cls = "", h = "h2" } = {}) => `<section class="tj ${cls}"><header class="tj-h"><${h}>${esc(t)}</${h}>${der}</header>${cuerpo}</section>`;
 const mas = (href, txt = "Más info") => `<a class="mas" href="${href}">${txt}</a>`;
 // Solo para quien administra la liga y ya entró en este aparato: arma la imagen y abre Facebook (app/compartir.js).
-const fbk = (tipo, hay) => (hay && miPanel().startsWith("#/liga/") ? `<p class="fbk-b"><button type="button" class="btn" data-fbk="${tipo}">Compartir en Facebook</button> <button type="button" class="btn" data-video="1">Video resumen</button></p>` : "");
+const fbk = (tipo, hay) => (hay && miPanel().startsWith("#/liga/") ? `<p class="fbk-b"><button type="button" class="btn" data-fbk="${tipo}">Compartir en Facebook</button></p>` : "");
 const compartirEnFacebook = async (tipo, T) => (await import("../compartir.js")).abrir(tipo, T);
 const vacio = (t) => `<p class="vacio">${esc(t)}</p>`;
 const fuente = (T) => (T.fuente ? `<p class="fte">${esc(T.fuente)}</p>` : "");
@@ -300,7 +300,6 @@ function eventos(app, L, T) {
   W.onclick = async (e) => {
     const ft = e.target.closest("[data-foto]"); if (ft) { const x = L.pag.photos[+ft.dataset.foto]; return (await import("../sheet.js")).open(x.text || "La liga en fotos", L.nombre, `<img class="foto-g" src="${esc(x.url)}" alt="${esc(x.text || "Foto de la liga")}">`); }
     const f = e.target.closest("[data-fbk]"); if (f) return compartirEnFacebook(f.dataset.fbk, T);
-    const vd = e.target.closest("[data-video]"); if (vd) { const [m, L2, TS2] = await Promise.all([import("../video/index.js"), archivo(), torneos()]); const Ts = (await Promise.all(TS2.map((t) => torneo(t.id)))).filter(Boolean); return m.abrirVideo({ liga: L2, torneos: Ts, torneoActual: T, alCompartirImagen: (tipo, Tx) => compartirEnFacebook(tipo, Tx || T) }); }
     const w = e.target.closest("[data-w]"), r = e.target.closest("[data-rol]"), tb = e.target.closest("[data-tb]"), jn = e.target.closest("[data-jn]");
     if (w) { const k = w.dataset.w; if (k === "cerrar") return cerrar(); if (k === "compartir") { try { if (navigator.share) await navigator.share({ title: L.nombre, url: location.href }); else open("https://wa.me/?text=" + encodeURIComponent(L.nombre + " " + location.href), "_blank", "noopener"); } catch (err) { /* canceló */ } return; } return abrir(k, w); }
     if (r) { r.disabled = true; await entrarComo(r.dataset.rol); return; }
