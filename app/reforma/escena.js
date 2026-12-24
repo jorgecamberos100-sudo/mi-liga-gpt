@@ -90,7 +90,7 @@ function poner(p) {
   acomodar();
 }
 const pone = (sel, f) => { const i = $(sel), s = IMG(f); if (i.getAttribute("src") !== s) i.src = s; };
-const poner1 = () => { pone(".esc-dron", "dron.webp"); ponCentro(); }, ponAlto = () => pone(".esc-alto img", "aerea.webp");
+const poner1 = () => { pone(".esc-dron", "dron.webp"); ponCentro(); }, ponAlto = () => pone(".esc-alto img", ancho.matches && !ahorra() && caja.clientWidth * (devicePixelRatio || 1) > 1650 ? "aerea-ancha.webp" : "aerea.webp"); // la ancha: el tramo de en medio, con más puntos
 // El escudo y las letras del centro, con casi el doble de detalle: al deslizar en el inicio la cámara se acerca justo ahí. Va encima de la toma, en el mismo lugar,
 // y llega después de ella. Si no está (otra liga) o hay ahorro de datos, se ve la toma sola.
 const ponCentro = () => { const i = $(".esc-dron"), s = i.src; let c = $(".esc-centro"); if (ancho.matches || ahorra() || (c && c.dataset.de === s)) return; if (!c) { c = document.createElement("img"); c.className = "esc-centro"; c.alt = ""; c.decoding = "async"; i.after(c); } c.classList.remove("ve"); c.dataset.de = s; c.onload = () => c.classList.add("ve"); llega(i, 20000).then(() => { if (c.dataset.de === s) c.src = IMG("centro.webp"); }); };
