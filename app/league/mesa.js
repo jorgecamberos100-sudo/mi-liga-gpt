@@ -21,8 +21,8 @@ export const tarjeta = () => card("Mesa del partido", `<p>El día del partido, e
 let M = null;   // { ctx, m, vistos }
 export async function elegir(ctx) {
   const ms = await api.gateMatches(ctx.id);
-  if (!ms.length) return sheet.open("Mesa del partido", "", `<p>No hay partidos hoy, ayer ni mañana con hora puesta. Ponle fecha y hora al partido en Torneos, Calendario, y aquí sale.</p>`);
-  sheet.open("¿Qué partido es?", "Mesa del partido", ms.map((m) => `<button type="button" class="cl-row" data-mj="abre" data-id="${esc(m.id)}"><span><b>${esc(m.home)} vs ${esc(m.away)}</b><small>${esc([dtime(m.starts_at), m.venue, m.tournament].filter(Boolean).join(" · "))}${m.checked ? ` · ${m.checked} ya en la mesa` : ""}</small></span></button>`).join(""));
+  if (!ms.length) return sheet.open("Mesa del partido", "", `<p>No hay partidos por jugar. Ponle fecha y hora al partido en Torneos, Calendario, y aquí sale.</p>`);
+  sheet.open("¿Qué partido es?", "Mesa del partido", (ms[0].soon ? `<p class="hint">Hoy no hay partidos con hora puesta. Estos son los próximos.</p>` : "") + ms.map((m) => `<button type="button" class="cl-row" data-mj="abre" data-id="${esc(m.id)}"><span><b>${esc(m.home)} vs ${esc(m.away)}</b><small>${esc([dtime(m.starts_at), m.venue, m.tournament].filter(Boolean).join(" · "))}${m.checked ? ` · ${m.checked} ya en la mesa` : ""}</small></span></button>`).join(""));
   M = { ctx, ms };
 }
 sheet.wireNs("m", (k, el) => { if (k === "abre") { const m = M.ms.find((x) => x.id === el.dataset.id); sheet.close(); abre(M.ctx, m); } });
