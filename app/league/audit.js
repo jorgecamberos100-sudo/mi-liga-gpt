@@ -5,6 +5,8 @@ const LABEL = {
   "signup.save": "Cambió las inscripciones de la página", "signup.accept": "Aceptó una solicitud de inscripción", "signup.reject": "Rechazó una solicitud de inscripción", "signup.delete": "Borró una solicitud de inscripción",
   // reglamento
   "rulebook.save": "Guardó el reglamento", "doc.add": "Subió un documento", "doc.remove": "Quitó un documento",
+  // protestas
+  // no se presenta
   // partidos
   "match.create": "Programó un partido", "match.generate": "Generó el calendario", "match.reschedule": "Reprogramó un partido", "match.update": "Editó un partido", "match.delete": "Eliminó un partido",
   "result.record": "Capturó un resultado", "result.correct": "Corrigió un resultado", "result.clear": "Borró un resultado",

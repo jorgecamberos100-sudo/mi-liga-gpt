@@ -139,6 +139,12 @@ try:
     q("srv", f"update leagues set settings = settings - 'privacy' where id='{L}'"); check("sin aviso de privacidad no se abren", ver() is None and not abre()[0])
     d = json.loads(val("ana", f"select export_league('{L}')")); check("van en el respaldo", len(d["tables"]["team_requests"]) >= 5)
 
+    # -- 6. semáforo
+
+    # -- 7. resultado confirmado
+
+    # -- 8. no se presenta
+
     ok = summary()
 finally:
     stop()

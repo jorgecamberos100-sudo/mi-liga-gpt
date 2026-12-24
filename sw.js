@@ -41,6 +41,9 @@ const BASE = [
   "app/funciones/equipo.js", "app/oficial.js",
   // 5. inscripciones
   "app/funciones/inscripcion.js", "app/reforma/inscribe.js", "app/league/solicitudes.js",
+  // 6. semáforo
+  // 7. resultado confirmado
+  // 8. no se presenta
 ];
 // El recorrido de la cámara en cuadros: también sin señal. Si no alcanzan a bajar, la página abre igual.
 const DESPUES = ["video/cuadros-a.bin", "video/cuadros-b.bin", "img/marca/escudo.png" /* de día */, "img/entrada/dia/dron.webp", "img/entrada/dia/aerea.webp", "img/entrada/dia/pasto.webp", "img/entrada/dia/circulo.webp", "img/entrada/dia/arboles.webp", "video/dia/cuadros-a.bin", "video/dia/cuadros-b.bin"];

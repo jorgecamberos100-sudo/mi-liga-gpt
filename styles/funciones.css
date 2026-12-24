@@ -49,3 +49,9 @@
 .sqs { list-style: none; margin: 0; padding: 0; } .sq { padding: 14px 0; border-bottom: 1px solid var(--line); display: grid; gap: 10px; } .sq:last-child { border: 0; } .sq b { font-size: 17px; } .sq p { margin: 3px 0; line-height: 1.45; } .sq small { color: var(--muted); font-size: 13.5px; } .sq-n { padding-left: 12px; border-left: 3px solid var(--line); }
 .sq-a { display: flex; align-items: center; gap: 14px; padding: 14px 18px; margin: 0 0 14px; background: var(--naranja, var(--primary)); color: #0a0a0a; text-decoration: none; font-weight: 750; } .sq-a b { font: italic 900 30px/1 var(--letra, var(--display)); }
 
+
+/* == 6. semáforo == */
+
+/* == 7. resultado confirmado == */
+
+/* == 8. no se presenta == */

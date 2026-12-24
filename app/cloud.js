@@ -19,6 +19,9 @@ import * as fEquipo from "./funciones/equipo.js";
 import * as fIns from "./funciones/inscripcion.js";
 // sancionados
 import * as fSanc from "./funciones/sancionados.js";
+// semáforo
+// resultado confirmado
+// no se presenta
 
 const DEMO = CLOUD.url === "demo" || /[?&]demo\b/.test(location.search);
 export const mode = DEMO ? "demo" : CLOUD.url && CLOUD.key ? "supabase" : "off";
@@ -190,6 +193,9 @@ async function supa() {
     ...fIns.real({ sb, ok }),
     // sancionados
     ...fSanc.real({ sb, ok }),
+    // semáforo
+    // resultado confirmado
+    // no se presenta
     // fin de lo agregado por funciones
     async user() { const { data } = await sb.auth.getSession(); const u = data.session && data.session.user; return u ? { id: u.id, email: u.email } : null; },
     async signUp(email, pw) {
@@ -627,6 +633,9 @@ function demo() {
     ...fIns.prueba({ db, save, ensure, isLeagueAdmin, log, uuid, demoRate, pubPrivacy }, IN),
     // sancionados
     ...fSanc.prueba({ db, ensure, isLeagueAdmin }, SU),
+    // semáforo
+    // resultado confirmado
+    // no se presenta
     // fin de lo agregado por funciones
     async user() { const d = db(); const u = d.users.find((x) => x.id === d.session); return u ? { id: u.id, email: u.email } : null; },
     async signUp(email, pw) {

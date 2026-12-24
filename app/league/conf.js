@@ -3,6 +3,8 @@
 export const NUM = { yellow_every: [1, 20], yellow_games: [1, 20], red_games: [1, 20], min_games: [1, 60] };            // número entero dentro de un rango
 export const ELIGE = { ko_teams: [2, 4, 8, 16], ko_legs: [1, 2], ko_final_legs: [1, 2], ko_tie: ["pens", "seed"] };     // una de estas opciones
 export const SINO = ["double_yellow", "yellow_reset", "manual_serve", "ko_reseed", "show_tb", "show_costs", "hide_sanctions", "private"];
+// protestas
+// equipo que no se presenta
 const mal = () => { throw new Error("Datos no válidos"); };
 
 export function limpia(c) {

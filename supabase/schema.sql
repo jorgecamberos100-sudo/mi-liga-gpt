@@ -3125,7 +3125,7 @@ language plpgsql security definer set search_path = public as $$
 declare o jsonb := '{}'; t text; x jsonb;
 begin
   if not exists (select 1 from league_admins where league_id = l and user_id = auth.uid() and role = 'owner' and status = 'active') then raise exception 'Sin permiso'; end if;
-  foreach t in array array['league_teams','tournaments','tournament_teams','league_matches','league_players','player_registrations','match_events','match_players','sanctions','disputes','league_charges','league_movements','player_distinct','player_merges','roster_links','player_training_profiles','player_training_plans','acta_uploads','league_docs','team_requests'] loop
+  foreach t in array array['league_teams','tournaments','tournament_teams','league_matches','league_players','player_registrations','match_events','match_players','sanctions','disputes','league_charges','league_movements','player_distinct','player_merges','roster_links','player_training_profiles','player_training_plans','acta_uploads','league_docs','team_requests','result_checks'] loop
     continue when to_regclass('public.' || t) is null;
     execute format('select coalesce(jsonb_agg(to_jsonb(r)), ''[]'') from public.%I r where league_id = $1', t) into x using l; o := o || jsonb_build_object(t, x);
   end loop;
@@ -3143,7 +3143,7 @@ begin
   insert into leagues select (jsonb_populate_record(null::leagues, d->'league' || jsonb_build_object('owner', p_owner))).* on conflict (id) do nothing;
   insert into league_admins (league_id, user_id, role, perms, status) values (l, p_owner, 'owner', array['*'], 'active') on conflict (league_id, user_id) do nothing;
   alter table league_matches disable trigger lm_guard;                          -- los torneos terminados también regresan
-  foreach t in array array['league_teams','tournaments','tournament_teams','league_matches','league_players','player_registrations','match_events','match_players','sanctions','disputes','league_charges','league_movements','player_distinct','player_merges','roster_links','player_training_profiles','player_training_plans','acta_uploads','league_docs','team_requests'] loop
+  foreach t in array array['league_teams','tournaments','tournament_teams','league_matches','league_players','player_registrations','match_events','match_players','sanctions','disputes','league_charges','league_movements','player_distinct','player_merges','roster_links','player_training_profiles','player_training_plans','acta_uploads','league_docs','team_requests','result_checks'] loop
     continue when to_regclass('public.' || t) is null;
     n := 0;
     for r in select x from jsonb_array_elements(coalesce(d->'tables'->t, '[]')) x order by (x->>'merged_into') is not null, x->>'created_at' loop
@@ -3317,6 +3317,8 @@ begin
     end loop;
     if jsonb_array_length(ks) > 0 then o := o || jsonb_build_object('costs', ks); end if;
   end if;
+  -- 7. protestas
+  -- 8. equipo que no se presenta
   if (o ? 'yellow_every') <> (o ? 'yellow_games') then raise exception 'Faltan datos de las amarillas'; end if;
   return o;
 end $$;
@@ -3650,6 +3652,12 @@ begin
   perform log_action(l, 'signup.delete', '{}');
 end $$;
 grant execute on function public.request_team(text,jsonb), public.team_requests_list(text), public.set_signup(text,jsonb), public.decide_team_request(text,uuid,boolean,uuid,boolean), public.delete_team_request(text,uuid) to authenticated;
+
+-- ---- 6. Semáforo antes del partido ----
+
+-- ---- 7. Resultado confirmado por los equipos ----
+
+-- ---- 8. Equipo que no se presenta ----
 
 -- =====================================================================================================
 -- Endurecimiento: los visitantes sin cuenta (anon) solo pueden ejecutar las funciones públicas de abajo.
