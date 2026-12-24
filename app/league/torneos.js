@@ -72,7 +72,7 @@ export async function render(ctx) {
   // La imagen sale de los mismos datos que la página pública, así que hace falta que el torneo esté publicado.
   const fbk = ["tabla", "goleo"].includes(tab) && t.status !== "draft" && !(t.conf || {}).private ? card("", `<p>Comparte ${tab === "tabla" ? "la tabla" : "el goleo"} en Facebook: se arma la imagen con el escudo de la liga y tú le das publicar.</p><div class="row-acts">${btn("Compartir en Facebook", `data-la="fbk" data-v="${tab}"`)}</div>`) : "";
   // El video resumen de la jornada (app/video/): también sale de los datos publicados.
-  const video = ["tabla", "calendario"].includes(tab) && t.status !== "draft" && !(t.conf || {}).private ? card("", `<p>Video resumen de la jornada: resultados, goleo y líder, con voz y música, listo para compartir. Lo arma tu celular, sin costo.</p><div class="row-acts">${btn("Crear video resumen", 'data-la="video"')}</div>`) : "";
+  const video = ["tabla", "calendario"].includes(tab) && t.status !== "draft" && !(t.conf || {}).private ? card("", `<p>Video resumen de la jornada: marcadores, goleo y líder, con voz y música, listo para compartir. Lo arma tu celular, sin costo.</p><div class="row-acts">${btn("Crear video resumen", 'data-la="video"')}</div>`) : "";
   return top + tabs + fbk + video + body;
 }
 
