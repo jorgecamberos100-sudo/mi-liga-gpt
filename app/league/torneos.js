@@ -17,7 +17,10 @@ import { tableHTML, bracketHTML, liguillaHTML, score } from "./views.js";
 import { printDoc, standingsReport, scheduleReport, scorersReport } from "./printout.js";
 import { toCSV } from "./report.js";
 import { saveFile } from "../ui.js";
+// semáforo
 import * as semaforo from "../semaforo.js";
+// resultado confirmado
+// no se presenta
 import { aCampo, deCampo } from "../hora.js";
 
 const ST = { draft: ["due", "Borrador"], published: ["ok", "Publicado"], paused: ["due", "En pausa"], finished: ["na", "Terminado"] };
@@ -46,6 +49,7 @@ export async function render(ctx) {
   data.adjust = await api.adjustments(ctx.id, sel);
   const links = ctx.can("tournaments") ? (await api.leagueLinks(ctx.id)).filter((x) => x.status === "approved") : [];
   S = { ctx, t, ...data, links };
+  // resultado confirmado
   const act = hasFeature(ctx.ent, "tournaments");
   const may = { t: ctx.can("tournaments") && act, s: ctx.can("schedule") && hasFeature(ctx.ent, "schedule"), r: ctx.can("results") };
   const closed = t.status === "finished";
@@ -88,9 +92,12 @@ function calendario(t, d, may, closed) {
   d.matches.forEach((m) => { const k = m.stage === "knockout" ? "~" + (fmtLiga ? String(faseKO(m.round) || 9) + (pierna(m) || 0) + (m.round || "") : String(m.ko_round).padStart(2, "0")) : m.round || "Sin jornada"; (by[k] ||= []).push(m); label[k] = m.stage === "knockout" ? m.round || "Eliminatoria" : k; });
   const rounds = Object.keys(by).sort((a, b) => (a.startsWith("~") - b.startsWith("~")) || a.localeCompare(b, "es", { numeric: true }));
   const MS = { scheduled: "", played: "", postponed: chip("Pospuesto", "due"), canceled: chip("Cancelado", "na") };
+  const marcas = [];   // lo que se le agrega a cada partido
+  // resultado confirmado
+  // no se presenta
   const mrow = (m) => row(`${m.stage === "group" ? m.group_label + " · " : ""}${tname(m.home_id)} ${score(m)} ${tname(m.away_id)}`,
     [m.starts_at ? dtime(m.starts_at) : "Sin fecha", m.venue, m.notes].filter(Boolean).join(" · "),
-    MS[m.status] + (S && S.ctx.can("sanctions") ? btn("Protesta", `data-la="dispute" data-id="${esc(m.id)}"`, "ghost") : "") + (!closed && may.r && m.status !== "canceled" ? btn(m.status === "played" ? "Corregir" : "Resultado", `data-la="result" data-id="${esc(m.id)}"`) : "")
+    MS[m.status] + marcas.map((f) => f(m)).join("") + (S && S.ctx.can("sanctions") ? btn("Protesta", `data-la="dispute" data-id="${esc(m.id)}"`, "ghost") : "") + (!closed && may.r && m.status !== "canceled" ? btn(m.status === "played" ? "Corregir" : "Resultado", `data-la="result" data-id="${esc(m.id)}"`) : "")
     + (!closed && may.r && m.status !== "played" && m.status !== "canceled" && S && hasFeature(S.ctx.ent, "actas") ? btn("Acta", `data-la="acta" data-id="${esc(m.id)}"`, "ghost") : "") + (!closed && may.s && m.status !== "played" ? btn("Editar", `data-la="match" data-id="${esc(m.id)}"`, "ghost") : ""));
   const act = d.teams.filter((x) => x.status === "active"), fmt = t.format || "league", b = [];
   if (!closed && may.s && act.length >= 2) {
@@ -187,6 +194,7 @@ async function resultSheet(m) {
   sheet.open(m.status === "played" ? "Corregir resultado" : "Capturar resultado", `${tname(m.home_id)} vs ${tname(m.away_id)}`, `<form data-tform="result" class="fld"><input type="hidden" name="id" value="${esc(m.id)}">
     <div class="two"><label>${esc(tname(m.home_id))}<input name="hg" type="number" min="0" max="99" required value="${m.home_goals ?? ""}"></label><label>${esc(tname(m.away_id))}<input name="ag" type="number" min="0" max="99" required value="${m.away_goals ?? ""}"></label></div>
     ${m.stage === "knockout" ? `<div class="two"><label>Penales ${esc(tname(m.home_id))}<input name="hp" type="number" min="0" max="99" value="${m.home_pens ?? ""}"></label><label>Penales ${esc(tname(m.away_id))}<input name="ap" type="number" min="0" max="99" value="${m.away_pens ?? ""}"></label></div><p class="hint">${esc(armar.ayudaPenales(S.t, m, S.matches))}</p>${await armar.avisoMinimo(S.ctx, S.t, m)}` : ""}
+    <!-- no se presenta -->
     <h3>Goles y tarjetas</h3><div id="evs">${evs.map((e) => evRow(m, e)).join("")}</div>
     <button type="button" class="btn sm ghost" data-tj="evadd" data-id="${esc(m.id)}">+ Agregar gol o tarjeta</button>
     ${jugo.lista([m.home_id, m.away_id].map((id) => ({ id, name: tname(id) })))}
@@ -325,6 +333,7 @@ export function wireSheets(getCtx) {
         await api.leagueSaveMatch(ctx.id, m);
       } else if (k === "result") {
         const rows = [...f.querySelectorAll(".ev")].map((r) => ({ team: r.querySelector("[name=ev_team]").value, ...jugo.leer(r), kind: r.querySelector("[name=ev_kind]").value })).filter((x) => x.player);
+        // no se presenta
         if (!jugo.completos(f)) return;
         const pen = (k) => (fd.get(k) === null || fd.get(k) === "" ? null : +fd.get(k));
         await api.recordResult(ctx.id, fd.get("id"), +fd.get("hg"), +fd.get("ag"), rows, fd.get("notes").trim(), pen("hp"), pen("ap"));
