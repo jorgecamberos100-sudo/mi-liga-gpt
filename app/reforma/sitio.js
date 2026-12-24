@@ -149,8 +149,10 @@ function marcoApp(L, TS, cuerpo, { sec = "inicio", T = null, titulo = "", sub = 
 }
 
 // ---------- pantallas ----------
+// En los resúmenes (inicio, portada, tablero) va solo lo que jugaron dos equipos del torneo: la liga publicó partidos de la jornada 19 de 1ra Fuerza contra equipos de otras categorías y, sin la jornada a la vista, parecían de este torneo. Esos siguen completos en Partidos.
+const propio = (T, p) => !p.aparte || (T.equipos.some((e) => e.nombre === p.local) && T.equipos.some((e) => e.nombre === p.visita));
 const partidosDe = (todos, porTorneo = 4) => ({
-  ult: todos.flatMap((T) => T.partidos.filter((p) => jugado(p) && !/consolaci/i.test(p.jornada || "")).sort((a, b) => cuando(b).localeCompare(cuando(a))).slice(0, todos.length > 1 ? porTorneo : 6).map((p) => ({ ...p, T }))),
+  ult: todos.flatMap((T) => T.partidos.filter((p) => jugado(p) && propio(T, p) && !/consolaci/i.test(p.jornada || "")).sort((a, b) => cuando(b).localeCompare(cuando(a))).slice(0, todos.length > 1 ? porTorneo : 6).map((p) => ({ ...p, T }))),
   prox: todos.flatMap((T) => T.partidos.map((p) => ({ ...p, T }))).filter((p) => !jugado(p) && !paso(p) && p.estado !== "canceled").sort((a, b) => cuando(a).localeCompare(cuando(b))).slice(0, 8),
 });
 // Con "der" va en la portada y es un resumen: el último de cada torneo (o los tres últimos, si solo hay uno) y tres por venir. "Ver todos" abre la sección completa.
