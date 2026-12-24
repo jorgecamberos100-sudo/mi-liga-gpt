@@ -43,6 +43,7 @@ function montar() {
   const baja = () => document.body.classList.toggle("leyendo", scrollY > 40); addEventListener("scroll", baja, { passive: true }); baja(); // al bajar por la página, la cancha se oscurece pareja
   if (!DEDO) addEventListener("scroll", () => { if (!pendiente) pendiente = requestAnimationFrame(alDedo); }, { passive: true }); // donde el navegador no lo hace solo
   alCambiar(cambiaTema);
+  (window.requestIdleCallback || ((f) => setTimeout(f, 1500)))(() => estiloCopia(), { timeout: 4000 }); // ver estiloCopia
   // Tocar durante el recorrido lo termina. Si el toque fue en un enlace o un botón, además hace lo suyo; en cualquier otra parte, solo adelanta la cámara.
   addEventListener("click", (e) => { if (!saltar) return; if (!(e.target.closest && e.target.closest("a[href], button, summary, label, input, select, textarea"))) { e.preventDefault(); e.stopPropagation(); } saltar(); }, true);
 }
@@ -199,6 +200,17 @@ function retrataFondo() {
     const L = lugares().foto, k = Math.min(devicePixelRatio || 1, PASTO.w / L.w), c = document.createElement("canvas"), x = c.getContext("2d"); c.className = "ps-foto";
     c.width = Math.round(caja.clientWidth * k); c.height = Math.round(caja.clientHeight * k); x.imageSmoothingQuality = "high"; x.drawImage(i, L.x * k, L.y * k, L.w * k, L.h * k); fondo = { c, clave: claveFondo() };
   }, 500);
+}
+// La copia de un panel que se va, mientras pasa la bandera hacia la página de la liga: las reglas del panel dicen «body:not(.sitio)», y el cuerpo
+// ya es la página. Aquí se escriben otra vez para la copia, con el mismo peso, una sola vez y cuando la pantalla está quieta.
+let copiaLista = false;
+function estiloCopia() {
+  if (copiaLista) return; copiaLista = true;
+  const uno = (sel) => sel.split(",").map((x) => { const t = x.trim(), m = /^(\S*:not\(\.sitio\)\S*)(.*)$/.exec(t); if (!m) return null;
+    const c = m[1] === ":where(body:not(.sitio))" ? ":where(#paso .ps-recta):not(.sitio)" : ":where(#paso .ps-recta)" + m[1].replace(/^body/, ""); return c + m[2]; }).filter(Boolean).join(", ");
+  const de = (reglas) => [...reglas].map((r) => r.selectorText ? ((x) => (x ? `${x}{${r.style.cssText}}` : ""))(uno(r.selectorText)) : r.media && r.cssRules ? ((x) => (x ? `@media ${r.media.mediaText}{${x}}` : ""))(de(r.cssRules)) : "").join("");
+  let t = ""; for (const h of document.styleSheets) { try { t += de(h.cssRules); } catch (e) { /* hoja de otro sitio */ } }
+  const st = document.createElement("style"); st.id = "ps-copia"; st.textContent = t; document.head.append(st);
 }
 function barrer(n) {
   const app = document.getElementById("app"), r = retrato; retrato = null;
