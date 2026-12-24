@@ -1,4 +1,5 @@
 /* Lo agregado por funciones. Usa los colores de la liga (styles/reforma.css y app/theme.js): sirve en la versión clara y en la oscura, en la página, la app y los paneles. */
+.cl-list.otra > summary { padding-block: 8px; } .dia .me-chg > summary { min-height: 40px; box-sizing: border-box; display: flex; align-items: center; } .dia .ofi-n > i, .dia .ofi-n b > i { color: var(--nar-t); } /* que se atine con el dedo y se lea en la clara */
 
 /* == reglas que ajusta la liga == */
 .rg { margin: 0; display: grid; } .rg > div { display: grid; grid-template-columns: minmax(96px, 34%) minmax(0, 1fr); gap: 4px 14px; padding: 11px 0; border-bottom: 1px solid var(--line); } .rg > div:last-child { border: 0; }
