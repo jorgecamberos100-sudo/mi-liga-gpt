@@ -5,6 +5,7 @@ import { store } from "../util.js";
 import { archivo, slug, SEMBRADO } from "./datos.js";
 import { LIGA, ZONA, MUESTRA } from "../config.js";
 import { sembrarHistorial } from "./semilla-historial.js";
+import { semana } from "./jornadas-muestra.js";
 
 const K = "demo-db", EQ = { club_id: "muestra", team_id: "principal" };
 export const ACCESOS = {
@@ -19,7 +20,7 @@ let sembrado = false; // ya se revisó en esta visita: no volver a leer toda la 
 export async function sembrar() {
   if (mode !== "demo" || !MUESTRA || sembrado) return;
   const L = await archivo(), d = leer();
-  const VERSION = L.version + "+foto+historial+oficial+j5"; if (d.semilla === VERSION) { sembrado = true; return; }
+  const VERSION = L.version + "+foto+historial+oficial+j5+" + semana(); // cada semana se vuelve a sembrar, con las jornadas al día if (d.semilla === VERSION) { sembrado = true; return; }
   const no = (k, f) => { d[k] = (d[k] || []).filter((x) => !f(x)); }, sr = (v) => String(v || "").startsWith(SEMBRADO), ya = new Date().toISOString();
   no("users", (x) => sr(x.id)); no("accounts", (x) => sr(x.user_id)); no("members", (x) => sr(x.user_id)); no("ladmins", (x) => x.league_id === L.id && sr(x.user_id));
   no("subs", (x) => x.subject_id === L.id); no("tourn", (x) => sr(x.id)); no("ttems", (x) => sr(x.tournament_id));

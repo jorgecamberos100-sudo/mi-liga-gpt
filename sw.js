@@ -28,7 +28,7 @@ const BASE = [
   "app/public.js", "app/rating.js", "app/reforma/datos.js", "app/reforma/escena.js", "app/reforma/escudos.js", "app/reforma/modo.js", "app/reforma/pasto.js",
   "app/registro-datos.js",
   "app/reforma/semilla.js", "app/reforma/sitio.js", "app/reforma/tema.js", "app/sheet.js", "app/teamadmin.js", "app/theme.js", "app/ui.js", "app/util.js",
-  "app/reforma/semilla-historial.js",
+  "app/reforma/semilla-historial.js", "app/reforma/jornadas-muestra.js",
   // credenciales nuevas (fondos y credenciales)
   "app/credencial.js", "app/league/credenciales.js", "app/miscredenciales.js", "app/vitrina.js",
   "app/views/alineacion.js", "app/views/cuentas.js", "app/views/entrenamiento.js", "app/views/inicio.js", "app/views/partidos.js",
