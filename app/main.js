@@ -189,6 +189,8 @@ if (back && back.back && !location.hash) history.replaceState(null, "", location
 // La app instalada abre en el panel de quien ya entró.
 if (esApp() && !location.hash && miPanel()) history.replaceState(null, "", location.pathname + location.search + miPanel());
 route().then(() => (window.requestIdleCallback || ((f) => setTimeout(f, 1500)))(() => { PLATAFORMA().catch(() => {}); }, { timeout: 6000 }));
+// El botón del asistente (escribir o llamar), en todas las pantallas. Baja cuando la página ya se ve.
+setTimeout(() => import("./asistente/flotante.js").then((m) => m.montarFlotante()).catch((e) => console.error(e)), 400);
 
 // Se instala cuando la página ya se ve, para no quitarle velocidad a la primera carga.
 const guardarParaSinSenal = () => navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).catch(() => {});
