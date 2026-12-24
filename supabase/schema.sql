@@ -3556,6 +3556,29 @@ do $$ begin      -- partidos de liguilla que ya estuvieran capturados como jorna
 end $$;
 
 -- ---- 4. Lo oficial en el panel del equipo ----
+-- El equipo vinculado ve sus partidos y sus suspendidos (sin el motivo escrito ni la evidencia); lo que debe a la liga, solo quien lo administra. Nunca lo de otro equipo.
+create or replace function public.team_official(c text, t text) returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare ad boolean := is_admin(c, t);
+begin
+  if not is_member(c, t) then raise exception 'Sin permiso'; end if;
+  return coalesce((select jsonb_agg(jsonb_build_object(
+      'tournament', jsonb_build_object('id', tn.id, 'name', tn.name, 'season', tn.season, 'status', tn.status, 'conf', public_conf(tn), 'rules', tn.rules, 'open', tournament_public(tn) and (public_settings(tn.league_id)->>'enabled')::boolean, 'created_at', tn.created_at),
+      'league', jsonb_build_object('id', lg.id, 'name', lg.name), 'team', jsonb_build_object('id', tt.id, 'name', tt.name, 'status', tt.status),
+      'matches', coalesce((select jsonb_agg(jsonb_build_object('id', m.id, 'round', m.round, 'starts_at', m.starts_at, 'venue', m.venue, 'status', m.status, 'stage', m.stage, 'home', m.home_id = tt.id, 'rival', rv.name,
+            'gf', case when m.home_id = tt.id then m.home_goals else m.away_goals end, 'gc', case when m.home_id = tt.id then m.away_goals else m.home_goals end,
+            'pf', case when m.home_id = tt.id then m.home_pens else m.away_pens end, 'pc', case when m.home_id = tt.id then m.away_pens else m.home_pens end) order by m.starts_at nulls last)
+          from league_matches m join tournament_teams rv on rv.id = case when m.home_id = tt.id then m.away_id else m.home_id end where m.tournament_id = tn.id and tt.id in (m.home_id, m.away_id)), '[]'),
+      'sanctions', coalesce((select jsonb_agg(jsonb_build_object('player', s.player, 'kind', s.kind, 'origin', s.origin, 'until', s.ends_on, 'points', s.points,
+            'left', case when s.matches is null then null when coalesce((tn.conf->>'manual_serve')::boolean, false) then s.matches else greatest(0, s.matches - sanction_served(s)) end) order by s.player)
+          from sanctions s where s.team_id = tt.id and s.status = 'active' and s.kind in ('suspension','expulsion','puntos') and (s.ends_on is null or s.ends_on >= league_today(s.league_id))), '[]'),
+      'charges', case when ad then coalesce((select jsonb_agg(jsonb_build_object('concept', x.concept, 'amount', x.amount, 'due_on', x.due_on, 'created_at', x.created_at) order by x.created_at) from league_charges x where x.team_id = tt.id and x.status = 'active'), '[]') end,
+      'payments', case when ad then coalesce((select jsonb_agg(jsonb_build_object('concept', x.concept, 'amount', x.amount, 'paid_on', x.paid_on) order by x.paid_on) from league_movements x where x.team_id = tt.id and x.kind = 'payment' and x.status = 'active'), '[]') end,
+      'balance', case when ad then coalesce((select sum(amount) from league_charges where team_id = tt.id and status = 'active'), 0) - coalesce((select sum(amount) from league_movements where team_id = tt.id and kind = 'payment' and status = 'active'), 0) end)
+      order by tn.status = 'finished', tn.created_at desc)
+    from tournament_teams tt join league_teams lt on lt.id = tt.link_id and lt.club_id = c and lt.team_id = t and lt.status = 'approved'
+    join tournaments tn on tn.id = tt.tournament_id and tn.status <> 'draft' join leagues lg on lg.id = tt.league_id), '[]');
+end $$;
+grant execute on function public.team_official(text,text) to authenticated;
 
 -- ---- 5. Solicitudes de inscripción ----
 

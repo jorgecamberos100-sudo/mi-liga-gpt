@@ -34,6 +34,11 @@
 @media (max-width: 460px) { .kc { grid-template-columns: 22px minmax(0, 1fr); } .kc i { display: none; } .kc select:last-child { grid-column: 2; } .kc { padding: 8px 0 12px; border-bottom: 1px solid var(--line); } }
 
 /* == 4. lo oficial en el panel del equipo == */
+.ofi { border-left: 4px solid var(--naranja, var(--primary)); } .ofi header { display: grid; gap: 2px; margin-bottom: 10px; } .ofi header h2 { margin: 0; } .ofi header small { color: var(--muted); font-size: 14px; } .ofi h3 { margin: 18px 0 4px; font-size: 15px; }
+.ofi-n { margin: 0 0 10px; display: grid; gap: 4px; } .ofi-n small { color: var(--muted); font-size: 14px; } .ofi-n b { font: italic 900 clamp(20px, 5.4vw, 28px)/1.08 var(--letra, var(--display)); font-stretch: 112%; text-transform: uppercase; overflow-wrap: anywhere; } .ofi-n i { color: var(--naranja, var(--primary)); font-style: normal; font-size: .7em; } .ofi-a { margin: 0 0 8px; line-height: 1.5; }
+.ofi-l { list-style: none; margin: 0; padding: 0; } .ofi-l li { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 56px; padding: 9px 0; border-bottom: 1px solid var(--line); } .ofi-l li:last-child { border: 0; } .ofi-l span { display: grid; gap: 2px; min-width: 0; } .ofi-l b { line-height: 1.25; overflow-wrap: anywhere; } .ofi-l small { color: var(--muted); font-size: 13.5px; line-height: 1.35; } .ofi-l .no { opacity: .6; }
+.ofi-l strong { flex: none; text-align: right; font-variant-numeric: tabular-nums; } .ofi-l strong small { display: block; } .ofi-l [class^="r-"] { font: italic 900 20px/1 var(--letra, var(--display)); padding: 6px 0 6px 12px; border-left: 4px solid var(--muted); } .ofi-l .r-g { border-color: #1f9d55; } .ofi-l .r-p { border-color: #d64545; }
+.ofi-s { margin: 0; display: grid; gap: 2px; } .ofi-s small { color: var(--muted); font-size: 14px; } .ofi-s b { font: italic 900 38px/1 var(--letra, var(--display)); font-stretch: 112%; font-variant-numeric: tabular-nums; }
 
 /* == 5. solicitudes de inscripción == */
 .insc-b { margin: 6px 0 0; display: flex; flex-wrap: wrap; gap: 10px; } .insc .btn.otra { background: rgba(255,255,255,.17); color: #fff; }
