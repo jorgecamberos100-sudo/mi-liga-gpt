@@ -110,6 +110,20 @@ try:
     check("la ida y la vuelta cargadas quedan en el mismo cruce", val("srv", f"select string_agg(ko_round||'/'||ko_leg, ' ' order by ko_leg) from league_matches where tournament_id='{FC}'") == "3/1 3/2")
     ok, o = captura(vc, 1, 1); check("y el global empatado pide penales", not ok and "global" in o, o); check("con penales se sabe quién pasó", captura(vc, 1, 1, pens=(3, 4))[0] and val("srv", f"select ko_tie_winner(m) from league_matches m where id='{vc}'") == W["MAV X"])
     # -- 4. lo oficial del equipo
+    print("Lo oficial de la liga en el panel del equipo")
+    O, K = torneo("Oficial", "Propio", "Ajeno", "Tercero"); q("srv", f"insert into members (club_id,team_id,user_id,player_id,display_name,role,status) values ('cl','eq','{UID['dana']}','p1','Dana','admin','approved'), ('cl','eq','{UID['paco']}','p2','Paco','player','approved'), ('cl','eq','{UID['ajeno']}','p3','Ajeno','player','pending')")
+    ofi = lambda who="dana": js(who, "select team_official('cl','eq')"); check("sin vínculo no hay nada", ofi() == [])
+    lt = val("srv", f"insert into league_teams (league_id,club_id,team_id,team_name,status) values ('{L}','cl','eq','Propio','approved') returning id").split("\n")[0]; val("srv", f"update tournament_teams set link_id='{lt}' where id='{K['Propio']}'")
+    a = partido(O, K["Propio"], K["Ajeno"], "Jornada 1", "2026-05-01T18:00:00Z"); b = partido(O, K["Tercero"], K["Propio"], "Jornada 2", "2026-05-08T18:00:00Z"); partido(O, K["Ajeno"], K["Tercero"], "Jornada 3", "2026-05-15T18:00:00Z"); marca(a, 2, 1); marca(b, 3, 0)
+    o = ofi(); check("ve sus partidos y ninguno ajeno, con el marcador de su lado", len(o) == 1 and [(m["rival"], m["home"], m["gf"], m["gc"]) for m in o[0]["matches"]] == [("Ajeno", True, 2, 1), ("Tercero", False, 0, 3)], o)
+    mano(team=K["Propio"], player="Uno Propio", kind="suspension", reason="Nota interna secreta", evidence="Otra nota", matches=2); mano(team=K["Ajeno"], player="Uno Ajeno", kind="suspension", reason="Otra", matches=2)
+    s = ofi()[0]["sanctions"]; check("ve a su suspendido sin el motivo escrito, y no al de otro", [(x["player"], x["left"]) for x in s] == [("Uno Propio", 2)] and "secreta" not in json.dumps(ofi()) and "Otra nota" not in json.dumps(ofi()), s)
+    for e, n in (("Propio", 1000), ("Ajeno", 777)): r = q("srv", f"insert into league_charges (league_id,tournament_id,team_id,concept,amount) values ('{L}','{O}','{K[e]}','Cargo {e}',{n})"); assert r[0], r[1]
+    q("srv", f"insert into league_movements (league_id,tournament_id,team_id,kind,concept,amount) values ('{L}','{O}','{K['Propio']}','payment','Abono',400), ('{L}','{O}',null,'expense','Gasto interno',50)")
+    o = ofi()[0]; check("quien administra ve lo que debe su equipo, y solo eso", o["balance"] == 600 and [x["concept"] for x in o["charges"]] == ["Cargo Propio"] and [x["concept"] for x in o["payments"]] == ["Abono"] and "777" not in json.dumps(o), o)
+    p = ofi("paco")[0]; check("un jugador ve partidos pero no la cuenta", len(p["matches"]) == 2 and p["charges"] is None and p["payments"] is None and p["balance"] is None)
+    check("quien no está aprobado o no es del equipo no ve nada", all(not q(w, "select team_official('cl','eq')")[0] for w in ("ajeno", "beto", "anon")))
+    reglas(O, private=True); check("aunque el torneo sea privado, su equipo sí lo ve", ofi()[0]["tournament"]["open"] is False and len(ofi()[0]["matches"]) == 2); val("srv", f"update league_teams set status='rejected' where id='{lt}'"); check("si la liga quita el vínculo, deja de verlo", ofi() == [])
 
     # -- 6. semáforo
     # -- 7. resultado confirmado

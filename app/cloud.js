@@ -14,6 +14,7 @@ import * as fDocs from "./funciones/reglamento.js";
 // liguilla
 import * as fKO from "./funciones/liguilla.js";
 // panel del equipo
+import * as fEquipo from "./funciones/equipo.js";
 // inscripciones
 // sancionados
 import * as fSanc from "./funciones/sancionados.js";
@@ -191,6 +192,7 @@ async function supa() {
     // liguilla
     ...fKO.real({ sb, ok }),
     // panel del equipo
+    ...fEquipo.real({ sb, ok }),
     // inscripciones
     // sancionados
     ...fSanc.real({ sb, ok }),
@@ -637,6 +639,7 @@ function demo() {
     // liguilla
     ...fKO.prueba({ db, ensure, isLeagueAdmin }),
     // panel del equipo
+    ...fEquipo.prueba({ db, ensure, approved, isAdmin, pubSettings, publica }, SU),
     // inscripciones
     // sancionados
     ...fSanc.prueba({ db, ensure, isLeagueAdmin }, SU),
