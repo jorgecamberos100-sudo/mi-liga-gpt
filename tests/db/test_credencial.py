@@ -90,6 +90,23 @@ try:
     check("solo con permiso de registro se cambia", not q("mesa", f"select set_registration_role('{L}','{r2}','coach')")[0])
     val("gus", f"select set_registration_role('{L}','{r2}','coach')"); check("el encargado lo cambia a DT", rol(r2) == "coach")
     check("la credencial que ve el equipo y la de la cancha dicen su cargo", js("mesa", f"select check_card('{tk(r5)}')").get("role") == "captain")
+
+    print("Fecha límite: antes se juega con INE")
+    cierre = lambda dias: q("srv", f"update tournaments set conf = coalesce(conf,'{{}}'::jsonb) || jsonb_build_object('reg_close', to_char(current_date + {dias}, 'YYYY-MM-DD')) where id = '{T3}'")
+    ine = lambda rid, conf="false", who="mesa": js(who, f"select gate_ine('{L}','{m1}','{rid}',{conf})")
+    cierre(3); ro = js("mesa", f"select gate_roster('{L}','{m1}')")
+    check("en la mesa salen los dos equipos con su gente y la fecha límite", ro["ine"] is True and ro["deadline"] and len(ro["teams"]) == 2 and any(p["id"] == rb for t in ro["teams"] for p in t["players"]), ro)
+    b2 = ine(rb); check("antes de la fecha, sin credencial y aún sin aprobar: amarillo «Juega con INE», todavía no presente", b2.get("can") == "ine" and b2.get("present") is False and "pendiente_ine" in b2.get("why", []), b2)
+    b3 = ine(rb, "true"); check("cuando el encargado confirma que vio la INE, queda presente", b3.get("present") is True and any(x["player_id"] == de(rb) and x["can"] == "ine" for x in js("mesa", f"select match_checkins_list('{L}','{m1}')")), b3)
+    q("srv", f"insert into sanctions (league_id, team_id, player_id, player, kind, reason, status, matches) values ('{L}','{A3}','{de(ra)}','Raúl Mesa','suspension','Roja','active',2)")
+    s1 = ine(ra); check("un suspendido no juega aunque traiga INE", s1.get("can") == "no" and "suspendido" in s1.get("why", []), s1)
+    g1 = js("mesa", f"select gate_guest('{L}','{m1}','{B3}','Nuevo  Jugador')"); check("un jugador nuevo sin registro juega con su INE y queda su nombre", g1.get("can") == "ine" and g1.get("name") == "Nuevo Jugador", g1)
+    check("el invitado sale en la lista del partido", any(g["name"] == "Nuevo Jugador" for g in js("mesa", f"select gate_roster('{L}','{m1}')")["guests"]))
+    check("no se anota en un equipo que no juega", not q("mesa", f"select gate_guest('{L}','{m1}','{C3}','Otro Nuevo')")[0])
+    cierre(-1)
+    b4 = ine(rb); check("después de la fecha, sin credencial no juega (rojo)", b4.get("can") == "no" and "sin_credencial" in b4.get("why", []) and b4.get("present") is False, b4)
+    check("después de la fecha ya no se anota a nadie nuevo", js("mesa", f"select gate_guest('{L}','{m1}','{B3}','Tarde Nuevo')").get("can") == "no")
+    check("la mesa sin INE solo con permiso de cancha", not q("ajeno", f"select gate_ine('{L}','{m1}','{rb}',false)")[0] and not q("gus", f"select gate_roster('{L}','{m1}')")[0])
 except BaseException:
     import traceback; traceback.print_exc(); import harness; harness.failed += 1; print("  FALLA la prueba se interrumpió con una excepción (arriba)")
 finally:

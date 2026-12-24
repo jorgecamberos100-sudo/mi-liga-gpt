@@ -40,7 +40,8 @@ export async function sembrar() {
   const TM = SEMBRADO + "muestra", pid = (n) => `00000000-0000-4000-8000-00000000000${n}`;
   no("lteams", (x) => sr(x.id)); no("lregs", (x) => sr(x.tournament_id)); no("rlk", (x) => x.club_id === EQ.club_id); no("lplayers", (x) => [pid(1), pid(7)].includes(x.id));
   d.lteams.push({ id: SEMBRADO + "lt", league_id: L.id, ...EQ, team_name: "Equipo de muestra", status: "approved", pro: false, requested_at: ya });
-  d.tourn.push({ id: TM, league_id: L.id, status: "published", conf: { private: true }, created_at: ya, updated_at: ya, name: "Torneo de muestra", season: L.temporada, category: null, modality: 11, day: null, shift: null, fee: null, fee_note: null, rules: null, pts_win: 3, pts_draw: 1, pts_loss: 0, tiebreakers: ["dg", "gf", "h2h", "fairplay"], format: "league", groups: 0, advance: 2 });
+  d.tourn.push({ id: TM, league_id: L.id, status: "published", conf: { private: true, reg_close: new Date(Date.now() + 21 * 864e5).toLocaleDateString("en-CA", { timeZone: "America/Tijuana" }) },   // fecha límite de credenciales: en 3 semanas, para ver «Juega con INE» en la mesa
+     created_at: ya, updated_at: ya, name: "Torneo de muestra", season: L.temporada, category: null, modality: 11, day: null, shift: null, fee: null, fee_note: null, rules: null, pts_win: 3, pts_draw: 1, pts_loss: 0, tiebreakers: ["dg", "gf", "h2h", "fairplay"], format: "league", groups: 0, advance: 2 });
   d.ttems.push({ base: null, id: TM + "-eq", tournament_id: TM, league_id: L.id, name: "Equipo de muestra", link_id: SEMBRADO + "lt", contact: null, status: "active", created_at: ya });
   [[1, "p1", "Andrés Muestra", "andres muestra", 1, "1994-04-12"], [7, "p7", "Gabo Muestra", "gabo muestra", 9, "1998-09-03"]].forEach(([n, mp, name, norm, number, birth_date]) => {
     // La foto que cada uno subió en su perfil del equipo (data/clubs/muestra/fotos): la misma sale en su credencial de la liga.
