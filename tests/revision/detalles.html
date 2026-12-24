@@ -1,0 +1,36 @@
+<!doctype html><meta charset="utf-8"><title>Revisión en el navegador abierto</title>
+<!-- Lo mismo que tests/e2e/test_detalles.py, pero corre solo en cualquier navegador abierto: tests/revision/detalles.html
+     ?tema=clara|oscura &modo=web|app &ancho=390|1440 para revisar una parte. ?que=mueve mide el recorrido de la cámara (&ancho=1890,1930). -->
+<style>body{margin:0;font:14px system-ui}iframe{border:0;display:block}pre{position:fixed;left:0;top:0;z-index:9;margin:0;padding:8px;background:#fffd;max-width:900px;max-height:100vh;overflow:auto;white-space:pre-wrap}</style>
+<pre id="sale" role="log">…</pre><iframe id="f"></iframe>
+<script type="module">
+const Q = new URLSearchParams(location.search), lista = (k, d) => (Q.get(k) || d).split(","), f = document.getElementById("f"), sale = document.getElementById("sale"), esp = (t) => new Promise((r) => setTimeout(r, t));
+const hasta = async (fn, que) => { for (let i = 0; i < 150; i++) { const x = fn(); if (x) return x; await esp(100); } throw Error("no apareció " + que); };
+const abre = async (w, h, modo, tema) => { f.width = w; f.height = h; f.src = "about:blank"; await esp(100); f.src = `../../index.html?modo=${modo}&tema=${tema}#/w/inicio`; await hasta(() => f.contentDocument?.querySelector(".web, .ap"), "la portada"); f.contentWindow.addEventListener("error", (e) => errores.push(e.message)); await esp(2500); };
+const errores = [], visto = new Map(); let n = 0;
+async function detalles() {
+  const MIRA = (await (await fetch("../e2e/test_detalles.py")).text()).match(/MIRA = r"""([\s\S]*?)"""/)[1];
+  const L = "liga/liga-reforma-tijuana/", J = "00000000-0000-4000-8000-000000000", T = "w/t/primera/";
+  const PAG = ["w/inicio", "w/torneos", "w/info", "w/entrar", "w/inscripciones", "w/patrocinios", ...["resumen", "liga", "resultados", "goleo", "equipos", "sancionados", "equipo/sinpot/resumen", "equipo/sinpot/plantilla", "equipo/sinpot/calendario"].map((s) => T + s), "v/muestra0000000000101"];
+  const PAN = { admin: [...["inicio", "partidos", "plantel", "alineacion", "finanzas"].map((s) => "muestra/principal/" + s), "cuenta"], jugador: ["muestra/principal/inicio", "muestra/principal/alineacion", "mi-historial/muestra/principal"], liga: [...["inicio", "torneos", "equipos", "jugadores", "credenciales", "sanciones", "finanzas", "ajustes"].map((s) => L + s), ...["101", "105", "106"].map((s) => L + "jugadores/" + J + s), ...["101", "106", "111"].map((s) => "v/muestra0000000000" + s)] };
+  for (const tema of lista("tema", "oscura,clara")) for (const ancho of lista("ancho", "390,1440").map(Number)) for (const modo of lista("modo", "web,app")) {
+    const w = () => f.contentWindow, ver = async (r, rol) => { w().location.hash = "#/" + r; await esp(1700); for (const x of w().eval(MIRA)) visto.set(x, [...(visto.get(x) || []), `${tema} ${modo} ${ancho} ${rol} ${r}`]); sale.textContent = `${++n} pantallas, va en ${tema} ${modo} ${ancho} ${r}`; };
+    await abre(ancho, ancho < 1000 ? 844 : 900, modo, tema); for (const r of PAG) await ver(r, "");
+    for (const [rol, rs] of Object.entries(PAN)) { w().location.hash = "#/w/entrar"; const b = await hasta(() => f.contentDocument.querySelector(`[data-rol=${rol}]`), rol); await esp(1500); b.click(); await hasta(() => f.contentDocument.querySelector(".top h1"), "el panel"); for (const r of rs) await ver(r, rol); }
+  }
+  return [...visto].sort().map(([x, d]) => `${x} | ${d[0]}${d.length > 1 ? ` (+${d.length - 1})` : ""}`);
+}
+async function mueve() {
+  const R = [];
+  for (let v = 0; v < 2; v++) for (const tema of lista("tema", "oscura,clara")) for (const ancho of lista("ancho", "390,1890,1930").map(Number)) {
+    await abre(ancho, ancho < 1000 ? 844 : 1000, "web", tema); const w = f.contentWindow, r = [];
+    for (const ruta of ["#/w/torneos", "#/w/inicio", "#/w/torneos", "#/w/inicio"]) {
+      const T = []; let on = 1, fin = 0; const t0 = w.performance.now(), c = (t) => { T.push(t - t0); if (T.length > 12 && !fin && !w.document.getElementById("escena").classList.contains("rueda")) fin = t - t0; if (on) w.requestAnimationFrame(c); };
+      w.requestAnimationFrame(c); w.location.hash = ruta; await esp(2400); on = 0; const D = T.map((t, i) => i ? t - T[i - 1] : 0).filter((z, i) => T[i] < fin + 300); r.push(`${Math.round(fin)}ms, mayor pausa ${Math.round(Math.max(...D))}, lentos ${D.filter((z) => z > 34).length}/${D.length}`); await esp(500);
+    }
+    R.push(`${tema} ${ancho}: ${r.join(" | ")}`); sale.textContent = R.join("\n");
+  }
+  return R;
+}
+try { const m = Q.get("que") === "mueve", R = await (m ? mueve() : detalles()); sale.textContent = `FIN\n${m ? "" : `${n} pantallas, ${R.length} detalles por corregir\n`}${errores.length} errores de JavaScript ${errores.slice(0, 5).join(" / ")}\n${R.join("\n")}`; } catch (e) { sale.textContent = "FALLÓ " + e.message + "\n" + [...visto.keys()].join("\n"); }
+</script>
