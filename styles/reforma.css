@@ -5,7 +5,7 @@
   --f3: linear-gradient(90deg, var(--naranja) 0 26%, transparent 26% 37%, var(--filo, #fff) 37% 63%, transparent 63% 74%, var(--azul-3) 74%); }
 .sitio { background: var(--negro); font-family: var(--texto); font-size: 16px; }
 .sitio::before { display: none; }
-.sitio #app.wrap { max-width: none; padding: 0; display: block; gap: 0; position: relative; z-index: 1; }
+.sitio > #app.wrap, #paso .ps-recta.sitio #app.wrap { max-width: none; padding: 0; display: block; gap: 0; position: relative; z-index: 1; }
 body.fijo { overflow: hidden; }
 .web, .ap { font-family: var(--texto); font-stretch: 100%; }
 .web h1, .web h2, .web h3, .ap h1, .ap h2, .ops b, .bn b, .cab-e span, .ri-e span { font-family: var(--letra); font-stretch: 122%; font-weight: 900; font-style: italic; text-transform: uppercase; letter-spacing: -.01em; }
