@@ -77,12 +77,16 @@ export async function llamar() {
     const partes = oraciones(paraOir(txt));
     await new Promise((ok) => {
       speechSynthesis.cancel(); let i = 0;
+      let reloj = 0;
       const sig = () => {
+        clearTimeout(reloj);
         if (fin || estado !== "hablando" || i >= partes.length) return ok();
-        const u = new SpeechSynthesisUtterance(partes[i++].trim()); if (VOZ) { u.voice = VOZ; u.lang = VOZ.lang; } else u.lang = "es-MX"; u.rate = 1.02; u.pitch = 1;
-        u.onend = sig; u.onerror = sig; speechSynthesis.speak(u);
+        const t = partes[i++].trim(), u = new SpeechSynthesisUtterance(t); if (VOZ) { u.voice = VOZ; u.lang = VOZ.lang; } else u.lang = "es-MX"; u.rate = 1.02; u.pitch = 1;
+        let ya = false; const listo = () => { if (!ya) { ya = true; sig(); } };
+        u.onend = listo; u.onerror = listo; speechSynthesis.speak(u);
+        reloj = setTimeout(() => { if (!ya) { speechSynthesis.cancel(); listo(); } }, 2600 + t.length * 95); // algunos aparatos nunca avisan que terminó
       };
-      sig(); setTimeout(() => { if (!speechSynthesis.speaking && estado === "hablando" && i <= 1) ok(); }, 1500 + partes[0].length * 90); // algunos aparatos no avisan que terminó
+      sig();
     });
     hablando = "";
     if (!fin && estado === "hablando") escuchar();
