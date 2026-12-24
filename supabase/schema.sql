@@ -2268,6 +2268,7 @@ begin
     'adjust', coalesce((select jsonb_agg(jsonb_build_object('team_id', team_id, 'points', pts)) from (select team_id, sum(points)::int as pts from sanctions where tournament_id = tid and kind = 'puntos' and status <> 'revoked' group by team_id) s), '[]'),
     'sanctioned', case when nm = 'off' or coalesce((t.conf->>'hide_sanctions')::boolean, false) then '[]' else public_sanctions(tid, nm) end,
     -- no se presenta
+    'absent', coalesce((select jsonb_object_agg(m.id, m.absent_id) from league_matches m where m.tournament_id = tid and m.absent_id is not null), '{}'),
     'scorers', nm <> 'off', 'names', nm, 'details', dt, 'preview', not tournament_public(t));
 end $$;
 grant execute on function public.set_public_page(text,jsonb), public.public_page_state(text) to authenticated;
@@ -2955,6 +2956,9 @@ end $$;
 create or replace function public.league_today(l text) returns date language sql stable security definer set search_path = public as $$
   select (now() at time zone coalesce((select settings->'public'->>'tz' from leagues where id = l), 'America/Tijuana'))::date $$;
 -- Suspensión o expulsión vigente. done = partidos que su equipo ya jugó desde entonces (la liga la cierra; no se levanta sola).
+-- El equipo que no llegó, si el partido no se jugó por eso (parte 8).
+alter table public.tournaments add column if not exists conf jsonb not null default '{}';
+alter table public.league_matches add column if not exists absent_id uuid references public.tournament_teams(id) on delete set null;
 -- Partidos que su equipo ya jugó sin él desde la falta, o desde el día que dijo la liga. Va antes de quien la usa. Igual que cumplidos en app/league/tarjetas.js.
 create or replace function public.sanction_served(s sanctions) returns int language sql stable security definer set search_path = public as $$
   select count(*)::int from league_matches m left join league_matches f on f.id = s.match_id
@@ -2962,6 +2966,7 @@ create or replace function public.sanction_served(s sanctions) returns int langu
     and case when f.id is not null then m.id <> f.id and coalesce(m.starts_at, m.updated_at) > coalesce(f.starts_at, f.updated_at)
              when s.starts_on is not null then (coalesce(m.starts_at, m.updated_at) at time zone coalesce((select settings->'public'->>'tz' from leagues where id = s.league_id), 'America/Tijuana'))::date >= s.starts_on
              else coalesce(m.starts_at, m.updated_at) > s.created_at end
+    and (m.absent_id is null or coalesce((select (conf->>'noshow_serve')::boolean from tournaments where id = m.tournament_id), false))      -- si no se jugó, solo descuenta cuando la liga así lo puso
     and not (s.player_id is not null and exists (select 1 from match_players p where p.match_id = m.id and p.player_id = s.player_id)) $$;
 revoke all on function public.sanction_served(sanctions) from public, anon, authenticated;
 create or replace function public.player_suspension(l text, pid uuid) returns jsonb language sql stable security definer set search_path = public as $$
@@ -3064,6 +3069,7 @@ begin
       'to', case when rg.st = 'removed' then nullif(rg.t, 'infinity') end, 'note', case when p_all then rg.note end, 'open', tn.status <> 'finished',
       'pj', (select count(distinct match_id) from pj where pj.team_id = tt.id),
       'sin_lista', (select count(*) from league_matches m where m.status = 'played' and tt.id in (m.home_id, m.away_id) and rg.team_id is not null and (m.starts_at is null or (m.starts_at >= rg.f - interval '1 day' and m.starts_at <= rg.t))
+          and m.absent_id is null
           and not exists (select 1 from match_players w where w.match_id = m.id and w.team_id = tt.id) and not exists (select 1 from pj where pj.match_id = m.id)),
       'goals', (select coalesce(sum(n), 0) from ev where ev.team_id = tt.id and kind = 'goal'), 'own', (select coalesce(sum(n), 0) from ev where ev.team_id = tt.id and kind = 'own_goal'),
       'yellow', (select coalesce(sum(n), 0) from ev where ev.team_id = tt.id and kind = 'yellow'), 'red', (select coalesce(sum(n), 0) from ev where ev.team_id = tt.id and kind = 'red')) order by tn.created_at desc, rg.f desc nulls last), '[]') into rw
@@ -3478,6 +3484,8 @@ begin
   -- 7. protestas
   v := nullif(c->>'protest_days', ''); if v is not null then if v !~ '^[0-9]{1,2}$' or v::int not between 1 and 30 then raise exception 'Datos no válidos'; end if; o := o || jsonb_build_object('protest_days', v::int); end if;
   -- 8. equipo que no se presenta
+  v := nullif(c->>'noshow_goals', ''); if v is not null then if v !~ '^[0-9]{1,2}$' or v::int not between 1 and 20 then raise exception 'Datos no válidos'; end if; o := o || jsonb_build_object('noshow_goals', v::int); end if;
+  if coalesce(c->'noshow_serve', 'null') <> 'null' then if jsonb_typeof(c->'noshow_serve') <> 'boolean' then raise exception 'Datos no válidos'; end if; if (c->>'noshow_serve')::boolean then o := o || '{"noshow_serve":true}'; end if; end if;
   if (o ? 'yellow_every') <> (o ? 'yellow_games') then raise exception 'Faltan datos de las amarillas'; end if;
   return o;
 end $$;
@@ -3955,6 +3963,42 @@ revoke all on function public.check_is_current(result_checks,league_matches), pu
 grant execute on function public.team_checks(text,text), public.confirm_result(text,text,uuid,int,int), public.protest_result(text,text,uuid,text,text), public.withdraw_protest(text,text,uuid), public.result_checks_of(text,uuid) to authenticated;
 
 -- ---- 8. Equipo que no se presenta ----
+-- La marca vive y muere con el resultado: al corregirlo como partido jugado, o al borrarlo, se quita sola. record_noshow la pone en el mismo movimiento.
+create or replace function public.lm_absent() returns trigger language plpgsql as $$
+begin
+  if new.status <> 'played' then new.absent_id := null;
+  elsif new.updated_at is distinct from old.updated_at or old.status <> 'played' then new.absent_id := nullif(current_setting('app.noshow', true), '')::uuid; end if;
+  return new;
+end $$;
+drop trigger if exists lm_absent on public.league_matches;
+create trigger lm_absent before update on public.league_matches for each row execute function public.lm_absent();
+create or replace function public.mp_absent() returns trigger language plpgsql as $$
+begin
+  if exists (select 1 from league_matches where id = new.match_id and absent_id is not null) then raise exception 'Ese partido no se jugó'; end if; return new;
+end $$;
+drop trigger if exists mp_absent on public.match_players;
+create trigger mp_absent before insert on public.match_players for each row execute function public.mp_absent();
+create or replace function public.record_noshow(l text, mid uuid, absent uuid, hg int, ag int, note text default null, hp int default null, ap int default null) returns void language plpgsql security definer set search_path = public as $$
+declare m league_matches;
+begin
+  if not is_league_admin(l, 'results') then raise exception 'Sin permiso'; end if;
+  select * into m from league_matches where id = mid and league_id = l for update; if m.id is null then raise exception 'Partido no encontrado'; end if;
+  if absent is null or absent not in (m.home_id, m.away_id) or hg is null or ag is null then raise exception 'Datos no válidos'; end if;
+  if (absent = m.home_id and ag <= hg) or (absent = m.away_id and hg <= ag) then raise exception 'Gana el equipo que sí llegó'; end if;
+  delete from match_players where match_id = mid;
+  perform set_config('app.noshow', absent::text, true);
+  perform record_result(l, mid, hg, ag, '[]', note, hp, ap);      -- mismas reglas de siempre: tabla, global, penales y bitácora
+  perform set_config('app.noshow', '', true);
+  perform log_action(l, 'result.noshow', jsonb_build_object('match', mid, 'team', absent));
+end $$;
+create or replace function public.team_absent(c text, t text) returns jsonb language plpgsql stable security definer set search_path = public as $$
+begin
+  if not is_member(c, t) then raise exception 'Sin permiso'; end if;
+  return coalesce((select jsonb_object_agg(m.id, m.absent_id = tt.id) from tournament_teams tt join league_teams lt on lt.id = tt.link_id and lt.club_id = c and lt.team_id = t and lt.status = 'approved'
+    join league_matches m on tt.id in (m.home_id, m.away_id) and m.absent_id is not null), '{}');
+end $$;
+revoke all on function public.lm_absent(), public.mp_absent() from public, anon, authenticated;
+grant execute on function public.record_noshow(text,uuid,uuid,int,int,text,int,int), public.team_absent(text,text) to authenticated;
 
 -- =====================================================================================================
 -- Endurecimiento: los visitantes sin cuenta (anon) solo pueden ejecutar las funciones públicas de abajo.

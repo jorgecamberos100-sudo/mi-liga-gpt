@@ -57,6 +57,7 @@ export async function torneo(id) {
   const regular = d.matches.filter((m) => m.stage !== "knockout"), capt = regular.some((m) => m.status === "played");
   if (capt && !hasGroups(d.tournament)) T.tabla = { completa: true, filas: standings(d.tournament, d.teams, regular, d.events, d.adjust || []).map((r) => ({ equipo: r.name, pj: r.pj, g: r.g, e: r.e, p: r.p, gf: r.gf, gc: r.gc, dg: r.dg, pts: r.pts })) };
   if (d.scorers && d.events.some((e) => e.kind === "goal")) T.goleo = scorers(d.teams, d.matches, d.events).map((s) => ({ jugador: s.player, equipo: s.team, goles: s.goals }));
+  T.partidos.forEach((p) => { const a = (d.absent || {})[p.id]; if (a) p.ausente = nom.get(a) || ""; });
   if ((d.sanctioned || []).length) T.sancionados = d.sanctioned.map((s) => ({ jugador: s.player || "Todo el equipo", equipo: nom.get(s.team_id) || "", partidos: s.left, hasta: s.until, fuera: s.out }));
   return cerrar(T);
 }

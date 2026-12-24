@@ -22,6 +22,7 @@ import * as semaforo from "../semaforo.js";
 // resultado confirmado
 import * as confirma from "../confirma.js";
 // no se presenta
+import * as ausente from "./ausente.js";
 import { aCampo, deCampo } from "../hora.js";
 
 const ST = { draft: ["due", "Borrador"], published: ["ok", "Publicado"], paused: ["due", "En pausa"], finished: ["na", "Terminado"] };
@@ -98,6 +99,7 @@ function calendario(t, d, may, closed) {
   // resultado confirmado
   marcas.push((m) => confirma.marcas(S && S.checks, m));
   // no se presenta
+  marcas.push((m) => ausente.marca(m, tname));
   const mrow = (m) => row(`${m.stage === "group" ? m.group_label + " · " : ""}${tname(m.home_id)} ${score(m)} ${tname(m.away_id)}`,
     [m.starts_at ? dtime(m.starts_at) : "Sin fecha", m.venue, m.notes].filter(Boolean).join(" · "),
     MS[m.status] + marcas.map((f) => f(m)).join("") + (S && S.ctx.can("sanctions") ? btn("Protesta", `data-la="dispute" data-id="${esc(m.id)}"`, "ghost") : "") + (!closed && may.r && m.status !== "canceled" ? btn(m.status === "played" ? "Corregir" : "Resultado", `data-la="result" data-id="${esc(m.id)}"`) : "")
@@ -196,6 +198,7 @@ async function resultSheet(m) {
   const evs = S.events.filter((e) => e.match_id === m.id);
   sheet.open(m.status === "played" ? "Corregir resultado" : "Capturar resultado", `${tname(m.home_id)} vs ${tname(m.away_id)}`, `<form data-tform="result" class="fld"><input type="hidden" name="id" value="${esc(m.id)}">
     <!-- no se presenta -->
+    ${ausente.campo(S.t, m, tname)}
     <!-- marcador -->
     <div class="two"><label>${esc(tname(m.home_id))}<input name="hg" type="number" min="0" max="99" required value="${m.home_goals ?? ""}"></label><label>${esc(tname(m.away_id))}<input name="ag" type="number" min="0" max="99" required value="${m.away_goals ?? ""}"></label></div>
     ${m.stage === "knockout" ? `<div class="two"><label>Penales ${esc(tname(m.home_id))}<input name="hp" type="number" min="0" max="99" value="${m.home_pens ?? ""}"></label><label>Penales ${esc(tname(m.away_id))}<input name="ap" type="number" min="0" max="99" value="${m.away_pens ?? ""}"></label></div><p class="hint">${esc(armar.ayudaPenales(S.t, m, S.matches))}</p>${await armar.avisoMinimo(S.ctx, S.t, m)}` : ""}
@@ -206,6 +209,8 @@ async function resultSheet(m) {
     <p class="hint">Los goles de los jugadores no pueden superar el marcador. Cada cambio queda en la bitácora con el valor anterior.</p>
     <button class="btn" type="submit">Guardar resultado</button>${m.status === "played" ? `<button class="btn ghost" type="button" data-tj="clear" data-id="${esc(m.id)}">Borrar resultado</button>` : ""}</form>`);
   jugo.contar(document.getElementById("sheet"));
+  // no se presenta
+  ausente.alAbrir();
 }
 
 function genSheet() {
@@ -338,6 +343,8 @@ export function wireSheets(getCtx) {
       } else if (k === "result") {
         const rows = [...f.querySelectorAll(".ev")].map((r) => ({ team: r.querySelector("[name=ev_team]").value, ...jugo.leer(r), kind: r.querySelector("[name=ev_kind]").value })).filter((x) => x.player);
         // no se presenta
+        if (fd.get("ausente")) { const p = (k) => (fd.get(k) ? +fd.get(k) : null); await api.recordNoShow(ctx.id, fd.get("id"), fd.get("ausente"), +fd.get("hg"), +fd.get("ag"), fd.get("notes").trim(), p("hp"), p("ap")); sheet.close(); toast("Guardado"); return ctx.reload(); }
+        // se jugó
         if (!jugo.completos(f)) return;
         const pen = (k) => (fd.get(k) === null || fd.get(k) === "" ? null : +fd.get(k));
         await api.recordResult(ctx.id, fd.get("id"), +fd.get("hg"), +fd.get("ag"), rows, fd.get("notes").trim(), pen("hp"), pen("ap"));

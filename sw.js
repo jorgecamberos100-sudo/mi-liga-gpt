@@ -48,6 +48,7 @@ const BASE = [
   // 7. resultado confirmado
   "app/funciones/confirma.js", "app/confirma.js",
   // 8. no se presenta
+  "app/funciones/ausente.js", "app/league/ausente.js",
 ];
 // El recorrido de la cámara en cuadros: también sin señal. Si no alcanzan a bajar, la página abre igual.
 const DESPUES = [COMUN + "video/cuadros-a.bin", COMUN + "video/cuadros-b.bin", LIGA + "img/escudo.png" /* de día */, "ligas/liga-reforma-tijuana/img/dia/dron.webp", "img/entrada/dia/aerea.webp", "img/entrada/dia/pasto.webp", "img/entrada/dia/circulo.webp", "img/entrada/dia/arboles.webp", "ligas/liga-reforma-tijuana/video/dia/cuadros-a.bin", "ligas/liga-reforma-tijuana/video/dia/cuadros-b.bin"];
