@@ -44,6 +44,7 @@ function montar() {
   ancho.addEventListener("change", () => { if (punto) poner(punto); }); addEventListener("resize", () => { if (punto === "balon") ponFoto(); acomodar(); });
   const baja = () => document.body.classList.toggle("leyendo", scrollY > 40); addEventListener("scroll", baja, { passive: true }); baja(); // al bajar por la página, la cancha se oscurece pareja
   if (!DEDO) addEventListener("scroll", () => { if (!pendiente) pendiente = requestAnimationFrame(alDedo); }, { passive: true }); // donde el navegador no lo hace solo
+  addEventListener("scroll", () => { if (!pxPend) pxPend = requestAnimationFrame(parallax); }, { passive: true });
   alCambiar(cambiaTema);
   (window.requestIdleCallback || ((f) => setTimeout(f, 1500)))(() => estiloCopia(), { timeout: 4000 }); // ver estiloCopia
   // Tocar durante el recorrido lo termina. Si el toque fue en un enlace o un botón, además hace lo suyo; en cualquier otra parte, solo adelanta la cámara.
@@ -65,6 +66,13 @@ function tomaCerca(t) {
 
 // ---------- dónde queda la toma en la pantalla ----------
 let centro = [0, 0];
+// Parallax: al bajar por la página la cancha sube más despacio que el contenido, para que se sienta la profundidad. Para eso la foto trae un 5 %
+// de sobra abajo (el travesaño sigue en su lugar). Con ahorro de datos o «menos movimiento» se mueve menos, pero no se quita.
+const PX = 1.05, menosMov = matchMedia("(prefers-reduced-motion: reduce)"); let sobra = 0, px = -1, pxPend = 0;
+function parallax() {
+  pxPend = 0; const k = menosMov.matches || ahorra() ? .04 : .12, v = punto === "balon" ? Math.min(sobra, 90, Math.max(0, scrollY) * k) : 0;
+  if (Math.abs(v - px) < .5) return; px = v; document.body.style.setProperty("--px", v.toFixed(1) + "px");
+}
 const T = (p) => `translate(${p.x.toFixed(2)}px, ${p.y.toFixed(2)}px) scale(${p.s.toFixed(5)})`;
 function lugares() {
   const W = caja.clientWidth, H = caja.clientHeight, b = H / TOMA.h, g = $(".esc-g"), cy = g.offsetHeight, P = PASTO, oy0 = g.offsetTop; let d;
@@ -74,7 +82,7 @@ function lugares() {
     const m = W >= 640, lado = m && !enApp(), dia = document.documentElement.classList.contains("dia") && !(lado && W > innerHeight);
     d = { s: Math.max(b, W / TOMA.w) * (!m ? 1.02 : !dia ? .82 : lado ? 1.2 : 1.02), x: W * (lado ? dia ? .6 : .66 : .51), y: cy };
   }
-  const f = Math.max(W / P.w, (H - oy0) / (P.h - P.g)), ox = Math.min(0, Math.max(W - P.w * f, W / 2 - P.medio * f)), oy = oy0 - P.g * f; // la foto llena la pantalla, con el travesaño donde dice el diseño
+  const f = Math.max(W / P.w, ((H - oy0) * PX) / (P.h - P.g)), ox = Math.min(0, Math.max(W - P.w * f, W / 2 - P.medio * f)), oy = oy0 - P.g * f; // la foto llena la pantalla, con el travesaño donde dice el diseño
   const lleno = Math.max(W / TOMA.w, b);
   return { centro: [d.x, d.y], foto: { w: P.w * f, h: P.h * f, x: ox, y: oy }, dron: T({ s: d.s, x: d.x - TOMA.cx * d.s, y: d.y - TOMA.cy * d.s }), aerea: enCancha(W), balon: T({ s: RECORTE.w * f / TOMA.w, x: ox + RECORTE.x * f, y: oy + RECORTE.y * f }), medio: ancho.matches ? T({ s: W / TOMA.w * 1.12, x: -W * .06, y: 0 }) : T({ s: lleno, x: (W - TOMA.w * lleno) / 2, y: 0 }) };
 }
@@ -86,6 +94,7 @@ function enCancha(W) {
 function acomodar() {
   if (!caja || !caja.clientWidth) return; const L = lugares(), f = $(".esc-foto");
   f.style.cssText = `width:${L.foto.w.toFixed(1)}px;height:${L.foto.h.toFixed(1)}px;left:${L.foto.x.toFixed(1)}px;top:${L.foto.y.toFixed(1)}px`;
+  sobra = Math.max(0, L.foto.y + L.foto.h - caja.clientHeight); px = -1; parallax();
   centro = L.centro; $(".esc-cerca").style.transformOrigin = `${centro[0].toFixed(1)}px ${centro[1].toFixed(1)}px`;
   $(".esc-toma").style.transform = ultima = L[punto || "dron"]; retrataFondo();
 }
