@@ -10,6 +10,10 @@
 .previa { display: inline-block; background: var(--naranja); color: #0a0a0a !important; padding: 3px 10px; text-shadow: none !important; }
 
 /* == 1. sancionados == */
+.snc { list-style: none; margin: 0; padding: 0 0 6px; } .snc li { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 18px 12px 16px; min-height: 66px; box-sizing: border-box; box-shadow: inset 4px 0 0 var(--naranja); } .snc li:nth-child(odd) { background: var(--renglon); }
+.sn-q { min-width: 0; display: grid; gap: 2px; } .sn-q b { font-weight: 750; font-size: 16px; line-height: 1.2; overflow-wrap: anywhere; } .sn-q small { color: var(--muted); font-size: 14px; }
+.sn-f { display: grid; grid-template-columns: auto auto; gap: 1px 7px; align-items: baseline; justify-content: end; justify-items: end; } .sn-f b { font: italic 900 28px/1 var(--letra); font-stretch: 115%; font-variant-numeric: tabular-nums; } .sn-f small { color: var(--muted); font-size: 13px; } .sn-f b:is(.f, .t) { font-size: 17px; grid-column: 1 / -1; } .sn-f small:first-child { grid-column: 1 / -1; }
+.sn-f i { grid-column: 1 / -1; display: flex; gap: 4px; } .sn-f u { width: 13px; height: 5px; background: var(--naranja); transform: skewX(-24deg); }
 
 /* == 2. reglamento y documentos == */
 

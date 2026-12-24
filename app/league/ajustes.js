@@ -87,9 +87,9 @@ export async function render(ctx) {
     const ps = await api.publicState(ctx.id), ts = (await api.tournaments(ctx.id)).filter((t) => ["published", "paused", "finished"].includes(t.status));
     const link = appURL(), snip = (t) => `<iframe src="${appURL()}#/embed/${ctx.id}/${t.id}/tabla" title="${esc(ctx.l.name + " - " + t.name)}" width="100%" height="520" style="border:0" loading="lazy" referrerpolicy="no-referrer"></iframe>`;
     const NAMES = { off: "No mostrar nombres (recomendado)", initials: "Solo nombre e inicial del apellido", full: "Nombre completo" };
-    pubCard = card("Página pública", `<p>Cualquiera con el enlace puede ver la tabla, el calendario y, si lo permites, el goleo. Solo se muestran torneos publicados. De los jugadores nunca aparecen fotos, documentos, fechas de nacimiento ni contactos; tampoco notas, finanzas ni motivos de sanciones.</p>
+    pubCard = card("Página pública", `<p>Cualquiera con el enlace puede ver la tabla, el calendario y, si lo permites, el goleo. Solo se muestran torneos publicados. De los jugadores nunca aparecen fotos, documentos, fechas de nacimiento ni contactos; tampoco notas, finanzas ni motivos de sanciones: de un suspendido solo salen su nombre, su equipo y lo que le falta.</p>
       <form data-lf="pub" class="fld"><label class="opt"><input type="checkbox" name="enabled"${ps.enabled ? " checked" : ""}><span>Página pública activa</span></label>
-      <label>Nombres de goleadores<select name="names"${ps.minors ? " disabled" : ""}>${Object.entries(NAMES).map(([k, v]) => `<option value="${k}"${k === ps.names ? " selected" : ""}>${v}</option>`).join("")}</select></label>
+      <label>Nombres de jugadores (goleo y sancionados)<select name="names"${ps.minors ? " disabled" : ""}>${Object.entries(NAMES).map(([k, v]) => `<option value="${k}"${k === ps.names ? " selected" : ""}>${v}</option>`).join("")}</select></label>
       ${ps.minors ? `<p class="hint">Marcaste que hay menores de edad: los nombres no se publican.</p>` : ""}
       <label class="opt"><input type="checkbox" name="details"${ps.details ? " checked" : ""}><span>Mostrar hora y cancha de los partidos (si no, solo la fecha)</span></label>
       <label>Zona horaria de la liga<select name="tz">${TZS.map((z) => `<option value="${z}"${z === ps.tz ? " selected" : ""}>${ciudad(z)}</option>`).join("")}</select></label>
