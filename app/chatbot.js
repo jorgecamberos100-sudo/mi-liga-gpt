@@ -8,6 +8,7 @@ import { esc } from "./util.js";
 import { CHAT } from "./config.js";
 import { standings, scorers } from "./league/standings.js";
 import { hasGroups, groupTables, champion } from "./league/bracket.js";
+import { campeon } from "./league/liguilla.js";
 import { dtime } from "./ui.js";
 
 export const LIMITS = { question: 300, context: 6000, perSession: 30, gapMs: 1500 };
@@ -61,7 +62,7 @@ export function localAnswer(q, d) {
     return `${row.name} va en el lugar ${row.pos}${row.grp ? " del grupo " + row.grp : ""} con ${row.pts} punto${row.pts === 1 ? "" : "s"} (${row.pj} jugado${row.pj === 1 ? "" : "s"}, ${row.g} ganado${row.g === 1 ? "" : "s"}, ${row.e} empatado${row.e === 1 ? "" : "s"}, ${row.p} perdido${row.p === 1 ? "" : "s"}; goles ${row.gf} a favor y ${row.gc} en contra).`;
   }
   if (has(n, "campeon", "gano el torneo", "ganador del torneo")) {
-    const c = champion(d && d.matches);
+    const c = (t.format || "league") === "league" ? campeon((d && d.matches) || [], t.conf) : champion(d && d.matches);
     const cName = c ? v.name.get(c) : null;
     return cName ? `El campeón es ${cName}.` : "Todavía no hay campeón.";
   }

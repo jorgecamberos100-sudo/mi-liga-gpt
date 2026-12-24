@@ -15,24 +15,27 @@ const DK = { objection: "Objeción", protest: "Protesta" };
 const DST = { open: ["due", "Abierta"], in_review: ["due", "En revisión"], accepted: ["ok", "Procedente"], rejected: ["na", "Improcedente"], withdrawn: ["na", "Retirada"] };
 let S = null, show = "activas";
 
+const faltan = (x, van) => { const c = ((S && S.tours) || []).find((t) => t.id === x.tournament_id), n = van[x.id]; if (x.status !== "active" || n == null || (c && (c.conf || {}).manual_serve)) return ""; const f = Math.max(0, x.matches - n); return n ? ` (${f === 1 ? "falta 1" : "faltan " + f})` : ""; };
 const tname = (id) => { const t = S && S.teams.find((x) => x.id === id); return t ? t.name : ""; };
 
 export async function render(ctx) {
   if (!ctx.can("sanctions")) return card("Sanciones", empty("Tu cuenta no tiene permiso para ver sanciones."));
   const [sanctions, disputes, teams, tours] = await Promise.all([api.sanctions(ctx.id), api.disputes(ctx.id), api.leagueTeams(ctx.id), api.tournaments(ctx.id)]);
+  const van = await api.sanctionsServed(ctx.id).catch(() => ({}));   // partidos ya cumplidos de cada suspensión
   S = { ctx, sanctions, disputes, teams, tours };
   const enabled = hasFeature(ctx.ent, "sanctions");
   const list = sanctions.filter((x) => (show === "activas" ? x.status === "active" : true));
-  const detail = (x) => [x.player, x.team_id && tname(x.team_id), x.matches && x.matches + (+x.matches === 1 ? " partido" : " partidos"), x.points && "-" + x.points + " pts", x.amount != null && "$" + x.amount, x.ends_on && "hasta " + dshort(x.ends_on)].filter(Boolean).join(" · ");
+  const detail = (x) => [x.player, x.team_id && tname(x.team_id), x.matches && x.matches + (+x.matches === 1 ? " partido" : " partidos") + faltan(x, van), x.points && "-" + x.points + " pts", x.amount != null && "$" + x.amount, x.ends_on && "hasta " + dshort(x.ends_on)].filter(Boolean).join(" · ");
   const srow = (x) => row(`${KIND[x.kind]}: ${x.reason}`, detail(x) + (x.evidence ? " · Evidencia: " + x.evidence : ""),
-    chip(SST[x.status][1], SST[x.status][0]) + (x.status !== "revoked" ? btn("Editar", `data-la="edit" data-id="${esc(x.id)}"`, "ghost") : "")
+    chip(SST[x.status][1], SST[x.status][0]) + (x.origin ? chip("Por tarjetas", "na") : "") + (x.status !== "revoked" ? btn("Editar", `data-la="edit" data-id="${esc(x.id)}"`, "ghost") : "")
     + (x.status === "active" ? btn("Cumplida", `data-la="served" data-id="${esc(x.id)}"`, "ghost") : "") + (x.status !== "revoked" ? btn("Revocar", `data-la="revoke" data-id="${esc(x.id)}"`, "ghost") : "")
     + (ctx.can("audit") ? btn("Historial", `data-la="hist" data-id="${esc(x.id)}"`, "ghost") : ""));
-  const drow = (x) => row(`${DK[x.kind]}: ${x.subject}`, [tname(x.team_id), dshort(x.created_at), x.resolution && "Resolución: " + x.resolution].filter(Boolean).join(" · "),
-    chip(DST[x.status][1], DST[x.status][0]) + btn(["accepted", "rejected", "withdrawn"].includes(x.status) ? "Cambiar" : "Resolver", `data-la="resolve" data-id="${esc(x.id)}"`)
+  const drow = (x) => row(`${DK[x.kind]}: ${x.subject}`, [tname(x.team_id), dshort(x.created_at), x.by_team && x.detail, x.resolution && "Resolución: " + x.resolution].filter(Boolean).join(" · "),
+    chip(DST[x.status][1], DST[x.status][0]) + (x.by_team ? chip("La mandó el equipo", "na") : "") + btn(["accepted", "rejected", "withdrawn"].includes(x.status) ? "Cambiar" : "Resolver", `data-la="resolve" data-id="${esc(x.id)}"`)
     + (ctx.can("audit") ? btn("Historial", `data-la="hist" data-id="${esc(x.id)}"`, "ghost") : ""));
   const sBody = (list.length ? list.map(srow).join("") : empty(show === "activas" ? "No hay sanciones vigentes." : "Todavía no hay sanciones."))
     + `<div class="row-acts">${enabled ? btn("Nueva sanción", 'data-la="new"') : ""}${btn(show === "activas" ? "Ver todas" : "Ver solo vigentes", 'data-la="toggle"', "ghost")}${sanctions.length ? btn("Descargar para Excel", 'data-la="csv"', "ghost") + btn("Imprimir / PDF", 'data-la="print"', "ghost") : ""}</div>`
+    + `<p class="hint">Las suspensiones vigentes salen en la página con el nombre, el equipo y lo que falta. El motivo y la evidencia solo se ven aquí. Para que las tarjetas suspendan solas, pon tus reglas en Torneos, pestaña Reglas.</p>`
     + (enabled ? "" : `<p class="hint">Tu plan no incluye sanciones.</p>`);
   const dBody = (disputes.length ? disputes.map(drow).join("") : empty("No hay objeciones ni protestas."))
     + (enabled ? `<div class="row-acts">${btn("Registrar objeción o protesta", 'data-la="newd"')}</div>` : "")
@@ -105,6 +108,7 @@ function resolveSheet(x) {
   sheet.open(DK[x.kind] + ": " + x.subject, tname(x.team_id), `<form data-sform="resolve" class="fld"><input type="hidden" name="id" value="${esc(x.id)}">
     ${x.detail ? `<p>${esc(x.detail)}</p>` : ""}
     <label>Estado<select name="status">${Object.entries(DST).map(([k, v]) => `<option value="${k}"${k === x.status ? " selected" : ""}>${v[1]}</option>`).join("")}</select></label>
+    ${x.by_team ? `<p class="hint">La mandó el equipo desde su panel. Ahí ve el estado y la resolución que escribas.</p>` : ""}
     <label>Resolución (obligatoria al declarar procedente o improcedente)<textarea name="res" rows="3" maxlength="2000">${esc(x.resolution || "")}</textarea></label>
     <button class="btn" type="submit">Guardar</button></form>`);
 }

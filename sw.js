@@ -1,6 +1,6 @@
 // Guarda la página en el celular desde la primera visita, para que abra sin internet.
 // Con señal siempre pide la versión más nueva; la copia guardada solo se usa si no hay red o si tarda demasiado.
-const CACHE = "reforma-v56", LETRA = "letra-v1";
+const CACHE = "reforma-v58", LETRA = "letra-v1";
 // La liga puesta y si trae su propio recorrido (lo escribe herramientas/poner-liga.mjs).
 const LIGA = "ligas/liga-reforma-tijuana/", PROPIO = true, COMUN = PROPIO ? LIGA : "";
 // Lo que hace falta para abrir la página y la app. tests/unit/test_sinred.mjs comprueba que la lista esté completa.
@@ -31,6 +31,24 @@ const BASE = [
   "app/reforma/semilla-historial.js",
   "app/views/alineacion.js", "app/views/cuentas.js", "app/views/entrenamiento.js", "app/views/inicio.js", "app/views/partidos.js",
   "app/views/plantel.js",
+  // Lo agregado por funciones: un renglón por función, para que cada una se pueda quitar sola.
+  "styles/funciones.css", "app/league/conf.js", "app/league/reglas.js", "app/funciones/reglas.js", "app/panel-equipo.js",
+  // 1. sancionados
+  "app/funciones/sancionados.js", "app/league/tarjetas.js",
+  // 2. reglamento
+  "app/funciones/reglamento.js", "app/league/reglamento.js", "app/reforma/reglamento.js", "app/reforma/texto.js",
+  // 3. liguilla
+  "app/funciones/liguilla.js", "app/league/liguilla.js", "app/league/armar.js", "app/reforma/llaves.js",
+  // 4. lo oficial del equipo
+  "app/funciones/equipo.js", "app/oficial.js",
+  // 5. inscripciones
+  "app/funciones/inscripcion.js", "app/reforma/inscribe.js", "app/league/solicitudes.js",
+  // 6. semáforo
+  "app/funciones/semaforo.js", "app/league/puede.js", "app/semaforo.js",
+  // 7. resultado confirmado
+  "app/funciones/confirma.js", "app/confirma.js",
+  // 8. no se presenta
+  "app/funciones/ausente.js", "app/league/ausente.js",
 ];
 // El recorrido de la cámara en cuadros: también sin señal. Si no alcanzan a bajar, la página abre igual.
 const DESPUES = [COMUN + "video/cuadros-a.bin", COMUN + "video/cuadros-b.bin", LIGA + "img/escudo.png" /* de día */, "ligas/liga-reforma-tijuana/img/dia/dron.webp", "img/entrada/dia/aerea.webp", "img/entrada/dia/pasto.webp", "img/entrada/dia/circulo.webp", "img/entrada/dia/arboles.webp", "ligas/liga-reforma-tijuana/video/dia/cuadros-a.bin", "ligas/liga-reforma-tijuana/video/dia/cuadros-b.bin"];

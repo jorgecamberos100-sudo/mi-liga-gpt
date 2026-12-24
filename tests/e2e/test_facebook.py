@@ -21,7 +21,7 @@ async def main():
     check("el público no ve el botón", await pg.locator("[data-fbk]").count() == 0)
     # --- la liga, desde su panel
     await sesion("liga"); await pg.goto(R + "?modo=app#/w/inicio"); await pg.wait_for_selector(".ap-n a")
-    tid = await pg.evaluate("(JSON.parse(localStorage.getItem('demo-db')).tourn || []).find((t) => t.status !== 'draft').id")
+    tid = await pg.evaluate("(JSON.parse(localStorage.getItem('demo-db')).tourn || []).find((t) => t.status !== 'draft' && !(t.conf || {}).private).id")
     await pg.goto(R + f"?modo=app#/liga/{L}/torneos"); await pg.click(f"[data-la=open][data-id='{tid}']"); await pg.wait_for_selector("[data-la=tab]"); await pg.click("[data-la=tab][data-v=tabla]"); await pg.wait_for_selector("[data-la=fbk][data-v=tabla]"); await finge(True); await pg.click("[data-la=fbk]"); await pg.wait_for_selector("#sheet .fbk-v img", timeout=20000)
     med = await pg.evaluate("(async () => { const i = document.querySelector('#sheet .fbk-v img'); await i.decode(); return [i.naturalWidth, i.naturalHeight]; })()"); check("se arma una imagen de buen tamaño", med[0] == 1080 and med[1] >= 1080, med)
     txt = await pg.input_value("#sheet [name=fbtexto]"); fila = await pg.evaluate("""(async () => { const m = await import(new URL("app/reforma/datos.js", document.baseURI).href), a = (await m.torneos()).find((x) => x.api === %r), T = await m.torneo(a.id); return [T.nombre, T.tabla.filas[0].equipo, String(T.tabla.filas[0].pts)]; })()""" % tid)

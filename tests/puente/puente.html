@@ -67,6 +67,7 @@ const H = {
   textos: (d) => busca(d.sel).map((n) => n.innerText),
   async lee(d) { const n = await uno(d); return d.que === "attr" ? n.getAttribute(d.v) : d.que === "visible" ? ve(n) : n[d.que]; },
   evalua: (d) => ev(d.x, d.a),
+  async evaluaEn(d) { const n = await uno(d), r = W().eval("(" + d.x + ")")(n, d.a); return (await r) ?? null; },
   funcion: (d) => hasta(async () => !!(await ev(d.x, d.a)), d.ms, d.x).then(() => null),
   html: () => D().documentElement.outerHTML,
   baja: async (d) => { await hasta(() => P.bajadas.length, d.ms, "la descarga"); return P.bajadas.shift(); },
