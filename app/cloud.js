@@ -20,6 +20,7 @@ import * as fIns from "./funciones/inscripcion.js";
 // sancionados
 import * as fSanc from "./funciones/sancionados.js";
 // semáforo
+import * as fSem from "./funciones/semaforo.js";
 // resultado confirmado
 // no se presenta
 
@@ -194,6 +195,7 @@ async function supa() {
     // sancionados
     ...fSanc.real({ sb, ok }),
     // semáforo
+    ...fSem.real({ sb, ok }),
     // resultado confirmado
     // no se presenta
     // fin de lo agregado por funciones
@@ -620,7 +622,7 @@ function demo() {
   const proTeams = (d) => d.contracts.filter(contractValid).flatMap((c) => d.lteams.filter((x) => x.league_id === c.league_id && x.status === "approved" && x.pro)
     .sort((a, b) => String(a.decided_at).localeCompare(String(b.decided_at))).slice(0, c.pro_slots).map((x) => ({ ...x, plan: c.pro_plan || "team-pro" })));
   return {
-    ...prueba({ db, save, ensure, isLeagueAdmin, log, uuid, approved, demoRate, regRules, alDia: SU.alDia, van: SU.van }),
+    ...prueba({ db, save, ensure, isLeagueAdmin, log, uuid, approved, demoRate, regRules, alDia: SU.alDia, van: SU.van, alEstado: (f) => { SU.estado = f; } }),
     // por funciones (app/funciones)
     ...fReglas.prueba({ db, save, ensure, isLeagueAdmin, log, alDia: SU.alDia }),
     // reglamento y documentos
@@ -634,6 +636,7 @@ function demo() {
     // sancionados
     ...fSanc.prueba({ db, ensure, isLeagueAdmin }, SU),
     // semáforo
+    ...fSem.prueba({ db, ensure, isAdmin, isLeagueAdmin, estado: (...a) => SU.estado(...a) }),
     // resultado confirmado
     // no se presenta
     // fin de lo agregado por funciones

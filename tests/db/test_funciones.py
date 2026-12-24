@@ -120,6 +120,28 @@ try:
     check("quien no está aprobado o no es del equipo no ve nada", all(not q(w, "select team_official('cl','eq')")[0] for w in ("ajeno", "beto", "anon")))
     reglas(O, private=True); check("aunque el torneo sea privado, su equipo sí lo ve", ofi()[0]["tournament"]["open"] is False and len(ofi()[0]["matches"]) == 2); val("srv", f"update league_teams set status='rejected' where id='{lt}'"); check("si la liga quita el vínculo, deja de verlo", ofi() == [])
 
+    # -- 6. semáforo
+    print("Quién puede jugar")
+    F6, Z = torneo("Semáforo", "Mío", "Rival", "Otro"); q("srv", f"insert into members (club_id,team_id,user_id,player_id,display_name,role,status) values ('s6','eq','{UID['dana']}','p1','Dana','admin','approved'), ('s6','eq','{UID['paco']}','p2','Paco','player','approved')")
+    l6 = val("srv", f"insert into league_teams (league_id,club_id,team_id,team_name,status) values ('{L}','s6','eq','Mío','approved') returning id").split("\n")[0]; val("srv", f"update tournament_teams set link_id='{l6}' where id='{Z['Mío']}'")
+    foto = lambda pid: val("srv", f"update league_players set photo_path='{L}/x.jpg' where id='{pid}'"); J1, J2, J3 = (alta(Z["Mío"], n, i) for i, n in enumerate(("Uno Listo", "Dos Susp", "Tres Sinfoto"), 1)); alta(Z["Rival"], "Ajeno Secreto", 9); foto(J1); foto(J2)
+    listos = lambda who="dana": js(who, "select team_ready('s6','eq')"); check("sin partido por jugar no hay nada", listos() == [])
+    pv = partido(F6, Z["Mío"], Z["Rival"], "Jornada 1", "2026-01-10T18:00:00Z"); marca(pv, 1, 0); m6 = partido(F6, Z["Rival"], Z["Mío"], "Jornada 2", "2099-01-10T18:00:00Z"); partido(F6, Z["Mío"], Z["Otro"], "Jornada 3", "2099-02-10T18:00:00Z")
+    mano(team=Z["Mío"], player="Dos Susp", player_id=J2, kind="suspension", reason="Nota secreta", matches=2); o = listos(); ve = {x["name"]: (x["can"], x["why"]) for x in o[0]["players"]}
+    check("para su próximo partido, cada quien con su motivo", len(o) == 1 and o[0]["match_id"] == m6 and ve == {"Uno Listo": ("yes", []), "Dos Susp": ("no", ["suspendido"]), "Tres Sinfoto": ("check", ["sin_foto"])}, o)
+    check("nunca los del rival ni el motivo escrito", "Ajeno Secreto" not in json.dumps(o) and "secreta" not in json.dumps(o)); check("solo quien administra el equipo", all(not q(w, "select team_ready('s6','eq')")[0] for w in ("paco", "beto", "anon")))
+    r = js("gus", f"select match_ready('{L}','{m6}')"); check("la liga ve a los dos equipos", [len(x["players"]) for x in r] == [1, 3] and not q("dana", f"select match_ready('{L}','{m6}')")[0] and not q("fin", f"select match_ready('{L}','{m6}')")[0], r)
+    tk = lambda pid: val("srv", f"select token from player_registrations where player_id='{pid}' and tournament_id='{F6}'"); card6 = lambda pid: js("ana", f"select check_card('{tk(pid)}')")
+    igual = lambda: all((lambda c: (c["can"], c["why"]) == {x["name"]: (x["can"], x["why"]) for x in listos()[0]["players"]}[c["name"]])(card6(i)) for i in (J1, J2, J3)); check("la credencial dice lo mismo", igual())
+    val("srv", f"update league_matches set starts_at='2098-01-01', round='Semifinal', stage='knockout', ko_round=4 where id='{m6}'"); check("en liguilla sin mínimo puesto no se inventa nada", {x["name"]: x["can"] for x in listos()[0]["players"]}["Uno Listo"] == "yes")
+    reglas(F6, min_games=2); x = {y["name"]: y for y in listos()[0]["players"]}["Uno Listo"]; check("con mínimo pero sin lista de quién jugó: por revisar", (x["can"], x["why"]) == ("check", ["sin_cuenta"]), x)
+    val("ana", f"select set_match_players('{L}','{pv}','{Z['Mío']}','{json.dumps([J1])}')"); x = {y["name"]: y for y in listos()[0]["players"]}["Uno Listo"]; check("le falta uno: no puede y dice cuántos lleva", (x["can"], x["games"], x["min"]) == ("no", 1, 2), x); check("y la credencial también", igual())
+    reglas(F6, min_games=1); check("ya los juntó: puede", {y["name"]: y["can"] for y in listos()[0]["players"]}["Uno Listo"] == "yes")
+
+    # -- 7. resultado confirmado
+
+    # -- 8. no se presenta
+
     # -- 5. inscripciones
     print("Solicitudes de inscripción")
     ver = lambda: js("anon", f"select public_league('{L}')")["signup"]; v0 = js("anon", f"select public_league('{L}')"); pide = lambda ip="1.1.1.1", who="anon", **k: json.loads(psql(f"set request.headers='{J(**{'x-forwarded-for': ip})}'; select set_config('request.uid','',false); set role anon; select request_team('{L}','{json.dumps({**dict(team='Los Nuevos', wants='Liguilla', name='Rosa Prueba', phone='(664) 000-0001', note='Hola', accept=True, version=1, sitio='', secs=20), **k})}');")[1].strip().split("\n")[-1])
@@ -138,12 +160,6 @@ try:
     check("aceptar sin torneo todavía", dec(rid("otro"), "true")[0]); x = rid("muchos"); dec(x, "false"); val("srv", f"update team_requests set decided_at = now() - interval '91 days' where id='{x}'"); check("la rechazada se borra sola a los 90 días", x not in [y["id"] for y in lista()["list"]]); y = rid("ya"); val("ana", f"select delete_team_request('{L}','{y}')"); check("la liga puede borrar una", y not in [z["id"] for z in lista()["list"]])
     q("srv", f"update leagues set settings = settings - 'privacy' where id='{L}'"); check("sin aviso de privacidad no se abren", ver() is None and not abre()[0])
     d = json.loads(val("ana", f"select export_league('{L}')")); check("van en el respaldo", len(d["tables"]["team_requests"]) >= 5)
-
-    # -- 6. semáforo
-
-    # -- 7. resultado confirmado
-
-    # -- 8. no se presenta
 
     ok = summary()
 finally:

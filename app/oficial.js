@@ -4,6 +4,7 @@ import { api } from "./cloud.js";
 import { dshort, dtime } from "./ui.js";
 import { enCorto } from "./league/reglas.js";
 // semáforo
+import * as semaforo from "./semaforo.js";
 // resultado confirmado
 // no se presenta
 
@@ -49,6 +50,7 @@ export async function monta(root, ctx, view) {
   const h = view === "inicio" ? inicio(l, (v) => `#/${ctx.clubId}/${ctx.team.id}/${v}`, !!ctx.team.finance) : view === "partidos" ? calendario(l) : cuenta(l); if (!h) return;
   const hero = view === "inicio" && root.querySelector(".hero-match"); if (hero) hero.insertAdjacentHTML("afterend", h); else root.insertAdjacentHTML("afterbegin", h);
   // semáforo
+  semaforo.monta(root, ctx, l, view);
   // resultado confirmado
   // no se presenta
 }

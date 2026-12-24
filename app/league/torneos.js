@@ -17,6 +17,7 @@ import { tableHTML, bracketHTML, liguillaHTML, score } from "./views.js";
 import { printDoc, standingsReport, scheduleReport, scorersReport } from "./printout.js";
 import { toCSV } from "./report.js";
 import { saveFile } from "../ui.js";
+import * as semaforo from "../semaforo.js";
 import { aCampo, deCampo } from "../hora.js";
 
 const ST = { draft: ["due", "Borrador"], published: ["ok", "Publicado"], paused: ["due", "En pausa"], finished: ["na", "Terminado"] };
@@ -100,6 +101,8 @@ function calendario(t, d, may, closed) {
     const nx = hasKO(t) ? nextRound(d.matches) : []; if (nx.length) b.push(btn("Armar " + roundName(nx.length), 'data-la="nextko"'));
   }
   if (!closed) b.push(...armar.botones(t, d, may));
+  // semáforo
+  if (!closed && semaforo.hay(d.matches)) b.push(btn("¿Quién puede jugar?", 'data-la="listos"', "ghost"));
   const tools = b.length ? `<div class="row-acts">${b.join("")}</div>` : "";
   const hintGroups = hasGroups(t) && act.some((x) => !x.group_label) ? `<p class="hint">Antes de generar los partidos de grupos, asigna un grupo a cada equipo (pestaña Equipos).</p>` : "";
   return card("Calendario", (rounds.length ? rounds.map((r) => `<h3 class="rnd">${esc(label[r])}</h3>${by[r].map(mrow).join("")}`).join("") : empty(d.teams.length < 2 ? "Inscribe al menos dos equipos para armar el calendario." : "Todavía no hay partidos.")) + hintGroups + tools);
@@ -257,6 +260,7 @@ export const actions = {
   async result(ctx, el) { await resultSheet(find(el.dataset.id)); },
   async acta(ctx, el) { const m = find(el.dataset.id); await openActas(ctx, m, { id: m.home_id, name: tname(m.home_id) }, { id: m.away_id, name: tname(m.away_id) }); },
   async gen() { genSheet(); },
+  async listos(ctx) { semaforo.abrir(ctx.id, S.matches, tname); },
   async print() {
     sheet.open("Imprimir o guardar como PDF", S.t.name, `<p>Elige qué imprimir. En el diálogo de impresión puedes elegir «Guardar como PDF».</p><div class="row-acts">${[["tabla", "Tabla"], ["calendario", "Calendario"], ["goleo", "Goleo"], ["todo", "Todo"]].map(([k, v]) => btn(v, `data-tj="pr" data-v="${k}"`)).join("")}</div>`);
   },

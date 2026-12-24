@@ -42,6 +42,7 @@ const BASE = [
   // 5. inscripciones
   "app/funciones/inscripcion.js", "app/reforma/inscribe.js", "app/league/solicitudes.js",
   // 6. semáforo
+  "app/funciones/semaforo.js", "app/league/puede.js", "app/semaforo.js",
   // 7. resultado confirmado
   // 8. no se presenta
 ];

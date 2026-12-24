@@ -3083,7 +3083,7 @@ end $$;
 -- El código de la credencial no dice nada por sí solo: la foto, el nombre y si puede jugar salen de aquí, y solo para la liga y sus árbitros (permiso «gate»).
 create or replace function public.check_card(p_token text) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare r player_registrations; pl league_players; tt tournament_teams; tn tournaments; s jsonb; why jsonb := '[]'; ok text := 'yes'; tk text := lower(regexp_replace(left(coalesce(p_token, ''), 60), '[^A-Za-z0-9]', '', 'g'));
+declare r player_registrations; pl league_players; tt tournament_teams; tn tournaments; tk text := lower(regexp_replace(left(coalesce(p_token, ''), 60), '[^A-Za-z0-9]', '', 'g'));
 begin
   if auth.uid() is null then return jsonb_build_object('error', 'login'); end if;
   if not rate_ok('gate', auth.uid()::text, 200, 600) then return jsonb_build_object('error', 'rate'); end if;
@@ -3091,19 +3091,10 @@ begin
   if r.id is null then return jsonb_build_object('error', case when exists (select 1 from league_admins where user_id = auth.uid() and status = 'active' and (role = 'owner' or perms && array['*','gate','registration'])) then 'invalid' else 'perm' end); end if;
   if not (is_league_admin(r.league_id, 'gate') or is_league_admin(r.league_id, 'registration')) then return jsonb_build_object('error', 'perm'); end if;
   select * into pl from league_players where id = r.player_id; select * into tt from tournament_teams where id = r.team_id; select * into tn from tournaments where id = r.tournament_id;
-  s := player_suspension(r.league_id, pl.id);
-  if r.status in ('removed','rejected') then ok := 'no'; why := why || '["baja"]'::jsonb; elsif r.status = 'pending' then ok := 'no'; why := why || '["pendiente"]'::jsonb; end if;
-  if s is not null then ok := 'no'; why := why || '["suspendido"]'::jsonb; end if;
-  if tt.status <> 'active' then ok := 'no'; why := why || '["retirado"]'::jsonb; end if;
-  if tn.status = 'finished' then ok := 'no'; why := why || '["terminado"]'::jsonb; end if;
-  if pl.photo_path is null then if ok = 'yes' then ok := 'check'; end if; why := why || '["sin_foto"]'::jsonb; end if;
-  -- Una suspensión escrita con su nombre que nadie ha unido a un registro: mejor avisar.
-  if s is null and exists (select 1 from sanctions x where x.league_id = r.league_id and x.player_id is null and x.status = 'active' and x.kind in ('suspension','expulsion') and (x.ends_on is null or x.ends_on >= league_today(r.league_id)) and norm_name(x.player) = pl.norm and (x.team_id is null or x.team_id = r.team_id)) then
-    if ok = 'yes' then ok := 'check'; end if; why := why || '["por_unir"]'::jsonb; end if;
   insert into gate_looks (user_id, player_id, league_id) values (auth.uid(), pl.id, r.league_id);
   if random() < 0.02 then delete from gate_looks where at < now() - interval '90 days'; end if;
   return jsonb_build_object('league_id', r.league_id, 'league', (select name from leagues where id = r.league_id), 'name', pl.name, 'photo_path', pl.photo_path, 'number', r.number, 'team', tt.name, 'tournament', tn.name, 'season', tn.season,
-    'can', ok, 'why', why, 'susp', s, 'checked', pl.id_checked_at is not null);
+    'checked', pl.id_checked_at is not null) || player_status(r, next_match(r.team_id));
 end $$;
 -- Credencial perdida o copiada: el código cambia y el anterior deja de servir.
 create or replace function public.renew_card(l text, rid uuid) returns void
@@ -3654,6 +3645,49 @@ end $$;
 grant execute on function public.request_team(text,jsonb), public.team_requests_list(text), public.set_signup(text,jsonb), public.decide_team_request(text,uuid,boolean,uuid,boolean), public.delete_team_request(text,uuid) to authenticated;
 
 -- ---- 6. Semáforo antes del partido ----
+create or replace function public.next_match(tt uuid) returns league_matches language sql stable security definer set search_path = public as $$
+  select * from league_matches where tt in (home_id, away_id) and status = 'scheduled' and (starts_at is null or starts_at > now() - interval '4 hours') order by starts_at nulls last limit 1 $$;
+-- Si puede jugar y por qué. Una sola regla para la credencial (check_card) y para el semáforo. Igual que app/league/puede.js.
+create or replace function public.player_status(r player_registrations, m league_matches) returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare pl league_players; tt tournament_teams; tn tournaments; s jsonb; why jsonb := '[]'; ok text := 'yes'; mn int; n int; hay boolean;
+begin
+  select * into pl from league_players where id = r.player_id; select * into tt from tournament_teams where id = r.team_id; select * into tn from tournaments where id = r.tournament_id;
+  s := player_suspension(r.league_id, pl.id);
+  if r.status in ('removed','rejected') then ok := 'no'; why := why || '["baja"]'::jsonb; elsif r.status = 'pending' then ok := 'no'; why := why || '["pendiente"]'::jsonb; end if;
+  if s is not null then ok := 'no'; why := why || '["suspendido"]'::jsonb; end if;
+  if tt.status <> 'active' then ok := 'no'; why := why || '["retirado"]'::jsonb; end if;
+  if tn.status = 'finished' then ok := 'no'; why := why || '["terminado"]'::jsonb; end if;
+  -- Liguilla con mínimo de partidos: solo si la liga lo puso. Si en su equipo nadie marcó quién jugó, no se adivina.
+  if m.stage = 'knockout' and tn.format = 'league' and tn.conf ? 'min_games' then
+    mn := (tn.conf->>'min_games')::int;
+    select count(*) filter (where p.player_id = pl.id), coalesce(bool_or(p.team_id = tt.id), false) into n, hay from match_players p join league_matches x on x.id = p.match_id where x.tournament_id = tn.id and x.stage <> 'knockout';
+    if not hay then if ok = 'yes' then ok := 'check'; end if; why := why || '["sin_cuenta"]'::jsonb; elsif n < mn then ok := 'no'; why := why || '["minimo"]'::jsonb; end if;
+  end if;
+  if pl.photo_path is null then if ok = 'yes' then ok := 'check'; end if; why := why || '["sin_foto"]'::jsonb; end if;
+  -- Una suspensión escrita con su nombre que nadie ha unido a un registro: mejor avisar.
+  if s is null and exists (select 1 from sanctions x where x.league_id = r.league_id and x.player_id is null and x.status = 'active' and x.kind in ('suspension','expulsion') and (x.ends_on is null or x.ends_on >= league_today(r.league_id)) and norm_name(x.player) = pl.norm and (x.team_id is null or x.team_id = r.team_id)) then
+    if ok = 'yes' then ok := 'check'; end if; why := why || '["por_unir"]'::jsonb; end if;
+  return jsonb_build_object('can', ok, 'why', why, 'susp', s, 'games', n, 'min', mn);
+end $$;
+create or replace function public.team_status(tt uuid, m league_matches) returns jsonb language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_agg(jsonb_build_object('name', p.name, 'number', r.number) || player_status(r, m) order by r.number nulls last, p.name), '[]') from player_registrations r join league_players p on p.id = r.player_id where r.team_id = tt and r.status in ('active','pending') $$;
+-- Quien administra el equipo ve a los suyos, para su próximo partido. Nunca al rival.
+create or replace function public.team_ready(c text, t text) returns jsonb language plpgsql stable security definer set search_path = public as $$
+begin
+  if not is_admin(c, t) then raise exception 'Sin permiso'; end if;
+  return coalesce((select jsonb_agg(jsonb_build_object('tournament_id', tn.id, 'match_id', m.id, 'players', team_status(tt.id, m)))
+    from tournament_teams tt join league_teams lt on lt.id = tt.link_id and lt.club_id = c and lt.team_id = t and lt.status = 'approved' join tournaments tn on tn.id = tt.tournament_id and tn.status not in ('draft','finished')
+    join lateral next_match(tt.id) m on m.id is not null), '[]');
+end $$;
+create or replace function public.match_ready(l text, mid uuid) returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare m league_matches;
+begin
+  if not (is_league_admin(l, 'gate') or is_league_admin(l, 'registration') or is_league_admin(l, 'results')) then raise exception 'Sin permiso'; end if;
+  select * into m from league_matches where id = mid and league_id = l; if m.id is null then raise exception 'Partido no encontrado'; end if;
+  return jsonb_build_array(jsonb_build_object('team_id', m.home_id, 'players', team_status(m.home_id, m)), jsonb_build_object('team_id', m.away_id, 'players', team_status(m.away_id, m)));
+end $$;
+revoke all on function public.next_match(uuid), public.player_status(player_registrations,league_matches), public.team_status(uuid,league_matches) from public, anon, authenticated;
+grant execute on function public.team_ready(text,text), public.match_ready(text,uuid) to authenticated;
 
 -- ---- 7. Resultado confirmado por los equipos ----
 
