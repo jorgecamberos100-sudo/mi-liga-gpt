@@ -70,7 +70,7 @@ export function frente(c, brand, league) {
     ${!eq && c.number != null && c.number !== "" ? `<em class="cr-nu">${esc(c.number)}</em>` : ""}
     <div class="cr-pi">${eq ? nombre(c.team, true) : nombre(c.name)}
       <div class="cr-li"><span><b style="--n:${String(eq ? c.tournament || league : c.team || "").length}">${esc(eq ? c.tournament || league : c.team)}</b><small>${esc(eq ? league : c.tournament || "")}</small></span>${eq ? "" : parche(c.team, c.crest)}</div></div>
-    <i class="cr-ho"></i><i class="cr-br"></i></div>`;
+    <i class="cr-br"></i></div>`;
 }
 
 export function vuelta(c, brand, league) {
@@ -88,7 +88,7 @@ export function vuelta(c, brand, league) {
     <p class="cr-id"><small>Folio</small><b>${esc(credId(c.id))}</b></p>
     <dl>${eq ? dato("Equipo", c.team) + dato("Jugadores registrados", c.players) : dato("Jugador", c.name) + dato("Equipo", c.team) + dato("Número", c.number)}</dl>
     <p class="cr-av">${eq ? "Acredita al equipo como participante del torneo." : "Personal e intransferible."} Si la encuentras, entrégala a la liga.</p>
-    <i class="cr-ho"></i><i class="cr-br"></i></div>`;
+    <i class="cr-br"></i></div>`;
 }
 // Solo se acepta un <svg> sencillo hecho por la app (cuadros y trazos) o una imagen.
 const codigo = (k) => (/^<svg[\s>]/.test(k) && !/<(script|foreignObject|image|use|a)\b|\son\w+=|href/i.test(k) ? k : img(k) ? `<img src="${esc(k)}" alt="Código para escanear">` : "");
