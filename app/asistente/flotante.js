@@ -25,7 +25,7 @@ export async function escribir() {
 }
 function cerrarPanel() { if (!panel) return; panel.classList.remove("ab"); document.body.classList.remove("con-panel"); setTimeout(() => { if (!panel.classList.contains("ab")) panel.hidden = true; }, 240); fab && fab.focus({ preventScroll: true }); }
 function cerrarMenu() { if (!menu || menu.hidden) return; menu.classList.remove("ab"); fab.setAttribute("aria-expanded", "false"); setTimeout(() => { if (!menu.classList.contains("ab")) menu.hidden = true; }, 200); }
-function abrirMenu() { menu.hidden = false; requestAnimationFrame(() => menu.classList.add("ab")); fab.setAttribute("aria-expanded", "true"); menu.querySelector("button").focus({ preventScroll: true }); }
+function abrirMenu() { menu.hidden = false; void menu.offsetWidth; requestAnimationFrame(() => menu.classList.add("ab")); fab.setAttribute("aria-expanded", "true"); menu.querySelector("button").focus({ preventScroll: true }); }
 
 // Que no tape la barra de abajo de la app ni la de los paneles.
 function acomodar() {
