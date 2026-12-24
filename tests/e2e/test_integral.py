@@ -70,6 +70,8 @@ async def main():
     await liga(pg); await tab(pg, "Jugadores"); await pg.wait_for_selector("text=Por revisar")
     for n in ["Hugo Paz", "Carlos Soto"]:
         await pg.locator(f".cl-row:has-text('{n}')").locator("button:text-is('Aprobar')").click(); await pg.wait_for_selector("#sheet button[type=submit]"); await pg.click("#sheet button[type=submit]"); await pg.wait_for_selector(f".pl:has-text('{n}')")
+    try: await pg.wait_for_function("document.querySelectorAll('.pl').length === 3 && ![...document.querySelectorAll('button')].some((b) => b.textContent.trim() === 'Aprobar')", timeout=8000)  # la lista se vuelve a pintar después de aprobar
+    except Exception: pass
     check("4. registro en oficina, por enlace y por delegado: tres jugadores activos", await pg.locator("button:text-is('Aprobar')").count() == 0 and await pg.locator(".pl").count() == 3)
     await pg.evaluate("window.__printed = null; window.print = () => { window.__printed = document.getElementById('print-root').innerHTML; }; 0")
     await pg.click("button:text-is('Todo el torneo')"); await pg.wait_for_function("window.__printed"); html = await pg.evaluate("window.__printed")
