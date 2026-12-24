@@ -12,7 +12,7 @@ log.push(await p.evaluate(async (n) => {
   const blob = await (await fetch("/__video.mp4")).blob(), inp = new M.Input({ source: new M.BlobSource(blob), formats: M.ALL_FORMATS });
   const dur = await inp.computeDuration(), vt = await inp.getPrimaryVideoTrack(), at = await inp.getPrimaryAudioTrack();
   const info = `dura ${dur.toFixed(1)} s · video ${vt && vt.codec} ${vt && vt.displayWidth}x${vt && vt.displayHeight} · audio ${at ? at.codec + " " + at.numberOfChannels + "ch" : "sin audio"} · ${Math.round(blob.size / 1024)} KB`;
-  const sink = new M.CanvasSink(vt, { width: 190, height: 338 }), caja = document.createElement("div");
+  const sink = new M.CanvasSink(vt, { width: 190, height: 338, fit: "fill" }), caja = document.createElement("div");
   caja.style.cssText = "position:fixed;inset:0;z-index:99999;background:#333;display:flex;flex-wrap:wrap;gap:4px;align-content:flex-start;padding:4px;color:#ff0;font:11px sans-serif"; document.body.append(caja);
   for (let i = 0; i < n; i++) { const t = dur * (i + .5) / n, w = await sink.getCanvas(t), d = document.createElement("div"); if (w) d.append(w.canvas); d.append(t.toFixed(1) + " s"); caja.append(d); }
   return info;
