@@ -5,9 +5,9 @@
 // y mide su ancho desde la frente hacia abajo. Si no la encuentra con seguridad (foto rara, fondo color piel, imagen de otro sitio
 // que no deja leerse), usa el encuadre de una foto de credencial normal: cara al centro y un poco arriba. Nunca deforma la foto.
 //
-// El recuadro de la foto (.cr-fw) mide 42 × 66 mm de tarjeta; la cara va con su centro en (21, 25) mm y 20.8 mm de ancho:
-// así queda a la izquierda del escudo y arriba de las franjas.
-const META = { x: .5, y: .379, w: .495 }, FW = 42, FH = 66, NORMAL = { cx: .5, cy: .38, fw: .44 };
+// El recuadro de la foto (.cr-fw) mide 38 × 57.2 mm de tarjeta y empieza abajo de la etiqueta «Jugador»; la cara va con su centro
+// a 15 mm de la orilla izquierda y 27 mm de arriba de la credencial, y unos 21 mm de ancho: a la izquierda del escudo y arriba de las franjas.
+const META = { x: .5, y: .318, w: .547 }, FW = 38, FH = 57.2, NORMAL = { cx: .5, cy: .4, fw: .5 };
 const hechas = new Map();   // src → cara encontrada (o null), para no buscarla dos veces
 
 function piel(k) {
@@ -29,9 +29,9 @@ function piel(k) {
   // Desde la frente hacia abajo: el ancho de la cara es el renglón más ancho antes de llegar al cuello.
   let ancho = 0, suma = 0, filas = 0, y = mejor.y0;
   for (; y < H; y++) { let a = W, b = -1; for (let px = 0; px < W; px++) if (lab[y * W + px] === mejor.n) { if (px < a) a = px; b = px; }
-    if (b < 0) { if (filas > 6) break; continue; } ancho = Math.max(ancho, b - a + 1); suma += (a + b) / 2; filas++; if (filas > 6 && y - mejor.y0 > ancho * 1.3) break; }
+    if (b < 0) { if (filas > 6) break; continue; } ancho = Math.max(ancho, b - a + 1); suma += (a + b) / 2; filas++; if (filas > 6 && y - mejor.y0 > ancho * 1.05) break; }   // de la frente a la barbilla mide como su ancho, con orejas
   if (ancho < W * .12 || ancho > W * .85) return null;
-  return { cx: suma / filas / W, cy: (mejor.y0 + Math.min(y - mejor.y0, ancho * 1.3) * .5) / H, fw: ancho / W };
+  return { cx: suma / filas / W, cy: (mejor.y0 + Math.min(y - mejor.y0, ancho * 1.05) * .5) / H, fw: ancho / W };
 }
 
 // Lee la foto aparte, con permiso para leer sus puntos; la que se ve en la credencial no cambia aunque esto falle.
