@@ -1,13 +1,13 @@
-// Datos de muestra para el registro único y el historial: tres temporadas con nombres, fechas y caras inventadas (los retratos de img/muestra son dibujos).
+// Datos de muestra para el registro único y el historial: tres temporadas con nombres, fechas y caras inventadas (los retratos de img/muestra son dibujos; los de Gabo, Andrés y Luis, fotos realistas de gente inventada).
 // Los torneos quedan en borrador: no salen en la página pública. Casos que trae: dos que se llaman igual, uno que se fue y regresó,
 // un cambio de equipo a media temporada, un suspendido, actas viejas que solo traen el nombre y uno que vuelve por un enlace y parece repetido.
 const uid = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`, rid = (n) => `c${String(n).padStart(3, "0")}0000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const norm = (x) => x.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""), cod = (n) => ("muestra" + String(n).padStart(13, "0")), D = 864e5;
 import { jornada } from "./jornadas-muestra.js";
-const CARA = (n) => new URL(`../../img/muestra/${n}.webp`, import.meta.url).href;
+const CARA = (n) => (typeof n === "string" ? new URL(`../../data/clubs/muestra/fotos/${n}.webp`, import.meta.url).href : new URL(`../../img/muestra/${n}.webp`, import.meta.url).href); // un nombre: retrato realista de data/clubs/muestra/fotos
 //     clave   nombre             nació         cara  identificación revisada con
 const GENTE = {
-  luis: ["Luis Muestra", "1992-02-18", 1, "ine"], luis2: ["Luis Muestra", "2001-11-05", 3, "ine"], beto: ["Beto Muestra", "1996-07-30", 2], memo: ["Memo Muestra", "1989-05-21", 8, "licencia"], kike: ["Kike Muestra", "1997-01-14", 7, "ine"],
+  luis: ["Luis Muestra", "1992-02-18", "luis", "ine"], luis2: ["Luis Muestra", "2001-11-05", 3, "ine"], beto: ["Beto Muestra", "1996-07-30", 2], memo: ["Memo Muestra", "1989-05-21", 8, "licencia"], kike: ["Kike Muestra", "1997-01-14", 7, "ine"],
   nico: ["Nico Muestra", "1995-10-09", 5, "pasaporte"], iker: ["Iker Muestra", "2000-03-03", 4], chava: ["Chava Muestra", "1993-12-12", 6], dani: ["Dani Muestra", "1999-06-25"], edgar: ["Edgar Muestra", "1991-08-08"], fer: ["Fer Muestra", "1998-04-19"], hector: ["Héctor Muestra", "1990-09-27"],
   omar: ["Omar Muestra", "1994-01-31"], paco: ["Paco Muestra", "1992-11-11"], quique: ["Quique Muestra", "1997-07-07"], raul: ["Raúl Muestra", "1988-02-02"], saul: ["Saúl Muestra", "2002-05-16"], tono: ["Toño Muestra", "1996-03-29"],
   javi: ["Javi Muestra", "1995-05-05"], leo: ["Leo Muestra", "1999-10-20"], marco: ["Marco Muestra", "1993-06-01"], pepe: ["Pepe Muestra", "2000-12-24"], tito: ["Tito Muestra", "1987-04-03", 9, "ine"],

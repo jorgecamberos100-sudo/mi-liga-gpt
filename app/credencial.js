@@ -14,6 +14,8 @@ import { LIGA, MARCA } from "./config.js";
 import { escudoDe } from "./reforma/escudos.js";
 import { encuadraTodo } from "./encuadre.js";
 export { encuadraTodo };
+// En grande y en papel van las fotos de muestra a su versión nítida (el mismo nombre con -hd); en las miniaturas, la ligera.
+export const nitidas = (root) => root.querySelectorAll("img.cr-fo").forEach((im) => { const u = im.getAttribute("src") || "", h = u.replace(/(\/data\/clubs\/[\w-]+\/fotos\/[\w]+)\.webp$/, "$1-hd.webp"); if (h !== u) im.src = h; });
 
 const U = (f) => new URL(f, import.meta.url).href;
 export const ESCUDO = LIGA.carpeta ? LIGA.carpeta + "img/escudo.png" : U("../img/marca/escudo.png");

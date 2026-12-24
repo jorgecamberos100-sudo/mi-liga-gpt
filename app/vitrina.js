@@ -1,7 +1,7 @@
 // La vitrina: la credencial en grande sobre la cancha, tal como sale impresa. Sin giros ni efectos: si cabe, el frente y la vuelta van lado a lado;
 // si no, se ve una cara y el botón «Ver vuelta» enseña la otra al instante. Desde aquí la liga también las imprime.
 // La abren la liga, el administrador del equipo y cada jugador (ver app/league/credenciales.js y app/miscredenciales.js).
-import { frente, vuelta, estilos } from "./credencial.js";
+import { frente, vuelta, estilos, nitidas } from "./credencial.js";
 import { imprimir } from "./league/credentials.js";
 
 const X = '<svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg>', FL = (d) => `<svg viewBox="0 0 24 24"><path d="${d}"/></svg>`;
@@ -27,7 +27,7 @@ export async function abrir(items, { titulo = "", i = 0, papel = false } = {}) {
   };
   const muestra = () => { g.dataset.cara = juntas ? "ambos" : cara; vo.hidden = juntas; vo.textContent = cara === "frente" ? "Ver vuelta" : "Ver frente"; };
   const pon = () => {
-    const c = items[i]; g.innerHTML = `<figure class="vt-c">${frente(c, c.brand, c.league)}<figcaption>Frente</figcaption></figure><figure class="vt-c">${vuelta(c, c.brand, c.league)}<figcaption>Vuelta</figcaption></figure>`;
+    const c = items[i]; g.innerHTML = `<figure class="vt-c">${frente(c, c.brand, c.league)}<figcaption>Frente</figcaption></figure><figure class="vt-c">${vuelta(c, c.brand, c.league)}<figcaption>Vuelta</figcaption></figure>`; nitidas(g);
     q("h2").textContent = c.tipo === "equipo" ? c.team : c.name; q(".vt-h p").textContent = [c.tipo === "equipo" ? "Credencial del equipo" : c.team, muchas ? `${i + 1} de ${items.length}` : ""].filter(Boolean).join(" · ");
     q(".vt-b p").textContent = c.nota || "Así sale impresa, a su tamaño real de credencial.";
     n.querySelectorAll(".vt-s").forEach((b) => { b.disabled = !items[i + +b.dataset.v]; });
