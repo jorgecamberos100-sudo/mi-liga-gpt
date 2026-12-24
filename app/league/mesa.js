@@ -61,7 +61,7 @@ function abre(ctx, m) {
         <p class="vz-c">Compara esta foto con la cara de la persona, no con la de la tarjeta.</p><div class="dec">${btn("Siguiente", 'data-ms="sig"')}</div></section>`;
       if (x.present) { await lista(); if (x.can === "yes") timer = setTimeout(sigue, 4000); }   // verde sigue solo; rojo o por revisar esperan a que lo toquen
     }
-    r.hidden = false; r.querySelector('[data-ms="sig"]').focus();
+    r.hidden = false; r.scrollTop = 0; r.querySelector('[data-ms="sig"]').focus({ preventScroll: true });   // que se vea primero si puede jugar
   }
   async function revisa(texto) {
     const k = deCodigo(texto); if (!k || ocupado) return; if (k === ultimo.k && Date.now() - ultimo.at < 6000) return; ultimo = { k, at: Date.now() }; ocupado = true;
