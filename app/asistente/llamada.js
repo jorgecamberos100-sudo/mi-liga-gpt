@@ -40,24 +40,24 @@ export async function llamar() {
   if (abierta) return abierta.foco();
   const m = await motor().catch(() => null);
   const liga = (m && m.nombreLiga) || "la liga";
-  const caja = document.createElement("div"); caja.className = "ll"; caja.setAttribute("role", "dialog"); caja.setAttribute("aria-modal", "true"); caja.setAttribute("aria-label", "Llamada con el asistente de " + liga);
-  caja.innerHTML = `<div class="ll-fondo" aria-hidden="true"></div>
-    <header class="ll-h"><img src="${ESCUDO}" alt=""><div><b>${esc(liga)}</b><span>Asistente automático</span></div><time class="ll-t" aria-label="Duración">00:00</time></header>
-    <div class="ll-c"><div class="ll-e" data-e="conectando"><i></i><i></i><i></i><img src="${ESCUDO}" alt=""></div><p class="ll-s" aria-live="polite">Llamando…</p><button type="button" class="ll-int" data-ll="interrumpir" hidden>Toca para interrumpir</button></div>
-    <div class="ll-log" role="log" aria-live="polite" aria-label="Lo que se dice en la llamada"></div>
-    <div class="ll-acc"></div>
-    <div class="ll-ideas" hidden><p>Preguntas comunes</p><div>${SUGERENCIAS.map((s) => `<button type="button" data-q="${esc(s)}">${esc(s)}</button>`).join("")}</div></div>
-    <form class="ll-f" hidden><input name="q" maxlength="300" placeholder="Escribe tu pregunta" aria-label="Escribe tu pregunta" autocomplete="off" enterkeyhint="send"><button type="submit" aria-label="Enviar">${ICONO.enviar}</button></form>
-    <p class="ll-aviso">No se graba ni se guarda nada. Para entender tu voz, tu navegador puede mandar el audio a Google o a Apple.</p>
-    <nav class="ll-b" aria-label="Controles de la llamada">
+  const caja = document.createElement("div"); caja.className = "lla"; caja.setAttribute("role", "dialog"); caja.setAttribute("aria-modal", "true"); caja.setAttribute("aria-label", "Llamada con el asistente de " + liga);
+  caja.innerHTML = `<div class="lla-fondo" aria-hidden="true"></div>
+    <header class="lla-h"><img src="${ESCUDO}" alt=""><div><b>${esc(liga)}</b><span>Asistente automático</span></div><time class="lla-t" aria-label="Duración">00:00</time></header>
+    <div class="lla-c"><div class="lla-e" data-e="conectando"><i></i><i></i><i></i><img src="${ESCUDO}" alt=""></div><p class="lla-s" aria-live="polite">Llamando…</p><button type="button" class="lla-int" data-ll="interrumpir" hidden>Toca para interrumpir</button></div>
+    <div class="lla-log" role="log" aria-live="polite" aria-label="Lo que se dice en la llamada"></div>
+    <div class="lla-acc"></div>
+    <div class="lla-ideas" hidden><p>Preguntas comunes</p><div>${SUGERENCIAS.map((s) => `<button type="button" data-q="${esc(s)}">${esc(s)}</button>`).join("")}</div></div>
+    <form class="lla-f" hidden><input name="q" maxlength="300" placeholder="Escribe tu pregunta" aria-label="Escribe tu pregunta" autocomplete="off" enterkeyhint="send"><button type="submit" aria-label="Enviar">${ICONO.enviar}</button></form>
+    <p class="lla-aviso">No se graba ni se guarda nada. Para entender tu voz, tu navegador puede mandar el audio a Google o a Apple.</p>
+    <nav class="lla-b" aria-label="Controles de la llamada">
       <button type="button" data-ll="mic" aria-pressed="false"${SR ? "" : " hidden"}>${I.mic}<span>Silenciar</span></button>
-      <button type="button" class="ll-x" data-ll="colgar">${I.colgar}<span>Colgar</span></button>
+      <button type="button" class="lla-x" data-ll="colgar">${I.colgar}<span>Colgar</span></button>
       <button type="button" data-ll="teclado" aria-pressed="false">${I.teclado}<span>Escribir</span></button>
       <button type="button" data-ll="voz" aria-pressed="false">${I.voz}<span>Sin voz</span></button></nav>`;
   document.body.append(caja); document.body.classList.add("en-llamada");
-  const $ = (s) => caja.querySelector(s), log = $(".ll-log"), est = $(".ll-s"), ring = $(".ll-e"), form = $(".ll-f"), ideas = $(".ll-ideas"), acc = $(".ll-acc"), interr = $(".ll-int");
+  const $ = (s) => caja.querySelector(s), log = $(".lla-log"), est = $(".lla-s"), ring = $(".lla-e"), form = $(".lla-f"), ideas = $(".lla-ideas"), acc = $(".lla-acc"), interr = $(".lla-int");
   const antes = document.activeElement; const inicio = Date.now();
-  const reloj = setInterval(() => { const s = Math.floor((Date.now() - inicio) / 1000); $(".ll-t").textContent = String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0"); }, 1000);
+  const reloj = setInterval(() => { const s = Math.floor((Date.now() - inicio) / 1000); $(".lla-t").textContent = String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0"); }, 1000);
 
   let fin = false, estado = "conectando", hablando = "", fallas = 0, silencios = 0, micOn = !!SR, mudo = !("speechSynthesis" in window), rec = null, recVivo = false, oido = "";
   const pon = (e, txt) => { estado = e; ring.dataset.e = e; est.textContent = txt; interr.hidden = e !== "hablando"; };
