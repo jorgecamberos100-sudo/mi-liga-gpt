@@ -104,6 +104,11 @@ try:
     p1, p2 = alta(H["Uno"], "Ana Juega", 1), alta(H["Uno"], "Eva Casi", 2); marca(j, 1, 0); q("ana", f"select set_match_players('{L}','{j}','{H['Uno']}','{json.dumps([p1])}')"); q("ana", f"select set_match_players('{L}','{f}','{H['Uno']}','{json.dumps([p1, p2])}')")
     check("los partidos de liguilla no suman para el mínimo", {x["name"]: x["n"] for x in js("ana", f"select tournament_games('{L}','{Q}')")} == {"Ana Juega": 1, "Eva Casi": 0} and not q("fin", f"select tournament_games('{L}','{Q}')")[0])
 
+    FC, W = torneo("Cargada", "Sinpot X", "MAV X")      # como entra al cargar una liga: ronda 1 para la ida, 2 para la vuelta, y la ida sin llave
+    ins = lambda r, h, a, n, sl, st, g: val("srv", f"insert into league_matches (tournament_id,league_id,round,home_id,away_id,status,home_goals,away_goals,stage,ko_round,ko_slot) values ('{FC}','{L}','{r}','{W[h]}','{W[a]}','{st}',{g},'knockout',{n},{sl}) returning id").split("\n")[0]
+    ins("Cuartos, ida", "Sinpot X", "MAV X", 1, "null", "played", "2,2"); vc = ins("Cuartos, vuelta", "Sinpot X", "MAV X", 2, 4, "scheduled", "null,null")
+    check("la ida y la vuelta cargadas quedan en el mismo cruce", val("srv", f"select string_agg(ko_round||'/'||ko_leg, ' ' order by ko_leg) from league_matches where tournament_id='{FC}'") == "3/1 3/2")
+    ok, o = captura(vc, 1, 1); check("y el global empatado pide penales", not ok and "global" in o, o); check("con penales se sabe quién pasó", captura(vc, 1, 1, pens=(3, 4))[0] and val("srv", f"select ko_tie_winner(m) from league_matches m where id='{vc}'") == W["MAV X"])
     # -- 4. lo oficial del equipo
     print("Lo oficial de la liga en el panel del equipo")
     O, K = torneo("Oficial", "Propio", "Ajeno", "Tercero"); q("srv", f"insert into members (club_id,team_id,user_id,player_id,display_name,role,status) values ('cl','eq','{UID['dana']}','p1','Dana','admin','approved'), ('cl','eq','{UID['paco']}','p2','Paco','player','approved'), ('cl','eq','{UID['ajeno']}','p3','Ajeno','player','pending')")

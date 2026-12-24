@@ -3537,10 +3537,21 @@ begin
 end $$;
 revoke all on function public.ko_tie_winner(league_matches), public.ko_decide(league_matches,int,int), public.ko_later(league_matches), public.ko_shape(jsonb), public.ko_phase(text) from public, anon, authenticated;
 grant execute on function public.tournament_games(text,uuid) to authenticated;
+-- Los partidos que entran sin pasar por el panel (al cargar una liga) traen su propio número de ronda: aquí se acomoda la fase y si es ida o vuelta, para que el global los junte.
+create or replace function public.lm_ko_fase() returns trigger language plpgsql as $$
+begin
+  if new.stage = 'knockout' and new.ko_leg is null and ko_phase(new.round) is not null and (select format from tournaments where id = new.tournament_id) = 'league' then
+    new.ko_round := nullif(ko_phase(new.round), 0); new.ko_leg := case when new.ko_round is null then null when new.round ~* '\mida\M' then 1 when new.round ~* 'vuelta' then 2 end;
+  end if;
+  return new;
+end $$;
+revoke all on function public.lm_ko_fase() from public, anon, authenticated;
+drop trigger if exists lm_ko_fase on public.league_matches;
+create trigger lm_ko_fase before insert on public.league_matches for each row execute function public.lm_ko_fase();
 do $$ begin      -- partidos de liguilla que ya estuvieran capturados como jornada normal
   if not exists (select 1 from public.schema_migrations where id = '2026-12-liguilla') then
     update public.league_matches m set stage = 'knockout', ko_round = nullif(ko_phase(m.round), 0), ko_leg = case when ko_phase(m.round) > 0 then case when m.round ~* '\mida\M' then 1 when m.round ~* 'vuelta' then 2 end end
-      from public.tournaments t where t.id = m.tournament_id and t.format = 'league' and t.status <> 'finished' and m.stage = 'league' and ko_phase(m.round) is not null;
+      from public.tournaments t where t.id = m.tournament_id and t.format = 'league' and t.status <> 'finished' and (m.stage = 'league' or m.ko_leg is null) and ko_phase(m.round) is not null;
     insert into public.schema_migrations (id) values ('2026-12-liguilla');
   end if;
 end $$;
