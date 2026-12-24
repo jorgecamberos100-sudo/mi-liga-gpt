@@ -108,8 +108,12 @@ const orilla = (n) => { n.classList.toggle("sigue", n.scrollWidth - n.clientWidt
 const flechas = () => document.querySelectorAll(FILAS).forEach((n) => { if (!n.dataset.fl) { n.dataset.fl = 1; n.addEventListener("scroll", () => orilla(n), { passive: true }); } orilla(n); });
 addEventListener("resize", flechas); if (document.fonts) document.fonts.ready.then(flechas);
 const route = () => dibujar().then(centrar).then(flechas).then(() => { try { sessionStorage.removeItem("reintento"); } catch (e) { /* sin almacenamiento */ } });
+// ¿Está metida dentro de una página de otro sitio? (Dentro de una página propia, como las de revisión, sí se deja.)
+const ajena = () => { if (window.top === window.self) return false; try { return window.top.location.origin !== location.origin; } catch (e) { return true; } };
 async function dibujar() {
   let { club, team, view } = parse(), abre = null, listas = null; // abre: quita las franjas cuando la pantalla nueva ya está puesta
+  // Seguridad: otra página no puede meter la app dentro de la suya (para engañar con clics), salvo la tabla para incrustar (#/embed).
+  if (club !== "embed" && ajena()) { app.innerHTML = `<div class="error"><h1>Ábrela en su página</h1><p>Esta sección solo se abre en la página de la liga.</p><a class="btn" href="${esc(location.href)}" target="_top" rel="noopener">Abrir la página</a></div>`; return; }
   retratar(); // cómo estaba la pantalla, para la bandera entre secciones
   document.body.classList.remove("sitio", "fijo", "aerea");
   document.body.classList.toggle("modo-app", esApp()); document.body.classList.toggle("modo-web", !esApp());
