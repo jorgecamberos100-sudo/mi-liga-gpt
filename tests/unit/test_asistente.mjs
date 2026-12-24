@@ -17,6 +17,7 @@ check("nombre mal dicho: «barsel»", /Barcel F\.C\./.test(A("a que hora juega b
 check("nombre sin acento ni F.C.: «canoneros»", /Cañoneros F\.C\./.test(A("como le fue a canoneros").texto));
 check("MAV Retro no se confunde con Deportivo MAV", /^MAV Retro/.test(A("mav retro").texto), A("mav retro").texto);
 check("último resultado de un equipo", /Cañoneros F\.C\. ganó su último partido: Cañoneros F\.C\. 3 a 0 Diablos/.test(A("¿cómo le fue a Cañoneros?").texto));
+check("equipo con iniciales: «la farmacia» es Farmacia D.L.A.", /^Farmacia D\.L\.A\./.test(A("¿cómo le fue a la farmacia?").texto), A("¿cómo le fue a la farmacia?").texto);
 check("lugar en la tabla", /Deportivo Corona va en el lugar 1 de 1ra Fuerza con 49 puntos/.test(A("¿cómo va el Deportivo Corona en la tabla?").texto));
 check("equipos por categoría", /En Intermedia juegan 14 equipos/.test(A("¿qué equipos hay en intermedia?").texto));
 check("equipos de 1ra dicha como «primera»", /En 1ra Fuerza juegan 8 equipos/.test(A("que equipos juegan en primera").texto));
