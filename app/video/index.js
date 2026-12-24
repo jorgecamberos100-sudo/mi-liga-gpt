@@ -96,7 +96,7 @@ function listo(notas) {
   pinta(`<div class="vr-paso vr-ok"><div class="vr-v"><video src="${S.url}" controls playsinline preload="metadata"></video></div>
     <p class="vr-dat">${Math.round(S.res.dura)} segundos · ${mb} MB · ${S.res.ancho} × ${S.res.alto}${S.res.voz ? " · con voz" : " · con música y letreros"}</p>
     ${notas.map((n) => `<p class="hint">${esc(n)}</p>`).join("")}
-    <label class="fld-t">Texto de la publicación<textarea name="vrtexto" rows="4" maxlength="1500">${esc(publicacion(S.R, S.E))}</textarea></label>
+    <label class="vr-pub"><span>Texto de la publicación</span><textarea name="vrtexto" rows="5" maxlength="1500">${esc(publicacion(S.R, S.E))}</textarea></label>
     <div class="row-acts">${menu ? '<button type="button" class="btn" data-vj="compartir">Compartir</button>' : ""}<button type="button" class="btn${menu ? " ghost" : ""}" data-vj="guardar">Guardar video</button><button type="button" class="btn ghost" data-vj="copiar">Copiar texto</button></div>
     <p class="hint">Nada se publica solo: tú eliges dónde compartirlo. Para la página de la liga en Facebook, cambia a la página antes de publicar.</p>
     <div class="row-acts"><button type="button" class="btn ghost sm" data-vj="otravez">Hacer otro</button></div></div>`);
