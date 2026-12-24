@@ -1064,6 +1064,7 @@ function demo() {
       const d = db(); ensure(isLeagueAdmin(d, l, "registration")); await lneed(l, "registration"); const t = d.ttems.find((x) => x.id === tt && x.league_id === l && x.status === "active"); ensure(t, "Equipo no encontrado");
       const cons = consentCheck(d, l, p, "office"), pl = PZ.alta(d, l, p, "pending", true); if (p.photo_path) { ensure(photoOk(p.photo_path, l), "Datos no válidos"); Object.assign(pl, PZ.revisada(pl, { ...pl, photo_path: p.photo_path, photo_src: "league", photo_new: null, photo_orig: null })); }
       canActivate(d, l, pl); const r = addReg(d, l, t, pl, p.number === "" || p.number == null ? null : +p.number, "active", "office", cons); r.role = fCred.cargo(p.role);
+      if (p.id_kind === "ine" && pl.photo_path) Object.assign(pl, { id_kind: "ine", id_checked_at: new Date().toISOString(), id_checked_by: d.session });   // «INE revisada»: solo la marca, la INE no se guarda
       log(d, l, "player.register", { player: pl.id, registration: r.id, team: t.id, via: "office" }); save(d); return r.id;
     },
     async updateLeaguePlayer(l, pid, p) {

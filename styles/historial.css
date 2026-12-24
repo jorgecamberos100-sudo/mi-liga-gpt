@@ -84,3 +84,7 @@
 .ms-s input[type=search] { min-height: 46px; padding: 0 12px; border-radius: 10px; border: 1px solid #3a3a44; background: #1f1f27; color: #fff; font-size: 16px; }
 .ms-p { display: grid; gap: 6px; } .ms-p .cl-row { background: #1f1f27; border-color: #34343e; color: #fff; } .ms-p .cl-row small { color: #b9b9c4; } .ms-p .cl-row em { color: var(--naranja, #ff7a00); font-style: normal; }
 .ms-n { gap: 8px; } .ms-n label { color: #e4e4ea; } .ms-n select, .ms-n input { background: #1f1f27; color: #fff; border-color: #3a3a44; }
+
+/* Registro con INE: el botón para leerla y la palomita de «Revisé su INE». */
+.ine-p { display: grid; gap: 8px; justify-items: start; padding: 12px; border-radius: 12px; background: color-mix(in srgb, var(--azul, #1d3b8f) 8%, transparent); border: 1px dashed color-mix(in srgb, var(--azul, #1d3b8f) 40%, transparent); }
+.ine-p .hint { margin: 0; } .ine-b { cursor: pointer; } .ine-b.ocupado { opacity: .6; pointer-events: none; } .ine-p label.chk { display: flex; gap: 8px; align-items: center; font-weight: 600; }

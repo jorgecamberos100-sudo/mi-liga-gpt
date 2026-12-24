@@ -32,7 +32,9 @@ export async function sembrar() {
   d.leagues = (d.leagues || []); let lg = d.leagues.find((x) => x.id === L.id);
   if (!lg) { lg = { id: L.id, owner: ACCESOS.liga.id, created_at: ya, settings: {} }; d.leagues.push(lg); }
   lg.name = L.nombre; lg.settings = { public: { enabled: true, names: "full", details: true, chat: true, chat_daily: 100, tz: "America/Tijuana" }, brand: { color: L.color, logo: new URL("../../img/marca/escudo.png", import.meta.url).href }, ...lg.settings };
-  if (!lg.settings.signup) lg.settings.signup = { muestra: true, open: true, until: null, note: null };   // con aviso de privacidad de muestra (app/funciones/inscripcion.js)
+  if (!lg.settings.signup) lg.settings.signup = { muestra: true, open: true, until: null, note: null };
+  // Un aviso de privacidad de muestra, para que en la presentación se pueda recorrer el registro de un jugador (con su INE). La liga pone el suyo en Ajustes.
+  if (!lg.settings.privacy) lg.settings.privacy = { notice: `Aviso de privacidad de muestra de ${L.nombre}. Es solo para la presentación: la liga pone el suyo en Ajustes, Privacidad.\n\nPedimos nombre, fecha de nacimiento y foto para registrar a cada jugador en su equipo, verificar su identidad en los partidos e imprimir su credencial. El celular puede leer el frente de la INE para llenar el nombre y la fecha; la foto de la INE no se guarda ni se envía, y no guardamos su número, la CURP, la clave de elector ni el domicilio. Solo anotamos que se revisó, cuándo y quién.`, contact: "La liga pone aquí su correo o teléfono", minors: false, version: 1, updated_at: ya, muestra: true };   // con aviso de privacidad de muestra (app/funciones/inscripcion.js)
   d.ladmins.push({ league_id: L.id, user_id: ACCESOS.liga.id, role: "owner", perms: ["*"], status: "active" });
   d.subs.push({ subject_type: "league", subject_id: L.id, plan_id: "league-plus", status: "active", source: "own", ends_at: null });
   // El equipo de muestra, dentro de la liga: un torneo solo para sus equipos (no sale en la página pública) con sus dos accesos ya registrados,
