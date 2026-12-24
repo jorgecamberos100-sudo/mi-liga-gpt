@@ -26,6 +26,8 @@ const IMG = (f) => ((f === "dron.webp" || f === "centro.webp") && PROPIO ? LIGA.
 const VIDEO = { baja: "dron-balon.mp4", sube: "balon-dron.mp4" }, CUADROS = { a: "cuadros-a.bin", b: "cuadros-b.bin" }, ULTIMO = 32, DURA = 1100;
 const TOMA = { w: 704, h: 1248, cx: 358.5, cy: 633 };                       // las medidas con las que se acomoda la toma (el video trae 1.25 veces más puntos por lado) y el centro del círculo central
 const PASTO = { f: "pasto.webp", w: 1344, h: 2986, g: 1186, medio: 665 };    // la foto completa; g: el travesaño, medio: a la mitad entre la portería y el balón
+// En pantallas grandes la misma foto va con el doble de puntos, pero solo el tramo que ahí se ve (de la fila y a la y + h, en las medidas de PASTO).
+const ANCHA = { f: "pasto-ancho.webp", y: 640, h: 2000 }; let sinAncha = false;
 const RECORTE = { x: 30.05, y: 59.97, w: 1289.72 };                          // qué pedazo de esa foto es el último cuadro
 const JUEGO = { x: 107, y: 246.1, w: 505.3 };                                // el rectángulo de juego en la toma del dron, en las medidas del video
 const ancho = matchMedia("(min-aspect-ratio: 1/1)");
@@ -39,7 +41,7 @@ function montar() {
   caja = document.createElement("div"); caja.id = "escena"; caja.setAttribute("aria-hidden", "true");
   caja.innerHTML = `<b class="esc-g"></b><div class="esc-alto"><img alt="" decoding="async"></div><div class="esc-foto"><img alt="" decoding="async"></div><div class="esc-cerca"><div class="esc-toma"><img class="esc-dron" alt="" decoding="async" fetchpriority="high" width="${TOMA.w}" height="${TOMA.h}">${PROPIO ? "" : `<img class="esc-liga" alt="" src="${LIGA.carpeta}img/escudo.webp">`}<canvas width="${PROPIO ? 540 : 360}" height="${PROPIO ? 957 : 638}"></canvas><video data-v="baja" muted playsinline preload="none"></video><video data-v="sube" muted playsinline preload="none"></video><canvas class="esc-suelo" width="1344" height="845"></canvas></div></div><i class="esc-luz"></i>`;
   document.body.prepend(caja);
-  ancho.addEventListener("change", () => { if (punto) poner(punto); }); addEventListener("resize", acomodar);
+  ancho.addEventListener("change", () => { if (punto) poner(punto); }); addEventListener("resize", () => { if (punto === "balon") ponFoto(); acomodar(); });
   const baja = () => document.body.classList.toggle("leyendo", scrollY > 40); addEventListener("scroll", baja, { passive: true }); baja(); // al bajar por la página, la cancha se oscurece pareja
   if (!DEDO) addEventListener("scroll", () => { if (!pendiente) pendiente = requestAnimationFrame(alDedo); }, { passive: true }); // donde el navegador no lo hace solo
   alCambiar(cambiaTema);
@@ -93,11 +95,16 @@ function poner(p) {
   acomodar();
 }
 const pone = (sel, f) => { const i = $(sel), s = IMG(f); if (i.getAttribute("src") !== s) i.src = s; };
-const poner1 = () => { pone(".esc-dron", "dron.webp"); ponCentro(); }, ponAlto = () => pone(".esc-alto img", "aerea.webp");
+const poner1 = () => { pone(".esc-dron", "dron.webp"); ponCentro(); }, ponAlto = () => pone(".esc-alto img", ancho.matches && !ahorra() && caja.clientWidth * (devicePixelRatio || 1) > 1650 ? "aerea-ancha.webp" : "aerea.webp"); // la ancha: el tramo de en medio, con más puntos
 // El escudo y las letras del centro, con casi el doble de detalle: al deslizar en el inicio la cámara se acerca justo ahí. Va encima de la toma, en el mismo lugar,
 // y llega después de ella. Si no está (otra liga) o hay ahorro de datos, se ve la toma sola.
 const ponCentro = () => { const i = $(".esc-dron"), s = i.src; let c = $(".esc-centro"); if (!PROPIO || ancho.matches || ahorra() || (c && c.dataset.de === s)) return; if (!c) { c = document.createElement("img"); c.className = "esc-centro"; c.alt = ""; c.decoding = "async"; i.after(c); } c.classList.remove("ve"); c.dataset.de = s; c.onload = () => c.classList.add("ve"); llega(i, 20000).then(() => { if (c.dataset.de === s) c.src = IMG("centro.webp"); }); };
-const ponFoto = () => { pone(".esc-foto img", PASTO.f); ponSuelo(); };
+// Cuál de las dos fotos toca: la grande, si la pantalla pide más puntos de los que trae la otra y su tramo alcanza a cubrirla.
+const cual = () => { const L = lugares().foto, k = PASTO.h / L.h, a = -L.y * k; return !sinAncha && !ahorra() && L.w * (devicePixelRatio || 1) > 1900 && a >= ANCHA.y + 20 && a + caja.clientHeight * k <= ANCHA.y + ANCHA.h - 20 ? ANCHA : { f: PASTO.f, y: 0, h: PASTO.h }; };
+const ponFoto = () => {
+  const i = $(".esc-foto img"), c = cual(), s = IMG(c.f); if (i.dataset.de !== s) { i.dataset.de = s; const n = new Image(), va = () => { if (i.dataset.de !== s) return; i.style.top = c.y / PASTO.h * 100 + "%"; i.style.height = c.h / PASTO.h * 100 + "%"; i.dataset.y = c.y; i.dataset.h = c.h; i.src = s; }; if (!i.getAttribute("src")) va(); else { n.onload = () => { va(); ponSuelo(); retrataFondo(); }; n.src = s; } }
+  if (c === ANCHA) i.onerror = () => { sinAncha = true; ponFoto(); }; ponSuelo();
+};
 // El resto del pasto, que asoma debajo del video al final de la bajada: un pedazo de la misma foto, con la orilla de arriba desvanecida.
 // Se dibuja una sola vez, antes del toque: hacerlo a medio recorrido (foto entera y máscara sobre el video) es lo que lo trababa.
 const SUELO = { y: 2141, h: 845, orilla: .243 }; let suelo = "";
@@ -107,7 +114,7 @@ async function ponSuelo() {
   try { await i.decode(); } catch (e) { /* se pinta igual */ }
   if (i.src !== s) return;
   const c = $(".esc-suelo"), x = c.getContext("2d"), g = x.createLinearGradient(0, 0, 0, c.height * SUELO.orilla); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, "#000");
-  x.globalCompositeOperation = "copy"; x.drawImage(i, 0, SUELO.y, PASTO.w, SUELO.h, 0, 0, c.width, c.height); x.globalCompositeOperation = "destination-in"; x.fillStyle = g; x.fillRect(0, 0, c.width, c.height);
+  x.globalCompositeOperation = "copy"; const y0 = +i.dataset.y, k = i.naturalWidth / PASTO.w, h = Math.min(SUELO.h, y0 + +i.dataset.h - SUELO.y); x.drawImage(i, 0, (SUELO.y - y0) * k, i.naturalWidth, h * k, 0, 0, c.width, c.height * h / SUELO.h); x.globalCompositeOperation = "destination-in"; x.fillStyle = g; x.fillRect(0, 0, c.width, c.height);
 }
 // El aparato pasó de claro a oscuro, o al revés, con la página abierta: mismas tomas, con la otra luz.
 function cambiaTema() { if (saltar) saltar(); vid = {}; F = []; pide = {}; caja.querySelectorAll("video").forEach((v) => { v.removeAttribute("src"); v.dataset.listo = ""; }); if (punto) { poner(punto); preparar(); } }
@@ -197,8 +204,8 @@ function retrataFondo() {
     const i = $(".esc-foto img"); if (saltar || paso) return retrataFondo(); if (punto !== "balon" || !caja.clientWidth || (fondo && fondo.clave === claveFondo())) return;
     if (!(await llega(i, 20000))) return; try { await i.decode(); } catch (e) { return; }
     if (saltar || paso) return retrataFondo(); if (punto !== "balon") return;
-    const L = lugares().foto, k = Math.min(devicePixelRatio || 1, PASTO.w / L.w), c = document.createElement("canvas"), x = c.getContext("2d"); c.className = "ps-foto";
-    c.width = Math.round(caja.clientWidth * k); c.height = Math.round(caja.clientHeight * k); x.imageSmoothingQuality = "high"; x.drawImage(i, L.x * k, L.y * k, L.w * k, L.h * k); fondo = { c, clave: claveFondo() };
+    const L = lugares().foto, n = L.h / PASTO.h, k = Math.min(devicePixelRatio || 1, i.naturalWidth / L.w), c = document.createElement("canvas"), x = c.getContext("2d"); c.className = "ps-foto";
+    c.width = Math.round(caja.clientWidth * k); c.height = Math.round(caja.clientHeight * k); x.imageSmoothingQuality = "high"; x.drawImage(i, L.x * k, (L.y + i.dataset.y * n) * k, L.w * k, i.dataset.h * n * k); fondo = { c, clave: claveFondo() };
   }, 500);
 }
 // La copia de un panel que se va, mientras pasa la bandera hacia la página de la liga: las reglas del panel dicen «body:not(.sitio)», y el cuerpo
