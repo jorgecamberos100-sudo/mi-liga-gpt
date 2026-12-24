@@ -29,7 +29,7 @@ MIRA = r"""(() => {
     const t = w.currentNode, n = t.parentElement; if (!t.data.trim() || /^(SCRIPT|STYLE|OPTION)$/.test(n.tagName) || !ve(n)) continue;
     const s = cs(n), px = parseFloat(s.fontSize), gr = px >= 24 || (px >= 18.6 && +s.fontWeight >= 700), f = fondo(n), q = quien(n) + " «" + t.data.trim().slice(0, 24) + "»";
     if (!n.children.length && n.clientWidth && n.scrollWidth > n.clientWidth + 1 && s.overflowX === "visible") out.add("texto que se sale de su caja: " + q);
-    if (px < (n.closest(".tk") ? 9 : 11) && !n.closest(".fc, .es")) out.add("letra de " + px + "px: " + q);
+    if (px < (n.closest(".tk") ? 9 : 11) && !n.closest(".fc, .es, .cr-mini")) out.add("letra de " + px + "px: " + q);
     if (f && !n.closest("[disabled], .tk, .fc")) { let c = rgb(s.color), op = 1; for (let x = n; x; x = x.parentElement) op *= +cs(x).opacity; c[3] *= op; c = mezcla(c, f); const a = lum(c), b = lum(f), k = (Math.max(a, b) + .05) / (Math.min(a, b) + .05); if (k < (gr || (cs(n).textShadow !== "none" && !fondoLiso(n)) ? 3 : 4.5)) out.add("contraste " + k.toFixed(1) + ": " + q); }
     const g = document.createRange(); for (let i = t.data.indexOf("·"); i >= 0; i = t.data.indexOf("·", i + 1)) { let j = i - 1; while (j >= 0 && /\s/.test(t.data[j])) j--; if (j < 0) continue; g.setStart(t, i); g.setEnd(t, i + 1); const a = g.getBoundingClientRect(); g.setStart(t, j); g.setEnd(t, j + 1); const b = g.getBoundingClientRect(); if (a.top > b.top + 4) out.add("renglón que empieza con punto: " + q); }
   }
@@ -48,7 +48,7 @@ async def main():
     L = "liga/liga-reforma-tijuana/"
     PAG = ["w/inicio", "w/torneos", "w/info", "w/entrar", "w/inscripciones", "w/patrocinios"] + ["w/t/primera/" + s for s in ("resumen", "liga", "resultados", "goleo", "equipos", "sancionados", "equipo/sinpot/resumen", "equipo/sinpot/plantilla", "equipo/sinpot/calendario")] + ["v/muestra0000000000101"]
     J = "00000000-0000-4000-8000-000000000"
-    PAN = {"admin": ["muestra/principal/" + s for s in ("inicio", "partidos", "plantel", "alineacion", "finanzas")] + ["cuenta"], "jugador": ["muestra/principal/inicio", "muestra/principal/alineacion", "mi-historial/muestra/principal"], "liga": [L + s for s in ("inicio", "torneos", "equipos", "jugadores", "sanciones", "finanzas", "ajustes")] + [L + "jugadores/" + J + n for n in ("101", "105", "106")] + ["v/muestra0000000000" + n for n in ("101", "106", "111")]}
+    PAN = {"admin": ["muestra/principal/" + s for s in ("inicio", "partidos", "plantel", "alineacion", "finanzas")] + ["cuenta"], "jugador": ["muestra/principal/inicio", "muestra/principal/alineacion", "mi-historial/muestra/principal"], "liga": [L + s for s in ("inicio", "torneos", "equipos", "jugadores", "credenciales", "sanciones", "finanzas", "ajustes")] + [L + "jugadores/" + J + n for n in ("101", "105", "106")] + ["v/muestra0000000000" + n for n in ("101", "106", "111")]}
     if os.environ.get("SOLO"): PAG, PAN = [r for r in PAG if os.environ["SOLO"] in r], {k: [r for r in v if os.environ["SOLO"] in r] for k, v in PAN.items()}   # SOLO=jugadores revisa nada más esas pantallas
     visto = {}
     async def ver(modo, ruta, rol=""):

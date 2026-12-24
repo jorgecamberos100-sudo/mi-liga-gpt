@@ -76,8 +76,8 @@ async def main():
     await quedan(pg, 0)
     check("4. registro en oficina, por enlace y por delegado: tres jugadores activos", await pg.locator("button:text-is('Aprobar')").count() == 0 and await pg.locator(".pl").count() == 3)
     await pg.evaluate("window.__printed = null; window.print = () => { window.__printed = document.getElementById('print-root').innerHTML; }; 0")
-    await pg.click("button:text-is('Todo el torneo')"); await pg.wait_for_function("window.__printed"); html = await pg.evaluate("window.__printed")
-    check("4. credenciales de todo el torneo, sin fecha de nacimiento", html.count('class="cred"') == 3 and "2000-05-01" not in html and "1996" not in html)
+    await pg.click("button:text-is('Todo el torneo')"); await pg.click("#vitrina [data-vt=todas]"); await pg.wait_for_function("window.__printed"); await pg.click("#vitrina [data-vt=x]"); html = await pg.evaluate("window.__printed")
+    check("4. credenciales de todo el torneo, sin fecha de nacimiento", html.count('class="cr-par"') == 3 and "2000-05-01" not in html and "1996" not in html)
 
     # 5. calendario y resultados
     await open_tournament(pg); await pg.click("button[role=tab]:text-is('Calendario')"); await pg.click("text=Generar calendario"); await pg.fill("#sheet input[name=start]", "2026-11-01T10:00"); await pg.click("#sheet button[type=submit]"); await pg.wait_for_selector("h3.rnd")

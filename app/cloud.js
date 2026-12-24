@@ -400,6 +400,7 @@ async function supa() {
     async delegateTargets(c, t) { return ok(await sb.rpc("delegate_targets", { c, t })); },
     async delegateRegister(c, t, tt, p) { const r = ok(await sb.rpc("delegate_register", { c, t, ttid: tt, p })); if (r && r.error) throw new Error(r.message || "Datos no válidos"); return r; },
     async delegateRegistrations(c, t) { return ok(await sb.rpc("delegate_registrations", { c, t })); },
+    async teamCredentials(c, t) { return ok(await sb.rpc("team_credentials", { c, t })).map(({ color, logo_path, ...x }) => ({ ...x, brand: { color, logo: pubPhoto(logo_path) } })); },
     // ----- administradores, sanciones, objeciones y finanzas de la liga -----
     async leagueAdmins(l) { return ok(await sb.rpc("league_admins_list", { l })); },
     async adminInvites(l) { return ok(await sb.from("admin_invites").select("*").eq("league_id", l).order("created_at", { ascending: false }).limit(30)); },
@@ -1143,6 +1144,21 @@ function demo() {
       const d = db(); ensure(isAdmin(d, c, t));
       return d.lregs.filter((r) => r.status !== "removed" && d.ttems.some((tt) => tt.id === r.team_id && d.lteams.some((z) => z.id === tt.link_id && z.club_id === c && z.team_id === t))).slice().reverse()
         .map((r) => ({ id: r.id, name: d.lplayers.find((x) => x.id === r.player_id).name, status: r.status, number: r.number, team: d.ttems.find((x) => x.id === r.team_id).name, created_at: r.created_at }));
+    },
+    async teamCredentials(c, t) {
+      const d = db(), m = approved(d, c, t), adm = isAdmin(d, c, t); ensure(m); const out = [];
+      for (const lt of d.lteams.filter((x) => same(c, t)(x) && x.status === "approved")) {
+        if (!((await api.entitlement("league", lt.league_id)).features || []).includes("registration")) continue;
+        const lg = d.leagues.find((x) => x.id === lt.league_id) || {}, b = (lg.settings || {}).brand || {};
+        for (const tt of d.ttems.filter((x) => x.link_id === lt.id && x.status === "active")) {
+          const tn = d.tourn.find((x) => x.id === tt.tournament_id); if (!tn || tn.status === "finished") continue;
+          const regs = d.lregs.filter((r) => r.team_id === tt.id && r.status === "active");
+          out.push({ id: tt.id, team: tt.name, tournament: tn.name, season: tn.season, league: lg.name, brand: { color: b.color, logo: b.logo || null }, count: regs.length,
+            players: regs.map((r) => { const p = d.lplayers.find((x) => x.id === r.player_id), k = d.rlk.find((x) => x.league_id === lt.league_id && same(c, t)(x) && x.player_id === p.id); return { id: r.id, name: p.name, number: r.number, member_player: k ? k.member_player : null, photo: p.photo_new ? "review" : !p.photo_path ? "none" : p.photo_src || "league" }; })
+              .filter((p) => adm || (m.player_id && p.member_player === m.player_id)).sort((x, y) => (x.number ?? 999) - (y.number ?? 999)) });
+        }
+      }
+      return out;
     },
     // ----- administradores, sanciones, objeciones y finanzas de la liga (mismas reglas que las funciones SQL) -----
     async leagueAdmins(l) {

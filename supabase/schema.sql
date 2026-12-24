@@ -2641,6 +2641,26 @@ begin
   perform set_config('app.foto_jugador', '', true);
   perform log_action(l, 'player.photo_decide', jsonb_build_object('player', pid, 'used', coalesce(use_new, false)));
 end $$;
+-- Las credenciales del equipo en sus ligas: el administrador ve la del equipo y las de todos; cada jugador, la del equipo y solo la suya.
+-- No sale documento, fecha de nacimiento ni la foto del almacén de la liga: solo de quién es la foto que lleva (league_players.photo_src).
+create or replace function public.team_credentials(c text, t text) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare adm boolean := is_admin(c, t); yo text := my_player(c, t);
+begin
+  if not coalesce(adm, false) and not coalesce(is_member(c, t), false) then raise exception 'Sin permiso'; end if;
+  return coalesce((select jsonb_agg(jsonb_build_object('id', tt.id, 'team', tt.name, 'tournament', tn.name, 'season', tn.season, 'league', lg.name,
+      'color', lg.settings->'brand'->>'color', 'logo_path', lg.settings->'brand'->>'logo_path',
+      'count', (select count(*) from player_registrations pr where pr.team_id = tt.id and pr.status = 'active'),
+      'players', coalesce((select jsonb_agg(jsonb_build_object('id', pr.id, 'name', lp.name, 'number', pr.number, 'member_player', rl.member_player, 'photo', case when lp.photo_new is not null then 'review' when lp.photo_path is null then 'none' else lp.photo_src end) order by pr.number nulls last, lp.norm)
+        from player_registrations pr join league_players lp on lp.id = pr.player_id
+        left join roster_links rl on rl.league_id = pr.league_id and rl.player_id = lp.id and rl.club_id = c and rl.team_id = t
+        where pr.team_id = tt.id and pr.status = 'active' and (coalesce(adm, false) or rl.member_player = yo)), '[]')) order by tn.created_at desc)
+    from league_teams lt join tournament_teams tt on tt.link_id = lt.id and tt.status = 'active' join tournaments tn on tn.id = tt.tournament_id and tn.status <> 'finished' join leagues lg on lg.id = lt.league_id
+    where lt.club_id = c and lt.team_id = t and lt.status = 'approved' and league_feature(lt.league_id, 'registration')), '[]');
+end $$;
+revoke all on function public.team_credentials(text,text) from public, anon;
+grant execute on function public.team_credentials(text,text) to authenticated;
+
 grant execute on function public.photo_rosters(text,text,text), public.link_roster(text,text,text,text,text,date), public.delegate_link(text,text,uuid,text),
   public.share_player_photo(text,text,text,text,text), public.decide_player_photo(text,uuid,boolean) to authenticated;
 
