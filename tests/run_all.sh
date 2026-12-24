@@ -13,6 +13,7 @@ run "Posiciones y goleo" node tests/unit/test_standings.mjs
 run "Saldos y CSV" node tests/unit/test_report.mjs
 run "Lectura de actas" node tests/unit/test_ocr.mjs
 run "Asistente de la liga" node tests/unit/test_chat.mjs
+run "Video resumen" node tests/unit/test_video.mjs
 run "Grupos y eliminatorias" node tests/unit/test_bracket.mjs
 run "Reportes imprimibles" node tests/unit/test_printout.mjs
 run "Calificación y MVP" node tests/unit/test_rating.mjs
