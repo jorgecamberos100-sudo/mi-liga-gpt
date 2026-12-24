@@ -23,7 +23,7 @@ async def main():
     fila = lambda q: pg.locator("#view .cl-row", has_text=q)
     await pg.goto(R); await pg.wait_for_function("(JSON.parse(localStorage.getItem('demo-db')) || {}).semilla")
 
-    print("Semáforo"); IK = await db("(d) => d.lplayers.find((p) => p.name === 'Iker Muestra').id"); await soy("sr-u-liga"); await api(f"(a) => a.saveSanction('{L}', {{ team: '{T}-eq', player: 'Iker Muestra', player_id: '{IK}', kind: 'suspension', reason: 'Motivo interno', matches: 2 }})")
+    print("Semáforo"); await db("(d) => { d.sanc.find((x) => x.player === 'Iker Muestra').reason = 'Motivo interno'; }")
     await soy("sr-u-admin"); await ve(EQ + "inicio", ".sm-r"); s = await txt(".sm-c"); check("en inicio: cuántos pueden, cuántos no y cuántos por revisar", all(x in s for x in ("pueden jugar", "no puede", "por revisar")), s)
     await pg.click("[data-semaforo]"); await pg.wait_for_selector("#sheet .sm-l"); s = await txt("#sheet"); check("el suspendido sale primero, con su motivo en palabras", "Iker Muestra" in await txt("#sheet .sm-l li.no") and "Suspendido 2 partidos" in s and "No puede jugar" in s, s); check("sin el motivo interno ni gente del rival", "Motivo interno" not in s and "Visita" not in s.split("Ver")[0].split("jugar?")[-1][60:], s)
     check("sin foto: por revisar, con texto y no solo color", "Revísalo antes" in s and "no tiene su foto" in s); await pg.click("#sheet .x"); tk = await db("(d) => d.lregs.filter((r) => r.team_id === 'sr-muestra-eq' && r.status === 'active' && r.token).map((r) => [r.token, d.lplayers.find((p) => p.id === r.player_id).name])")

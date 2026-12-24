@@ -36,7 +36,7 @@ export function tarjeta(t, puede) {
 
 const num = (n, et, v, ph = "Sin definir") => `<label>${et}<input name="${n}" type="number" inputmode="numeric" min="1" max="60" value="${v ?? ""}" placeholder="${ph}"></label>`;
 const elige = (n, et, ops, v) => `<label>${et}<select name="${n}"><option value="">Sin definir</option>${ops.map(([k, x]) => `<option value="${k}"${String(v) === String(k) ? " selected" : ""}>${x}</option>`).join("")}</select></label>`;
-const marca = (n, et, v) => `<label class="opt"><input type="checkbox" name="${n}"${v ? " checked" : ""}><span>${et}</span></label>`;
+const marca = (n, et, v) => `<label class="opt iz"><input type="checkbox" name="${n}"${v ? " checked" : ""}><span>${et}</span></label>`;
 const costo = (x = {}) => `<div class="two rg-k"><input name="k_c" maxlength="60" placeholder="Ej. Arbitraje" aria-label="Concepto" value="${esc(x.c || "")}"><input name="k_a" type="number" min="0" max="100000" step="0.01" inputmode="decimal" placeholder="$" aria-label="Costo" value="${x.a ?? ""}"></div>`;
 
 let T = null, C = null;

@@ -12,15 +12,15 @@ const POR = {
   sin_cuenta: "Es liguilla y en su equipo no se ha marcado quién jugó, así que no se sabe si junta sus partidos.",
 };
 const partidos = (n) => `${n} ${n === 1 ? "partido" : "partidos"}`;
-export const motivos = (r) => r.why.map((w) => (w === "suspendido" ? suspendido(r.susp) + "." : w === "minimo" ? `Le faltan partidos para la liguilla: lleva ${r.games} y la liga pide ${r.min}.` : POR[w])).filter(Boolean);
+export const motivos = (r, propio) => r.why.map((w) => (w === "suspendido" ? suspendido(r.susp) + "." : w === "minimo" ? `Le faltan partidos para la liguilla: lleva ${r.games} y la liga pide ${r.min}.` : propio && w === "sin_foto" ? "La liga no tiene su foto. Que lleve su identificación." : POR[w])).filter(Boolean);
 
 const VARIOS = { yes: ["puede jugar", "pueden jugar"], no: ["no puede", "no pueden"], check: ["por revisar", "por revisar"] };
 const parte = (l) => ["no", "check", "yes"].map((k) => [k, l.filter((x) => x.can === k)]);
 export const resumen = (l) => `<ul class="sm-r">${parte(l).slice().reverse().filter(([k, x]) => x.length || k === "yes").map(([k, x]) => `<li class="${k}"><b>${x.length}</b><span>${VARIOS[k][x.length === 1 ? 0 : 1]}</span></li>`).join("")}</ul>`;
-const uno = (x) => `<li class="${x.can}"><span><b>${x.number != null ? `<em>#${esc(x.number)}</em> ` : ""}${esc(x.name)}</b>${motivos(x).map((w) => `<small>${esc(w)}</small>`).join("")}</span><strong>${LETRERO[x.can]}</strong></li>`;
-export function lista(l, nada) {
+const uno = (propio) => (x) => `<li class="${x.can}"><span><b>${x.number != null ? `<em>#${esc(x.number)}</em> ` : ""}${esc(x.name)}</b>${motivos(x, propio).map((w) => `<small>${esc(w)}</small>`).join("")}</span><strong>${LETRERO[x.can]}</strong></li>`;
+export function lista(l, nada, propio) {
   if (!l.length) return `<p class="hint">${esc(nada)}</p>`; const [[, no], [, rev], [, si]] = parte(l);
-  return resumen(l) + (no.length || rev.length ? `<ul class="sm-l">${[...no, ...rev].map(uno).join("")}</ul>` : "") + (si.length ? `<details class="cl-list"${no.length || rev.length ? "" : " open"}><summary>${si.length === 1 ? "El que puede jugar" : `Los ${si.length} que pueden jugar`}</summary><ul class="sm-l">${si.map(uno).join("")}</ul></details>` : "");
+  return resumen(l) + (no.length || rev.length ? `<ul class="sm-l">${[...no, ...rev].map(uno(propio)).join("")}</ul>` : "") + (si.length ? `<details class="cl-list"${no.length || rev.length ? "" : " open"}><summary>${si.length === 1 ? "El que puede jugar" : `Los ${si.length} que pueden jugar`}</summary><ul class="sm-l">${si.map(uno(propio)).join("")}</ul></details>` : "");
 }
 const PIE = `<p class="hint">Así están hoy, con lo que tiene la liga. Es lo mismo que sale al escanear su credencial.</p>`;
 
@@ -34,7 +34,7 @@ export async function monta(root, ctx, l, view) {
 }
 document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-semaforo]"), x = b && E.find((y) => y.match_id === b.dataset.semaforo); if (!x) return;
-  sheet.open("¿Quién puede jugar?", [`${x.o.team.name} vs ${x.m.rival}`, x.m.round, x.m.starts_at && dtime(x.m.starts_at)].filter(Boolean).join(" · "), lista(x.players, "La liga todavía no tiene jugadores registrados de tu equipo.") + PIE);
+  sheet.open("¿Quién puede jugar?", [`${x.o.team.name} vs ${x.m.rival}`, x.m.round, x.m.starts_at && dtime(x.m.starts_at)].filter(Boolean).join("\u00a0· "), lista(x.players, "La liga todavía no tiene jugadores registrados de tu equipo.", true) + PIE);
 });
 
 // Panel de la liga: se elige el partido y salen los dos equipos.

@@ -31,7 +31,7 @@ function pinta() {
   const el = document.getElementById("kc-l"); if (!el) return; const n = +(document.querySelector("form[data-vform=arma] [name=n]") || {}).value;
   if (!E.sigue) { E.r = null; if (n) E.r = arma(E.eq.slice(0, n).map((x) => x.id)); }
   const r = E.r, d2 = document.querySelector("form[data-vform=arma] [name=dos]").value === "2";
-  el.innerHTML = r ? `<h3>${TITULO[r.fase]}</h3>${r.cruces.map((c, i) => cruce(c, i)).join("")}<p class="hint">${d2 ? "El de la izquierda recibe la vuelta." : "El de la izquierda es el local."} Puedes cambiar cualquier equipo.</p>${r.tercero ? `<label class="opt"><input type="checkbox" name="tercero"><span>También el partido por el tercer lugar</span></label>${cruce(r.tercero, 0, "3")}` : ""}` : `<p class="hint">Elige cuántos pasan y aquí salen los cruces.</p>`;
+  el.innerHTML = r ? `<h3>${TITULO[r.fase]}</h3>${r.cruces.map((c, i) => cruce(c, i)).join("")}<p class="hint">${d2 ? "El primero de cada cruce recibe la vuelta." : "El de la izquierda es el local."} Puedes cambiar cualquier equipo.</p>${r.tercero ? `<label class="opt iz"><input type="checkbox" name="tercero"><span>También el partido por el tercer lugar</span></label>${cruce(r.tercero, 0, "3")}` : ""}` : `<p class="hint">Elige cuántos pasan y aquí salen los cruces.</p>`;
   document.getElementById("kc-v").hidden = !d2; document.getElementById("kc-i").firstChild.textContent = d2 ? "Fecha y hora de la ida (opcional)" : "Fecha y hora (opcional)";
 }
 export function abrir(ctx, data, modo) {

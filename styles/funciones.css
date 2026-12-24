@@ -5,6 +5,8 @@
 .rg dt { font-weight: 750; } .rg dd { margin: 0; color: var(--tx2, var(--muted)); line-height: 1.45; }
 .rg-f fieldset { border: 0; margin: 0; padding: 16px 0 4px; border-top: 1px solid var(--line); display: grid; gap: 12px; } .rg-f legend { float: left; width: 100%; padding: 0; margin: 0 0 2px; font: italic 900 18px/1.1 var(--letra, var(--display)); font-stretch: 112%; text-transform: uppercase; } .rg-f legend + * { clear: both; }
 .rg-f .two { align-items: end; } #rg-ks { display: grid; gap: 8px; } .rg-k { grid-template-columns: minmax(0, 1fr) 120px !important; }
+.opt.iz input[type=checkbox] + span { display: flex; align-items: flex-start; gap: 10px; text-align: left; padding: 11px 12px; line-height: 1.35; } .opt.iz input[type=checkbox] + span::before { flex: none; margin: 1px 0 0; }
+.fld input[type=date] { padding: 11px; border-radius: 6px; border: 1px solid var(--line); background: var(--ink); color: var(--fg); font-size: 16px; min-height: 46px; box-sizing: border-box; min-width: 0; }
 .previa { display: inline-block; background: var(--naranja); color: #0a0a0a !important; padding: 3px 10px; text-shadow: none !important; }
 
 /* == 1. sancionados == */

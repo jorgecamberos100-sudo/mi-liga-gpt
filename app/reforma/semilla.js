@@ -46,7 +46,7 @@ export async function sembrar() {
   sembrarHistorial(d, { liga: L.id, TM, temporada: L.temporada, encargado: ACCESOS.liga.id });
   // Lo que el equipo de muestra ve de la liga: un suspendido y su cuenta. Todo dice que es de muestra.
   no("sanc", (x) => sr(x.id)); no("chg", (x) => sr(x.id)); no("mov", (x) => sr(x.id)); const deEq = { league_id: L.id, tournament_id: TM, team_id: TM + "-eq", status: "active", created_by: ACCESOS.liga.id, created_at: ya };
-  d.sanc.push({ ...deEq, id: SEMBRADO + "sm1", player_id: null, player: "Suspendido de muestra", kind: "suspension", reason: "Sanción de muestra", evidence: null, matches: 2, points: null, amount: null, starts_on: null, ends_on: null, updated_at: ya });
+  d.sanc.push({ ...deEq, id: SEMBRADO + "sm1", player_id: (d.lplayers.find((x) => x.name === "Iker Muestra") || {}).id || null, player: "Iker Muestra", kind: "suspension", reason: "Sanción de muestra", evidence: null, matches: 2, points: null, amount: null, starts_on: null, ends_on: null, updated_at: ya });
   d.chg.push({ ...deEq, id: SEMBRADO + "cm1", concept: "Cargo de muestra", amount: 1000, due_on: null, sanction_id: null, void_reason: null }); d.mov.push({ ...deEq, id: SEMBRADO + "pm1", charge_id: SEMBRADO + "cm1", kind: "payment", concept: "Pago de muestra", amount: 600, method: "efectivo", paid_on: ya.slice(0, 10), note: null, void_reason: null });
   // Una solicitud de inscripción de muestra.
   no("treq", (x) => sr(x.id)); d.treq.push({ id: SEMBRADO + "sq1", league_id: L.id, team_name: "Equipo solicitante de muestra", wants: L.torneos[0].nombre, contact_name: "Contacto de muestra", phone: "6640000000", note: "Solicitud de muestra.", status: "new", team_id: null, consent: null, decided_by: null, decided_at: null, created_at: ya });
