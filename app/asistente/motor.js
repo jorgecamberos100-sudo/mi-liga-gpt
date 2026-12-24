@@ -158,6 +158,11 @@ export function crearMotor({ L, Ts, ahora = () => Date.now() }) {
       }
       return resumenDe(y);
     }
+    // «mi equipo» sin decir cuál: se le pregunta el nombre, con unos de ejemplo para tocar.
+    if (tiene(n, "mi equipo", "nuestro equipo", "mi team") && !tiene(n, "inscrib", "inscripc", "registr", "meter", "unir", "apuntar", "nuevo") && equipos.length) {
+      const ej = [...new Set(equipos.map((e) => e.nombre))].slice(0, 3);
+      return r(`¿Cómo se llama tu equipo? Dime su nombre y te digo cuándo y dónde juega, cómo va en la tabla y su último resultado.`, { voz: "¿Cómo se llama tu equipo? Dime su nombre y te digo cuándo juega.", sugerencias: ej.map((e) => `¿Cuándo juega ${e}?`) });
+    }
 
     if (tiene(n, "cuanto cuesta", "cuanto sale", "cuanto cobran", "costo", "precio", "cuota", "arbitraje", "pagar", "pago", "mensualidad")) {
       const k = [L.costos, (L.inscripciones || {}).costo, (L.pag || {}).fees].filter(Boolean);
