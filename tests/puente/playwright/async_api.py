@@ -51,6 +51,7 @@ class Locator:
     async def input_value(self, **k): return self._p("lee", que="value", **k)
     async def is_checked(self, **k): return self._p("lee", que="checked", **k)
     async def is_visible(self, **k): return bool(self._p("cuenta")) and self._p("lee", que="visible", **k)
+    async def evaluate(self, x, arg=None): return self._p("evaluaEn", x=x, a=arg)
     async def get_attribute(self, n, **k): return self._p("lee", que="attr", v=n, **k)
 
 class _Bajada:
