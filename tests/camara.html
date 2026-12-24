@@ -1,0 +1,24 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cámara y fondo</title>
+<!-- Prueba de la cámara sin cámara: una foto hace de cámara. ?foto=gabo|andres|luis · ?z=0.5 (más lejos) · ?luz=0.3 (poca luz) · ?x=0.2 (corrida)
+     ?modo=fondo: quita el fondo de la foto y la enseña antes y después, y en la credencial. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,400..900;1,62..125,400..900&display=swap">
+<link rel="stylesheet" href="../styles/reforma.css"><link rel="stylesheet" href="../styles/historial.css"><link rel="stylesheet" href="../styles/credencial.css">
+<style>body { margin: 0; background: #1a1a1f; color: #fff; font-family: Archivo, Arial, sans-serif; } #z { display: flex; flex-wrap: wrap; gap: 16px; padding: 14px; align-items: flex-start; } #z canvas, #z img { width: 260px; height: auto; border-radius: 8px; } #z p { width: 100%; margin: 0; }</style>
+<div id="z"></div>
+<script type="module">
+const Q = new URLSearchParams(location.search), z = document.getElementById("z");
+const foto = await new Promise((ok) => { const k = new Image(); k.onload = () => ok(k); k.src = `../data/clubs/muestra/fotos/${Q.get("foto") || "gabo"}-hd.webp`; });
+const lienzo = (s = 1, luz = 1, dx = 0) => { const c = document.createElement("canvas"); c.width = 960; c.height = 1200; const x = c.getContext("2d"); x.fillStyle = "#777"; x.fillRect(0, 0, 960, 1200); const w = 960 * s, h = w * foto.height / foto.width; x.filter = `brightness(${luz})`; x.drawImage(foto, (960 - w) / 2 + dx * 960, (1200 - h) / 2, w, h); return c; };
+if (Q.get("modo") === "fondo") {
+  const { quitaFondo } = await import("../app/fondo.js"), { frente } = await import("../app/credencial.js");
+  const c = document.createElement("canvas"); c.width = 720; c.height = 900; c.getContext("2d").drawImage(foto, 0, 0, 720, 900);
+  const t0 = performance.now(); let r = null, err = ""; try { r = await quitaFondo(c); } catch (e) { err = String(e); }
+  z.innerHTML = `<p id="estado">${r ? "Fondo quitado en " + Math.round(performance.now() - t0) + " ms" : "No se pudo: " + err}</p>`; z.append(c); if (r) { z.append(r); const u = r.toDataURL("image/jpeg", .9), d = document.createElement("div"); d.style.setProperty("--u", "6px"); d.innerHTML = frente({ tipo: "jugador", id: "a7000000-0000", name: "Gabo Muestra", number: 9, team: "Equipo de muestra", photo: u, tournament: "Torneo de muestra", season: "Clausura 2026", folio: 12, prefix: "LR" }, null, "Liga Reforma Tijuana"); z.append(d); }
+} else {
+  const c = lienzo(+(Q.get("z") || 1), +(Q.get("luz") || 1), +(Q.get("x") || 0)), s = c.captureStream(10);
+  setInterval(() => { const x = c.getContext("2d"); x.globalAlpha = .01; x.fillRect(0, 0, 1, 1); x.globalAlpha = 1; }, 100);   // que siga mandando cuadros
+  navigator.mediaDevices.getUserMedia = async () => s;
+  const { toma } = await import("../app/camara.js"), f = await toma();
+  z.innerHTML = `<p id="estado">${f ? "Foto lista" + (f.original ? " con su original" : " sin original") : "Sin foto"}</p>`; if (f) { const i = new Image(); i.src = URL.createObjectURL(f); z.append(i); if (f.original) { const o = new Image(); o.src = URL.createObjectURL(f.original); z.append(o); } }
+}
+</script>

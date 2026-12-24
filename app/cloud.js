@@ -172,6 +172,7 @@ export function friendly(e) {
 
 // Límites de subida (los mismos que fija schema.sql en cada almacén). Se revisan antes de subir para dar un mensaje claro.
 export const LIMIT = { photos: 2097152, player: 1048576, acta: 5242880, receipt: 5242880 };
+const ORIG = (path) => path.replace(/\.jpg$/, "-original.jpg");   // la foto tal como se tomó va junto a la de fondo quitado
 const IMG_TYPES = ["image/jpeg", "image/png", "image/webp"];
 export function checkImage(blob, max) {
   if (!blob || !IMG_TYPES.includes(blob.type)) throw new Error("Archivo no permitido");
@@ -350,16 +351,18 @@ async function supa() {
     async setPrivacy(l, p) { return ok(await sb.rpc("set_privacy", { l, p })); },
     async forgetPlayer(l, pid) {
       const dir = `${l}/${pid}`, suyas = await sb.storage.from("player-photos").list(dir).then((r) => (r.data || []).map((x) => `${dir}/${x.name}`)).catch(() => []);   // las que mandó el propio jugador
-      const path = ok(await sb.rpc("forget_player", { l, pid })), todas = [...new Set([path, ...suyas].filter(Boolean))]; if (todas.length) await sb.storage.from("player-photos").remove(todas);
+      const path = ok(await sb.rpc("forget_player", { l, pid })), todas = [...new Set([path, path && ORIG(path), ...suyas].filter(Boolean))]; if (todas.length) await sb.storage.from("player-photos").remove(todas);
     },
     // ----- una sola foto: la del perfil del equipo sirve también para la credencial de la liga -----
     async photoRosters(c, t, pid) { return ok(await sb.rpc("photo_rosters", { c, t, mp: pid })) || []; },   // [{league_id, league, linked, player_id, name, photo: none|player|league|review}]
     async linkRoster(c, t, pid, l, name, birth) { const r = ok(await sb.rpc("link_roster", { c, t, mp: pid, l, nm: name, bd: birth })); if (r.error) throw new Error("roster:" + r.error); return r.player_id; },
     async delegateLink(c, t, rid, pid) { ok(await sb.rpc("delegate_link", { c, t, rid, mp: pid })); },
-    async sharePhoto(c, t, pid, l, lpid, blob) {
+    async sharePhoto(c, t, pid, l, lpid, blob, orig) {
       checkImage(blob, LIMIT.player); const path = `${l}/${lpid}/jugador-${Date.now()}.jpg`;
       ok(await sb.storage.from("player-photos").upload(path, blob, { contentType: "image/jpeg", upsert: false }));
-      return ok(await sb.rpc("share_player_photo", { c, t, mp: pid, l, p_path: path }));   // "player": ya está en la credencial; "review": la liga decide
+      const r = ok(await sb.rpc("share_player_photo", { c, t, mp: pid, l, p_path: path }));   // "player": ya está en la credencial; "review": la liga decide
+      if (orig && r === "player" && orig.size <= LIMIT.player) await sb.storage.from("player-photos").upload(ORIG(path), orig, { contentType: "image/jpeg", upsert: false }).then(() => sb.rpc("keep_photo_orig", { l, p_path: path })).catch(() => {});
+      return r;
     },
     async decidePlayerPhoto(l, pid, usar, nueva) { ok(await sb.rpc("decide_player_photo", { l, pid, use_new: !!usar })); if (!usar && nueva) await sb.storage.from("player-photos").remove([nueva]); },
     // ----- actas desde foto: el original queda guardado; nada es oficial hasta confirmar -----
@@ -382,11 +385,14 @@ async function supa() {
       const [p, r] = await Promise.all([sb.from("league_players").select("*").eq("league_id", l).order("norm"), sb.from("player_registrations").select("*").eq("league_id", l).order("created_at", { ascending: false })]);
       return { players: ok(p).filter((x) => x.status !== "merged"), regs: ok(r) };
     },
-    async uploadPlayerPhoto(l, blob) {
+    async uploadPlayerPhoto(l, blob, orig) {
       checkImage(blob, LIMIT.player);
       const path = `${l}/${crypto.randomUUID()}/p-${Date.now()}.jpg`;
-      ok(await sb.storage.from("player-photos").upload(path, blob, { contentType: "image/jpeg", upsert: false })); return path;
+      ok(await sb.storage.from("player-photos").upload(path, blob, { contentType: "image/jpeg", upsert: false }));
+      if (orig && orig.size <= LIMIT.player) await sb.storage.from("player-photos").upload(ORIG(path), orig, { contentType: "image/jpeg", upsert: false }).catch(() => {});   // la foto tal como se tomó, junto a la de fondo quitado
+      return path;
     },
+    async keepPhotoOrig(l, path) { return !!ok(await sb.rpc("keep_photo_orig", { l, p_path: path })); },
     async playerPhotoUrl(path) { if (!path) return null; const r = await sb.storage.from("player-photos").createSignedUrl(path, 3600); return r.error ? null : r.data.signedUrl; },
     async officeRegister(l, tt, p) { return ok(await sb.rpc("office_register", { l, ttid: tt, p })); },
     async updateLeaguePlayer(l, pid, p) { ok(await sb.rpc("update_league_player", { l, pid, p })); },
@@ -515,6 +521,7 @@ function demo() {
   const log = (d, l, action, detail) => d.audit.push({ id: d.audit.length + 1, league_id: l, actor: d.session, action, detail: detail || {}, at: new Date().toISOString() });
   const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => ((Math.random() * 16) | (c === "x" ? 0 : 8)).toString(16)));
   const normName = (x) => String(x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+  const originales = new Map();   // foto con fondo quitado → la tal como se tomó, hasta que se guarda con keepPhotoOrig
   const photoOk = (p, l) => new RegExp("^" + l + "/[0-9a-f-]{36}/[A-Za-z0-9._-]+(#.*)?$").test(p);
   const regRules = (d, l) => ({ photo: "optional", doc: "off", delegate_approval: true, ...((d.leagues.find((x) => x.id === l) || {}).settings || {}).registration });
   const liveLink = (d, code) => {
@@ -958,7 +965,7 @@ function demo() {
     async forgetPlayer(l, pid) {
       const d = db(); ensure(isLeagueAdmin(d, l, "registration")); const pl = d.lplayers.find((x) => x.id === pid && x.league_id === l); ensure(pl, "Jugador no encontrado");
       d.lregs.filter((r) => r.player_id === pid).forEach((r) => { if (["pending", "active"].includes(r.status)) Object.assign(r, { status: "removed", note: "Datos eliminados a petición" }); r.consent = null; });
-      Object.assign(pl, { name: "Jugador eliminado", norm: "eliminado-" + pid, birth_date: null, doc_id: null, doc_norm: "ELIM" + pid.replace(/-/g, ""), photo_path: null, photo_new: null, status: "inactive", updated_at: new Date().toISOString() });
+      Object.assign(pl, { name: "Jugador eliminado", norm: "eliminado-" + pid, birth_date: null, doc_id: null, doc_norm: "ELIM" + pid.replace(/-/g, ""), photo_path: null, photo_new: null, photo_orig: null, status: "inactive", updated_at: new Date().toISOString() });
       d.rlk = d.rlk.filter((x) => x.player_id !== pid); PZ.olvidar(d, pid); log(d, l, "player.forget", { player: pid }); save(d);
     },
     // ----- una sola foto (mismas reglas que las funciones SQL) -----
@@ -981,16 +988,17 @@ function demo() {
       const d = db(); ensure(isAdmin(d, c, t) && canPhoto(d, c, t, pid)); const r = d.lregs.find((x) => x.id === rid && ["pending", "active"].includes(x.status) && teamOf(d, c, t, x)); ensure(r, "Registro no encontrado");
       d.rlk = d.rlk.filter((x) => !(x.league_id === r.league_id && same(c, t)(x) && (x.member_player === pid || x.player_id === r.player_id))); d.rlk.push({ league_id: r.league_id, player_id: r.player_id, club_id: c, team_id: t, member_player: pid }); save(d);
     },
-    async sharePhoto(c, t, pid, l, lpid, blob) {
-      checkImage(blob, LIMIT.player); const path = `${l}/${lpid}/jugador-${Date.now()}.jpg#` + (await dataURL(blob));
+    async sharePhoto(c, t, pid, l, lpid, blob, orig) {
+      checkImage(blob, LIMIT.player); const ts = Date.now(), path = `${l}/${lpid}/jugador-${ts}.jpg#` + (await dataURL(blob)); if (orig && orig.size <= LIMIT.player) originales.set(path, `${l}/${lpid}/jugador-${ts}-original.jpg#` + (await dataURL(orig)));
       const d = db(); ensure(canPhoto(d, c, t, pid)); const k = rosterLink(d, c, t, pid, l), pl = k && k.player_id === lpid && d.lplayers.find((x) => x.id === lpid); ensure(pl, "Jugador no encontrado"); ensure(regRules(d, l).photo !== "off", "Datos no válidos");
       const direct = !pl.photo_path || (pl.photo_src === "player" && pl.status !== "active");
       Object.assign(pl, direct ? PZ.revisada(pl, { ...pl, photo_path: path, photo_src: "player", photo_new: null }) : { photo_new: path }, { updated_at: new Date().toISOString() });
+      if (direct) { pl.photo_orig = originales.get(path) || null; originales.delete(path); }
       log(d, l, "player.photo", { player: pl.id, direct }); save(d); return direct ? "player" : "review";
     },
     async decidePlayerPhoto(l, pid, usar) {
       const d = db(); ensure(isLeagueAdmin(d, l, "registration")); const pl = d.lplayers.find((x) => x.id === pid && x.league_id === l && x.photo_new); ensure(pl, "No hay foto nueva por revisar");
-      Object.assign(pl, usar ? PZ.revisada(pl, { ...pl, photo_path: pl.photo_new, photo_src: "player" }) : {}, { photo_new: null, updated_at: new Date().toISOString() }); log(d, l, "player.photo_decide", { player: pid, used: !!usar }); save(d);
+      Object.assign(pl, usar ? PZ.revisada(pl, { ...pl, photo_path: pl.photo_new, photo_src: "player", photo_orig: null }) : {}, { photo_new: null, updated_at: new Date().toISOString() }); log(d, l, "player.photo_decide", { player: pid, used: !!usar }); save(d);
     },
     async publicLeague(l) {
       const d = db(), lg = d.leagues.find((x) => x.id === l), ps = lg && pubSettings(d, l), e = lg && (await api.entitlement("league", l));
@@ -1058,18 +1066,19 @@ function demo() {
       const lg = d.leagues.find((x) => x.id === l); lg.settings = { ...(lg.settings || {}), registration: { photo: r.photo, doc: r.doc, delegate_approval: r.delegate_approval } }; log(d, l, "registration.rules", { rules: r }); save(d);
     },
     async registry(l) { const d = db(); ensure(isLeagueAdmin(d, l, "registration")); const sin = d.lregs.filter((x) => !x.token); if (sin.length) { sin.forEach((x) => { x.token = nuevoCodigo(); }); save(d); } if (fCred.ponFolios(d, l)) save(d); return { players: d.lplayers.filter((x) => x.league_id === l && x.status !== "merged").sort((a, b) => a.norm.localeCompare(b.norm)), regs: d.lregs.filter((x) => x.league_id === l).slice().reverse() }; },
-    async uploadPlayerPhoto(l, blob) { const d = db(); ensure(isLeagueAdmin(d, l, "registration")); checkImage(blob, LIMIT.player); return `${l}/${uuid()}/p.jpg#` + (await dataURL(blob)); },
+    async uploadPlayerPhoto(l, blob, orig) { const d = db(); ensure(isLeagueAdmin(d, l, "registration")); checkImage(blob, LIMIT.player); const dir = `${l}/${uuid()}`, path = `${dir}/p.jpg#` + (await dataURL(blob)); if (orig && orig.size <= LIMIT.player) originales.set(path, `${dir}/p-original.jpg#` + (await dataURL(orig))); return path; },
+    async keepPhotoOrig(l, path) { const d = db(), pl = d.lplayers.find((x) => x.league_id === l && x.photo_path === path && x.status !== "merged"), o = originales.get(path); if (!pl || !o) return false; ensure(isLeagueAdmin(d, l, "registration") || d.rlk.some((k) => k.league_id === l && k.player_id === pl.id && canPhoto(d, k.club_id, k.team_id, k.member_player)), "Sin permiso"); pl.photo_orig = o; originales.delete(path); save(d); return true; },
     async playerPhotoUrl(path) { return path ? path.slice(path.indexOf("#") + 1) : null; },
     async officeRegister(l, tt, p) {
       const d = db(); ensure(isLeagueAdmin(d, l, "registration")); await lneed(l, "registration"); const t = d.ttems.find((x) => x.id === tt && x.league_id === l && x.status === "active"); ensure(t, "Equipo no encontrado");
-      const cons = consentCheck(d, l, p, "office"), pl = PZ.alta(d, l, p, "pending", true); if (p.photo_path) { ensure(photoOk(p.photo_path, l), "Datos no válidos"); Object.assign(pl, PZ.revisada(pl, { ...pl, photo_path: p.photo_path, photo_src: "league", photo_new: null })); }
+      const cons = consentCheck(d, l, p, "office"), pl = PZ.alta(d, l, p, "pending", true); if (p.photo_path) { ensure(photoOk(p.photo_path, l), "Datos no válidos"); Object.assign(pl, PZ.revisada(pl, { ...pl, photo_path: p.photo_path, photo_src: "league", photo_new: null, photo_orig: null })); }
       canActivate(d, l, pl); const r = addReg(d, l, t, pl, p.number === "" || p.number == null ? null : +p.number, "active", "office", cons);
       log(d, l, "player.register", { player: pl.id, registration: r.id, team: t.id, via: "office" }); save(d); return r.id;
     },
     async updateLeaguePlayer(l, pid, p) {
       const d = db(); ensure(isLeagueAdmin(d, l, "registration")); const pl = d.lplayers.find((x) => x.id === pid && x.league_id === l); ensure(pl, "Jugador no encontrado");
       const n = { ...pl }; if ("name" in p) { n.name = String(p.name).trim().slice(0, 80); n.norm = normName(n.name); } if ("birth_date" in p) n.birth_date = p.birth_date || null;
-      if ("doc_id" in p) { n.doc_id = docHint(p.doc_id); n.doc_norm = docKey(p.doc_id); } if (p.photo_path) { ensure(photoOk(p.photo_path, l), "Datos no válidos"); Object.assign(n, { photo_path: p.photo_path, photo_src: "league", photo_new: null }); }
+      if ("doc_id" in p) { n.doc_id = docHint(p.doc_id); n.doc_norm = docKey(p.doc_id); } if (p.photo_path) { ensure(photoOk(p.photo_path, l), "Datos no válidos"); Object.assign(n, { photo_path: p.photo_path, photo_src: "league", photo_new: null, photo_orig: null }); }
       ensure(pl.status !== "merged", "Jugador no encontrado"); if ("doc_id" in p) Object.assign(n, { doc_dup: false, doc_try: null }); PZ.revisada(pl, n);
       ensure(!d.lplayers.some((x) => x.id !== pid && x.league_id === l && n.doc_norm && x.doc_norm === n.doc_norm) && !PZ.choca(d, l, n), "Ya existe un jugador con esos datos");
       log(d, l, "player.update", { player: pid, before: { name: pl.name, birth_date: pl.birth_date, doc: !!pl.doc_norm, photo: !!pl.photo_path }, after: { name: n.name, birth_date: n.birth_date, doc: !!n.doc_norm, photo: !!n.photo_path } });
