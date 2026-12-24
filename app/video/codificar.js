@@ -2,7 +2,10 @@
 // Camino principal: Mediabunny (licencia MPL-2.0) con el codificador del propio aparato (WebCodecs): rápido y con buena calidad.
 // Respaldo: la grabadora del navegador (MediaRecorder), que tarda lo mismo que dura el video.
 // Si ninguno se puede, lo dice: quien llama ofrece la imagen de siempre.
-const MB = "https://cdn.jsdelivr.net/npm/mediabunny@1.66.8/dist/bundles/mediabunny.min.mjs";
+// Las dos piezas por esm.sh, fijas en la misma versión, para que el codificador AAC se registre en la misma copia de Mediabunny.
+const MB = "https://esm.sh/mediabunny@1.66.8";
+// AAC hecho con libavcodec en WebAssembly (MPL-2.0; la parte de FFmpeg es LGPL-2.1, que permite vender). Solo se baja si el aparato no trae AAC propio.
+const AAC = "https://esm.sh/@mediabunny/aac-encoder@1.66.8?deps=mediabunny@1.66.8";
 
 export class Cancelado extends Error { constructor() { super("cancelado"); this.name = "Cancelado"; } }
 const para = (s) => { if (s && s.aborted) throw new Cancelado(); };
@@ -27,10 +30,13 @@ async function conMediabunny({ lienzo, dibujar, dura, fps, audio, avance, senal 
   if (!vc) throw new Error("sin codificador de video");
   const vs = new M.CanvasSource(lienzo, { codec: vc, bitrate: M.QUALITY_HIGH, keyFrameInterval: 2, latencyMode: "quality" });
   out.addVideoTrack(vs, { frameRate: fps });
-  let as = null;
+  let as = null, acod = null;
   if (audio) {
-    const ac = await M.getFirstEncodableAudioCodec(["aac", "opus"].filter((c) => out.format.getSupportedAudioCodecs().includes(c)), { numberOfChannels: audio.numberOfChannels, sampleRate: audio.sampleRate });
-    if (ac) { as = new M.AudioBufferSource({ codec: ac, bitrate: 160e3 }); out.addAudioTrack(as); }
+    // AAC primero: es el que aceptan Facebook, WhatsApp e iPhone sin problema. Si el aparato no lo trae, se usa el de WebAssembly.
+    const op = { numberOfChannels: audio.numberOfChannels, sampleRate: audio.sampleRate };
+    if (!(await M.canEncodeAudio("aac", op))) { try { (await import(/* @vite-ignore */ AAC)).registerAacEncoder(); } catch (e) { console.warn("AAC de respaldo no cargó:", e); } }
+    const ac = await M.getFirstEncodableAudioCodec(["aac", "opus"].filter((c) => out.format.getSupportedAudioCodecs().includes(c)), op);
+    if (ac) { as = new M.AudioBufferSource({ codec: ac, bitrate: 160e3 }); out.addAudioTrack(as); acod = ac; }
   }
   await out.start();
   const n = Math.round(dura * fps);
@@ -41,7 +47,7 @@ async function conMediabunny({ lienzo, dibujar, dura, fps, audio, avance, senal 
   if (as) await as.add(audio);
   vs.close(); if (as) as.close(); para(senal);
   await out.finalize(); avance(1);
-  return { blob: new Blob([out.target.buffer], { type: "video/mp4" }), ext: "mp4", via: "mediabunny", codec: vc, audio: !!as };
+  return { blob: new Blob([out.target.buffer], { type: "video/mp4" }), ext: "mp4", via: "mediabunny", codec: vc, audio: !!as, audioCodec: acod };
 }
 
 async function grabadora({ lienzo, dibujar, dura, fps, audio, avance, senal }) {
