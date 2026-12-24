@@ -16,7 +16,7 @@ const activos = (t) => S.regs.filter((r) => r.status === "active" && r.team_id =
 const deEquipo = (t) => { const x = S.tours.find((y) => y.id === t.tournament_id) || {}; return { tipo: "equipo", id: t.id, team: t.name, crest: S.escudos.get(t.link_id), tournament: x.name, season: x.season, players: activos(t).length, brand: S.brand, league: S.ctx.l.name }; };
 async function deJugadores(t, solo) {
   const e = deEquipo(t);
-  return Promise.all((solo || activos(t)).map(async (r) => { const p = S.players.find((x) => x.id === r.player_id) || {}; return { ...e, tipo: "jugador", id: r.id, name: p.name, number: r.number, codigo: codigo(r.token), folio: p.folio, card_v: r.card_v || 1, prefix: S.prefix, photo: p.photo_path ? await api.playerPhotoUrl(p.photo_path).catch(() => null) : null }; }));
+  return Promise.all((solo || activos(t)).map(async (r) => { const p = S.players.find((x) => x.id === r.player_id) || {}; return { ...e, tipo: "jugador", id: r.id, name: p.name, number: r.number, role: r.role, codigo: codigo(r.token), folio: p.folio, card_v: r.card_v || 1, prefix: S.prefix, photo: p.photo_path ? await api.playerPhotoUrl(p.photo_path).catch(() => null) : null }; }));
 }
 // Una credencial de jugador a partir de su registro, lista para imprimir.
 async function deReg(r) { const t = S.teams.find((x) => x.id === r.team_id); const [c] = await deJugadores(t, [r]); return c; }

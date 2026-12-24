@@ -81,6 +81,15 @@ try:
     check("se marcan las que se imprimieron", val("gus", f"select mark_printed('{L}','[\"{r2}\",\"{r3}\"]')") == "2" and pv(r2) == "1")
     val("gus", f"select renew_card('{L}','{r2}')"); check("al reponerla vuelve a quedar por imprimir (su versión subió)", val("srv", f"select card_v > coalesce(printed_v,0) from player_registrations where id='{r2}'") == "t")
     check("se puede volver a imprimir", val("gus", f"select mark_printed('{L}','[\"{r2}\"]')") == "1" and pv(r2) == "2")
+
+    print("Cargo en el equipo")
+    rol = lambda rid: val("srv", f"select role from player_registrations where id='{rid}'")
+    check("si no se dice, es jugador", rol(r2) == "player")
+    r5 = alta(A1, "Beto Capi", "1990-02-02", number=5, role="captain"); check("en la oficina se registra con su cargo", rol(r5) == "captain")
+    r6 = alta(A1, "Raro Rol", "1990-03-03", role="presidente"); check("un cargo que no existe queda como jugador", rol(r6) == "player")
+    check("solo con permiso de registro se cambia", not q("mesa", f"select set_registration_role('{L}','{r2}','coach')")[0])
+    val("gus", f"select set_registration_role('{L}','{r2}','coach')"); check("el encargado lo cambia a DT", rol(r2) == "coach")
+    check("la credencial que ve el equipo y la de la cancha dicen su cargo", js("mesa", f"select check_card('{tk(r5)}')").get("role") == "captain")
 except BaseException:
     import traceback; traceback.print_exc(); import harness; harness.failed += 1; print("  FALLA la prueba se interrumpió con una excepción (arriba)")
 finally:

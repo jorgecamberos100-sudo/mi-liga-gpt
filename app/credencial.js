@@ -12,7 +12,7 @@
 import { esc } from "./util.js";
 import { LIGA, MARCA } from "./config.js";
 import { escudoDe } from "./reforma/escudos.js";
-import { prefijo, folio } from "./funciones/credencial.js";
+import { prefijo, folio, cargoTexto } from "./funciones/credencial.js";
 import { encuadraTodo } from "./encuadre.js";
 export { encuadraTodo };
 // En grande y en papel van las fotos de muestra a su versión nítida (el mismo nombre con -hd); en las miniaturas, la ligera.
@@ -58,7 +58,7 @@ function nombre(n, entero) {
 const parche = (equipo, foto, c = "") => { const e = escudoDe(null, equipo), f = img(foto); return f ? `<img class="cr-pe ${c}" src="${esc(f)}" alt="">` : `<span class="cr-pe cr-in ${c}" style="--pf:${e.fondo};color:${e.letra}"><i>${esc(e.iniciales)}</i></span>`; };
 const micro = (liga, c) => { const s = [liga, c.season].filter(Boolean).join(" · ").toUpperCase() + " · "; return esc(s.repeat(Math.ceil(230 / s.length))); };
 
-// c: { tipo: "jugador" | "equipo", id, name, number, team, crest, tournament, season, photo, position, players, codigo, status, folio, card_v, prefix }
+// c: { tipo: "jugador" | "equipo", id, name, number, role (player, captain o coach: la franja de arriba dice Jugador, Capitán o DT), team, crest, tournament, season, photo, position, players, codigo, status, folio, card_v, prefix }
 // folio: el del jugador en la liga, de por vida (se escribe con el prefijo de la liga: LR-00012); card_v: la versión de esta credencial. El equipo no lleva folio: va su clave.
 export function frente(c, brand, league) {
   const t = tonos(brand), id = "cr" + ++serie, eq = c.tipo === "equipo", foto = img(c.photo), oficial = esOficial(brand), logo = oficial ? ESCUDO : img(brand.logo) || ESCUDO;
@@ -75,7 +75,7 @@ export function frente(c, brand, league) {
       <text class="cr-mi" fill="#fff" fill-opacity=".8"><textPath href="#${id}m">${micro(league, c)}</textPath></text></svg>
     ${eq ? parche(c.team, c.crest, "cr-gr") : ""}
     <img class="cr-es" src="${esc(logo)}" alt="" style="left:calc(var(--u)*${X / 10});top:calc(var(--u)*${Y / 10});width:calc(var(--u)*${L / 10});${oficial ? "" : `height:calc(var(--u)*${L / 10});object-fit:contain`}">
-    <span class="cr-et">${eq ? "Equipo" : "Jugador"}</span><span class="cr-te">${esc(c.season || "")}</span>
+    <span class="cr-et">${eq ? "Equipo" : cargoTexto(c.role)}</span><span class="cr-te">${esc(c.season || "")}</span>
     ${!eq && c.number != null && c.number !== "" ? `<em class="cr-nu">${esc(c.number)}</em>` : ""}
     <div class="cr-pi">${eq ? nombre(c.team, true) : nombre(c.name)}
       <div class="cr-li"><span><b style="--n:${String(eq ? c.tournament || league : c.team || "").length}">${esc(eq ? c.tournament || league : c.team)}</b><small>${esc(eq ? league : c.tournament || "")}</small></span>${eq ? "" : parche(c.team, c.crest)}</div></div>
