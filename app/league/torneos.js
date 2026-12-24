@@ -20,6 +20,7 @@ import { saveFile } from "../ui.js";
 // semáforo
 import * as semaforo from "../semaforo.js";
 // resultado confirmado
+import * as confirma from "../confirma.js";
 // no se presenta
 import { aCampo, deCampo } from "../hora.js";
 
@@ -50,6 +51,7 @@ export async function render(ctx) {
   const links = ctx.can("tournaments") ? (await api.leagueLinks(ctx.id)).filter((x) => x.status === "approved") : [];
   S = { ctx, t, ...data, links };
   // resultado confirmado
+  S.checks = await api.resultChecks(ctx.id, sel).catch(() => ({}));
   const act = hasFeature(ctx.ent, "tournaments");
   const may = { t: ctx.can("tournaments") && act, s: ctx.can("schedule") && hasFeature(ctx.ent, "schedule"), r: ctx.can("results") };
   const closed = t.status === "finished";
@@ -94,6 +96,7 @@ function calendario(t, d, may, closed) {
   const MS = { scheduled: "", played: "", postponed: chip("Pospuesto", "due"), canceled: chip("Cancelado", "na") };
   const marcas = [];   // lo que se le agrega a cada partido
   // resultado confirmado
+  marcas.push((m) => confirma.marcas(S && S.checks, m));
   // no se presenta
   const mrow = (m) => row(`${m.stage === "group" ? m.group_label + " · " : ""}${tname(m.home_id)} ${score(m)} ${tname(m.away_id)}`,
     [m.starts_at ? dtime(m.starts_at) : "Sin fecha", m.venue, m.notes].filter(Boolean).join(" · "),

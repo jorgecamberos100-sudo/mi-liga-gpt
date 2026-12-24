@@ -22,6 +22,7 @@ import * as fSanc from "./funciones/sancionados.js";
 // semáforo
 import * as fSem from "./funciones/semaforo.js";
 // resultado confirmado
+import * as fConf from "./funciones/confirma.js";
 // no se presenta
 
 const DEMO = CLOUD.url === "demo" || /[?&]demo\b/.test(location.search);
@@ -138,6 +139,9 @@ const ERR = {
   "Escribe el motivo": "Escribe el motivo.",
   "Escribe la resolución": "Escribe la resolución.",
   "Escribe el concepto": "Escribe el concepto.",
+  // resultado confirmado
+  "La liga cambió el marcador": "La liga cambió el marcador. Actualiza y revísalo otra vez.", "Primero retira tu protesta": "Tienes una protesta abierta de este partido. Retírala para confirmar.", "Ya tienes una protesta abierta": "Ya tienes una protesta abierta de este partido.", "La liga ya resolvió tu protesta": "La liga ya resolvió tu protesta de este partido.", "Ya pasó el plazo para protestar": "Ya pasó el plazo que puso la liga para protestar.", "Cuéntale a la liga": "Cuéntale a la liga qué pasó.", "todavía no tiene resultado": "Ese partido todavía no tiene resultado.",
+  // lo demás
   "Elige el equipo que pagó": "Elige el equipo que pagó.",
   "Ese cargo ya existe": "Ese cargo ya existe para el equipo.",
   "límite de administradores": "Ya se llegó al máximo de administradores.",
@@ -197,6 +201,7 @@ async function supa() {
     // semáforo
     ...fSem.real({ sb, ok }),
     // resultado confirmado
+    ...fConf.real({ sb, ok }),
     // no se presenta
     // fin de lo agregado por funciones
     async user() { const { data } = await sb.auth.getSession(); const u = data.session && data.session.user; return u ? { id: u.id, email: u.email } : null; },
@@ -638,6 +643,7 @@ function demo() {
     // semáforo
     ...fSem.prueba({ db, ensure, isAdmin, isLeagueAdmin, estado: (...a) => SU.estado(...a) }),
     // resultado confirmado
+    ...fConf.prueba({ db, save, ensure, isAdmin, isLeagueAdmin, log, uuid, lneed }),
     // no se presenta
     // fin de lo agregado por funciones
     async user() { const d = db(); const u = d.users.find((x) => x.id === d.session); return u ? { id: u.id, email: u.email } : null; },

@@ -3309,6 +3309,7 @@ begin
     if jsonb_array_length(ks) > 0 then o := o || jsonb_build_object('costs', ks); end if;
   end if;
   -- 7. protestas
+  v := nullif(c->>'protest_days', ''); if v is not null then if v !~ '^[0-9]{1,2}$' or v::int not between 1 and 30 then raise exception 'Datos no válidos'; end if; o := o || jsonb_build_object('protest_days', v::int); end if;
   -- 8. equipo que no se presenta
   if (o ? 'yellow_every') <> (o ? 'yellow_games') then raise exception 'Faltan datos de las amarillas'; end if;
   return o;
@@ -3690,6 +3691,90 @@ revoke all on function public.next_match(uuid), public.player_status(player_regi
 grant execute on function public.team_ready(text,text), public.match_ready(text,uuid) to authenticated;
 
 -- ---- 7. Resultado confirmado por los equipos ----
+-- Quien administra el equipo confirma el marcador que capturó la liga o abre una protesta (disputes). Nada de esto cambia el marcador ni detiene la tabla.
+alter table public.disputes add column if not exists by_team boolean not null default false;       -- la mandó el equipo desde su panel: él ve el estado y la resolución
+alter table public.disputes add column if not exists reason text check (reason is null or reason in ('marcador','goles','jugador','otro'));
+create table if not exists public.result_checks (
+  match_id uuid not null references public.league_matches(id) on delete cascade, team_id uuid not null references public.tournament_teams(id) on delete cascade,
+  league_id text not null references public.leagues(id) on delete cascade, home int not null, away int not null, home_pens int, away_pens int,      -- el marcador que confirmó: si la liga lo corrige, ya no vale
+  created_by uuid references auth.users(id) on delete set null, created_at timestamptz not null default now(), primary key (match_id, team_id)
+);
+alter table public.result_checks enable row level security;                  -- sin políticas: todo pasa por las funciones de abajo
+revoke all on public.result_checks from anon, authenticated;
+create or replace function public.check_is_current(r result_checks, m league_matches) returns boolean language sql immutable as $$
+  select r.home = m.home_goals and r.away = m.away_goals and r.home_pens is not distinct from m.home_pens and r.away_pens is not distinct from m.away_pens $$;
+-- El equipo de este club en ese partido. Sin vínculo aprobado, o si no lo administra, no hay nada.
+create or replace function public.my_side(c text, t text, mid uuid) returns tournament_teams language plpgsql stable security definer set search_path = public as $$
+declare tt tournament_teams;
+begin
+  if not is_admin(c, t) then raise exception 'Sin permiso'; end if;
+  select x.* into tt from league_matches m join tournament_teams x on x.id in (m.home_id, m.away_id) join league_teams lt on lt.id = x.link_id and lt.club_id = c and lt.team_id = t and lt.status = 'approved' where m.id = mid limit 1;
+  if tt.id is null then raise exception 'Sin permiso'; end if; return tt;
+end $$;
+create or replace function public.team_dispute(m uuid, tt uuid) returns disputes language sql stable security definer set search_path = public as $$
+  select * from disputes where match_id = m and team_id = tt and by_team and status <> 'withdrawn' order by created_at desc limit 1 $$;
+create or replace function public.protest_open(m league_matches) returns boolean language sql stable security definer set search_path = public as $$
+  select t.status <> 'finished' and (not t.conf ? 'protest_days' or now() < m.updated_at + make_interval(days => (t.conf->>'protest_days')::int)) from tournaments t where t.id = m.tournament_id $$;
+create or replace function public.team_checks(c text, t text) returns jsonb language plpgsql stable security definer set search_path = public as $$
+begin
+  if not is_admin(c, t) then raise exception 'Sin permiso'; end if;
+  return coalesce((select jsonb_agg(jsonb_build_object('match_id', m.id, 'open', tn.status <> 'finished', 'state', case when r.match_id is not null then case when check_is_current(r, m) then 'ok' else 'old' end end,
+      'can_protest', protest_open(m) and not (p.id is not null and (p.status in ('open','in_review') or p.resolved_at >= m.updated_at)),
+      'protest', case when p.id is not null then jsonb_build_object('id', p.id, 'status', p.status, 'reason', p.reason, 'detail', p.detail, 'resolution', p.resolution, 'at', p.created_at) end))
+    from tournament_teams tt join league_teams lt on lt.id = tt.link_id and lt.club_id = c and lt.team_id = t and lt.status = 'approved' join tournaments tn on tn.id = tt.tournament_id and tn.status <> 'draft'
+    join league_matches m on m.tournament_id = tn.id and tt.id in (m.home_id, m.away_id) and m.status = 'played'
+    left join result_checks r on r.match_id = m.id and r.team_id = tt.id left join lateral team_dispute(m.id, tt.id) p on true), '[]');
+end $$;
+create or replace function public.confirm_result(c text, t text, mid uuid, h int, a int) returns void language plpgsql security definer set search_path = public as $$
+declare tt tournament_teams := my_side(c, t, mid); m league_matches;
+begin
+  select * into m from league_matches where id = mid for update;
+  if m.status <> 'played' then raise exception 'Ese partido todavía no tiene resultado'; end if;
+  if (select status from tournaments where id = m.tournament_id) = 'finished' then raise exception 'El torneo ya terminó'; end if;
+  if h is distinct from m.home_goals or a is distinct from m.away_goals then raise exception 'La liga cambió el marcador'; end if;
+  if (team_dispute(mid, tt.id)).status in ('open','in_review') then raise exception 'Primero retira tu protesta'; end if;
+  insert into result_checks (match_id, team_id, league_id, home, away, home_pens, away_pens, created_by) values (mid, tt.id, m.league_id, h, a, m.home_pens, m.away_pens, auth.uid())
+    on conflict (match_id, team_id) do update set home = excluded.home, away = excluded.away, home_pens = excluded.home_pens, away_pens = excluded.away_pens, created_by = excluded.created_by, created_at = now();
+  perform log_action(m.league_id, 'result.confirm', jsonb_build_object('match', mid, 'team', tt.id));
+end $$;
+create or replace function public.protest_result(c text, t text, mid uuid, why text, detail text default null) returns void language plpgsql security definer set search_path = public as $$
+declare tt tournament_teams := my_side(c, t, mid); m league_matches; p disputes; d uuid; x text := nullif(left(trim(coalesce(detail, '')), 1000), '');
+begin
+  select * into m from league_matches where id = mid for update;
+  if m.status <> 'played' then raise exception 'Ese partido todavía no tiene resultado'; end if;
+  if (select status from tournaments where id = m.tournament_id) = 'finished' then raise exception 'El torneo ya terminó'; end if;
+  if not league_feature(m.league_id, 'sanctions') then raise exception 'Tu plan no incluye esa función'; end if;
+  if why is null or why not in ('marcador','goles','jugador','otro') then raise exception 'Datos no válidos'; end if;
+  if why = 'otro' and length(coalesce(x, '')) < 5 then raise exception 'Cuéntale a la liga qué pasó'; end if;
+  p := team_dispute(mid, tt.id);
+  if p.status in ('open','in_review') then raise exception 'Ya tienes una protesta abierta'; end if;
+  if not protest_open(m) then raise exception 'Ya pasó el plazo para protestar'; end if;
+  if p.id is not null and p.resolved_at >= m.updated_at then raise exception 'La liga ya resolvió tu protesta'; end if;
+  insert into disputes (league_id, tournament_id, match_id, team_id, kind, by_team, reason, subject, detail, created_by) values (m.league_id, m.tournament_id, mid, tt.id, 'protest', true, why,
+    left(coalesce(m.round || ', ', '') || (select name from tournament_teams where id = m.home_id) || ' ' || m.home_goals || ' - ' || m.away_goals || ' ' || (select name from tournament_teams where id = m.away_id) || '. '
+      || case why when 'marcador' then 'El marcador no es ese' when 'goles' then 'Falta o sobra un gol o una tarjeta' when 'jugador' then 'Jugó alguien que no debía' else 'Otro motivo' end, 120), x, auth.uid()) returning id into d;
+  delete from result_checks where match_id = mid and team_id = tt.id;
+  perform log_action(m.league_id, 'dispute.file', jsonb_build_object('dispute', d, 'kind', 'protest', 'match', mid, 'team', tt.id));
+end $$;
+create or replace function public.withdraw_protest(c text, t text, did uuid) returns void language plpgsql security definer set search_path = public as $$
+declare p disputes; tt tournament_teams;
+begin
+  select * into p from disputes where id = did and by_team for update; if p.id is null then raise exception 'Sin permiso'; end if;
+  tt := my_side(c, t, p.match_id); if tt.id is distinct from p.team_id then raise exception 'Sin permiso'; end if;
+  if p.status not in ('open','in_review') then raise exception 'La liga ya resolvió tu protesta'; end if;
+  update disputes set status = 'withdrawn', resolved_by = auth.uid(), resolved_at = now(), updated_at = now() where id = did;
+  perform log_action(p.league_id, 'dispute.resolve', jsonb_build_object('dispute', did, 'before', jsonb_build_object('status', p.status), 'after', jsonb_build_object('status', 'withdrawn')));
+end $$;
+-- Para el calendario del encargado: qué equipos confirmaron el marcador de hoy y qué partidos están en protesta.
+create or replace function public.result_checks_of(l text, tid uuid) returns jsonb language plpgsql stable security definer set search_path = public as $$
+begin
+  if not is_league_admin(l) then raise exception 'Sin permiso'; end if;
+  return coalesce((select jsonb_object_agg(m.id, jsonb_build_object('ok', x.ok, 'protest', x.n)) from league_matches m
+    cross join lateral (select coalesce((select jsonb_agg(r.team_id) from result_checks r where r.match_id = m.id and check_is_current(r, m)), '[]') as ok, (select count(*) from disputes d where d.match_id = m.id and d.status in ('open','in_review')) as n) x
+    where m.league_id = l and m.tournament_id = tid and m.status = 'played' and (x.n > 0 or x.ok <> '[]')), '{}');
+end $$;
+revoke all on function public.check_is_current(result_checks,league_matches), public.my_side(text,text,uuid), public.team_dispute(uuid,uuid), public.protest_open(league_matches) from public, anon, authenticated;
+grant execute on function public.team_checks(text,text), public.confirm_result(text,text,uuid,int,int), public.protest_result(text,text,uuid,text,text), public.withdraw_protest(text,text,uuid), public.result_checks_of(text,uuid) to authenticated;
 
 -- ---- 8. Equipo que no se presenta ----
 

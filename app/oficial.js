@@ -6,6 +6,7 @@ import { enCorto } from "./league/reglas.js";
 // semáforo
 import * as semaforo from "./semaforo.js";
 // resultado confirmado
+import * as confirma from "./confirma.js";
 // no se presenta
 
 const pesos = (n) => "$" + Math.abs(+n || 0).toLocaleString("es-MX", { maximumFractionDigits: 2 });
@@ -52,5 +53,6 @@ export async function monta(root, ctx, view) {
   // semáforo
   semaforo.monta(root, ctx, l, view);
   // resultado confirmado
+  confirma.monta(root, ctx, l, view);
   // no se presenta
 }
