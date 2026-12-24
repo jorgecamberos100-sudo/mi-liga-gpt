@@ -2,6 +2,11 @@
 //   #/cuenta                  -> Mi cuenta: elegir qué organizas (equipo, liga o ambos) y ver tus equipos y ligas
 //   #/liga/<liga>/<sección>   -> Panel del organizador de liga
 // Los equipos siguen en #/<club>/<equipo>/<vista>; nada de eso cambia.
+// inscripciones
+import { aviso as avisoSolicitudes } from "./league/solicitudes.js";
+// protestas
+import { aviso as avisoProtestas } from "./confirma.js";
+// lo demás
 import { esc, icon, store } from "./util.js";
 import { applyTheme } from "./theme.js";
 import { on, init, api, friendly, mode } from "./cloud.js";
@@ -16,12 +21,22 @@ import * as equipos from "./league/equipos.js";
 import * as torneos from "./league/torneos.js";
 import * as sanciones from "./league/sanciones.js";
 import * as finanzas from "./league/finanzas.js";
+import * as verificar from "./verificar.js";
 import * as ajustes from "./league/ajustes.js";
 import * as jugadores from "./league/jugadores.js";
+import * as credenciales from "./league/credenciales.js";
 import * as delegate from "./league/delegate.js";
+import { mio } from "./league/historial.js";
 
 // Cada sección con módulo propio exporta render(ctx), actions y forms. Las demás muestran su descripción.
-const MODULES = { equipos, torneos, jugadores, sanciones, finanzas, ajustes };
+// Lo que está esperando respuesta de la liga, arriba en su inicio.
+const AVISOS = [
+  // inscripciones
+  avisoSolicitudes,
+  // protestas
+  avisoProtestas,
+];
+const MODULES = { equipos, torneos, jugadores, credenciales, sanciones, finanzas, ajustes };
 
 const THEME = {
   name: "Mi cuenta",
@@ -39,6 +54,7 @@ const SECTIONS = {
   torneos: { label: "Torneos", f: ["tournaments", "schedule", "standings"], txt: "Calendario, canchas, resultados, actas por foto, tablas y goleo. De fútbol 5 a fútbol 11." },
   equipos: { label: "Equipos", f: ["registration", "credentials", "team_pro_grant"], txt: "Los equipos de la liga y los códigos para invitarlos." },
   jugadores: { label: "Jugadores", f: ["registration", "credentials"], txt: "La lista de jugadores, su registro y sus credenciales para imprimir." },
+  credenciales: { label: "Credenciales", f: ["credentials"], txt: "La de cada jugador y la de cada equipo: míralas en grande, gíralas e imprímelas." },
   sanciones: { label: "Sanciones", f: ["sanctions"], txt: "Sanciones, objeciones y protestas: el motivo, las fechas y cómo se resolvieron." },
   finanzas: { label: "Finanzas", f: ["league_finance"], txt: "Lo que cobra la liga, lo que pagó cada equipo y lo que debe. Aquí se anota; la app no cobra." },
   ajustes: { label: "Ajustes", f: ["public_page"], txt: "Teléfono, horarios y fotos de tu página, escudo y colores, aviso de privacidad y administradores con permisos." },
@@ -59,10 +75,14 @@ export async function renderPlatform(app, [kind, id, sec, parte]) {
   await init();
   if (kind === "registro") { await registro(app, id); wire(app); return; }
   const user = await api.user();
+  if (kind === "v") { document.title = "Revisión en la cancha"; app.innerHTML = shell("Revisión en la cancha", "Credencial de la liga", await verificar.render(id, user)); wire(app); return; }
   if (!user) {
     app.innerHTML = shell("Mi cuenta", "", card(QUIEN[id] ? QUIEN[id][0] : "Entra para organizar", `<p>${QUIEN[id] ? QUIEN[id][1] : "Con tu cuenta administras tu equipo o la liga desde un solo lugar."}</p>${entrarBtns()}`));
+  } else if (kind === "mi-historial") {
+    const m = (await api.misEquipos().catch(() => [])).find((x) => x.club_id === id && x.team_id === sec), f = m && (await api.profiles(id).catch(() => [])).find((x) => x.player_id === m.player_id);
+    document.title = "Mi historial"; app.innerHTML = shell("Mi historial", "", await mio(id, sec, f && f.photo_url));
   } else if (kind === "liga") {
-    await league(app, user, id, SECTIONS[sec] ? sec : "inicio");
+    await league(app, user, id, SECTIONS[sec] ? sec : "inicio", parte);
     if (sec === "ajustes" && parte) setTimeout(() => ajustes.irA(parte), 450);
   } else {
     await hub(app, user, id);
@@ -199,7 +219,7 @@ async function empezar(ctx) {
   if (P.length < 2 || n === P.length) return "";
   return card("Para empezar", `<p>Llevas ${n} de ${P.length} pasos.</p><ol class="pasos">${P.map(([ok, t, s, h]) => `<li${ok ? ' class="ok"' : ""}><a href="${L}${h}"><i aria-hidden="true"></i><span><b>${t}${ok ? '<span class="sr"> (hecho)</span>' : ""}</b><small>${s}</small></span></a></li>`).join("")}</ol>`);
 }
-async function league(app, user, id, sec) {
+async function league(app, user, id, sec, parte) {
   const [l, ent] = await Promise.all([api.league(id), api.entitlement("league", id).catch(() => null)]);
   const acc = `<span class="top-ac"><a class="top-acc liga" href="#/w/inicio" aria-label="Página de la liga"><img src="${LIGA.carpeta}img/escudo-borde.webp" alt=""></a><a class="top-acc" href="#/cuenta" aria-label="Mi cuenta">${icon.cuenta}</a></span>`;
   if (!l) {
@@ -209,13 +229,13 @@ async function league(app, user, id, sec) {
   document.title = l.name; store("mi-panel", `#/liga/${id}/inicio`);
   const S = SECTIONS[sec];
   const can2 = (perm) => (l.me && l.me.role === "owner") || (l.me && (l.me.perms || []).includes("*")) || (l.me && (l.me.perms || []).includes(perm));
-  curLeague = { id, l, ent, user, can: can2, sec, reload: () => window.__reload() };
+  curLeague = { id, l, ent, user, can: can2, sec, parte, reload: () => window.__reload() };
   torneos.wireSheets(() => curLeague);
   let body;
   if (MODULES[sec]) {
     try { body = await MODULES[sec].render(curLeague); } catch (e) { console.error(e); body = card(S.label, `<p class="hint">${esc(friendly(e))}</p>`); }
   } else if (sec === "inicio") {
-    body = await empezar(curLeague).catch(() => "") + `<div class="tls">${Object.entries(SECTIONS).filter(([k]) => k !== "inicio").map(([k, x]) => `<a class="tl" href="#/liga/${esc(id)}/${k}">${icon[k] || icon.inicio}<b>${esc(x.label)}</b><small>${esc(x.txt)}</small></a>`).join("")}</div>`
+    body = (await Promise.all(AVISOS.map((f) => f(curLeague)))).join("") + await empezar(curLeague).catch(() => "") + `<div class="tls">${Object.entries(SECTIONS).filter(([k]) => k !== "inicio").map(([k, x]) => `<a class="tl" href="#/liga/${esc(id)}/${k}">${icon[k] || icon.inicio}<b>${esc(x.label)}</b><small>${esc(x.txt)}</small></a>`).join("")}</div>`
       + (FUNCIONES.planes ? card("Tu plan", `<p class="hint">Plan: ${esc(ent ? ent.name : "—")}${ent ? ` · ${esc(priceLine(ent))}` : ""}</p>`) : "") + (await plansCard({ league: ent ? ent.id : null }));
   } else {
     body = card(S.label, `<p>${esc(S.txt)}</p><p class="hint">Esta sección se construye en las siguientes etapas.</p>

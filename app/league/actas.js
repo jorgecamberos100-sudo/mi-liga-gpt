@@ -5,6 +5,7 @@ import { api } from "../cloud.js";
 import { btn, chip, dtime, toast } from "../ui.js";
 import { shrinkImage } from "../ui.js";
 import * as sheet from "../sheet.js";
+import * as jugo from "./jugaron.js";
 import { parseActa } from "../ocr/parse.js";
 import { ENGINES, available, faltaAviso, read, SinLectura } from "../ocr/engines.js";
 
@@ -14,7 +15,7 @@ let M = null;   // { ctx, match, home:{id,name}, away:{id,name}, acta, photo }
 const STATE = { pending: chip("Pendiente", "due"), confirmed: chip("Confirmada", "ok"), discarded: chip("Descartada", "na") };
 
 const evRow = (e = {}) => `<div class="ev"><select name="ev_team" aria-label="Equipo">${[M.home, M.away].map((t) => `<option value="${esc(t.id)}"${e.team === t.id ? " selected" : ""}>${esc(t.name)}</option>`).join("")}</select>
-  <input name="ev_player" maxlength="60" placeholder="Jugador" aria-label="Jugador" value="${esc(e.player || "")}">
+  ${jugo.campo(e.team || M.home.id, e)}
   <select name="ev_kind" aria-label="Tipo">${[["goal", "Gol"], ["own_goal", "Autogol"], ["yellow", "Amarilla"], ["red", "Roja"]].map(([v, l]) => `<option value="${v}"${v === (e.kind || "goal") ? " selected" : ""}>${l}</option>`).join("")}</select>${visto("Revisado")}</div>`;
 
 export async function openActas(ctx, match, home, away) {
@@ -27,7 +28,7 @@ export async function openActas(ctx, match, home, away) {
 }
 
 async function review(a) {
-  M.acta = a; M.photo = await api.actaUrl(a.path);
+  M.acta = a; M.photo = await api.actaUrl(a.path); await jugo.cargar(M.ctx.id, M.match.id);
   const acepta = !!(await api.privacyState(M.ctx.id).catch(() => ({}))).reader, d = a.draft || {}, engines = available(acepta); M.auto = !!a.draft && (a.engine !== "manual" || !!(a.ocr_text || "").trim());
   sheet.open("Revisar acta", `${M.home.name} vs ${M.away.name}`, `${M.photo ? `<a href="${esc(M.photo)}" target="_blank" rel="noopener"><img class="acta-img" src="${esc(M.photo)}" alt="Foto del acta"></a>` : `<p class="hint">No se pudo cargar la foto.</p>`}
     <div class="row-acts">${engines.filter((x) => x !== "manual").map((x) => btn(ENGINES[x].label, `data-kj="read" data-v="${x}"`, "ghost")).join("")}</div>
@@ -39,16 +40,17 @@ async function review(a) {
       ${M.match.stage === "knockout" ? `<div class="two"><label>Penales ${esc(M.home.name)}<input name="hp" type="number" min="0" max="99" value="${esc(d.hp ?? "")}"></label><label>Penales ${esc(M.away.name)}<input name="ap" type="number" min="0" max="99" value="${esc(d.ap ?? "")}"></label></div><p class="hint">Eliminatoria: si empatan, escribe los penales.</p>` : ""}
       <div id="vmar">${visto("El marcador es el de la foto")}</div>
       <h3>Goles y tarjetas</h3><div id="evs">${(d.events || []).map(evRow).join("")}</div><button type="button" class="btn sm ghost" data-kj="evadd">+ Agregar gol o tarjeta</button>
+      ${jugo.lista([M.home, M.away], d.played)}
       <label>Nota<input name="notes" maxlength="500" value="${esc(d.note || "")}"></label>
       <p class="hint">Lo que ves aquí es un borrador. Al confirmar se registra como resultado oficial y queda en la bitácora con la foto de respaldo.</p>
       <button class="btn" type="submit">Guardar borrador</button><button class="btn" type="button" data-kj="confirm">Confirmar y registrar resultado</button><button class="btn ghost" type="button" data-kj="discard">Descartar acta</button></form>`);
-  M.engine = a.engine || "manual";
+  M.engine = a.engine || "manual"; jugo.contar(document.getElementById("sheet"));
 }
 
 function draftFrom(f) {
-  const fd = new FormData(f), rows = [...f.querySelectorAll(".ev")].map((r) => ({ team: r.querySelector("[name=ev_team]").value, player: r.querySelector("[name=ev_player]").value.trim(), kind: r.querySelector("[name=ev_kind]").value })).filter((x) => x.player);
+  const fd = new FormData(f), rows = [...f.querySelectorAll(".ev")].map((r) => ({ team: r.querySelector("[name=ev_team]").value, ...jugo.leer(r), kind: r.querySelector("[name=ev_kind]").value })).filter((x) => x.player);
   const n = (k) => (fd.get(k) === null || fd.get(k) === "" ? null : +fd.get(k));
-  return { draft: { hg: n("hg"), ag: n("ag"), hp: n("hp"), ap: n("ap"), events: rows, note: (fd.get("notes") || "").trim() }, text: (document.querySelector("#sheet [name=text]") || {}).value || "" };
+  return { draft: { hg: n("hg"), ag: n("ag"), hp: n("hp"), ap: n("ap"), events: rows, note: (fd.get("notes") || "").trim(), ...(f.querySelector(".jgs") ? { played: jugo.jugaron(f) } : {}) }, text: (document.querySelector("#sheet [name=text]") || {}).value || "" };
 }
 
 const form = () => document.getElementById("actaform");
@@ -87,7 +89,7 @@ sheet.wireNs("k", (k, el) => {
       document.querySelector("#sheet [data-kj=parse]").click(); return;
     }
     if (k === "confirm") {
-      if (falta()) return;
+      if (falta() || !jugo.completos(form())) return;
       if (!confirm(`¿Confirmar el acta? ${M.home.name} ${form().hg.value} - ${form().ag.value} ${M.away.name} pasa a ser el resultado oficial.`)) return;
       await saveDraft(); await api.confirmActa(M.ctx.id, M.acta.id); sheet.close(); toast("Resultado registrado desde el acta"); M.ctx.reload(); return;
     }
@@ -103,6 +105,6 @@ sheet.wireNs("k", (k, el) => {
       const blob = await shrinkImage(file, 1600, 0.85, "image/jpeg"), id = await api.uploadActa(M.ctx.id, M.match.id, blob);
       const a = (await api.actaList(M.ctx.id, M.match.id)).find((x) => x.id === id); await review(a); toast("Foto guardada"); return;
     }
-    if (k === "draft") { await saveDraft(); toast("Borrador guardado; el resultado todavía no es oficial"); }
+    if (k === "draft") { if (!jugo.completos(form())) return; await saveDraft(); toast("Borrador guardado; el resultado todavía no es oficial"); }
   });
 });

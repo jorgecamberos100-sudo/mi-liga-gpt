@@ -9,6 +9,7 @@
 
 import { on, init, api } from "./cloud.js";
 import { MARCA } from "./config.js";
+import { jornada } from "./reforma/jornadas-muestra.js";
 
 // Un equipo creado en la app lleva la estética de su liga hasta que elige sus propios colores.
 const K = MARCA.colores, DE_LIGA = { bg: "#050506", panel: "#0e0e11", raise: "#18181d", line: "#2c2c34", text: "#ffffff", muted: "#b6b6c0", primary: K.acento, primarySoft: K.acentoClaro, onPrimary: K.sobreAcento };
@@ -51,7 +52,10 @@ export async function loadClub(clubId) {
 export async function loadTeam(clubId, teamId) {
   if (!(await isFile(clubId))) { const t = await viaDB("dbTeam", clubId, teamId); if (t) return { ...t, db: true }; }
   try {
-    return await getJSON(`clubs/${clubId}/teams/${teamId}.json`);
+    const t = await getJSON(`clubs/${clubId}/teams/${teamId}.json`);
+    // El equipo de muestra juega las mismas jornadas que su torneo de muestra en la liga, con fechas que se mueven con el calendario.
+    if (clubId === "muestra" && teamId === "principal") (t.matches || []).forEach((m) => { const n = +String(m.jornada || "").replace(/\D/g, ""); if (n) m.date = jornada(n); });
+    return t;
   } catch (e) {
     const t = await viaDB("dbTeam", clubId, teamId);
     if (!t) throw e;

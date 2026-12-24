@@ -26,7 +26,7 @@ async def main():
     await ve("muestra/principal/plantel", ".con-liga"); await pg.click("[data-cl=regliga]"); await pg.wait_for_selector("#sheet form[data-dform=send]"); check("administrador: desde Plantel registra a un jugador en la liga", True); await pg.click("#sheet .x")
     # --- encargado
     await sesion("liga"); t = await ve(f"liga/{L}/inicio", ".pasos li"); hechos = await pg.locator(".pasos .ok").count(); check("encargado: ve por dónde empezar", "3 de 5" in t and hechos == 3)
-    await pg.click(".pasos a[href$='ajustes/privacidad']"); await pg.wait_for_selector("form[data-lf=privacy]"); await pg.wait_for_timeout(1600)
+    await pg.click(".pasos a[href$='ajustes/privacidad']"); await pg.wait_for_selector("form[data-lf=privacy]"); await pg.wait_for_timeout(2600)
     check("encargado: el paso lo deja en su parte de Ajustes", await pg.evaluate("(() => { const r = document.getElementById('aj-privacidad').getBoundingClientRect(); return r.top > -20 && r.top < innerHeight * .6; })()"))
     await pg.fill("form[data-lf=privacy] [name=notice]", "Aviso de prueba de la liga: pedimos nombre y fecha de nacimiento para registrar a cada jugador en su equipo."); await pg.fill("form[data-lf=privacy] [name=contact]", "liga@prueba.mx"); await pg.click("form[data-lf=privacy] button[type=submit]"); await pg.wait_for_timeout(900)
     await pg.click("[data-la=ir][data-v=datos]"); await pg.fill("form[data-lf=page] [name=play]", "Domingos de prueba"); await pg.click("form[data-lf=page] button[type=submit]"); await toast(pg, "ya se ve en la página")
