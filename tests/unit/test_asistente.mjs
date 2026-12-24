@@ -11,6 +11,7 @@ check("saludo", /asistente de Liga Reforma Tijuana/.test(A("hola").texto));
 check("dice que es automático", /asistente automático/.test(A("¿eres un robot?").texto));
 check("horario y cancha de un equipo", /Club Nacional juega contra Barrio F\.C\..*6:30.*Campo Reforma/.test(A("¿a qué hora juega el Club Nacional?").texto), A("¿a qué hora juega el Club Nacional?").texto);
 check("la voz dice la hora como se habla", /a las 6:30 de la tarde/.test(A("¿a qué hora juega el Club Nacional?").voz));
+check("«mi equipo» sin nombre: pregunta cuál y ofrece ejemplos", /¿Cómo se llama tu equipo\?/.test(A("¿Cuándo juega mi equipo?").texto) && A("¿Cuándo juega mi equipo?").sugerencias.length > 0);
 check("nombre mal dicho: «el nasional»", /Club Nacional/.test(A("cuando juega el nasional").texto));
 check("nombre mal dicho: «barsel»", /Barcel F\.C\./.test(A("a que hora juega barsel").texto));
 check("nombre sin acento ni F.C.: «canoneros»", /Cañoneros F\.C\./.test(A("como le fue a canoneros").texto));
