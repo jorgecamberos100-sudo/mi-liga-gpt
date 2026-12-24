@@ -2,13 +2,14 @@
 //   web: la cancha desde el dron de fondo, las opciones a la izquierda y, al tocar una, la cámara se mueve (escena.js)
 //   app: barra de abajo y directo a partidos, tabla y equipos, con el mismo recorrido de la cámara
 // Las secciones y sus botones van en el orden de siempre; los datos son los mismos en las dos. Rutas:
-//   #/  y  #/w/inicio   #/w/torneos   #/w/info   #/w/entrar
+//   #/  y  #/w/inicio   #/w/torneos   #/w/info   #/w/ayuda   #/w/entrar
 //   #/w/t/<torneo>/<resumen|liga|resultados|goleo|equipos|sancionados>
 //   #/w/t/<torneo>/equipo/<equipo>/<resumen|plantilla|calendario>
 import { esc, icon, norm, store } from "../util.js";
 import { applyTheme } from "../theme.js";
 import { mode } from "../cloud.js";
 import { mountChat } from "../chatbot.js";
+import { ICONO } from "../asistente/chat.js";
 import { archivo, torneos, torneo, pagina, jugado, paso, slug, cuando } from "./datos.js";
 import { entrarComo, miPanel } from "./semilla.js";
 import { esApp } from "./modo.js";
@@ -47,6 +48,8 @@ const mas = (href, txt = "Más info") => `<a class="mas" href="${href}">${txt}</
 // Solo para quien administra la liga y ya entró en este aparato: arma la imagen y abre Facebook (app/compartir.js).
 const fbk = (tipo, hay) => (hay && miPanel().startsWith("#/liga/") ? `<p class="fbk-b"><button type="button" class="btn" data-fbk="${tipo}">Compartir en Facebook</button></p>` : "");
 const compartirEnFacebook = async (tipo, T) => (await import("../compartir.js")).abrir(tipo, T);
+// También solo para quien administra la liga: el video resumen de la jornada, con voz y música (app/video/).
+const vid = (alcance) => (miPanel().startsWith("#/liga/") ? `<p class="fbk-b"><button type="button" class="btn" data-video="${esc(alcance)}">Video resumen de la jornada</button></p>` : "");
 const vacio = (t) => `<p class="vacio">${esc(t)}</p>`;
 const fuente = (T) => (T.fuente ? `<p class="fte">${esc(T.fuente)}</p>` : "");
 
@@ -116,13 +119,13 @@ function marco(L, TS, cuerpo, { sec = "", por = "", T = null, sub = {} } = {}) {
     <div class="cu" id="cu">${cuerpo}</div>
     <footer class="pie"><div class="pie-m"><img src="${MARCA("escudo.webp")}" alt="" loading="lazy"><div><p>${esc(L.nombre)}</p><p>${esc(L.lema)}</p><p>${esc(L.temporada)}</p></div></div>
       <nav aria-label="Torneos, al pie"><h3 aria-level="2">Torneos</h3>${TS.map((t) => `<a href="${ruta(t.id)}">${esc(t.nombre)}</a>`).join("")}<a href="#/w/torneos">Todos los torneos</a></nav>
-      <nav aria-label="La liga"><h3 aria-level="2">La liga</h3><a href="#/w/info">Información</a>${conReg(L) ? '<a href="#/w/reglamento">Reglamento</a>' : ""}<a href="#/w/inscripciones">Inscripciones</a><a href="#/w/patrocinios">Patrocinadores</a><a href="#/w/entrar">Entrar a mi panel</a></nav>
+      <nav aria-label="La liga"><h3 aria-level="2">La liga</h3><a href="#/w/info">Información</a>${conReg(L) ? '<a href="#/w/reglamento">Reglamento</a>' : ""}<a href="#/w/inscripciones">Inscripciones</a><a href="#/w/patrocinios">Patrocinadores</a><a href="#/w/ayuda">Ayuda: escribe o llama</a><a href="#/w/entrar">Entrar a mi panel</a></nav>
       <div class="pie-c"><h3 aria-level="2">Contacto</h3><p>${esc(L.sede)}<br>Tijuana, Baja California</p>${tel(L) ? `<p><a href="${tel(L)}">${esc(L.pag.phone)}</a></p>` : ""}${L.pag && L.pag.office ? enRenglones(L.pag.office) : ""}${redes(L)}</div>
       <p class="pie-f">${hoy} · ${esc(L.nombre)}. Tablas, marcadores y goleo publicados por la liga.</p></footer>
     <div class="vl" data-w="cerrar" hidden></div>
     <nav class="cj" data-cj="menu" aria-label="Menú principal" inert><button type="button" class="cj-x" data-w="cerrar" aria-label="Cerrar menú"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button><a class="cj-e" href="#/w/inicio"><img src="${MARCA("escudo.webp")}" alt="${esc(L.nombre)}"></a>
       ${TS.map((t) => `<details class="cj-d"${(T ? T.id : actual(TS)) === t.id ? " open" : ""}><summary>${esc(t.nombre)}</summary>${secs(t).map(([k, v]) => `<a href="${ruta(t.id, k)}"${T && T.id === t.id && k === sec ? ' aria-current="page"' : ""}>${v}</a>`).join("")}</details>`).join("")}
-      <ul class="cj-t">${[["#/w/inicio", "Inicio"], ["#/w/torneos", "Todos los torneos"], ["#/w/info", "Información"], ...(conReg(L) ? [["#/w/reglamento", "Reglamento"]] : []), ["#/w/inscripciones", "Inscripciones"], ["#/w/patrocinios", "Patrocinadores"], ["#/w/entrar", "Entrar a mi panel"]].map(([h, t]) => `<li><a href="${h}"${h === "#/w/" + sec ? ' aria-current="page"' : ""}>${t}</a></li>`).join("")}</ul>${redes(L)}</nav></div>`;
+      <ul class="cj-t">${[["#/w/inicio", "Inicio"], ["#/w/torneos", "Todos los torneos"], ["#/w/info", "Información"], ...(conReg(L) ? [["#/w/reglamento", "Reglamento"]] : []), ["#/w/inscripciones", "Inscripciones"], ["#/w/patrocinios", "Patrocinadores"], ["#/w/ayuda", "Ayuda: escribe o llama"], ["#/w/entrar", "Entrar a mi panel"]].map(([h, t]) => `<li><a href="${h}"${h === "#/w/" + sec ? ' aria-current="page"' : ""}>${t}</a></li>`).join("")}</ul>${redes(L)}</nav></div>`;
 }
 // Sobre la foto: el nombre del torneo o de la página.
 const porTorneo = (T) => `<div class="por-t"><h1>${esc(T.nombre)}</h1>${T.raw && T.raw.preview ? '<p class="previa">Solo tú lo ves: no está publicado</p>' : ""}<p>${esc(T.temporada)}</p>${T.fase ? `<p>${esc(T.fase)}</p>` : ""}</div>`;
@@ -162,7 +165,7 @@ function tablero(todos) {
 }
 function vInicio(L, todos) {
   return `${tablero(todos)}
-    <div class="dos">${cResultados(L, todos, mas(ruta(actual(todos), "resultados"), "Ver todos"))}<div class="dos-d">${cInscribe(L)}${cLideres(todos)}${tarjeta("Tu lugar en la liga", `<div class="lug"><p>Encargados, administradores de equipo y jugadores entran desde aquí a su panel.</p><a class="btn" href="#/w/entrar">Entrar a mi panel</a></div>`)}</div></div>
+    ${vid("liga")}<div class="dos">${cResultados(L, todos, mas(ruta(actual(todos), "resultados"), "Ver todos"))}<div class="dos-d">${cAsistente(L)}${cInscribe(L)}${cLideres(todos)}${tarjeta("Tu lugar en la liga", `<div class="lug"><p>Encargados, administradores de equipo y jugadores entran desde aquí a su panel.</p><a class="btn" href="#/w/entrar">Entrar a mi panel</a></div>`)}</div></div>
     <section class="sec"><h2 class="tit">${F3}Torneos y categorías</h2>${cTorneos(todos)}</section>
     ${cFotos(L)}${cPatrocinios(L)}<div id="pub-chat"></div>`;
 }
@@ -185,6 +188,12 @@ function cPatrocinios(L, titulo = true) {
   const ps = L.patrocinadores || [], libres = Math.max(0, 4 - ps.length);
   return `<section class="sec patr">${titulo ? `<h2 class="tit">${F3}Patrocinadores</h2>` : ""}<ul>${ps.map((p) => `<li><a href="${esc(p.enlace || L.facebook)}" target="_blank" rel="noopener">${p.logo ? `<img src="${esc(p.logo)}" alt="${esc(p.nombre)}" loading="lazy">` : `<b>${esc(p.nombre)}</b>`}</a></li>`).join("")}${Array.from({ length: libres }, () => `<li><a class="libre" href="${esc(L.facebook)}" target="_blank" rel="noopener">${F3}<b>Tu marca aquí</b></a></li>`).join("")}</ul></section>`;
 }
+// El asistente de la liga: contesta por escrito o en una llamada por internet, sin costo (app/asistente/).
+const llamarAsistente = async () => (await import("../asistente/flotante.js")).llamar();
+const cAsistente = (L) => `<section class="as-portada"><small>Asistente de la liga</small><h2>¿Tienes una duda? Llama o escribe</h2><p>Te contesta el asistente automático con lo que la ${esc(NOMBRE(L).a)} tiene publicado: horarios, tabla, goleo, cancha e inscripciones. Gratis, desde aquí.</p><div class="as-dos"><button type="button" data-as-op="llamar">${ICONO.tel}Llamar</button><button type="button" data-as-op="escribir">${ICONO.chat}Escribir</button></div></section>`;
+const vAyuda = (L) => `<div class="as-ayuda"><div id="as-ayuda"></div><div class="as-col">${cAsistente(L)}
+  ${tel(L) || wa(L) ? tarjeta("Habla con una persona", `<div class="lug">${tel(L) ? `<p class="gr">${esc(L.pag.phone)}</p>` : ""}${L.pag && L.pag.office ? enRenglones(L.pag.office) : ""}<div class="dos-b">${tel(L) ? `<a class="btn" href="${tel(L)}">Llamar a la liga</a>` : ""}${wa(L) ? `<a class="btn" href="${wa(L)}" target="_blank" rel="noopener">WhatsApp</a>` : ""}</div></div>`) : tarjeta("Habla con una persona", `<div class="lug"><p>La liga contesta en su página de Facebook.</p><a class="btn" href="${esc(L.facebook)}" target="_blank" rel="noopener">Abrir Facebook</a></div>`)}
+  ${tarjeta("La cancha", `<div class="lug"><p class="gr">${esc(L.sede)}</p><p>Tijuana, Baja California</p><a class="btn" href="${esc(L.mapa)}" target="_blank" rel="noopener">Cómo llegar</a></div>`)}</div></div>`;
 const vInscribe = (L, todos, forma = "") => `${forma && esApp() ? forma + cInscribe(L, true) : cInscribe(L, !!forma) + forma}
   <section class="sec"><h2 class="tit">${F3}Categorías de la liga</h2>${cTorneos(todos)}</section>
   ${tarjeta("¿Ya estás en un equipo?", `<div class="lug"><p>Administradores y jugadores entran a su panel con su cuenta.</p><a class="btn" href="#/w/entrar">Entrar a mi panel</a></div>`)}`;
@@ -197,6 +206,7 @@ const vInfo = (L, app) => `<div class="cols">${tarjeta("La cancha", `<div class=
   ${L.pag && L.pag.play ? tarjeta("Días y horas de juego", `<div class="lug">${enRenglones(L.pag.play)}</div>`) : ""}
   ${tel(L) || (L.pag && L.pag.office) ? tarjeta("Habla con la liga", `<div class="lug">${tel(L) ? `<p class="gr">${esc(L.pag.phone)}</p>` : ""}${L.pag.office ? enRenglones(L.pag.office) : ""}${tel(L) ? `<div class="dos-b"><a class="btn" href="${tel(L)}">Llamar</a>${wa(L) ? `<a class="btn" href="${wa(L)}" target="_blank" rel="noopener">WhatsApp</a>` : ""}</div>` : ""}</div>`) : ""}
   ${tarjeta(tel(L) ? "Avisos de la liga" : "Contacto", `<div class="lug"><p>La liga publica avisos, roles de juego y fotos en su página de Facebook.</p><a class="btn" href="${esc(L.facebook)}" target="_blank" rel="noopener">Abrir Facebook</a></div>`)}
+  ${cAsistente(L)}
   ${app ? "" : tarjeta("Llévala en tu celular", `<div class="lug"><p>${instalar()}</p><button type="button" class="btn" data-w="compartir">Compartir la página</button></div>`)}</div>${cFotos(L)}`;
 
 // La app abre en lo de hoy: partidos, tabla y goleo del torneo elegido.
@@ -208,7 +218,8 @@ function vHoy(L, T) {
     ${conReg(L) ? `<a class="fila-l" href="#/w/reglamento">Reglamento y documentos${I.va}</a>` : ""}
     <!-- inscripciones -->
     ${abiertas(L) ? `<a class="fila-l" href="#/w/inscripciones">Inscribe a tu equipo${I.va}</a>` : ""}
-    <a class="fila-l" href="#/w/info">Cancha, fechas y contacto${I.va}</a>`;
+    ${cAsistente(L)}
+    <a class="fila-l" href="#/w/info">Cancha, fechas y contacto${I.va}</a><a class="fila-l" href="#/w/ayuda">Ayuda: escribe o llama a la liga${I.va}</a>`;
 }
 
 function vResumen(T) {
@@ -223,14 +234,14 @@ function vResumen(T) {
 const jornada = (T, j) => lista(T, T.partidos.filter((p) => p.jornada === j), "Sin partidos en esta jornada.");
 function vLiga(T) {
   const ll = llaves(T), tb = tabla(T, false);
-  return (ll ? tarjeta(T.fases.length > 1 ? "Liguilla" : T.fase || "Eliminatoria", ll + fuente(T), {}) : "") + (tb || !ll ? tarjeta("Tabla general", (tb || vacio("Todavía no está cargada la tabla de este torneo.")) + fuente(T) + fbk("tabla", tb)) : "");
+  return (ll ? tarjeta(T.fases.length > 1 ? "Liguilla" : T.fase || "Eliminatoria", ll + fuente(T), {}) : "") + (tb || !ll ? tarjeta("Tabla general", (tb || vacio("Todavía no está cargada la tabla de este torneo.")) + fuente(T) + fbk("tabla", tb) + vid(T.id)) : "");
 }
 const esLiguilla = (p) => p.llave != null || p.ronda != null || p.ko;
 function vResultados(T) {
   const js = [...new Set(T.partidos.map((p) => p.jornada).filter(Boolean))], op = (v) => `<option value="${esc(v)}">${esc(v)}</option>`, eq = T.equipos.map((e) => e.nombre).sort((a, b) => a.localeCompare(b, "es"));
   return `<form class="fil" data-fil>${tarjeta("Filtrar partidos", `<div class="fl"><label>Fase<select name="fase"><option value="">Todas</option>${T.partidos.some((p) => !esLiguilla(p)) ? '<option value="r">Fase regular</option>' : ""}${T.partidos.some(esLiguilla) ? '<option value="l">Liguilla</option>' : ""}</select></label><label>Jornada<select name="j"><option value="">Todas</option>${js.map(op).join("")}</select></label></div>`)}
     <details class="tj av"><summary class="tj-h"><h2>Más filtros</h2></summary><div class="fl"><label>Estado<select name="e"><option value="">Cualquiera</option><option value="j">Jugado</option><option value="p">Pendiente</option></select></label><label>Equipo<select name="q"><option value="">Todos</option>${eq.map(op).join("")}</select></label></div></details></form>
-    ${tarjeta("Resultados", `<div data-res>${lista(T, T.partidos, "Todavía no están cargados los partidos de este torneo.")}</div>${fuente(T)}`, {})}`;
+    ${tarjeta("Resultados", `<div data-res>${lista(T, T.partidos, "Todavía no están cargados los partidos de este torneo.")}</div>${fuente(T)}${vid(T.id)}`, {})}`;
 }
 const vEquipos = (T) => `<section class="tj"><header class="tj-h"><h2>${T.equipos.length} equipos</h2>${T.equipos.length ? `<label class="bus"><input type="search" placeholder="Buscar" aria-label="Buscar equipo" data-bus>${I.lupa}</label>` : ""}</header>${T.equipos.length ? "" : vacio("Todavía no están cargados los equipos de este torneo.")}</section>
   <div class="eqs">${T.equipos.map((e) => `<a class="ec" data-n="${esc(norm(e.nombre))}" href="${rutaEq(T.id, e.nombre)}">${escudo(T, e.nombre, "xl")}<b>${esc(e.nombre)}</b><small>Tijuana</small></a>`).join("")}</div>`;
@@ -261,7 +272,7 @@ function vEntrar() {
 // El nombre de la pestaña dice dónde estás: sirve para el historial, para compartir y para los buscadores.
 function tituloDe(L, T, sec, b, c) {
   const e = T && b === "equipo" && T.equipos.find((x) => slug(x.nombre) === decodeURIComponent(c || ""));
-  const p = e ? `${e.nombre}, ${T.nombre}` : T ? (SEC[b] && b !== "resumen" ? `${SEC[b]} de ${T.nombre}` : T.nombre) : { torneos: "Torneos", info: "Cancha y contacto", inscripciones: "Inscribe a tu equipo", patrocinios: "Patrocinadores", reglamento: "Reglamento", entrar: "Entrar" }[sec];
+  const p = e ? `${e.nombre}, ${T.nombre}` : T ? (SEC[b] && b !== "resumen" ? `${SEC[b]} de ${T.nombre}` : T.nombre) : { torneos: "Torneos", info: "Cancha y contacto", ayuda: "Ayuda", inscripciones: "Inscribe a tu equipo", patrocinios: "Patrocinadores", reglamento: "Reglamento", entrar: "Entrar" }[sec];
   return p ? `${p} | ${L.nombre}` : `${L.nombre} | Tablas, resultados y goleo`;
 }
 export async function renderSitio(app, partes) {
@@ -291,6 +302,7 @@ export async function renderSitio(app, partes) {
   else if (sec === "reglamento") pon((await import("./reglamento.js")).vLiga(L.pag, await todos()), { sec, por: porTitulo("Reglamento", L.nombre) }, { sec, titulo: "Reglamento", sub: L.nombre, atras: "#/w/info" });
   else if (sec === "info") pon(vInfo(L, ap), { sec, por: porTitulo("Información", L.lema) }, { sec, titulo: "Información", sub: L.nombre, atras: "#/w/inicio" });
   else if (sec === "inscripciones") { const Ts = await todos(), forma = abiertas(L) ? (await import("./inscribe.js")).forma(L, Ts) : ""; pon(vInscribe(L, Ts, forma), { sec, por: porTitulo("Inscripciones", L.nombre) }, { sec, titulo: "Inscripciones", sub: L.nombre, atras: "#/w/inicio" }); }
+  else if (sec === "ayuda") pon(vAyuda(L), { sec, por: porTitulo("Ayuda", "Escribe o llama: te contesta el asistente de la liga") }, { sec: "info", titulo: "Ayuda", sub: L.nombre, atras: "#/w/info" });
   else if (ap) { clave = "inicio"; const t = await torneo(actual(TS)); pon(vHoy(L, t), {}, { sec: "inicio", titulo: "Liga Reforma", sub: [t.temporada, t.fase] }); }
   else {
     const Ts = await todos();
@@ -307,7 +319,10 @@ export async function renderSitio(app, partes) {
   if (location.hash !== aqui) return llega();
   app.innerHTML = html; window.scrollTo(0, 0); llega();
   document.title = tituloDe(L, T, sec, b, c);
-  const pc = document.getElementById("pub-chat"); if (pc && chat) mountChat(pc, L.id, { ...chat.raw, goleo: chat.goleo });
+  // El asistente por escrito: en la portada (antes iba aquí el chat sencillo de app/chatbot.js) y en la sección de Ayuda.
+  const pc = document.getElementById("pub-chat"), pa = document.getElementById("as-ayuda");
+  if (pc && chat) import("../asistente/chat.js").then(async (a) => { await (await import("../asistente/flotante.js")).estilo(); a.montarChat(pc, { llamar: llamarAsistente }); });
+  if (pa) import("../asistente/chat.js").then(async (a) => { await (await import("../asistente/flotante.js")).estilo(); a.montarChat(pa, { titulo: "Escríbele a la liga", llamar: llamarAsistente }); });
   eventos(app, L, T);
 }
 
@@ -321,6 +336,8 @@ function eventos(app, L, T) {
   W.onclick = async (e) => {
     const ft = e.target.closest("[data-foto]"); if (ft) { const x = L.pag.photos[+ft.dataset.foto]; return (await import("../sheet.js")).open(x.text || "La liga en fotos", L.nombre, `<img class="foto-g" src="${esc(x.url)}" alt="${esc(x.text || "Foto de la liga")}">`); }
     const f = e.target.closest("[data-fbk]"); if (f) return compartirEnFacebook(f.dataset.fbk, T);
+    const vd = e.target.closest("[data-video]"); if (vd) return (await import("../video/index.js")).abrir({ alcance: vd.dataset.video });
+    const as = e.target.closest("[data-as-op]"); if (as) return as.dataset.asOp === "llamar" ? llamarAsistente() : (await import("../asistente/flotante.js")).escribir();
     const w = e.target.closest("[data-w]"), r = e.target.closest("[data-rol]"), tb = e.target.closest("[data-tb]"), jn = e.target.closest("[data-jn]");
     if (w) { const k = w.dataset.w; if (k === "cerrar") return cerrar(); if (k === "compartir") { try { if (navigator.share) await navigator.share({ title: L.nombre, url: location.href }); else open("https://wa.me/?text=" + encodeURIComponent(L.nombre + " " + location.href), "_blank", "noopener"); } catch (err) { /* canceló */ } return; } return abrir(k, w); }
     if (r) { r.disabled = true; await entrarComo(r.dataset.rol); return; }

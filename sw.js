@@ -1,6 +1,6 @@
 // Guarda la página en el celular desde la primera visita, para que abra sin internet.
 // Con señal siempre pide la versión más nueva; la copia guardada solo se usa si no hay red o si tarda demasiado.
-const CACHE = "reforma-v60", LETRA = "letra-v1";
+const CACHE = "reforma-v61", LETRA = "letra-v1";
 // Lo que hace falta para abrir la página y la app. tests/unit/test_sinred.mjs comprueba que la lista esté completa.
 const BASE = [
   "./", "manifest.webmanifest", "manifest-dia.webmanifest", "styles/app.css", "styles/reforma.css",
@@ -49,6 +49,9 @@ const BASE = [
   "app/funciones/confirma.js", "app/confirma.js",
   // 8. no se presenta
   "app/funciones/ausente.js", "app/league/ausente.js",
+  // asistente (escribir o llamar) y video resumen. La voz del video y sus motores no se guardan aquí: se bajan solo si se usan.
+  "styles/asistente.css", "app/asistente/chat.js", "app/asistente/datos.js", "app/asistente/flotante.js", "app/asistente/llamada.js", "app/asistente/motor.js",
+  "app/video/codificar.js", "app/video/datos.js", "app/video/escenas.js", "app/video/guion.js", "app/video/index.js", "app/video/musica.js", "app/video/voz.js",
 ];
 // El recorrido de la cámara en cuadros: también sin señal. Si no alcanzan a bajar, la página abre igual.
 const DESPUES = ["video/cuadros-a.bin", "video/cuadros-b.bin", "img/marca/escudo.png" /* de día */, "img/entrada/dia/dron.webp", "img/entrada/dia/aerea.webp", "img/entrada/dia/pasto.webp", "img/entrada/dia/circulo.webp", "img/entrada/dia/arboles.webp", "video/dia/cuadros-a.bin", "video/dia/cuadros-b.bin"];
