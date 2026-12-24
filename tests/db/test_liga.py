@@ -101,6 +101,10 @@ try:
 
     print("Otra liga, con el mismo sistema")
     O = {"id": "liga-del-valle", "nombre": "Liga del Valle", "color": "#0a7a3c", "temporada": "2027", "torneos": [{"id": "libre", "nombre": "Libre", "equipos": ["Norte", "Sur"], "partidos": [{"jornada": "J1", "local": "Norte", "visita": "Sur"}]}]}
+    if val("srv", "select count(*) from pg_proc where proname = 'ko_tie_winner'") != "0":      # con la liguilla puesta
+        par = lambda q1: val("srv", f"select {q1} from league_matches m join tournament_teams a on a.id = m.home_id join tournament_teams b on b.id = m.away_id where m.league_id='{l}' and a.name='Sinpot' and b.name='Deportivo MAV' and m.stage='knockout'"); vu = par("(array_agg(m.id) filter (where m.round ~ 'vuelta'))[1]")
+        check("la ida y la vuelta de los cuartos cargados son un mismo cruce", par("string_agg(m.ko_round||'/'||m.ko_leg, ' ' order by m.ko_leg)") == "3/1 3/2", par("string_agg(m.ko_round||'/'||m.ko_leg, ' ' order by m.ko_leg)"))
+        check("con 2-2 de ida, un 1-1 de vuelta pide penales", fails("dueno", f"select record_result('{l}','{vu}',1,1,'[]')", "global")); val("dueno", f"select record_result('{l}','{vu}',1,1,'[]',null,4,2)"); check("y pasa quien los ganó", val("srv", f"select t.name from league_matches m join tournament_teams t on t.id = ko_tie_winner(m) where m.id='{vu}'") == "Sinpot"); val("dueno", f"select clear_result('{l}','{vu}')")
     co = val("srv", f"select install_league({lit(O)})"); check("se carga sin tocar a la primera", re.fullmatch(r"[0-9A-F-]{14}", co) and val("srv", f"select count(*) from tournaments where league_id='{l}'") == str(len(L["torneos"])))
     check("su encargado es otro y no cruza", json.loads(val("otro", f"select accept_admin_invite('{co}')")).get("ok") and fails("otro", f"select record_result('{l}','{mid}',0,5,'[]')", "sin permiso") and fails("dueno", f"select set_public_page('liga-del-valle','{{\"enabled\":false}}')", "sin permiso") and val("otro", "select string_agg(distinct league_id, ',') from tournaments") == "liga-del-valle")
     malo = json.loads(json.dumps(O)); malo["id"] = "mala"; malo["torneos"][0]["partidos"][0]["visita"] = "Nadie"
@@ -111,7 +115,7 @@ try:
     check("tope por conexión", [val("srv", "select signup_take('1.1.1.1')") for _ in range(21)][-2:] == ["t", "f"] and val("srv", "select signup_take('2.2.2.2')") == "t")
 
     print("La app y la base hablan igual")
-    src = open(os.path.join(RAIZ, "app/cloud.js"), encoding="utf-8").read(); src = src[src.index("async function supa"):src.index("function demo()")]
+    src = open(os.path.join(RAIZ, "app/cloud.js"), encoding="utf-8").read(); src = src[src.index("async function supa"):src.index("function demo()")]; import glob; src += "".join(open(f, encoding="utf-8").read() for f in sorted(glob.glob(os.path.join(RAIZ, "app/funciones/*.js"))))
     llamadas = sorted(set((m[1], tuple(sorted(re.findall(r"(?:^|[,{])\s*(\w+)\s*(?=[:,}])", "{" + re.sub(r":[^,]*(?=,|$)", ":", m[2] or "") + "}")))) for m in re.finditer(r'sb\.rpc\("(\w+)"(?:, \{([^}]*)\})?\)', src)))
     check("se encontraron las llamadas", len(llamadas) > 60, len(llamadas))
     mal = 0

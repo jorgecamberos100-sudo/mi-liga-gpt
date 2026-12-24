@@ -2,6 +2,11 @@
 //   #/cuenta                  -> Mi cuenta: elegir qué organizas (equipo, liga o ambos) y ver tus equipos y ligas
 //   #/liga/<liga>/<sección>   -> Panel del organizador de liga
 // Los equipos siguen en #/<club>/<equipo>/<vista>; nada de eso cambia.
+// inscripciones
+import { aviso as avisoSolicitudes } from "./league/solicitudes.js";
+// protestas
+import { aviso as avisoProtestas } from "./confirma.js";
+// lo demás
 import { esc, icon, store } from "./util.js";
 import { applyTheme } from "./theme.js";
 import { on, init, api, friendly, mode } from "./cloud.js";
@@ -23,6 +28,13 @@ import * as delegate from "./league/delegate.js";
 import { mio } from "./league/historial.js";
 
 // Cada sección con módulo propio exporta render(ctx), actions y forms. Las demás muestran su descripción.
+// Lo que está esperando respuesta de la liga, arriba en su inicio.
+const AVISOS = [
+  // inscripciones
+  avisoSolicitudes,
+  // protestas
+  avisoProtestas,
+];
 const MODULES = { equipos, torneos, jugadores, sanciones, finanzas, ajustes };
 
 const THEME = {
@@ -221,7 +233,7 @@ async function league(app, user, id, sec, parte) {
   if (MODULES[sec]) {
     try { body = await MODULES[sec].render(curLeague); } catch (e) { console.error(e); body = card(S.label, `<p class="hint">${esc(friendly(e))}</p>`); }
   } else if (sec === "inicio") {
-    body = await empezar(curLeague).catch(() => "") + `<div class="tls">${Object.entries(SECTIONS).filter(([k]) => k !== "inicio").map(([k, x]) => `<a class="tl" href="#/liga/${esc(id)}/${k}">${icon[k] || icon.inicio}<b>${esc(x.label)}</b><small>${esc(x.txt)}</small></a>`).join("")}</div>`
+    body = (await Promise.all(AVISOS.map((f) => f(curLeague)))).join("") + await empezar(curLeague).catch(() => "") + `<div class="tls">${Object.entries(SECTIONS).filter(([k]) => k !== "inicio").map(([k, x]) => `<a class="tl" href="#/liga/${esc(id)}/${k}">${icon[k] || icon.inicio}<b>${esc(x.label)}</b><small>${esc(x.txt)}</small></a>`).join("")}</div>`
       + (FUNCIONES.planes ? card("Tu plan", `<p class="hint">Plan: ${esc(ent ? ent.name : "—")}${ent ? ` · ${esc(priceLine(ent))}` : ""}</p>`) : "") + (await plansCard({ league: ent ? ent.id : null }));
   } else {
     body = card(S.label, `<p>${esc(S.txt)}</p><p class="hint">Esta sección se construye en las siguientes etapas.</p>
