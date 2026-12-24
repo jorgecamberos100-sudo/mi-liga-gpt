@@ -1,0 +1,58 @@
+/* Pantalla de llamada al asistente. Solo variables que ya existen en la página
+   (--ink, --panel, --raise, --line, --fg/--tx, --muted, --red, --red-soft, --naranja,
+   --ok): por eso sigue sola el claro/oscuro y los colores de cada liga. Se carga
+   diferida junto con pantalla.js, nunca en la carga inicial. */
+.llamada-fondo {
+  position: fixed; inset: 0; z-index: 90; display: grid; place-items: end center;
+  background: var(--scrim, rgba(0, 0, 0, .7));
+  padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px))
+           max(12px, env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px));
+}
+.llamada {
+  --ll-acento: var(--naranja, var(--red-soft, #ef3b44));
+  --ll-sobre-acento: #0a0a0a;
+  width: min(560px, 100%); max-height: 92svh; overflow-y: auto;
+  background: var(--panel, #131313); color: var(--fg, var(--tx, #fff));
+  border: 1px solid var(--line, #2a2a2a); border-radius: 14px;
+  padding: 20px 18px 18px; display: grid; gap: 12px;
+  font-family: var(--body, var(--texto, system-ui, sans-serif));
+  box-shadow: 0 18px 50px var(--shadow-soft, rgba(0, 0, 0, .35));
+}
+@media (min-width: 640px) { .llamada-fondo { place-items: center; } }
+.ll-kicker {
+  margin: 0; font-size: 12.5px; font-weight: 700; letter-spacing: .14em;
+  text-transform: uppercase; color: var(--nar-t, var(--ll-acento)); /* --nar-t: naranja legible en claro */
+}
+.llamada h2 { margin: 0; font-size: 26px; line-height: 1.1; }
+.ll-estado { margin: 0; display: flex; align-items: center; gap: 8px; color: var(--muted, #a3a3a3); font-weight: 600; min-height: 24px; }
+.ll-punto { flex: none; width: 11px; height: 11px; border-radius: 50%; background: var(--muted, #a3a3a3); }
+.ll-punto.escuchando { background: var(--ok, #8fd99c); animation: ll-pulso 1.4s ease-in-out infinite; }
+.ll-punto.hablando { background: var(--ll-acento); animation: ll-pulso .8s ease-in-out infinite; }
+@keyframes ll-pulso { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .ll-punto { animation: none !important; } }
+.ll-aviso { margin: 0; font-size: 14px; line-height: 1.45; color: var(--muted, #a3a3a3); }
+.ll-log { display: flex; flex-direction: column; gap: 8px; max-height: 38svh; overflow-y: auto; }
+.ll-log:empty { display: none; }
+.ll-me, .ll-bot { margin: 0; padding: 10px 13px; border-radius: 12px; max-width: 92%; line-height: 1.4; overflow-wrap: anywhere; }
+.ll-me { align-self: flex-end; background: var(--ll-acento); color: var(--ll-sobre-acento); font-weight: 600; }
+.ll-bot { align-self: flex-start; background: var(--raise, #1b1b1b); color: var(--fg, var(--tx, #fff)); }
+.ll-comunes p { margin: 0 0 8px; color: var(--muted, #a3a3a3); font-size: 14px; }
+.ll-comunes-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.ll-form { display: flex; gap: 8px; }
+.ll-form input {
+  flex: 1 1 auto; min-width: 0; min-height: 48px; padding: 12px 14px; font: inherit; font-size: 16px;
+  background: var(--campo, var(--raise, #1b1b1b)); color: var(--fg, var(--tx, #fff));
+  border: 1px solid var(--line, #2a2a2a); border-radius: 10px;
+}
+.ll-controles { display: flex; flex-wrap: wrap; gap: 8px; }
+.ll-btn {
+  min-height: 48px; min-width: 44px; padding: 12px 20px; font: inherit; font-weight: 800;
+  border: 1px solid var(--line, #2a2a2a); border-radius: 10px; cursor: pointer;
+  background: var(--raise, #1b1b1b); color: var(--fg, var(--tx, #fff));
+}
+.ll-btn-llamar { flex: 1 1 160px; background: var(--ll-acento); border-color: transparent; color: var(--ll-sobre-acento); font-size: 17px; }
+.ll-btn-colgar { flex: 1 1 120px; background: var(--red, #b30d17); border-color: transparent; color: #fff; }
+.ll-btn-suave { font-weight: 700; }
+.ll-comunes .ll-btn { min-height: 44px; padding: 10px 14px; font-size: 14.5px; text-align: left; }
+.llamada :focus-visible { outline: 3px solid var(--ll-acento); outline-offset: 2px; }
+.ll-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

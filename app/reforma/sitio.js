@@ -159,7 +159,7 @@ function vInicio(L, todos) {
   return `${tablero(todos)}
     <div class="dos">${cResultados(L, todos, mas(ruta(actual(todos), "resultados"), "Ver todos"))}<div class="dos-d">${cInscribe(L)}${cLideres(todos)}${tarjeta("Tu lugar en la liga", `<div class="lug"><p>Encargados, administradores de equipo y jugadores entran desde aquí a su panel.</p><a class="btn" href="#/w/entrar">Entrar a mi panel</a></div>`)}</div></div>
     <section class="sec"><h2 class="tit">${F3}Torneos y categorías</h2>${cTorneos(todos)}</section>
-    ${cFotos(L)}${cPatrocinios(L)}<div id="pub-chat"></div>`;
+    ${cFotos(L)}${cPatrocinios(L)}<div id="pub-llamada"></div><div id="pub-chat"></div>`;
 }
 // El líder de goleo de cada torneo, de más a menos goles.
 const cLideres = (todos) => {
@@ -287,6 +287,7 @@ export async function renderSitio(app, partes) {
   app.innerHTML = html; window.scrollTo(0, 0); llega();
   document.title = tituloDe(L, T, sec, b, c);
   const pc = document.getElementById("pub-chat"); if (pc && chat) mountChat(pc, L.id, { ...chat.raw, goleo: chat.goleo });
+  const pl = document.getElementById("pub-llamada"); if (pl && chat) import("../llamada/index.js").then((m) => m.montarBotonLlamar(pl, () => ({ datos: { ...chat.raw, goleo: chat.goleo }, liga: { nombre: L.nombre, telefono: L.pag && L.pag.phone, whatsapp: L.pag && L.pag.whatsapp, ubicacion: L.sede, torneos: TS.map((t) => ({ nombre: t.nombre })) } }))).catch(() => {});
   eventos(app, L, T);
 }
 
