@@ -29,11 +29,13 @@ export const prueba = ({ db, save, ensure, isLeagueAdmin, log, demoRate, estado 
       const tk = deCodigo(token), r = tk && d.lregs.find((x) => x.token === tk && x.league_id === l); if (!r) return { error: "invalid" };
       if (ponFolios(d, l)) save(d); const p = d.lplayers.find((x) => x.id === r.player_id), T = d.ttems.find((x) => x.id === r.team_id) || {};
       const v = { name: p.name, photo_path: p.photo_path, number: r.number ?? null, team: T.name, team_id: r.team_id, player_id: p.id, checked: !!p.id_checked_at, folio: p.folio, card_v: r.card_v || 1, prefix: prefijoGuardado(d, l), league: (d.leagues.find((x) => x.id === l) || {}).name };
-      if (![m.home_id, m.away_id].includes(r.team_id)) return { ...v, can: "no", why: ["otro_partido"], present: false };
-      const e = { ...v, ...estado(d, r, m) }; if (!["yes", "check"].includes(e.can)) return { ...e, present: false };
+      let rr = r;   // su folio es de por vida: si trae la credencial de otro torneo, se busca su registro en este partido
+      if (![m.home_id, m.away_id].includes(r.team_id)) { rr = d.lregs.filter((x) => x.player_id === p.id && x.league_id === l && ["active", "pending"].includes(x.status) && [m.home_id, m.away_id].includes(x.team_id)).sort((a, b) => (b.status === "active") - (a.status === "active") || String(b.created_at).localeCompare(String(a.created_at)))[0];
+        if (!rr) return { ...v, can: "no", why: ["otro_partido"], present: false }; Object.assign(v, { number: rr.number ?? null, team: (d.ttems.find((x) => x.id === rr.team_id) || {}).name, team_id: rr.team_id, card_v: rr.card_v || 1, otra_credencial: true }); }
+      const e = { ...v, ...estado(d, rr, m) }; if (!["yes", "check"].includes(e.can)) return { ...e, present: false };
       d.mcheck = d.mcheck || []; const ya = d.mcheck.find((c) => c.match_id === mid && c.player_id === p.id);
-      if (ya) Object.assign(ya, { can: e.can, at: new Date().toISOString(), by: d.session }); else { d.mcheck.push({ match_id: mid, player_id: p.id, team_id: r.team_id, league_id: l, card_v: r.card_v || 1, can: e.can, by: d.session, at: new Date().toISOString() }); log(d, l, "match.checkin", { match: mid, player: p.id, team: r.team_id }); }
-      save(d); return { ...e, present: true, again: !!ya, count: d.mcheck.filter((c) => c.match_id === mid && c.team_id === r.team_id).length };
+      if (ya) Object.assign(ya, { can: e.can, at: new Date().toISOString(), by: d.session }); else { d.mcheck.push({ match_id: mid, player_id: p.id, team_id: rr.team_id, league_id: l, card_v: rr.card_v || 1, can: e.can, by: d.session, at: new Date().toISOString() }); log(d, l, "match.checkin", { match: mid, player: p.id, team: rr.team_id }); }
+      save(d); return { ...e, present: true, again: !!ya, count: d.mcheck.filter((c) => c.match_id === mid && c.team_id === rr.team_id).length };
     },
     async matchCheckins(l, mid) { const d = db(); ensure(puede(d, l), "Sin permiso"); return (d.mcheck || []).filter((c) => c.match_id === mid && c.league_id === l).sort((a, b) => a.at.localeCompare(b.at)).map((c) => ({ player_id: c.player_id, team_id: c.team_id, name: (d.lplayers.find((x) => x.id === c.player_id) || {}).name, can: c.can, at: c.at })); },
     async gateUndo(l, mid, pid) { const d = db(); ensure(isLeagueAdmin(d, l, "gate"), "Sin permiso"); const n = (d.mcheck || []).length; d.mcheck = (d.mcheck || []).filter((c) => !(c.match_id === mid && c.player_id === pid && c.league_id === l)); if (d.mcheck.length !== n) { log(d, l, "match.checkin_undo", { match: mid, player: pid }); save(d); } },

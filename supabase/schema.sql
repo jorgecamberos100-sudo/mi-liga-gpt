@@ -4190,8 +4190,10 @@ begin
   insert into gate_looks (user_id, player_id, league_id) values (auth.uid(), pl.id, l);
   v := jsonb_build_object('name', pl.name, 'photo_path', pl.photo_path, 'number', r.number, 'team', (select name from tournament_teams where id = r.team_id), 'team_id', r.team_id,
     'player_id', pl.id, 'checked', pl.id_checked_at is not null, 'folio', pl.folio, 'card_v', r.card_v, 'prefix', card_prefix(l), 'league', (select name from leagues where id = l));
-  if r.team_id not in (m.home_id, m.away_id) then
-    return v || jsonb_build_object('can', 'no', 'why', '["otro_partido"]'::jsonb, 'present', false);
+  if r.team_id not in (m.home_id, m.away_id) then   -- su folio es de por vida: si trae la credencial de otro torneo, se busca su registro en este partido
+    select * into r from player_registrations x where x.player_id = pl.id and x.league_id = l and x.status in ('active','pending') and x.team_id in (m.home_id, m.away_id) order by (x.status = 'active') desc, x.created_at desc limit 1;
+    if r.id is null then return v || jsonb_build_object('can', 'no', 'why', '["otro_partido"]'::jsonb, 'present', false); end if;
+    v := v || jsonb_build_object('number', r.number, 'team', (select name from tournament_teams where id = r.team_id), 'team_id', r.team_id, 'card_v', r.card_v, 'otra_credencial', true);
   end if;
   v := v || player_status(r, m);
   if v->>'can' in ('yes','check') then
