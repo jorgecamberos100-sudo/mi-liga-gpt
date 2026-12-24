@@ -18,12 +18,26 @@ let P = null;
 const lib = () => (P = P || import(/* @vite-ignore */ LIB));
 
 export const disponible = () => typeof WebAssembly === "object" && typeof navigator !== "undefined" && !!(navigator.storage && navigator.storage.getDirectory);
-export async function lista() { try { const t = await lib(); return (await t.stored()).includes(VOZ); } catch (e) { return false; } }
+// La librería guarda la voz en el almacenamiento privado del navegador (carpeta «piper», con el nombre del archivo).
+// La bajamos nosotros, revisando que llegue completa: si llega mal no se guarda (la librería guardaría un archivo vacío o una página de error).
+const HF = "https://huggingface.co/diffusionstudio/piper-voices/resolve/main/es/es_MX/ald/medium/";
+const ARCHIVOS = [[VOZ + ".onnx", 50e6], [VOZ + ".onnx.json", 1e3]];
+async function carpeta() { return (await navigator.storage.getDirectory()).getDirectoryHandle("piper", { create: true }); }
+async function guardada(nombre, minimo) { try { const f = await (await (await carpeta()).getFileHandle(nombre)).getFile(); return f.size >= minimo; } catch (e) { return false; } }
+export async function lista() { for (const [n, m] of ARCHIVOS) if (!(await guardada(n, m))) return false; return true; }
 export async function preparar(avance = () => {}) {
-  const t = await lib(); if ((await t.stored()).includes(VOZ)) return avance(1);
-  const visto = {};
-  await t.download(VOZ, (p) => { visto[p.url] = [p.loaded, p.total || p.loaded]; const v = Object.values(visto), a = v.reduce((s, x) => s + x[0], 0), b = v.reduce((s, x) => s + x[1], 0); avance(b ? Math.min(.99, a / b) : 0); });
+  if (await lista()) return avance(1);
+  const visto = {}, total = () => { const v = Object.values(visto), a = v.reduce((s, x) => s + x[0], 0), b = v.reduce((s, x) => s + x[1], 0); return b ? Math.min(.99, a / b) : 0; };
+  for (const [n, m] of ARCHIVOS) {
+    if (await guardada(n, m)) continue;
+    const r = await fetch(HF + n); if (!r.ok) throw new Error(`la voz no se pudo bajar (${r.status})`);
+    const largo = +(r.headers.get("Content-Length") || 0) || m, lector = r.body.getReader(), partes = []; let llevo = 0;
+    for (;;) { const { done, value } = await lector.read(); if (done) break; partes.push(value); llevo += value.length; visto[n] = [llevo, Math.max(largo, llevo)]; avance(total()); }
+    if (llevo < m) throw new Error("la voz llegó incompleta");
+    const h = await (await carpeta()).getFileHandle(n, { create: true }), w = await h.createWritable(); await w.write(new Blob(partes)); await w.close();
+    if (!(await guardada(n, m))) throw new Error("no se pudo guardar la voz en este aparato");
+  }
   avance(1);
 }
 export async function decir(texto) { const t = await lib(); return t.predict({ text: texto, voiceId: VOZ }); }
-export async function borrar() { try { const t = await lib(); await t.remove(VOZ); } catch (e) { /* no estaba */ } }
+export async function borrar() { for (const [n] of ARCHIVOS) { try { await (await carpeta()).removeEntry(n); } catch (e) { /* no estaba */ } } }
