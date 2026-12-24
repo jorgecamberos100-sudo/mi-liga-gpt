@@ -8,6 +8,7 @@ import { loadClub } from "../data.js";
 import * as foto from "../foto.js";
 import * as camara from "../camara.js";
 import { shrinkImage } from "../ui.js";
+import { opcionesCargo } from "../funciones/credencial.js";
 
 const ST = { pending: ["due", "Pendiente"], active: ["ok", "Activo"], rejected: ["na", "Rechazado"], removed: ["na", "Baja"] };
 let ctx = null;
@@ -20,6 +21,7 @@ export async function open(c, t) {
     : `<form data-dform="send" class="fld"><label>Torneo<select name="tt">${targets.map((x) => `<option value="${esc(x.id)}">${esc(x.league)} · ${esc(x.tournament)} · ${esc(x.team)}</option>`).join("")}</select></label>
       ${(club.players || []).length ? `<label>¿Quién es en tu equipo? (para que su foto salga también en su credencial)<select name="member"><option value="">No está en la lista</option>${club.players.map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("")}</select></label>` : ""}
       <label>Nombre completo del jugador<input name="name" required minlength="2" maxlength="80"></label>
+      <label>Cargo en el equipo<select name="role">${opcionesCargo()}</select></label>
       <div class="two"><label>Fecha de nacimiento<input name="birth" type="date" required max="${new Date().toISOString().slice(0, 10)}"></label>
       ${targets.every((x) => x.rules.doc === "off") ? "" : `<label>Documento${targets.some((x) => x.rules.doc === "required") ? " (la liga lo pide)" : " (opcional)"}<input name="doc" maxlength="30"></label>`}</div>
       ${pide && (club.players || []).length ? `<label>Foto del jugador${pide === "required" ? " (la liga la pide)" : " (opcional)"}<input type="file" name="photo" accept="image/*" capture="user"></label>
@@ -35,7 +37,7 @@ sheet.wireNs("d", () => {}, (k, f, fd) => {
     const ph = fd.get("photo"), tiene = ph && ph.size > 0, orig = camara.originalDe(f);
     if (tiene && !fd.get("member")) throw new Error("Para mandar la foto, elige quién es en tu equipo.");
     const nueva = tiene ? await shrinkImage(ph, 1000, 0.86) : null, original = nueva && orig ? await shrinkImage(orig, 1000, 0.86).catch(() => null) : null;   // antes de mandar nada, que no falle a medias
-    const r = await api.delegateRegister(ctx.c, ctx.t, fd.get("tt"), { name: fd.get("name").trim(), birth_date: fd.get("birth") || null, doc_id: (fd.get("doc") || "").trim() || null, consent: consentFrom(fd) });
+    const r = await api.delegateRegister(ctx.c, ctx.t, fd.get("tt"), { name: fd.get("name").trim(), birth_date: fd.get("birth") || null, doc_id: (fd.get("doc") || "").trim() || null, role: fd.get("role") || "player", consent: consentFrom(fd) });
     const dijo = fd.get("member") ? await foto.conRegistro(ctx.c, ctx.t, r.registration, fd.get("member"), nueva, original) : "";
     toast(dijo === foto.FALLO ? "Enviado a la liga, pero la foto no se pudo mandar: tómala otra vez desde la tarjeta del jugador" : "Enviado a la liga: queda pendiente de aprobación"); await open(ctx.c, ctx.t);
   });
