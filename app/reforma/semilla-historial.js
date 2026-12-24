@@ -13,7 +13,7 @@ const GENTE = {
 };
 // Los dos accesos del equipo de muestra: ya existen (semilla.js), aquí se les pone su pasado.
 const PROPIOS = { andres: [1, "Andrés Muestra"], gabo: [7, "Gabo Muestra"] };
-const EQ = { eq: "Equipo de muestra", riv: "Rival de muestra", vis: "Visita de muestra" };
+const EQ = { eq: "Equipo de muestra", riv: "Rival de muestra", vis: "Club Centro" }; // el rival del J5 es el mismo que trae el calendario del equipo (data/clubs/muestra/teams/principal.json)
 const LISTA = {
   2024: { eq: "memo 2, luis 10, beto 5, edgar 3, hector 11, andres 1", riv: "omar 1, paco 4, raul 6, nico 9, tito 8", vis: "javi 1, leo 8, kike 7" },
   2025: { eq: "luis 10, beto 5, edgar 3, hector 11, iker 4, dani 7, andres 1, gabo 9", riv: "luis2 14, omar 1, paco 4, raul 6, nico 9, quique 5, tito 8", vis: "javi 1, leo 8, kike 7, marco 6" },
@@ -45,7 +45,7 @@ export function sembrarHistorial(d, { liga, TM, temporada, encargado }) {
   // juego(torneo, jornada, fecha, casa, visita, "goles", "quién hizo qué", con lista o sin lista). «nombre=» es un acta vieja que solo trae el nombre.
   const juego = (t, round, at, h, a, res, hechos, lista = true) => {
     const id = T[t][0] + "-h" + ++m, [hg, ag] = res ? res.split("-").map(Number) : [null, null], fuera = new Set(), de = {};
-    d.lmatches.push({ id, tournament_id: T[t][0], league_id: liga, round, starts_at: at, venue: "Campo de muestra", home_id: eid(t, h), away_id: eid(t, a), status: res ? "played" : "scheduled", home_goals: hg, away_goals: ag, home_pens: null, away_pens: null, notes: null, stage: "league", group_label: null, ko_round: null, ko_slot: null, updated_at: at });
+    d.lmatches.push({ id, tournament_id: T[t][0], league_id: liga, round, starts_at: at, venue: "Campo Reforma", home_id: eid(t, h), away_id: eid(t, a), status: res ? "played" : "scheduled", home_goals: hg, away_goals: ag, home_pens: null, away_pens: null, notes: null, stage: "league", group_label: null, ko_round: null, ko_slot: null, updated_at: at });
     (hechos ? hechos.split(", ") : []).forEach((x) => { const [e, q, k, c] = x.split(" "), solo = q.endsWith("="), kind = { g: "goal", a: "yellow", r: "red" }[k]; if (k === "x") return fuera.add(e + q);
       d.mevents.push({ id: ++ev, match_id: id, league_id: liga, team_id: eid(t, e), player: solo ? q.slice(0, -1).replace(/_/g, " ") : NOM(q), player_id: solo ? null : P[q], kind, n: +c || 1 }); if (!solo) de[P[q]] = 1; });
     if (res && lista) [h, a].forEach((e) => d.lregs.filter((r) => r.team_id === eid(t, e) && r.status !== "pending" && r.created_at <= at && (r.status === "active" || r.decided_at >= at)).forEach((r) => { const k = Object.keys(P).find((z) => P[z] === r.player_id); if (!fuera.has(e + k)) d.mplay.push({ match_id: id, player_id: r.player_id, team_id: r.team_id, league_id: liga }); }));
@@ -54,7 +54,8 @@ export function sembrarHistorial(d, { liga, TM, temporada, encargado }) {
   juego("2024", "J1", "2024-02-04T18:00:00.000Z", "eq", "riv", "2-1", "eq L._Muestra= g, eq memo g, riv tito g", false); juego("2024", "J2", "2024-02-11T18:00:00.000Z", "vis", "eq", "1-3", "vis Kike_M.= g, eq luis g 2, eq memo a, eq hector g", false); juego("2024", "J3", "2024-02-18T18:00:00.000Z", "riv", "vis", "0-2", "vis Kike_M.= g, vis leo g, riv raul a", false);
   juego("2025", "J1", "2025-02-09T18:00:00.000Z", "eq", "riv", "2-2", "eq luis g, eq gabo g, riv luis2 g, riv nico g, riv raul a"); juego("2025", "J2", "2025-02-16T18:00:00.000Z", "vis", "eq", "0-1", "eq gabo g, vis kike a, eq dani x"); juego("2025", "J3", "2025-02-23T18:00:00.000Z", "riv", "vis", "3-1", "riv luis2 g, riv tito g, riv nico g, vis kike g, vis leo a, riv quique x"); juego("2025", "J4", "2025-03-02T18:00:00.000Z", "riv", "eq", "1-2", "riv nico g, eq luis g, eq beto g, eq luis a, riv luis2 r");
   juego("hoy", "J1", hace(28), "eq", "vis", "3-1", "eq luis g, eq gabo g, eq memo g, vis kike g, eq edgar a, eq fer x"); juego("hoy", "J2", hace(21), "riv", "eq", "2-2", "riv luis2 g, riv nico g, eq luis g, eq gabo g, riv nico a, eq gabo a, eq chava x"); juego("hoy", "J3", hace(14), "vis", "riv", "1-1", "vis kike g, riv tono g, vis leo a", false); const u = juego("hoy", "J4", hace(7), "riv", "eq", "1-3", "riv luis2 g, eq luis g, eq iker g, eq memo g, riv nico r, riv kike a, eq dani x");
-  juego("hoy", "J5", iso(hoy + 2 * D), "eq", "vis"); juego("hoy", "J6", iso(hoy + 9 * D), "riv", "eq");
+  // El J5 es el mismo partido que el equipo tiene en su calendario: domingo 10 de enero, 6 p.m., en casa contra Club Centro. El J6, una semana después.
+  const J5 = "2027-01-10T18:00:00-08:00"; juego("hoy", "J5", iso(J5), "eq", "vis"); juego("hoy", "J6", iso(new Date(J5).getTime() + 7 * D), "riv", "eq");
   d.sanc = d.sanc || []; const sanc = (id, k, e, o) => d.sanc.push({ id: uid(id), league_id: liga, team_id: eid("hoy", e), player_id: P[k], player: GENTE[k][0], kind: "suspension", reason: "", evidence: null, matches: null, points: null, amount: null, starts_on: null, ends_on: null, match_id: null, charge_id: null, status: "active", created_by: encargado, created_at: hace(6), updated_at: hace(6), ...o });
   sanc(301, "nico", "riv", { reason: "Roja directa en la jornada 4", matches: 2, match_id: u }); sanc(302, "luis2", "riv", { reason: "Roja en la temporada anterior", matches: 1, status: "served", created_at: "2025-03-03T18:00:00.000Z", team_id: eid("2025", "riv") });
 }
