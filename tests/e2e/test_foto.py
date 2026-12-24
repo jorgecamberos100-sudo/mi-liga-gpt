@@ -20,7 +20,7 @@ async def main():
         if img: await pg.set_input_files("#sheet input[type=file]", img)
         return txt
     async def credencial(nombre):
-        await pg.evaluate(PRINT); await pg.locator(f".pl:has-text('{nombre}')").locator("button:text-is('Credencial')").click(); await pg.wait_for_function("window.__printed"); return await pg.evaluate("window.__printed")
+        await pg.evaluate(PRINT); await pg.locator(f".pl:has-text('{nombre}')").locator("button:text-is('Credencial')").click(); await pg.click("#vitrina [data-vt=una]"); await pg.wait_for_function("window.__printed"); await pg.click("#vitrina [data-vt=x]"); return await pg.evaluate("window.__printed")
     foto = lambda d, n="Gabo Muestra": next(x for x in d["lplayers"] if x["name"] == n)
 
     await pg.goto(R + "?modo=app#/w/inicio"); await pg.wait_for_selector(".ap-n a"); await pg.wait_for_function("(JSON.parse(localStorage.getItem('demo-db') || '{}').rlk || []).length > 0"); L = (await base())["leagues"][0]["id"]

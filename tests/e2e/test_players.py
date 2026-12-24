@@ -8,6 +8,9 @@ IMG = {"name": "foto.png", "mimeType": "image/png", "buffer": PNG}
 async def tab(pg, name):
     await pg.click(f".tabbar >> text={name}"); await pg.wait_for_selector(f".tabbar a[aria-current=page]:has-text('{name}')"); await pg.wait_for_timeout(300); await pg.wait_for_selector(".cl-card")
 
+async def quedan(pg, n):   # la lista se vuelve a dibujar después del aviso
+    try: await pg.wait_for_function("(n) => [...document.querySelectorAll('button')].filter((b) => b.textContent.trim() === 'Aprobar').length === n", arg=n, timeout=8000)
+    except Exception: pass
 async def main():
     p, br, pg = await browser()
     # --- la liga, su torneo y una invitación para equipos
@@ -29,6 +32,7 @@ async def main():
     await tab(pg, "Torneos")
     if await pg.locator("button:text-is('Abrir')").count(): await pg.click("button:text-is('Abrir')")
     await pg.wait_for_selector("button[role=tab]:text-is('Equipos')"); await pg.click("button[role=tab]:text-is('Equipos')"); await pg.wait_for_selector("form[data-lf=addteam] select[name=link]")
+    await pg.wait_for_function("document.querySelectorAll('form[data-lf=addteam] select[name=link] option').length > 1"); await pg.wait_for_timeout(300)  # la lista de equipos de la app llega después del formulario
     await pg.select_option("form[data-lf=addteam] select[name=link]", index=1); await pg.click("form[data-lf=addteam] button[type=submit]"); await pg.wait_for_selector(".cl-row:has-text('Equipo de la app')")
     check("el equipo de la app se inscribe al torneo", True)
 
@@ -52,6 +56,7 @@ async def main():
     await pg.click("button:text-is('Registrar jugador')"); await pg.wait_for_selector("#sheet input[name=name]")
     await pg.select_option("#sheet select[name=team]", index=1)
     await pg.fill("#sheet input[name=name]", "JUAN PEREZ"); await pg.fill("#sheet input[name=birth]", "2000-05-01"); await pg.check("#sheet input[name=accept]"); await pg.click("#sheet button[type=submit]")
+    await pg.wait_for_selector(".quien .per"); check("avisa que ya hay alguien igual y pregunta si es la misma persona", "Juan Pérez" in await pg.inner_text(".quien")); await pg.click(".quien .per [data-q]")
     await pg.wait_for_selector("#sheet .msg:has-text('ya está inscrito en otro equipo')"); check("la misma persona no se duplica ni juega en dos equipos del torneo", True)
     pg.errors[:] = [e for e in pg.errors if "ya está inscrito" not in e]
     await pg.click("#sheet button.x")
@@ -93,37 +98,39 @@ async def main():
 
     # --- la liga aprueba (la foto es obligatoria)
     await signin(pg, "ana@liga.com"); await pg.click("text=Liga Reforma"); await pg.wait_for_selector(".tabbar"); await tab(pg, "Jugadores"); await pg.wait_for_selector("text=Por revisar")
-    check("llegan tres pendientes: dos del enlace y el del delegado (el duplicado no)", await pg.locator("button:text-is('Aprobar')").count() == 3)
+    check("llegan cuatro pendientes, y el que se parece a otro viene marcado", await pg.locator("button:text-is('Aprobar')").count() == 4 and await pg.locator(".chip:text-is('Posible duplicado')").count() == 1)
+    await pg.locator(".cl-row:has(.chip:text-is('Posible duplicado')) button:text-is('Rechazar')").click(); await toast(pg, "Registro rechazado"); await pg.click("[data-dj=ver]"); await pg.click("#sheet [data-dj=unir]"); await toast(pg, "un solo registro")
+    await pg.wait_for_function("document.querySelectorAll('[data-dj=ver]').length === 0"); check("al decir que es el mismo, queda un solo registro", await pg.locator(".pl:has-text('Juan Pérez')").count() == 1)
     check("el pendiente del menor muestra quién lo autorizó", "Rosa Prueba" in await pg.inner_text(".cl-row:has-text('Niña Prueba')"))
     await pg.locator(".cl-row:has-text('Carlos Soto')").locator("button:text-is('Aprobar')").click(); await pg.wait_for_selector("#sheet input[name=photo][required]")
     await pg.fill("#sheet input[name=number]", "10"); await pg.set_input_files("#sheet input[name=photo]", IMG); await pg.click("#sheet button[type=submit]"); await pg.wait_for_selector(".pl:has-text('Carlos Soto'):has-text('#10')")
     check("aprobado con foto y número", True)
-    await pg.locator(".cl-row:has-text('Hugo Paz')").locator("button:text-is('Rechazar')").click(); await toast(pg, "Registro rechazado"); check("un pendiente se puede rechazar", await pg.locator("button:text-is('Aprobar')").count() == 1)
+    await pg.locator(".cl-row:has-text('Hugo Paz')").locator("button:text-is('Rechazar')").click(); await toast(pg, "Registro rechazado"); await quedan(pg, 1); check("un pendiente se puede rechazar", await pg.locator("button:text-is('Aprobar')").count() == 1)
 
     # --- baja y credenciales
     await pg.evaluate("window.__printed = null; window.print = () => { window.__printed = document.getElementById('print-root').innerHTML; }; 0")
-    await pg.locator(".pl:has-text('Juan Pérez')").locator("button:text-is('Credencial')").click(); await pg.wait_for_function("window.__printed")
+    await pg.locator(".pl:has-text('Juan Pérez')").locator("button:text-is('Credencial')").click(); await pg.click("#vitrina [data-vt=una]"); await pg.wait_for_function("window.__printed"); await pg.click("#vitrina [data-vt=x]")
     html = await pg.evaluate("window.__printed")
-    check("la credencial lleva nombre, número, equipo, torneo y código", all(x in html for x in ["Juan Pérez", "#9", "Rayos", "Apertura", "Credencial "]), html[:300])
+    check("la credencial lleva nombre, número, equipo, torneo y código", all(x in html for x in ["Juan Pérez", ">9</em>", "Rayos", "Apertura", "Folio"]), html[:300])
     check("la credencial no lleva documento ni fecha de nacimiento", "2000" not in html and "doc" not in html.lower().replace("<div", ""))
-    await pg.evaluate("window.__printed = null"); await pg.click("button:text-is('Todo el torneo')"); await pg.wait_for_function("window.__printed")
-    check("la hoja del torneo imprime una credencial por jugador activo", (await pg.evaluate("window.__printed")).count('class="cred"') == 2)
+    await pg.evaluate("window.__printed = null"); await pg.click("button:text-is('Todo el torneo')"); await pg.click("#vitrina [data-vt=todas]"); await pg.wait_for_function("window.__printed"); await pg.click("#vitrina [data-vt=x]")
+    check("la hoja del torneo imprime una credencial por jugador activo", (await pg.evaluate("window.__printed")).count('class="cr-par"') == 2)
     # marca
     await tab(pg, "Ajustes"); await pg.wait_for_selector("form[data-lf=brand]"); await pg.fill("form[data-lf=brand] input[name=color]", "#1a5cff") if False else await pg.evaluate("(()=>{const i=document.querySelector('form[data-lf=brand] input[name=color]'); i.value='#1a5cff'; i.dispatchEvent(new Event('input',{bubbles:true}));})()")
     await pg.set_input_files("form[data-lf=brand] input[name=logo]", IMG); await pg.click("form[data-lf=brand] button[type=submit]"); await toast(pg, "Marca guardada")
     await tab(pg, "Jugadores"); await pg.evaluate("window.__printed = null; window.print = () => { window.__printed = document.getElementById('print-root').innerHTML; }; 0")
-    await pg.locator(".pl:has-text('Juan Pérez')").locator("button:text-is('Credencial')").click(); await pg.wait_for_function("window.__printed")
-    html = await pg.evaluate("window.__printed"); check("la credencial usa el color y el logo de la liga", "--cc:#1a5cff" in html and "data:image" in html.split("cred-h")[1][:300], html[:400])
+    await pg.locator(".pl:has-text('Juan Pérez')").locator("button:text-is('Credencial')").click(); await pg.click("#vitrina [data-vt=una]"); await pg.wait_for_function("window.__printed"); await pg.click("#vitrina [data-vt=x]")
+    html = await pg.evaluate("window.__printed"); check("la credencial usa el color y el logo de la liga", "--ca:#1a5cff" in html and 'class="cr-es" src="data:image' in html, html[:400])
     # baja
     pg.dialog_text = "Se mudó"
     await pg.locator(".pl:has-text('Juan Pérez')").locator("button:text-is('Baja')").click(); await toast(pg, "Baja registrada")
     # derecho a borrar
     await pg.locator(".pl:has-text('Niña Prueba')").locator("button:text-is('Editar')").click(); await pg.wait_for_selector("#sheet details.danger")
-    await pg.click("#sheet details.danger summary"); await pg.click("#sheet button:has-text('Borrar datos de')"); await toast(pg, "Datos borrados")
+    await pg.click("#sheet details.danger summary"); await pg.click("#sheet button:has-text('Borrar datos de')"); await toast(pg, "Datos borrados"); await pg.wait_for_selector(".pl:has-text('Jugador eliminado')")
     check("borrar datos deja un registro anónimo", await pg.locator(".pl:has-text('Niña Prueba')").count() == 0 and await pg.locator(".pl:has-text('Jugador eliminado')").count() == 1)
     check("la baja libera al jugador pero lo conserva en el padrón", await pg.locator(".pl:has-text('Juan Pérez')").count() == 1 and "Rayos" not in await pg.inner_text(".pl:has-text('Juan Pérez')"))
     log = await pg.evaluate("JSON.parse(localStorage.getItem('demo-db')).audit.map(a=>a.action)")
-    check("la bitácora registra altas, envíos, aprobaciones y bajas", all(a in log for a in ["player.register", "player.submit", "player.approve", "player.reject", "player.remove", "reglink.create", "registration.rules", "league.brand", "privacy.update", "player.submit_duplicate", "player.forget"]), log)
+    check("la bitácora registra altas, envíos, aprobaciones y bajas", all(a in log for a in ["player.register", "player.submit", "player.approve", "player.reject", "player.remove", "reglink.create", "registration.rules", "league.brand", "privacy.update", "player.merge", "player.forget"]), log)
     check("sin desbordamiento horizontal en móvil", await pg.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth") <= 1)
     ok = summary(pg); await br.close(); await p.stop(); sys.exit(0 if ok else 1)
 asyncio.run(main())

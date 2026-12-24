@@ -5,7 +5,7 @@
   --f3: linear-gradient(90deg, var(--naranja) 0 26%, transparent 26% 37%, var(--filo, #fff) 37% 63%, transparent 63% 74%, var(--azul-3) 74%); }
 .sitio { background: var(--negro); font-family: var(--texto); font-size: 16px; }
 .sitio::before { display: none; }
-.sitio #app.wrap { max-width: none; padding: 0; display: block; gap: 0; position: relative; z-index: 1; }
+.sitio > #app.wrap, #paso .ps-recta.sitio #app.wrap { max-width: none; padding: 0; display: block; gap: 0; position: relative; z-index: 1; }
 body.fijo { overflow: hidden; }
 .web, .ap { font-family: var(--texto); font-stretch: 100%; }
 .web h1, .web h2, .web h3, .ap h1, .ap h2, .ops b, .bn b, .cab-e span, .ri-e span { font-family: var(--letra); font-stretch: 122%; font-weight: 900; font-style: italic; text-transform: uppercase; letter-spacing: -.01em; }
@@ -42,6 +42,7 @@ body { --tx: #fff; --tx2: #d6d6de; --muted: #bdbdc7; --velo: 5, 5, 6; --barra: #
 .esc-toma { position: absolute; left: 0; top: 0; width: 704px; height: 1248px; transform-origin: 0 0; will-change: transform; } .esc-toma :is(img, video, canvas) { position: absolute; inset: 0; width: 100%; height: 100%; }
 /* al final de la bajada (y al principio de la subida) el resto del pasto asoma debajo del video: un pedazo de la misma foto, ya dibujado desde antes */
 .esc-toma .esc-suelo { inset: auto; left: -16.4px; top: 1135.9px; width: 733.63px; height: 461.24px; max-width: none; }
+.esc-toma .esc-centro { inset: auto; left: 256px; top: 554px; width: 205px; height: 224px; max-width: none; opacity: 0; will-change: transform; } .esc-toma .esc-centro.ve { opacity: 1; } /* aparte de la toma, para que al acercarse no se pinte borroso */
 .esc-toma :is(video, canvas) { opacity: 0; } .esc-toma .ve { opacity: 1; }
 #escena:not([data-punto="balon"]) .esc-foto, #escena.rueda:not(.llega) .esc-foto, #escena.aguarda .esc-foto { opacity: .001; } .esc-foto, .esc-luz { will-change: opacity; } /* .001 y no 0: así el celular ya la tiene pintada cuando toca enseñarla */
 #escena:not([data-punto="dron"]):not(.rueda):not(.aguarda) .esc-toma { opacity: .001; } #escena.quieta, #escena.quieta * { transition: none !important; }
@@ -57,8 +58,8 @@ body { --tx: #fff; --tx2: #d6d6de; --muted: #bdbdc7; --velo: 5, 5, 6; --barra: #
 .sitio.con-escena .web > :is(.por, .cu, .pie) { transition: opacity .26s; } .sitio.llegando .web > :is(.por, .cu, .pie) { will-change: opacity; } .sitio.viajando .web > :is(.por, .cu, .pie) { opacity: .001; pointer-events: none; transition: none; }
 /* la bandera entre secciones: una sola, que va destapando la nueva (escena.js, barrer) */
 #paso { position: fixed; inset: 0; z-index: 60; overflow: hidden; pointer-events: none; }
-.ps-corte, .ps-mira, .ps-bandera { position: absolute; left: 0; top: 0; height: 100%; transform-origin: 0 0; will-change: transform; } .ps-corte { overflow: hidden; } .ps-hoja { position: relative; z-index: 1; height: 100%; overflow: hidden; }
-.ps-fondo { position: fixed; left: 0; top: 0; width: 100%; height: 100lvh; overflow: hidden; background: var(--negro); } .ps-fondo :is(.esc-foto, .esc-luz) { will-change: auto; transition: none; } .ps-fondo .esc-luz::after { transition: none; }
+.ps-sesgo, .ps-recta, .ps-corte, .ps-mira, .ps-bandera { position: absolute; left: 0; top: 0; height: 100%; transform-origin: 0 0; } .ps-corte, .ps-mira, .ps-bandera { will-change: transform; } .ps-sesgo { width: 100%; transform: skewX(-22deg); } .ps-recta { transform: skewX(22deg); } .ps-aviso { position: absolute; left: 0; top: 0; width: 1px; height: 1px; opacity: .001; will-change: opacity; } .ps-corte { overflow: hidden; } .ps-hoja { position: relative; z-index: 1; height: 100%; overflow: hidden; }
+.ps-fondo { position: fixed; left: 0; top: 0; width: 100%; height: 100lvh; overflow: hidden; background: var(--negro); } .ps-fondo :is(.esc-foto, .esc-luz) { will-change: auto; transition: none; } .ps-fondo .esc-luz::after { transition: none; } .ps-foto { position: absolute; inset: 0; width: 100%; height: 100%; }
 .ps-bandera { width: clamp(64px, 9vw, 128px); background: linear-gradient(90deg, var(--azul) 0 30%, #050506 30% 35%, #fff 35% 65%, #050506 65% 70%, var(--naranja) 70%); }
 
 /* ---- encabezado: redes, escudo y cuenta, torneos, y el menú del torneo ---- */
@@ -362,7 +363,7 @@ body:not(.sitio) .s > :is(h2, p, .lbl, .hint), .cu > :is(.nota, .tit, .sts), .ap
 /* ---- lo que se abre encima (menú, elegir jugador, formularios) también va sobre la cancha a ras de pasto ---- */
 body { --ventana: linear-gradient(rgba(var(--velo), .5), rgba(var(--velo), .74) 34%, rgba(var(--velo), .82)), var(--pasto) 42% 58% / auto 175% no-repeat var(--barra); }
 .sheet .sp { background: var(--ventana); }
-@media (min-width: 600px) { .sheet .sp { background-size: auto, cover; } } /* en ventanas anchas, el pasto llega a las dos orillas */
+.sheet .sp { background-size: auto, cover; } /* el pasto llega a las dos orillas, también en ventanas cortas o anchas */
 
 /* ---- detalles finos que señaló la revisión de diseño: mismo dibujo, mejor al tacto y a la vista ---- */
 html { -webkit-tap-highlight-color: transparent; accent-color: var(--naranja); }
@@ -460,3 +461,8 @@ html.dia body.con-escena:not(.sitio) .view > .s[id]:not(.cl-card) { background: 
   #escena[data-punto="dron"]:not(.rueda) .esc-cerca { animation: cerca linear both; animation-timeline: scroll(root block); animation-range: 0 100svh; }
   #escena[data-punto="dron"]:not(.rueda) .esc-luz::after { opacity: 0; transition: none; animation: velo linear both; animation-timeline: scroll(root block); animation-range: 0 30svh; }
 } }
+/* Lo que marcó la prueba de detalles (24-dic): botones de al menos 32 px de alto para atinarles con el dedo y el aviso rojo de finanzas legible de noche. */
+.tb td.n a { min-height: 32px; }
+.me-chg summary { padding-block: 10px; margin-block: -6px; } .me-chg > summary { min-height: 32px; box-sizing: border-box; display: flex; align-items: center; }
+.cl-list.otra > summary { padding-block: 8px; }
+:root:not(.dia) .view .grp:not(.ok) { color: #ff6b72; background: rgba(5, 5, 6, .8); width: fit-content; padding: 5px 9px; border-radius: 6px; }

@@ -48,7 +48,7 @@ export function render(ctx) {
   if (nx) {
     h += `<section class="hero-match"><div class="hm-top"><span>${esc(nx.jornada || "Próximo partido")}</span><span class="hm-cd">${esc(daysLeft(nx.date))}</span></div>
       <div class="hm-vs">${esc(versus(nx, ctx.club.name))}</div>
-      <div class="hm-when">${esc(whenText(nx.date))}${nx.venue ? " · " + esc(nx.venue) : ""}</div>
+      <div class="hm-when">${esc(whenText(nx.date))}${nx.venue ? "\u00a0· " + esc(nx.venue) : ""}</div>
       ${attLine(ctx, nx)}
       <a class="hm-btn" href="${link(ctx, "alineacion")}">Ver alineación</a></section>`;
   }

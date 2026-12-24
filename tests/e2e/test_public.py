@@ -75,6 +75,8 @@ async def main():
     # liga con menores: los nombres se apagan solos
     await pg.goto(B + f"#/liga/{lid}/ajustes"); await pg.reload(); await pg.wait_for_selector("form[data-lf=privacy]")
     await pg.check("form[data-lf=privacy] input[name=minors]"); await pg.click("form[data-lf=privacy] button[type=submit]"); await toast(pg, "Aviso guardado")
+    try: await pg.wait_for_selector("form[data-lf=pub] select[name=names][disabled]", timeout=5000)  # la página se vuelve a pintar después del aviso
+    except Exception: pass
     check("con menores el selector de nombres se bloquea", await pg.locator("form[data-lf=pub] select[name=names][disabled]").count() == 1)
     await pg.goto(B + f"#/p/{lid}/{tid}/goleo"); await pg.reload(); await pg.wait_for_selector(".view .cl-card"); check("con menores no salen nombres", "Pepe" not in await pg.content())
 

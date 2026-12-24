@@ -7,7 +7,7 @@
 // Entre una sección y otra la cámara se queda abajo: en la página pasa una bandera con las franjas del escudo, que va destapando la sección nueva.
 //
 // El recorrido no depende de que el celular quiera reproducir video (ahorro de batería, de datos, "menos movimiento"):
-//   1. video/dron-balon.mp4 y video/balon-dron.mp4   704 x 1248, 60 cuadros por segundo, 1.1 s
+//   1. video/dron-balon.mp4 y video/balon-dron.mp4   880 x 1560, 60 cuadros por segundo, 1.1 s
 //   2. video/cuadros-a.bin y cuadros-b.bin           los mismos cuadros en fotos ligeras, que se dibujan uno tras otro
 //   3. si ni eso llegó (sin señal), la cámara se mueve sobre la foto de arriba y aparece la de abajo
 // El primer cuadro es dron.webp y el último es el recorte RECORTE de pasto.webp.
@@ -19,7 +19,7 @@
 import { esDia, alCambiar } from "./tema.js";
 const URLDE = (f) => new URL("../../" + f, import.meta.url).href, IMG = (f) => URLDE("img/entrada/" + (esDia() ? "dia/" : "") + f), VID = (f) => URLDE("video/" + (esDia() ? "dia/" : "") + f);
 const VIDEO = { baja: "dron-balon.mp4", sube: "balon-dron.mp4" }, CUADROS = { a: "cuadros-a.bin", b: "cuadros-b.bin" }, ULTIMO = 32, DURA = 1100;
-const TOMA = { w: 704, h: 1248, cx: 358.5, cy: 633 };                       // medidas del video y centro del círculo central
+const TOMA = { w: 704, h: 1248, cx: 358.5, cy: 633 };                       // las medidas con las que se acomoda la toma (el video trae 1.25 veces más puntos por lado) y el centro del círculo central
 const PASTO = { f: "pasto.webp", w: 1344, h: 2986, g: 1186, medio: 665 };    // la foto completa; g: el travesaño, medio: a la mitad entre la portería y el balón
 const RECORTE = { x: 30.05, y: 59.97, w: 1289.72 };                          // qué pedazo de esa foto es el último cuadro
 const JUEGO = { x: 107, y: 246.1, w: 505.3 };                                // el rectángulo de juego en la toma del dron, en las medidas del video
@@ -32,12 +32,13 @@ const $ = (s) => caja.querySelector(s), espera = (ms) => new Promise((ok) => set
 function montar() {
   if (caja) return;
   caja = document.createElement("div"); caja.id = "escena"; caja.setAttribute("aria-hidden", "true");
-  caja.innerHTML = `<b class="esc-g"></b><div class="esc-alto"><img alt="" decoding="async"></div><div class="esc-foto"><img alt="" decoding="async"></div><div class="esc-cerca"><div class="esc-toma"><img class="esc-dron" alt="" decoding="async" fetchpriority="high" width="${TOMA.w}" height="${TOMA.h}"><canvas width="360" height="638"></canvas><video data-v="baja" muted playsinline preload="none"></video><video data-v="sube" muted playsinline preload="none"></video><canvas class="esc-suelo" width="1344" height="845"></canvas></div></div><i class="esc-luz"></i>`;
+  caja.innerHTML = `<b class="esc-g"></b><div class="esc-alto"><img alt="" decoding="async"></div><div class="esc-foto"><img alt="" decoding="async"></div><div class="esc-cerca"><div class="esc-toma"><img class="esc-dron" alt="" decoding="async" fetchpriority="high" width="${TOMA.w}" height="${TOMA.h}"><canvas width="540" height="957"></canvas><video data-v="baja" muted playsinline preload="none"></video><video data-v="sube" muted playsinline preload="none"></video><canvas class="esc-suelo" width="1344" height="845"></canvas></div></div><i class="esc-luz"></i>`;
   document.body.prepend(caja);
   ancho.addEventListener("change", () => { if (punto) poner(punto); }); addEventListener("resize", acomodar);
   const baja = () => document.body.classList.toggle("leyendo", scrollY > 40); addEventListener("scroll", baja, { passive: true }); baja(); // al bajar por la página, la cancha se oscurece pareja
   if (!DEDO) addEventListener("scroll", () => { if (!pendiente) pendiente = requestAnimationFrame(alDedo); }, { passive: true }); // donde el navegador no lo hace solo
   alCambiar(cambiaTema);
+  (window.requestIdleCallback || ((f) => setTimeout(f, 1500)))(() => estiloCopia(), { timeout: 4000 }); // ver estiloCopia
   // Tocar durante el recorrido lo termina. Si el toque fue en un enlace o un botón, además hace lo suyo; en cualquier otra parte, solo adelanta la cámara.
   addEventListener("click", (e) => { if (!saltar) return; if (!(e.target.closest && e.target.closest("a[href], button, summary, label, input, select, textarea"))) { e.preventDefault(); e.stopPropagation(); } saltar(); }, true);
 }
@@ -79,7 +80,7 @@ function acomodar() {
   if (!caja || !caja.clientWidth) return; const L = lugares(), f = $(".esc-foto");
   f.style.cssText = `width:${L.foto.w.toFixed(1)}px;height:${L.foto.h.toFixed(1)}px;left:${L.foto.x.toFixed(1)}px;top:${L.foto.y.toFixed(1)}px`;
   centro = L.centro; $(".esc-cerca").style.transformOrigin = `${centro[0].toFixed(1)}px ${centro[1].toFixed(1)}px`;
-  $(".esc-toma").style.transform = ultima = L[punto || "dron"];
+  $(".esc-toma").style.transform = ultima = L[punto || "dron"]; retrataFondo();
 }
 function poner(p) {
   punto = p; caja.dataset.punto = p;
@@ -87,7 +88,10 @@ function poner(p) {
   acomodar();
 }
 const pone = (sel, f) => { const i = $(sel), s = IMG(f); if (i.getAttribute("src") !== s) i.src = s; };
-const poner1 = () => pone(".esc-dron", "dron.webp"), ponAlto = () => pone(".esc-alto img", "aerea.webp");
+const poner1 = () => { pone(".esc-dron", "dron.webp"); ponCentro(); }, ponAlto = () => pone(".esc-alto img", "aerea.webp");
+// El escudo y las letras del centro, con casi el doble de detalle: al deslizar en el inicio la cámara se acerca justo ahí. Va encima de la toma, en el mismo lugar,
+// y llega después de ella. Si no está (otra liga) o hay ahorro de datos, se ve la toma sola.
+const ponCentro = () => { const i = $(".esc-dron"), s = i.src; let c = $(".esc-centro"); if (ancho.matches || ahorra() || (c && c.dataset.de === s)) return; if (!c) { c = document.createElement("img"); c.className = "esc-centro"; c.alt = ""; c.decoding = "async"; i.after(c); } c.classList.remove("ve"); c.dataset.de = s; c.onload = () => c.classList.add("ve"); llega(i, 20000).then(() => { if (c.dataset.de === s) c.src = IMG("centro.webp"); }); };
 const ponFoto = () => { pone(".esc-foto img", PASTO.f); ponSuelo(); };
 // El resto del pasto, que asoma debajo del video al final de la bajada: un pedazo de la misma foto, con la orilla de arriba desvanecida.
 // Se dibuja una sola vez, antes del toque: hacerlo a medio recorrido (foto entera y máscara sobre el video) es lo que lo trababa.
@@ -144,7 +148,15 @@ async function preparar() {
 }
 
 // En la app no hay bandera: la toma se acerca un poco.
-const acercar = () => { const f = $(".esc-foto"); if (f.animate) f.animate([{ transform: "scale(1.16)" }, { transform: "none" }], { duration: 900, easing: "cubic-bezier(.2,.7,.2,1)" }); };
+// Igual que la bandera: empieza a moverse cuando la sección ya está dibujada, para que no dé un salto a la mitad.
+let acerca = null;
+function acercar() {
+  const f = $(".esc-foto"); if (!f.animate) return () => {};
+  const a = acerca = f.animate([{ transform: "scale(1.16)" }, { transform: "none" }], { duration: 900, easing: "cubic-bezier(.2,.7,.2,1)" }); a.pause();
+  const fin = new Promise((ok) => { pasa = ok; }), mia = pasa, i = document.createElement("i"); entera = fin; i.className = "ps-aviso"; i.setAttribute("aria-hidden", "true"); document.body.append(i);
+  const va = () => { i.remove(); if (a.playState === "paused") a.play(); }, ya = () => { if (pasa === mia) quitaPaso(); }; setTimeout(() => { va(); setTimeout(ya, 700); }, 1500);
+  return async (tarjetas) => { await dibujada(i, tarjetas); if (pasa !== mia) return i.remove(); calmado = fin; await dosCuadros(); va(); setTimeout(ya, 700); };
+}
 
 // ---------- la bandera, entre una sección y otra de la página ----------
 // Una sola, de corrido: delante sigue la sección anterior y detrás ya está la nueva. La anterior es una copia, encima de la nueva y con su mismo fondo,
@@ -156,26 +168,68 @@ export function retratar() {
   const e = getComputedStyle(document.body);
   retrato = { y: scrollY, clase: document.body.className.replace(/\b(viajando|llegando|fijo)\b/g, ""), foto: $(".esc-foto").style.cssText, luz: MEDIDAS.map((m) => `${m}:${e.getPropertyValue(m)}`).join(";") };
 }
-const quitaPaso = () => { if (paso) { paso.remove(); paso = null; } };
+const quitaPaso = () => { if (paso) { paso.remove(); paso = null; if (fondo) fondo.c.remove(); } if (acerca && acerca.playState === "paused") acerca.play(); acerca = null; if (pasa) { pasa(); pasa = calmado = entera = null; } };
+// Mientras la bandera va pasando no se mete nada nuevo en la pantalla: quien llegue tarde con una tarjeta espera aquí a que termine.
+let calmado = null, entera = null, pasa = null;
+// Se cumple cuando la sección nueva ya está: sus tarjetas, sus imágenes a la vista y su primer dibujo. Si algo tarda, no se espera más de un momento.
+function dibujada(aviso, tarjetas) {
+  const aLaVista = () => [...document.getElementById("app").querySelectorAll("img")].filter((i) => i.getAttribute("src") && !i.closest(".espera") && i.getBoundingClientRect().top < innerHeight * 1.2);
+  // Una animación que no se ve: cuando el celular avisa que ya la lleva él, es que terminó de dibujar lo que hay en pantalla.
+  const lista = aviso.animate([{ opacity: .001 }, { opacity: .002 }], { duration: 900 }).ready.catch(() => {});
+  return Promise.race([Promise.all([lista, Promise.resolve(tarjetas).then(() => Promise.all(aLaVista().map((i) => i.decode().catch(() => {}))))]), espera(tarjetas ? 420 : 260)]);
+}
+const dosCuadros = () => Promise.race([new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))), espera(150)]); // con la página tapada no hay cuadros: que no se quede puesta
+export const calma = () => calmado || Promise.resolve();
+// Lo que cuesta dibujar espera a que la bandera haya pasado, desde antes de que arranque.
+export const despues = () => entera || Promise.resolve();
+// La foto del pasto que lleva la copia: un retrato de lo que se ve, tomado con la pantalla quieta. Copiar la foto entera al momento del toque
+// hacía que el celular la pidiera y la abriera otra vez, justo cuando arrancaba la bandera.
+let fondo = null, alRato = 0;
+const claveFondo = (css = $(".esc-foto").style.cssText) => [$(".esc-foto img").src, caja.clientWidth, caja.clientHeight, devicePixelRatio, css].join("|");
+function retrataFondo() {
+  clearTimeout(alRato); if (punto !== "balon" || enApp()) return;
+  alRato = setTimeout(async () => {
+    const i = $(".esc-foto img"); if (saltar || paso) return retrataFondo(); if (punto !== "balon" || !caja.clientWidth || (fondo && fondo.clave === claveFondo())) return;
+    if (!(await llega(i, 20000))) return; try { await i.decode(); } catch (e) { return; }
+    if (saltar || paso) return retrataFondo(); if (punto !== "balon") return;
+    const L = lugares().foto, k = Math.min(devicePixelRatio || 1, PASTO.w / L.w), c = document.createElement("canvas"), x = c.getContext("2d"); c.className = "ps-foto";
+    c.width = Math.round(caja.clientWidth * k); c.height = Math.round(caja.clientHeight * k); x.imageSmoothingQuality = "high"; x.drawImage(i, L.x * k, L.y * k, L.w * k, L.h * k); fondo = { c, clave: claveFondo() };
+  }, 500);
+}
+// La copia de un panel que se va, mientras pasa la bandera hacia la página de la liga: las reglas del panel dicen «body:not(.sitio)», y el cuerpo
+// ya es la página. Aquí se escriben otra vez para la copia, con el mismo peso, una sola vez y cuando la pantalla está quieta.
+let copiaLista = false;
+function estiloCopia() {
+  if (copiaLista) return; copiaLista = true;
+  const partes = (sel) => { const r = []; let d = 0, a = ""; for (const ch of sel) { if (ch === "(") d++; if (ch === ")") d--; if (ch === "," && !d) { r.push(a); a = ""; } else a += ch; } return r.concat(a); };
+  const uno = (sel) => partes(sel).map((x) => { const m = /^(\s*(?:html\S*\s+)?)(\S*:not\(\.sitio\)\S*)(.*)$/.exec(x); if (!m) return null; // html.dia va antes: también envuelve a la copia
+    const c = m[2] === ":where(body:not(.sitio))" ? ":where(#paso .ps-recta):not(.sitio)" : ":where(#paso .ps-recta)" + m[2].replace(/^body/, ""); return m[1] + c + m[3]; }).filter(Boolean).join(", ");
+  const de = (reglas) => [...reglas].map((r) => r.selectorText ? ((x) => (x ? `${x}{${r.style.cssText}}` : ""))(uno(r.selectorText)) : r.media && r.cssRules ? ((x) => (x ? `@media ${r.media.mediaText}{${x}}` : ""))(de(r.cssRules)) : "").join("");
+  let t = ""; for (const h of document.styleSheets) { try { t += de(h.cssRules); } catch (e) { /* hoja de otro sitio */ } }
+  const st = document.createElement("style"); st.id = "ps-copia"; st.textContent = t; document.head.append(st);
+}
 function barrer(n) {
   const app = document.getElementById("app"), r = retrato; retrato = null;
   if (!r || !app || !app.firstElementChild || !app.animate) { poner(n); return () => {}; }
   const copia = app.cloneNode(true); copia.querySelectorAll("[name]").forEach((x) => x.removeAttribute("name")); copia.querySelectorAll("video, iframe, .cj, .vl").forEach((x) => x.remove());
   const m = document.createElement("div"); m.id = "paso"; m.setAttribute("aria-hidden", "true"); m.inert = true;
-  m.innerHTML = `<div class="ps-corte"><div class="ps-mira ${r.clase}" style="${r.luz}"><div class="ps-fondo"><div class="esc-foto" style="${r.foto}"></div><i class="esc-luz"></i></div><div class="ps-hoja"></div></div></div><i class="ps-bandera"></i>`;
-  m.querySelector(".esc-foto").append($(".esc-foto img").cloneNode()); const hoja = m.querySelector(".ps-hoja"); hoja.append(copia);
-  document.body.append(m); hoja.scrollTop = r.y; paso = m;
+  m.innerHTML = `<div class="ps-sesgo"><div class="ps-corte"><div class="ps-mira"><div class="ps-recta ${r.clase}" style="${r.luz}"><div class="ps-fondo"><div class="esc-foto" style="${r.foto}"></div><i class="esc-luz"></i></div><div class="ps-hoja"></div></div></div></div></div><div class="ps-sesgo"><i class="ps-bandera"></i></div><i class="ps-aviso"></i>`;
+  if (fondo && fondo.clave === claveFondo(r.foto)) m.querySelector(".esc-foto").replaceWith(fondo.c); else m.querySelector(".esc-foto").append($(".esc-foto img").cloneNode());
+  const hoja = m.querySelector(".ps-hoja"); hoja.append(copia);
+  document.body.append(m); hoja.scrollTop = r.y; paso = m; entera = new Promise((ok) => { pasa = ok; });
   const W = document.documentElement.clientWidth, H = innerHeight, t = Math.tan(INCLINA * Math.PI / 180) * H, b = m.querySelector(".ps-bandera"), B = b.offsetWidth, corte = m.querySelector(".ps-corte"), mira = m.querySelector(".ps-mira");
-  corte.style.width = mira.style.width = hoja.style.width = W + "px"; corte.style.width = W + t + "px";
+  corte.style.width = mira.style.width = mira.firstElementChild.style.width = hoja.style.width = W + "px"; corte.style.width = W + t + "px";
+  // La inclinación está fija (reforma.css, .ps-sesgo y .ps-recta) y lo único que se anima es el desplazamiento: si se anima también la inclinación,
+  // el celular vuelve a dibujar la copia entera al arrancar. Y va inclinada desde que se pone: derecha taparía por completo a la sección nueva,
+  // y lo que está tapado no lo dibuja hasta que la bandera lo destapa.
+  const x0 = -B / 2, x1 = W + t + B / 2, en = (x) => [[corte, x], [mira, -x], [b, x - B / 2]].map(([e, v]) => [e, `translateX(${v}px)`]), v0 = en(x0), v1 = en(x1);
+  v0.forEach(([e, v]) => { e.style.transform = v; });
   poner(n);
-  return () => requestAnimationFrame(() => requestAnimationFrame(() => { // la sección nueva ya quedó pintada debajo
-    if (paso !== m) return;
-    const o = { duration: W < 700 ? 620 : 760, easing: "linear", fill: "both" }, x0 = -B / 2, x1 = W + t + B / 2;
-    corte.animate([{ transform: `translateX(${x0}px) skewX(-${INCLINA}deg)` }, { transform: `translateX(${x1}px) skewX(-${INCLINA}deg)` }], o);
-    mira.animate([{ transform: `skewX(${INCLINA}deg) translateX(${-x0}px)` }, { transform: `skewX(${INCLINA}deg) translateX(${-x1}px)` }], o);
-    const a = b.animate([{ transform: `translateX(${x0 - B / 2}px) skewX(-${INCLINA}deg)` }, { transform: `translateX(${x1 - B / 2}px) skewX(-${INCLINA}deg)` }], o), ya = () => { if (paso === m) quitaPaso(); };
+  return async (tarjetas) => {
+    await dibujada(m.querySelector(".ps-aviso"), tarjetas); if (paso !== m) return; calmado = entera; await dosCuadros(); if (paso !== m) return;
+    const o = { duration: W < 700 ? 620 : 760, easing: "linear", fill: "both" }, [, , a] = v0.map(([e, v], i) => e.animate([{ transform: v }, { transform: v1[i][1] }], o)), ya = () => { if (paso === m) quitaPaso(); };
     a.finished.then(ya, () => {}); setTimeout(ya, o.duration + 500); // si el celular congela la animación, la página sigue
-  }));
+  };
 }
 
 // Arranca el recorrido y regresa enseguida: la sección se pone debajo mientras la cámara se mueve.
@@ -265,7 +319,7 @@ export async function ir(clave) {
   if (n === punto) { // de una sección a otra
     if (igual || n !== "balon" || app || clave === "panel") { if (n === "balon") ponFoto(); acomodar(); }
     if (igual || n !== "balon") return acomodar;
-    if (app) { acercar(); return () => {}; }
+    if (app) return acercar();
     return barrer(n);
   }
   if (n !== "balon" && punto !== "balon") { poner(n); return acomodar; } // de una toma de arriba a la otra

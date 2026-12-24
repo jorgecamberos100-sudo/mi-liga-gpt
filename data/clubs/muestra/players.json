@@ -11,7 +11,7 @@
   },
   {
    "id": "p2",
-   "name": "Beto",
+   "name": "Héctor",
    "positions": [
     "DFC"
    ],
@@ -20,7 +20,7 @@
   },
   {
    "id": "p3",
-   "name": "Chuy",
+   "name": "Edgar",
    "positions": [
     "LAT",
     "DFC"
@@ -30,7 +30,7 @@
   },
   {
    "id": "p4",
-   "name": "Diego",
+   "name": "Memo",
    "positions": [
     "MCD",
     "MCO"
@@ -40,7 +40,7 @@
   },
   {
    "id": "p5",
-   "name": "Emilio",
+   "name": "Chava",
    "positions": [
     "MCO",
     "EXT"
@@ -50,7 +50,7 @@
   },
   {
    "id": "p6",
-   "name": "Fer",
+   "name": "Beto",
    "positions": [
     "EXT",
     "DC"
@@ -69,7 +69,7 @@
   },
   {
    "id": "p8",
-   "name": "Hugo",
+   "name": "Iker",
    "positions": [
     "DFC",
     "MCD"
@@ -88,7 +88,7 @@
   },
   {
    "id": "p10",
-   "name": "Javi",
+   "name": "Dani",
    "positions": [
     "LAT"
    ],
@@ -97,7 +97,7 @@
   },
   {
    "id": "p11",
-   "name": "Kike",
+   "name": "Luis",
    "positions": [
     "MCO"
    ],
@@ -106,7 +106,7 @@
   },
   {
    "id": "p12",
-   "name": "Leo",
+   "name": "Fer",
    "positions": [
     "POR",
     "DFC"
@@ -116,7 +116,7 @@
   },
   {
    "id": "p13",
-   "name": "Memo",
+   "name": "Emilio",
    "positions": [
     "DFC"
    ],
@@ -125,7 +125,7 @@
   },
   {
    "id": "p14",
-   "name": "Nico",
+   "name": "Hugo",
    "positions": [
     "MCD"
    ],
@@ -143,7 +143,7 @@
   },
   {
    "id": "p16",
-   "name": "Pepe",
+   "name": "Diego",
    "positions": [
     "MCO",
     "MCD"

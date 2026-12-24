@@ -22,7 +22,7 @@
   },
   {
    "player": "p5",
-   "number": "10"
+   "number": "14"
   },
   {
    "player": "p6",
@@ -46,7 +46,7 @@
   },
   {
    "player": "p11",
-   "number": "14"
+   "number": "10"
   },
   {
    "player": "p12",
@@ -91,9 +91,9 @@
    {
     "k": "credenciales",
     "label": "Credenciales",
-    "costo": 1200,
+    "costo": 1800,
     "pagado": 600,
-    "desc": "12 credenciales a $100."
+    "desc": "18 credenciales a $100."
    },
    {
     "k": "deposito",
@@ -235,9 +235,9 @@
    "id": "j1",
    "jornada": "J1",
    "date": "2026-10-04T20:00:00-07:00",
-   "rival": "Halcones",
+   "rival": "Club Centro",
    "home": true,
-   "venue": "Cancha 2",
+   "venue": "Campo Reforma",
    "score": {
     "for": 3,
     "against": 1
@@ -1209,15 +1209,15 @@
     }
    ],
    "stats": {
-    "p9": {
-     "g": 1,
-     "a": 0
-    },
     "p11": {
      "g": 1,
      "a": 0
     },
-    "p3": {
+    "p7": {
+     "g": 1,
+     "a": 0
+    },
+    "p4": {
      "g": 1,
      "a": 0
     }
@@ -1227,9 +1227,9 @@
    "id": "j2",
    "jornada": "J2",
    "date": "2026-10-11T20:00:00-07:00",
-   "rival": "Real Norte",
+   "rival": "Rival de muestra",
    "home": false,
-   "venue": "Cancha 2",
+   "venue": "Campo Reforma",
    "score": {
     "for": 2,
     "against": 2
@@ -2201,11 +2201,11 @@
     }
    ],
    "stats": {
-    "p10": {
+    "p11": {
      "g": 1,
      "a": 0
     },
-    "p3": {
+    "p7": {
      "g": 1,
      "a": 0
     }
@@ -2215,9 +2215,9 @@
    "id": "j3",
    "jornada": "J3",
    "date": "2026-10-18T20:00:00-07:00",
-   "rival": "Deportivo Sur",
-   "home": true,
-   "venue": "Cancha 2",
+   "rival": "Club Centro",
+   "home": false,
+   "venue": "Campo Reforma",
    "score": {
     "for": 1,
     "against": 2
@@ -3189,7 +3189,7 @@
     }
    ],
    "stats": {
-    "p3": {
+    "p11": {
      "g": 1,
      "a": 0
     }
@@ -3199,9 +3199,9 @@
    "id": "j4",
    "jornada": "J4",
    "date": "2026-10-25T20:00:00-07:00",
-   "rival": "Atlas Barrio",
+   "rival": "Rival de muestra",
    "home": false,
-   "venue": "Cancha 2",
+   "venue": "Campo Reforma",
    "score": {
     "for": 4,
     "against": 0
@@ -4173,15 +4173,19 @@
     }
    ],
    "stats": {
-    "p5": {
-     "g": 2,
+    "p11": {
+     "g": 1,
+     "a": 0
+    },
+    "p8": {
+     "g": 1,
      "a": 0
     },
     "p4": {
      "g": 1,
      "a": 0
     },
-    "p11": {
+    "p3": {
      "g": 1,
      "a": 0
     }

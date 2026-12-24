@@ -10,6 +10,8 @@ import { nextMatch, sorted, versus, whenText } from "./matches.js";
 import { calc } from "./finance.js";
 import { toast } from "./ui.js";
 import * as foto from "./foto.js";
+import * as panelEquipo from "./panel-equipo.js";
+import { calma } from "./reforma/escena.js";
 
 const sheet = () => document.getElementById("sheet");
 const ANS = [["va", "Voy"], ["duda", "Duda"], ["no", "No voy"]];
@@ -37,7 +39,7 @@ function accountCard(ctx) {
   const todo = L.admin ? L.pendingPays.length + L.pendingMembers.length : 0;
   const alert = L.admin && todo ? `<button type="button" class="cl-alert" data-cl="admin"><b>${todo}</b><span>${[L.pendingPays.length ? L.pendingPays.length + (L.pendingPays.length === 1 ? " pago" : " pagos") + " por revisar" : "", L.pendingMembers.length ? L.pendingMembers.length + (L.pendingMembers.length === 1 ? " jugador" : " jugadores") + " por aprobar" : ""].filter(Boolean).join(" · ")}</span></button>` : "";
   return `<section class="s cl-card"><div class="cl-who"><b>${esc(L.member.display_name)}</b><span>${L.admin ? "Administrador" : "Jugador"}</span></div>${alert}
-    <div class="row-acts">${L.member.player_id ? '<button type="button" class="btn" data-cl="profile">Mi foto y posiciones</button>' : ""}${L.admin ? `<button type="button" class="btn" data-cl="admin">Panel de administrador${todo ? ` <span class="badge">${todo}</span>` : ""}</button>` : ""}<button type="button" class="btn ghost" data-cl="out">Salir</button></div></section>`;
+    <div class="row-acts">${L.member.player_id ? '<button type="button" class="btn" data-cl="profile">Mi foto y posiciones</button>' : ""}${L.member.player_id ? `<a class="btn ghost" href="#/mi-historial/${esc(ctx.clubId)}/${esc(ctx.team.id)}">Mi historial en la liga</a>` : ""}${L.admin ? `<button type="button" class="btn" data-cl="admin">Panel de administrador${todo ? ` <span class="badge">${todo}</span>` : ""}</button>` : ""}<button type="button" class="btn ghost" data-cl="out">Salir</button></div></section>`;
 }
 
 function availCard(ctx) {
@@ -92,19 +94,21 @@ export function mount(root, ctx, view) {
   { const ta = teamadmin.cards(ctx, view); if (ta && view !== "inicio") root.insertAdjacentHTML("afterbegin", ta); }
   if (view === "partidos" && !ctx.live.user) root.insertAdjacentHTML("afterbegin", `<section class="s cl-card"><p class="hint">Entra desde Inicio para calificar los partidos.</p></section>`);
   root.addEventListener("click", (e) => { const t = e.target.closest("[data-cl]"); if (t && !t.closest("#sheet")) act(ctx, t.dataset.cl, t); });
-  ligaCard(root, ctx, view);
+  calma().then(() => root.isConnected && panelEquipo.monta(root, ctx, view)).catch((e) => console.error(e));   // lo oficial de la liga, aparte de lo que el equipo captura; espera a que pase la bandera
+  const listas = Promise.all([ligaCard(root, ctx, view), ctx.live.approved && ["inicio", "plantel"].includes(view) ? import("./miscredenciales.js").then((m) => m.tarjeta(root, ctx, view)).catch((e) => console.error(e)) : null]);
   const L = ctx.live;
   if (view === "inicio" && L.user && !L.member && !L.error) {
     let shown = false; try { shown = sessionStorage.getItem("join:shown") === L.user.id; sessionStorage.setItem("join:shown", L.user.id); } catch (e) { /* nada */ }
     if (!shown) act(ctx, "join");
   }
+  return listas; // para que la bandera arranque con las tarjetas ya puestas
 }
 
 // Quien administra el equipo encuentra aquí lo que hace con la liga: escribir su código o registrar a sus jugadores.
 async function ligaCard(root, ctx, view) {
   if (!ctx.live.admin || !["inicio", "plantel"].includes(view)) return;
   const l = (await api.teamLinks(ctx.clubId, ctx.team.id).catch(() => [])).filter((x) => ["pending", "approved"].includes(x.status)), ok = l.find((x) => x.status === "approved");
-  if ((ok && view === "inicio") || !root.isConnected) return;
+  await calma(); if ((ok && view === "inicio") || !root.isConnected) return;
   const t = ok ? ["Registro en la liga", `Manda los datos de cada jugador a ${ok.league_name || "la liga"}. Cuando ella los apruebe, salen sus credenciales.`, `<button type="button" class="btn" data-cl="regliga">Registrar en la liga</button>`]
     : l.length ? ["Tu liga", "Ya pediste unirte. Falta que la liga te acepte.", ""]
     : ["Tu liga", "¿La liga te dio un código? Escríbelo para unir tu equipo.", `<a class="btn" href="#/cuenta">Escribir el código</a>`];

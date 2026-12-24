@@ -8,6 +8,7 @@
 //   clubs/<club>/teams/<team>.json  -> equipo: plantel con dorsales, finanzas y alineaciones
 
 import { on, init, api } from "./cloud.js";
+import { jornada } from "./reforma/jornadas-muestra.js";
 
 const BASE = new URL("../data/", import.meta.url);
 // Equipos creados en la app: si el archivo no existe, se leen de la base de datos.
@@ -46,7 +47,10 @@ export async function loadClub(clubId) {
 export async function loadTeam(clubId, teamId) {
   if (!(await isFile(clubId))) { const t = await viaDB("dbTeam", clubId, teamId); if (t) return { ...t, db: true }; }
   try {
-    return await getJSON(`clubs/${clubId}/teams/${teamId}.json`);
+    const t = await getJSON(`clubs/${clubId}/teams/${teamId}.json`);
+    // El equipo de muestra juega las mismas jornadas que su torneo de muestra en la liga, con fechas que se mueven con el calendario.
+    if (clubId === "muestra" && teamId === "principal") (t.matches || []).forEach((m) => { const n = +String(m.jornada || "").replace(/\D/g, ""); if (n) m.date = jornada(n); });
+    return t;
   } catch (e) {
     const t = await viaDB("dbTeam", clubId, teamId);
     if (!t) throw e;

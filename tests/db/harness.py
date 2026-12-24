@@ -5,7 +5,8 @@ Uso: python3 tests/db/test_db.py   (requiere PostgreSQL 16 instalado y ejecutars
 import os, subprocess, shutil, time, re
 
 BIN = next((p for p in ["/usr/lib/postgresql/16/bin", "/usr/lib/postgresql/15/bin", "/usr/lib/postgresql/14/bin"] if os.path.isdir(p)), None)
-D, SOCK, PORT = "/var/tmp/pgtest", "/var/tmp", "5433"
+PORT = os.environ.get("PUERTO_PRUEBA", "5433")   # con otro puerto se pueden correr dos archivos a la vez
+D, SOCK = "/var/tmp/pgtest" + ("" if PORT == "5433" else PORT), "/var/tmp"
 HERE = os.path.dirname(os.path.abspath(__file__))
 SCHEMA = os.path.join(HERE, "..", "..", "supabase", "schema.sql")
 UID = {}
