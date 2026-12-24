@@ -24,6 +24,7 @@ import * as fSem from "./funciones/semaforo.js";
 // resultado confirmado
 import * as fConf from "./funciones/confirma.js";
 // no se presenta
+import * as fAus from "./funciones/ausente.js";
 
 const DEMO = CLOUD.url === "demo" || /[?&]demo\b/.test(location.search);
 export const mode = DEMO ? "demo" : CLOUD.url && CLOUD.key ? "supabase" : "off";
@@ -143,6 +144,8 @@ const ERR = {
   "La liga cambió el marcador": "La liga cambió el marcador. Actualiza y revísalo otra vez.", "Primero retira tu protesta": "Tienes una protesta abierta de este partido. Retírala para confirmar.", "Ya tienes una protesta abierta": "Ya tienes una protesta abierta de este partido.", "La liga ya resolvió tu protesta": "La liga ya resolvió tu protesta de este partido.", "Ya pasó el plazo para protestar": "Ya pasó el plazo que puso la liga para protestar.", "Cuéntale a la liga": "Cuéntale a la liga qué pasó.", "todavía no tiene resultado": "Ese partido todavía no tiene resultado.",
   // lo demás
   // no se presenta
+  "Gana el equipo que sí llegó": "En estos casos gana el equipo que sí llegó: revisa el marcador.",
+  "Ese partido no se jugó": "Ese partido no se jugó: un equipo no llegó.",
   // pagos
   "Elige el equipo que pagó": "Elige el equipo que pagó.",
   "Ese cargo ya existe": "Ese cargo ya existe para el equipo.",
@@ -205,6 +208,7 @@ async function supa() {
     // resultado confirmado
     ...fConf.real({ sb, ok }),
     // no se presenta
+    ...fAus.real({ sb, ok }),
     // fin de lo agregado por funciones
     async user() { const { data } = await sb.auth.getSession(); const u = data.session && data.session.user; return u ? { id: u.id, email: u.email } : null; },
     async signUp(email, pw) {
@@ -508,6 +512,8 @@ function demo() {
   const IN = fIns.piezas({ pubPrivacy: (d, l) => pubPrivacy(d, l), today: (d, l) => new Date().toLocaleDateString("en-CA", { timeZone: pubSettings(d, l).tz }) });   // inscripciones abiertas
   // Lo mínimo de una suspensión: lo usan el historial, las reglas y el panel del equipo, aunque no estén puestas las suspensiones por tarjetas.
   const SU = { alDia() {}, sirve: () => true, debe: (d, s) => s.matches ?? null, vigente: (d, s) => s.status === "active" && ["suspension", "expulsion"].includes(s.kind), van: (d, s) => d.lmatches.filter((m) => SU.sirve(d, m) && m.status === "played" && [m.home_id, m.away_id].includes(s.team_id) && String(m.starts_at || "") > s.created_at).length };
+  // no se presenta: ese partido no descuenta, salvo que la liga lo ponga en sus reglas
+  SU.sirve = fAus.piezas.sirve;
   // sancionados
   Object.assign(SU, fSanc.piezas({ uuid, log, tz: (d, l) => pubSettings(d, l).tz, sirve: (d, m) => SU.sirve(d, m) }));   // suspensiones por tarjetas, al día
   // Planes de entrenamiento: mismo espejo que training_check en SQL.
@@ -647,6 +653,7 @@ function demo() {
     // resultado confirmado
     ...fConf.prueba({ db, save, ensure, isAdmin, isLeagueAdmin, log, uuid, lneed }),
     // no se presenta
+    ...fAus.prueba({ db, save, ensure, isLeagueAdmin, isAdmin, log, graba: (...a) => api.recordResult(...a) }),
     // fin de lo agregado por funciones
     async user() { const d = db(); const u = d.users.find((x) => x.id === d.session); return u ? { id: u.id, email: u.email } : null; },
     async signUp(email, pw) {
@@ -992,6 +999,7 @@ function demo() {
         adjust: Object.entries(by).map(([team_id, points]) => ({ team_id, points })),
         sanctioned: SU.publicos(d, t, { full: (x) => x, initials: shortName }[nm]),
         // no se presenta
+        absent: fAus.publicos(ms),
         // lo demás
         scorers: nm !== "off", names: nm, details: dt, preview: !["published", "paused", "finished"].includes(t.status) || !!(t.conf || {}).private };
     },
@@ -1343,12 +1351,14 @@ function demo() {
       ensure(gh <= hg && ga <= ag, "Los goles de los jugadores superan el marcador");
       const was = r.status, before = { status: was, home: r.home_goals, away: r.away_goals, events: d.mevents.filter((e) => e.match_id === id).length };
       d.mevents = d.mevents.filter((e) => e.match_id !== id).concat(events.map((e, i) => ({ id: "me" + Date.now() + i, match_id: id, league_id: l, team_id: e.team, player: PZ.nombre(d, e.player_id, e.player), player_id: PZ.deQuien(d, e.team, e.player_id, e.player), kind: e.kind, n: e.n || 1 })));
+      r.absent_id = fAus.piezas.deEste();
       Object.assign(r, { status: "played", home_goals: hg, away_goals: ag, home_pens: hp, away_pens: ap, notes: String(notes || "").trim().slice(0, 500) || null, updated_at: new Date().toISOString() });
       log(d, l, was === "played" ? "result.correct" : "result.record", { match: id, before, after: { home: hg, away: ag, events: events.length } }); SU.alDia(d, r.tournament_id); save(d);
     },
     async clearResult(l, id) {
       const d = db(); ensure(isLeagueAdmin(d, l, "results")); const r = d.lmatches.find((x) => x.id === id && x.league_id === l && x.status === "played"); ensure(r, "Partido no encontrado");
       ensure(d.tourn.find((x) => x.id === r.tournament_id).status !== "finished", "El torneo ya terminó"); ensure(!nextRoundSet(d, r), "La siguiente ronda ya está armada: bórrala para corregir este resultado");
+      r.absent_id = null;
       log(d, l, "result.clear", { match: id, before: { home: r.home_goals, away: r.away_goals } }); d.mevents = d.mevents.filter((e) => e.match_id !== id); d.mplay = (d.mplay || []).filter((e) => e.match_id !== id);
       Object.assign(r, { status: "scheduled", home_goals: null, away_goals: null, home_pens: null, away_pens: null, updated_at: new Date().toISOString() }); SU.alDia(d, r.tournament_id); save(d);
     },

@@ -21,6 +21,7 @@ export function enCorto(t) {
   // protestas
   if (c.protest_days) o.push(["Protestas", `El equipo tiene ${cuantos(c.protest_days, "día", "días")} para protestar desde que la liga pone el marcador.`]);
   // equipo que no se presenta
+  if (c.noshow_goals) o.push(["Equipo que no se presenta", `Pierde ${c.noshow_goals} - 0.${c.noshow_serve ? " Ese partido también descuenta suspensiones." : ""}`]);
   if (c.show_tb && (t.tiebreakers || []).length) o.push(["Empate en puntos", t.tiebreakers.map((x) => TIEBREAKERS[x]).filter(Boolean).join(", luego ") + "."]);
   return o;
 }
@@ -54,6 +55,8 @@ export function abrir(ctx, t) {
     <!-- protestas -->
     <fieldset><legend>Protestas</legend>${num("protest_days", "Días para protestar un marcador", c.protest_days, "Sin límite")}<p class="hint">Cada equipo confirma o protesta desde su panel. El marcador solo lo cambia la liga.</p></fieldset>
     <!-- equipo que no se presenta -->
+    <fieldset><legend>Equipo que no se presenta</legend>${num("noshow_goals", "Goles para el que sí llegó", c.noshow_goals)}${marca("noshow_serve", "Ese partido también cuenta para cumplir suspensiones", c.noshow_serve)}</fieldset>
+    <!-- costos -->
     <fieldset><legend>Costos</legend><p class="hint">La inscripción se pone en «Editar» el torneo. Aquí van los demás.</p><div id="rg-ks">${(c.costs || []).map(costo).join("")}${costo()}</div>
       <button type="button" class="btn sm ghost" data-qj="costo">+ Otro costo</button>${marca("show_costs", "Enseñar los costos en la página", c.show_costs)}</fieldset>
     <fieldset><legend>En la página</legend>${marca("show_tb", "Enseñar el orden de desempate de la tabla", c.show_tb)}${marca("private", "Torneo solo para sus equipos: no sale en la página", c.private)}</fieldset>
@@ -67,6 +70,7 @@ sheet.wireNs("q", (k) => { if (k === "costo") { const n = document.getElementByI
     // protestas
     if (fd.get("protest_days")) c.protest_days = +fd.get("protest_days");
     // equipo que no se presenta
+    if (fd.get("noshow_goals")) c.noshow_goals = +fd.get("noshow_goals"); if (fd.get("noshow_serve")) c.noshow_serve = true;
     const a = fd.getAll("k_a"); c.costs = fd.getAll("k_c").map((x, i) => ({ c: x.trim(), a: +a[i] })).filter((x) => x.c || x.a);
     await api.setTournamentRules(C.id, T.id, c); sheet.close(); toast("Reglas guardadas"); C.reload();
   });

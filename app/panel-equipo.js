@@ -6,6 +6,7 @@ import * as semaforo from "./semaforo.js";
 // resultado confirmado
 import * as confirma from "./confirma.js";
 // no se presenta
+import * as ausente from "./league/ausente.js";
 
 export async function monta(root, ctx, view) {
   let l = [];   // lo oficial, por torneo; sin él, lo demás no tiene dónde ir
@@ -17,4 +18,5 @@ export async function monta(root, ctx, view) {
   // resultado confirmado
   confirma.monta(root, ctx, l, view);
   // no se presenta
+  ausente.monta(root, ctx, view);
 }

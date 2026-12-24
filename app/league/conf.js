@@ -6,6 +6,7 @@ export const SINO = ["double_yellow", "yellow_reset", "manual_serve", "ko_reseed
 // protestas
 NUM.protest_days = [1, 30];     // días que tiene un equipo para protestar un marcador; vacío, sin límite
 // equipo que no se presenta
+NUM.noshow_goals = [1, 20]; SINO.push("noshow_serve");     // goles para el que sí llegó; y si ese partido también descuenta suspensiones
 const mal = () => { throw new Error("Datos no válidos"); };
 
 export function limpia(c) {
