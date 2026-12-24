@@ -201,8 +201,9 @@ function retrataFondo() {
 let copiaLista = false;
 function estiloCopia() {
   if (copiaLista) return; copiaLista = true;
-  const uno = (sel) => sel.split(",").map((x) => { const t = x.trim(), m = /^(\S*:not\(\.sitio\)\S*)(.*)$/.exec(t); if (!m) return null;
-    const c = m[1] === ":where(body:not(.sitio))" ? ":where(#paso .ps-recta):not(.sitio)" : ":where(#paso .ps-recta)" + m[1].replace(/^body/, ""); return c + m[2]; }).filter(Boolean).join(", ");
+  const partes = (sel) => { const r = []; let d = 0, a = ""; for (const ch of sel) { if (ch === "(") d++; if (ch === ")") d--; if (ch === "," && !d) { r.push(a); a = ""; } else a += ch; } return r.concat(a); };
+  const uno = (sel) => partes(sel).map((x) => { const m = /^(\s*(?:html\S*\s+)?)(\S*:not\(\.sitio\)\S*)(.*)$/.exec(x); if (!m) return null; // html.dia va antes: también envuelve a la copia
+    const c = m[2] === ":where(body:not(.sitio))" ? ":where(#paso .ps-recta):not(.sitio)" : ":where(#paso .ps-recta)" + m[2].replace(/^body/, ""); return m[1] + c + m[3]; }).filter(Boolean).join(", ");
   const de = (reglas) => [...reglas].map((r) => r.selectorText ? ((x) => (x ? `${x}{${r.style.cssText}}` : ""))(uno(r.selectorText)) : r.media && r.cssRules ? ((x) => (x ? `@media ${r.media.mediaText}{${x}}` : ""))(de(r.cssRules)) : "").join("");
   let t = ""; for (const h of document.styleSheets) { try { t += de(h.cssRules); } catch (e) { /* hoja de otro sitio */ } }
   const st = document.createElement("style"); st.id = "ps-copia"; st.textContent = t; document.head.append(st);
