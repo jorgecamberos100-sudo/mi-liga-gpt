@@ -362,7 +362,7 @@ body:not(.sitio) .s > :is(h2, p, .lbl, .hint), .cu > :is(.nota, .tit, .sts), .ap
 /* ---- lo que se abre encima (menú, elegir jugador, formularios) también va sobre la cancha a ras de pasto ---- */
 body { --ventana: linear-gradient(rgba(var(--velo), .5), rgba(var(--velo), .74) 34%, rgba(var(--velo), .82)), var(--pasto) 42% 58% / auto 175% no-repeat var(--barra); }
 .sheet .sp { background: var(--ventana); }
-@media (min-width: 600px) { .sheet .sp { background-size: auto, cover; } } /* en ventanas anchas, el pasto llega a las dos orillas */
+.sheet .sp { background-size: auto, cover; } /* el pasto llega a las dos orillas, también en ventanas cortas o anchas */
 
 /* ---- detalles finos que señaló la revisión de diseño: mismo dibujo, mejor al tacto y a la vista ---- */
 html { -webkit-tap-highlight-color: transparent; accent-color: var(--naranja); }

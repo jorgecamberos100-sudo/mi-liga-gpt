@@ -9,8 +9,21 @@ run "Sin secretos" sh tests/check_secrets.sh
 run "Base de datos" python3 tests/db/test_db.py
 run "Base de datos sin planes" python3 tests/db/test_sin_planes.py
 run "Registro único e historial en la base" python3 tests/db/test_historial.py
+run "Lo agregado por funciones en la base" python3 tests/db/test_funciones.py
 run "Formaciones" node tests/unit/test_forms.mjs
 run "Posiciones y goleo" node tests/unit/test_standings.mjs
+run "Reglas de la liga" node tests/unit/test_conf.mjs
+# sancionados
+run "Suspensión por tarjetas" node tests/unit/test_tarjetas.mjs
+# reglamento
+run "Reglamento escrito" node tests/unit/test_texto.mjs
+# liguilla
+run "Liguilla con ida, vuelta y global" node tests/unit/test_liguilla.mjs
+# inscripciones
+run "Solicitud de inscripción" node tests/unit/test_inscripcion.mjs
+# semáforo
+run "Quién puede jugar" node tests/unit/test_puede.mjs
+# registro
 run "Registro único" node tests/unit/test_personas.mjs
 run "Código de la credencial" node tests/unit/test_qr.mjs
 run "Saldos y CSV" node tests/unit/test_report.mjs
@@ -24,6 +37,6 @@ run "Hora de la liga" node tests/unit/test_hora.mjs
 run "Orden del marcador" node tests/unit/test_marcador.mjs
 run "Abrir sin internet" node tests/unit/test_sinred.mjs
 (sh tests/e2e/serve.sh >/dev/null 2>&1 &) ; sleep 1
-for t in test_links test_regress test_team test_auth_google test_tournaments test_league_admin test_players test_public test_actas test_mobile test_integral test_formats test_reports test_entrenamiento test_franjas test_toque test_detalles test_historial; do run "Navegador: $t" python3 tests/e2e/$t.py; done
+for t in test_links test_regress test_team test_auth_google test_tournaments test_league_admin test_players test_public test_actas test_mobile test_integral test_formats test_reports test_entrenamiento test_franjas test_toque test_detalles test_historial test_funciones test_partido; do run "Navegador: $t" python3 tests/e2e/$t.py; done
 pkill -f "puente.cjs . 8765" 2>/dev/null
 [ $fail = 0 ] && echo "TODO EN VERDE" || echo "HAY FALLAS"; exit $fail

@@ -1186,19 +1186,25 @@ begin
     select * into t from tournaments where id = tid and league_id = l;
     if t.id is null then raise exception 'Torneo no encontrado'; end if;
     sh := match_stage(t, m, (m->>'home')::uuid, (m->>'away')::uuid);
-    insert into league_matches (tournament_id, league_id, round, starts_at, venue, home_id, away_id, status, notes, updated_by, stage, group_label, ko_round, ko_slot)
+    insert into league_matches (tournament_id, league_id, round, starts_at, venue, home_id, away_id, status, notes, updated_by, stage, group_label, ko_round, ko_slot, ko_leg, home_seed, away_seed)
     values (tid, l, nullif(left(trim(coalesce(m->>'round', '')), 20), ''), nullif(m->>'starts_at', '')::timestamptz, nullif(left(trim(coalesce(m->>'venue', '')), 40), ''),
-      (m->>'home')::uuid, (m->>'away')::uuid, st, nullif(left(trim(coalesce(m->>'notes', '')), 500), ''), auth.uid(), sh->>'stage', sh->>'group', (sh->>'ko_round')::int, (sh->>'ko_slot')::int) returning id into mid;
+      (m->>'home')::uuid, (m->>'away')::uuid, st, nullif(left(trim(coalesce(m->>'notes', '')), 500), ''), auth.uid(), sh->>'stage', sh->>'group', (sh->>'ko_round')::int, (sh->>'ko_slot')::int, (sh->>'ko_leg')::int, (sh->>'home_seed')::int, (sh->>'away_seed')::int) returning id into mid;
     perform log_action(l, 'match.create', jsonb_build_object('match', mid));
   else
     select * into cur from league_matches where id = mid and league_id = l for update;
     if cur.id is null then raise exception 'Partido no encontrado'; end if;
     if cur.status = 'played' then raise exception 'Ese partido ya tiene resultado'; end if;
-    -- en grupos y eliminatorias los equipos de un partido no cambian (se cambia fecha, cancha o estado)
+    -- en grupos y eliminatorias los equipos de un partido no cambian (se cambia fecha, cancha o estado). En la liguilla de una liga, solo si el cruce lo armó la app.
+    select * into t from tournaments where id = cur.tournament_id;
     update league_matches set round = nullif(left(trim(coalesce(m->>'round', '')), 20), ''), starts_at = nullif(m->>'starts_at', '')::timestamptz,
       venue = nullif(left(trim(coalesce(m->>'venue', '')), 40), ''), status = st, notes = nullif(left(trim(coalesce(m->>'notes', '')), 500), ''),
-      home_id = case when cur.stage = 'league' then coalesce(nullif(m->>'home', '')::uuid, home_id) else home_id end,
-      away_id = case when cur.stage = 'league' then coalesce(nullif(m->>'away', '')::uuid, away_id) else away_id end, updated_by = auth.uid(), updated_at = now() where id = mid;
+      home_id = case when cur.stage = 'league' or (t.format = 'league' and cur.ko_slot is null) then coalesce(nullif(m->>'home', '')::uuid, home_id) else home_id end,
+      away_id = case when cur.stage = 'league' or (t.format = 'league' and cur.ko_slot is null) then coalesce(nullif(m->>'away', '')::uuid, away_id) else away_id end, updated_by = auth.uid(), updated_at = now() where id = mid;
+    if t.format = 'league' and trim(coalesce(m->>'round', '')) is distinct from coalesce(cur.round, '') then      -- cambió de jornada: puede entrar o salir de la liguilla
+      sh := match_stage(t, jsonb_build_object('round', m->>'round'), cur.home_id, cur.away_id);
+      update league_matches set stage = sh->>'stage', ko_leg = (sh->>'ko_leg')::int, ko_slot = case when (sh->>'ko_round')::int = cur.ko_round then cur.ko_slot end,
+        home_seed = case when sh->>'stage' = 'knockout' then home_seed end, away_seed = case when sh->>'stage' = 'knockout' then away_seed end, ko_round = (sh->>'ko_round')::int where id = mid;
+    end if;
     perform log_action(l, case when cur.starts_at is distinct from nullif(m->>'starts_at', '')::timestamptz or cur.venue is distinct from nullif(m->>'venue', '') then 'match.reschedule' else 'match.update' end,
       jsonb_build_object('match', mid, 'from', jsonb_build_object('starts_at', cur.starts_at, 'venue', cur.venue, 'status', cur.status), 'to', jsonb_build_object('starts_at', m->>'starts_at', 'venue', m->>'venue', 'status', st)));
   end if;
@@ -1216,9 +1222,9 @@ begin
   if t.id is null then raise exception 'Torneo no encontrado'; end if;
   for m in select * from jsonb_array_elements(ms) loop
     sh := match_stage(t, m, (m->>'home')::uuid, (m->>'away')::uuid);
-    insert into league_matches (tournament_id, league_id, round, starts_at, venue, home_id, away_id, updated_by, stage, group_label, ko_round, ko_slot)
+    insert into league_matches (tournament_id, league_id, round, starts_at, venue, home_id, away_id, updated_by, stage, group_label, ko_round, ko_slot, ko_leg, home_seed, away_seed)
     values (tid, l, nullif(left(trim(coalesce(m->>'round', '')), 20), ''), nullif(m->>'starts_at', '')::timestamptz, nullif(left(trim(coalesce(m->>'venue', '')), 40), ''), (m->>'home')::uuid, (m->>'away')::uuid, auth.uid(),
-      sh->>'stage', sh->>'group', (sh->>'ko_round')::int, (sh->>'ko_slot')::int);
+      sh->>'stage', sh->>'group', (sh->>'ko_round')::int, (sh->>'ko_slot')::int, (sh->>'ko_leg')::int, (sh->>'home_seed')::int, (sh->>'away_seed')::int);
     n := n + 1;
   end loop;
   perform log_action(l, 'match.generate', jsonb_build_object('tournament', tid, 'count', n));
@@ -1241,14 +1247,18 @@ end $$;
 drop function if exists public.record_result(text,uuid,int,int,jsonb,text);
 create or replace function public.record_result(l text, mid uuid, hg int, ag int, events jsonb default '[]', note text default null, hp int default null, ap int default null) returns void
 language plpgsql security definer set search_path = public as $$
-declare cur league_matches; e jsonb; k text; tm uuid; gh int := 0; ga int := 0; cnt int; pid uuid;
+declare cur league_matches; e jsonb; k text; tm uuid; gh int := 0; ga int := 0; cnt int; pid uuid; pen text; antes uuid;
 begin
   if not is_league_admin(l, 'results') then raise exception 'Sin permiso'; end if;
   select * into cur from league_matches where id = mid and league_id = l for update;
   if cur.id is null then raise exception 'Partido no encontrado'; end if;
   if (select status from tournaments where id = cur.tournament_id) = 'finished' then raise exception 'El torneo ya terminó'; end if;
   if hg is null or ag is null or hg < 0 or ag < 0 or hg > 99 or ag > 99 then raise exception 'Datos no válidos'; end if;
-  if cur.stage = 'knockout' then
+  if cur.stage = 'knockout' and (select format from tournaments where id = cur.tournament_id) = 'league' then      -- liguilla de una liga: manda el global
+    pen := ko_decide(cur, hg, ag); antes := case when cur.status = 'played' then ko_tie_winner(cur) end;
+    if pen = 'no' then hp := null; ap := null;
+    elsif (pen = 'si' or hp is not null or ap is not null) and (hp is null or ap is null or hp = ap or hp not between 0 and 99 or ap not between 0 and 99) then raise exception 'El global quedó empatado: escribe los penales'; end if;
+  elsif cur.stage = 'knockout' then
     if hg = ag and (hp is null or ap is null or hp = ap or hp not between 0 and 99 or ap not between 0 and 99) then raise exception 'En eliminatoria un empate se define por penales'; end if;
     if hg <> ag then hp := null; ap := null; end if;
     if cur.status = 'played' and exists (select 1 from league_matches where tournament_id = cur.tournament_id and stage = 'knockout' and ko_round = cur.ko_round + 1 and ko_slot = (cur.ko_slot + 1) / 2 and status <> 'canceled') then
@@ -1269,8 +1279,10 @@ begin
     insert into match_events (match_id, league_id, team_id, player, player_id, kind, n) values (mid, l, (e->>'team')::uuid, left(trim(coalesce(case when nullif(e->>'player_id', '') is not null then (select name from league_players where id = pid) end, e->>'player')), 60), pid, e->>'kind', coalesce((e->>'n')::int, 1));
   end loop;
   update league_matches set status = 'played', home_goals = hg, away_goals = ag, home_pens = hp, away_pens = ap, notes = nullif(left(trim(coalesce(note, '')), 500), ''), updated_by = auth.uid(), updated_at = now() where id = mid;
+  if antes is not null and ko_tie_winner(cur) is distinct from antes and ko_later(cur) then raise exception 'La siguiente ronda ya está armada: bórrala para corregir este resultado'; end if;
   perform log_action(l, case when cur.status = 'played' then 'result.correct' else 'result.record' end, jsonb_build_object('match', mid,
     'before', jsonb_build_object('status', cur.status, 'home', cur.home_goals, 'away', cur.away_goals, 'events', cnt), 'after', jsonb_build_object('home', hg, 'away', ag, 'events', jsonb_array_length(coalesce(events, '[]')))));
+  perform sync_suspensions(cur.tournament_id);
 end $$;
 
 create or replace function public.clear_result(l text, mid uuid) returns void
@@ -1281,11 +1293,13 @@ begin
   select * into cur from league_matches where id = mid and league_id = l and status = 'played' for update;
   if cur.id is null then raise exception 'Partido no encontrado'; end if;
   if (select status from tournaments where id = cur.tournament_id) = 'finished' then raise exception 'El torneo ya terminó'; end if;
-  if cur.stage = 'knockout' and exists (select 1 from league_matches where tournament_id = cur.tournament_id and stage = 'knockout' and ko_round = cur.ko_round + 1 and ko_slot = (cur.ko_slot + 1) / 2 and status <> 'canceled') then
+  if cur.stage = 'knockout' and (case when (select format from tournaments where id = cur.tournament_id) = 'league' then ko_later(cur)
+      else exists (select 1 from league_matches where tournament_id = cur.tournament_id and stage = 'knockout' and ko_round = cur.ko_round + 1 and ko_slot = (cur.ko_slot + 1) / 2 and status <> 'canceled') end) then
     raise exception 'La siguiente ronda ya está armada: bórrala para corregir este resultado'; end if;
   delete from match_events where match_id = mid; delete from match_players where match_id = mid;
   update league_matches set status = 'scheduled', home_goals = null, away_goals = null, home_pens = null, away_pens = null, updated_by = auth.uid(), updated_at = now() where id = mid;
   perform log_action(l, 'result.clear', jsonb_build_object('match', mid, 'before', jsonb_build_object('home', cur.home_goals, 'away', cur.away_goals)));
+  perform sync_suspensions(cur.tournament_id);
 end $$;
 
 grant execute on function public.create_tournament(text,jsonb), public.update_tournament(text,uuid,jsonb), public.set_tournament_status(text,uuid,text),
@@ -1473,6 +1487,10 @@ create table if not exists public.league_movements (
 );
 create index if not exists movements_league on public.league_movements (league_id, paid_on desc);
 
+-- De dónde salió una suspensión puesta por tarjetas, y si la cerró la cuenta de partidos (no una persona).
+alter table public.sanctions add column if not exists origin text check (origin is null or origin in ('red','yellow'));
+alter table public.sanctions add column if not exists match_id uuid references public.league_matches(id) on delete set null;
+alter table public.sanctions add column if not exists auto_closed boolean not null default false;
 alter table public.sanctions add column if not exists player_id uuid;             -- a quién, en el padrón (ver «Registro único»)
 create index if not exists sanctions_player on public.sanctions (player_id) where player_id is not null;
 alter table public.sanctions enable row level security; alter table public.disputes enable row level security;
@@ -1515,6 +1533,7 @@ begin
     perform log_action(l, 'sanction.update', jsonb_build_object('sanction', sid, 'before', jsonb_build_object('reason', cur.reason, 'matches', cur.matches, 'points', cur.points, 'amount', cur.amount, 'ends_on', cur.ends_on, 'evidence', cur.evidence),
       'after', jsonb_build_object('reason', s->>'reason', 'matches', s->>'matches', 'points', s->>'points', 'amount', s->>'amount', 'ends_on', s->>'ends_on', 'evidence', s->>'evidence')));
   end if;
+  perform sync_suspensions((select tournament_id from sanctions where id = sid));
   return sid;
 end $$;
 
@@ -1528,7 +1547,7 @@ begin
   if cur.id is null then raise exception 'Sanción no encontrada'; end if;
   if cur.status = 'revoked' then raise exception 'Esa sanción está revocada'; end if;
   if st = 'revoked' and length(trim(coalesce(note, ''))) < 3 then raise exception 'Escribe el motivo'; end if;
-  update sanctions set status = st, updated_at = now() where id = sid;
+  update sanctions set status = st, auto_closed = false, updated_at = now() where id = sid;
   if st = 'revoked' then update league_charges set status = 'void', void_reason = 'Sanción revocada' where sanction_id = sid and status = 'active'; end if;
   perform log_action(l, 'sanction.status', jsonb_build_object('sanction', sid, 'from', cur.status, 'to', st, 'note', left(note, 300)));
 end $$;
@@ -1905,6 +1924,7 @@ begin
     raise exception 'Ese jugador ya está inscrito en este torneo';
   end if;
   if st = 'active' and num is not null and exists (select 1 from player_registrations where team_id = tt.id and number = num and status = 'active') then raise exception 'Ese número ya lo usa otro jugador del equipo'; end if;
+  if v <> 'office' and league_today(l) > (select (conf->>'reg_close')::date from tournaments where id = tt.tournament_id) then raise exception 'Las altas de este torneo ya cerraron'; end if;   -- cierre que puso la liga
   insert into player_registrations (league_id, player_id, tournament_id, team_id, number, status, via, requested_by, decided_by, decided_at, consent)
   values (l, pid, tt.tournament_id, tt.id, num, st, v, auth.uid(), case when st = 'active' then auth.uid() end, case when st = 'active' then now() end, cons) returning id into rid;
   if st = 'active' then update league_players set status = 'active', updated_at = now() where id = pid; end if;
@@ -2219,10 +2239,12 @@ begin
   select * into lg from leagues where id = l;
   if lg.id is null or not (ps->>'enabled')::boolean or not league_feature(l, 'public_page') then return jsonb_build_object('error', 'not_found'); end if;
   return jsonb_build_object('league', jsonb_build_object('id', lg.id, 'name', lg.name, 'brand', jsonb_build_object('color', coalesce(lg.settings->'brand'->>'color', '#c8102e'), 'logo_path', lg.settings->'brand'->>'logo_path')),
+    'signup', signup_public(lg),
     'chat', (ps->>'chat')::boolean, 'page', coalesce(lg.settings->'page', '{}'),
+    'rulebook', lg.settings->'rulebook', 'docs', public_docs(l),
     'privacy', case when coalesce(trim(lg.settings->'privacy'->>'notice'), '') = '' then null else jsonb_build_object('notice', lg.settings->'privacy'->>'notice', 'contact', lg.settings->'privacy'->>'contact') end,
-    'tournaments', coalesce((select jsonb_agg(jsonb_build_object('id', t.id, 'name', t.name, 'season', t.season, 'category', t.category, 'modality', t.modality, 'status', t.status) order by t.created_at desc)
-      from tournaments t where t.league_id = l and t.status in ('published','paused','finished')), '[]'));
+    'tournaments', coalesce((select jsonb_agg(jsonb_build_object('id', t.id, 'name', t.name, 'season', t.season, 'category', t.category, 'modality', t.modality, 'status', t.status, 'rules', tournament_has_rules(t)) order by t.created_at desc)
+      from tournaments t where t.league_id = l and tournament_public(t)), '[]'));
 end $$;
 
 create or replace function public.public_tournament(l text, tid uuid) returns jsonb
@@ -2231,21 +2253,25 @@ declare ps jsonb; t tournaments; nm text; dt boolean;
 begin
   if not rate_ok('public-ip', client_key(), 600, 600) then return jsonb_build_object('error', 'rate'); end if;
   ps := public_settings(l);
-  select * into t from tournaments where id = tid and league_id = l and status in ('published','paused','finished');
+  select * into t from tournaments where id = tid and league_id = l;
+  if not tournament_public(t) and not is_league_admin(l) then t := null; end if;      -- la liga sí puede ver cómo queda antes de publicarlo
   if t.id is null or not (ps->>'enabled')::boolean or not league_feature(l, 'public_page') then return jsonb_build_object('error', 'not_found'); end if;
   nm := ps->>'names'; dt := (ps->>'details')::boolean;
   return jsonb_build_object(
-    'tournament', jsonb_build_object('id', t.id, 'name', t.name, 'season', t.season, 'category', t.category, 'modality', t.modality, 'status', t.status, 'pts_win', t.pts_win, 'pts_draw', t.pts_draw, 'pts_loss', t.pts_loss, 'tiebreakers', t.tiebreakers, 'format', t.format, 'groups', t.groups, 'advance', t.advance),
+    'tournament', jsonb_build_object('id', t.id, 'name', t.name, 'season', t.season, 'category', t.category, 'modality', t.modality, 'status', t.status, 'pts_win', t.pts_win, 'pts_draw', t.pts_draw, 'pts_loss', t.pts_loss, 'tiebreakers', t.tiebreakers, 'format', t.format, 'groups', t.groups, 'advance', t.advance, 'conf', public_conf(t), 'rules', t.rules),
     'teams', coalesce((select jsonb_agg(jsonb_build_object('id', x.id, 'name', x.name, 'status', x.status, 'group_label', x.group_label) order by x.name) from tournament_teams x where x.tournament_id = tid), '[]'),
     'matches', coalesce((select jsonb_agg(jsonb_build_object('id', m.id, 'round', m.round, 'starts_at', case when dt then to_jsonb(m.starts_at) else to_jsonb(to_char((m.starts_at at time zone (ps->>'tz'))::date, 'YYYY-MM-DD')) end, 'venue', case when dt then m.venue end,
         'home_id', m.home_id, 'away_id', m.away_id, 'status', m.status, 'home_goals', m.home_goals, 'away_goals', m.away_goals,
-        'stage', m.stage, 'group_label', m.group_label, 'ko_round', m.ko_round, 'ko_slot', m.ko_slot, 'home_pens', m.home_pens, 'away_pens', m.away_pens) order by m.starts_at nulls last, m.round)
+        'stage', m.stage, 'group_label', m.group_label, 'ko_round', m.ko_round, 'ko_slot', m.ko_slot, 'ko_leg', m.ko_leg, 'home_seed', m.home_seed, 'away_seed', m.away_seed, 'home_pens', m.home_pens, 'away_pens', m.away_pens) order by m.starts_at nulls last, m.round)
       from league_matches m where m.tournament_id = tid), '[]'),
     'events', coalesce((select jsonb_agg(jsonb_build_object('match_id', e.match_id, 'team_id', e.team_id, 'kind', e.kind, 'n', e.n, 'pk', case when nm <> 'off' and e.kind = 'goal' then left(md5(e.player_id::text), 10) end,
         'player', case when e.kind = 'goal' and nm = 'full' then e.player when e.kind = 'goal' and nm = 'initials' then short_name(e.player) else '' end))
       from match_events e join league_matches m on m.id = e.match_id where m.tournament_id = tid and e.kind in ('goal','yellow','red')), '[]'),
     'adjust', coalesce((select jsonb_agg(jsonb_build_object('team_id', team_id, 'points', pts)) from (select team_id, sum(points)::int as pts from sanctions where tournament_id = tid and kind = 'puntos' and status <> 'revoked' group by team_id) s), '[]'),
-    'scorers', nm <> 'off', 'names', nm, 'details', dt);
+    'sanctioned', case when nm = 'off' or coalesce((t.conf->>'hide_sanctions')::boolean, false) then '[]' else public_sanctions(tid, nm) end,
+    -- no se presenta
+    'absent', coalesce((select jsonb_object_agg(m.id, m.absent_id) from league_matches m where m.tournament_id = tid and m.absent_id is not null), '{}'),
+    'scorers', nm <> 'off', 'names', nm, 'details', dt, 'preview', not tournament_public(t));
 end $$;
 grant execute on function public.set_public_page(text,jsonb), public.public_page_state(text) to authenticated;
 grant execute on function public.public_league(text), public.public_tournament(text,uuid) to anon, authenticated;
@@ -2912,8 +2938,21 @@ end $$;
 create or replace function public.league_today(l text) returns date language sql stable security definer set search_path = public as $$
   select (now() at time zone coalesce((select settings->'public'->>'tz' from leagues where id = l), 'America/Tijuana'))::date $$;
 -- Suspensión o expulsión vigente. done = partidos que su equipo ya jugó desde entonces (la liga la cierra; no se levanta sola).
+-- El equipo que no llegó, si el partido no se jugó por eso (parte 8).
+alter table public.tournaments add column if not exists conf jsonb not null default '{}';
+alter table public.league_matches add column if not exists absent_id uuid references public.tournament_teams(id) on delete set null;
+-- Partidos que su equipo ya jugó sin él desde la falta, o desde el día que dijo la liga. Va antes de quien la usa. Igual que cumplidos en app/league/tarjetas.js.
+create or replace function public.sanction_served(s sanctions) returns int language sql stable security definer set search_path = public as $$
+  select count(*)::int from league_matches m left join league_matches f on f.id = s.match_id
+  where m.tournament_id = s.tournament_id and s.team_id in (m.home_id, m.away_id) and m.status = 'played'
+    and case when f.id is not null then m.id <> f.id and coalesce(m.starts_at, m.updated_at) > coalesce(f.starts_at, f.updated_at)
+             when s.starts_on is not null then (coalesce(m.starts_at, m.updated_at) at time zone coalesce((select settings->'public'->>'tz' from leagues where id = s.league_id), 'America/Tijuana'))::date >= s.starts_on
+             else coalesce(m.starts_at, m.updated_at) > s.created_at end
+    and (m.absent_id is null or coalesce((select (conf->>'noshow_serve')::boolean from tournaments where id = m.tournament_id), false))      -- si no se jugó, solo descuenta cuando la liga así lo puso
+    and not (s.player_id is not null and exists (select 1 from match_players p where p.match_id = m.id and p.player_id = s.player_id)) $$;
+revoke all on function public.sanction_served(sanctions) from public, anon, authenticated;
 create or replace function public.player_suspension(l text, pid uuid) returns jsonb language sql stable security definer set search_path = public as $$
-  select jsonb_build_object('id', s.id, 'kind', s.kind, 'matches', s.matches, 'ends_on', s.ends_on, 'done', (select count(*) from league_matches m where s.team_id in (m.home_id, m.away_id) and m.status = 'played' and m.starts_at > s.created_at))
+  select jsonb_build_object('id', s.id, 'kind', s.kind, 'matches', s.matches, 'ends_on', s.ends_on, 'done', sanction_served(s))
   from sanctions s where s.league_id = l and s.player_id = pid and s.status = 'active' and s.kind in ('suspension','expulsion') and (s.ends_on is null or s.ends_on >= league_today(l)) and (s.starts_on is null or s.starts_on <= league_today(l))
   order by (s.kind = 'expulsion') desc, s.ends_on desc nulls first, s.created_at desc limit 1 $$;
 revoke all on function public.roster_pick(uuid,text), public.event_player(uuid,text,text), public.league_today(text), public.player_suspension(text,uuid) from public, anon, authenticated;
@@ -2962,6 +3001,7 @@ begin
   insert into match_players (match_id, player_id, team_id, league_id) select distinct mid, pr.player_id, ttid, l from player_registrations pr where pr.team_id = ttid and pr.status in ('active','removed') and pr.player_id in (select x::uuid from jsonb_array_elements_text(ids) x);
   get diagnostics n = row_count; if n <> want then raise exception 'Ese jugador no es de ese equipo'; end if;
   perform log_action(l, 'match.players', jsonb_build_object('match', mid, 'team', ttid, 'before', was, 'after', n));
+  perform sync_suspensions(m.tournament_id);
   return n;
 end $$;
 
@@ -3011,6 +3051,7 @@ begin
       'to', case when rg.st = 'removed' then nullif(rg.t, 'infinity') end, 'note', case when p_all then rg.note end, 'open', tn.status <> 'finished',
       'pj', (select count(distinct match_id) from pj where pj.team_id = tt.id),
       'sin_lista', (select count(*) from league_matches m where m.status = 'played' and tt.id in (m.home_id, m.away_id) and rg.team_id is not null and (m.starts_at is null or (m.starts_at >= rg.f - interval '1 day' and m.starts_at <= rg.t))
+          and m.absent_id is null
           and not exists (select 1 from match_players w where w.match_id = m.id and w.team_id = tt.id) and not exists (select 1 from pj where pj.match_id = m.id)),
       'goals', (select coalesce(sum(n), 0) from ev where ev.team_id = tt.id and kind = 'goal'), 'own', (select coalesce(sum(n), 0) from ev where ev.team_id = tt.id and kind = 'own_goal'),
       'yellow', (select coalesce(sum(n), 0) from ev where ev.team_id = tt.id and kind = 'yellow'), 'red', (select coalesce(sum(n), 0) from ev where ev.team_id = tt.id and kind = 'red')) order by tn.created_at desc, rg.f desc nulls last), '[]') into rw
@@ -3049,7 +3090,7 @@ end $$;
 -- El código de la credencial no dice nada por sí solo: la foto, el nombre y si puede jugar salen de aquí, y solo para la liga y sus árbitros (permiso «gate»).
 create or replace function public.check_card(p_token text) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare r player_registrations; pl league_players; tt tournament_teams; tn tournaments; s jsonb; why jsonb := '[]'; ok text := 'yes'; tk text := lower(regexp_replace(left(coalesce(p_token, ''), 60), '[^A-Za-z0-9]', '', 'g'));
+declare r player_registrations; pl league_players; tt tournament_teams; tn tournaments; tk text := lower(regexp_replace(left(coalesce(p_token, ''), 60), '[^A-Za-z0-9]', '', 'g'));
 begin
   if auth.uid() is null then return jsonb_build_object('error', 'login'); end if;
   if not rate_ok('gate', auth.uid()::text, 200, 600) then return jsonb_build_object('error', 'rate'); end if;
@@ -3057,19 +3098,10 @@ begin
   if r.id is null then return jsonb_build_object('error', case when exists (select 1 from league_admins where user_id = auth.uid() and status = 'active' and (role = 'owner' or perms && array['*','gate','registration'])) then 'invalid' else 'perm' end); end if;
   if not (is_league_admin(r.league_id, 'gate') or is_league_admin(r.league_id, 'registration')) then return jsonb_build_object('error', 'perm'); end if;
   select * into pl from league_players where id = r.player_id; select * into tt from tournament_teams where id = r.team_id; select * into tn from tournaments where id = r.tournament_id;
-  s := player_suspension(r.league_id, pl.id);
-  if r.status in ('removed','rejected') then ok := 'no'; why := why || '["baja"]'::jsonb; elsif r.status = 'pending' then ok := 'no'; why := why || '["pendiente"]'::jsonb; end if;
-  if s is not null then ok := 'no'; why := why || '["suspendido"]'::jsonb; end if;
-  if tt.status <> 'active' then ok := 'no'; why := why || '["retirado"]'::jsonb; end if;
-  if tn.status = 'finished' then ok := 'no'; why := why || '["terminado"]'::jsonb; end if;
-  if pl.photo_path is null then if ok = 'yes' then ok := 'check'; end if; why := why || '["sin_foto"]'::jsonb; end if;
-  -- Una suspensión escrita con su nombre que nadie ha unido a un registro: mejor avisar.
-  if s is null and exists (select 1 from sanctions x where x.league_id = r.league_id and x.player_id is null and x.status = 'active' and x.kind in ('suspension','expulsion') and (x.ends_on is null or x.ends_on >= league_today(r.league_id)) and norm_name(x.player) = pl.norm and (x.team_id is null or x.team_id = r.team_id)) then
-    if ok = 'yes' then ok := 'check'; end if; why := why || '["por_unir"]'::jsonb; end if;
   insert into gate_looks (user_id, player_id, league_id) values (auth.uid(), pl.id, r.league_id);
   if random() < 0.02 then delete from gate_looks where at < now() - interval '90 days'; end if;
   return jsonb_build_object('league_id', r.league_id, 'league', (select name from leagues where id = r.league_id), 'name', pl.name, 'photo_path', pl.photo_path, 'number', r.number, 'team', tt.name, 'tournament', tn.name, 'season', tn.season,
-    'can', ok, 'why', why, 'susp', s, 'checked', pl.id_checked_at is not null);
+    'checked', pl.id_checked_at is not null) || player_status(r, next_match(r.team_id));
 end $$;
 -- Credencial perdida o copiada: el código cambia y el anterior deja de servir.
 create or replace function public.renew_card(l text, rid uuid) returns void
@@ -3091,7 +3123,8 @@ language plpgsql security definer set search_path = public as $$
 declare o jsonb := '{}'; t text; x jsonb;
 begin
   if not exists (select 1 from league_admins where league_id = l and user_id = auth.uid() and role = 'owner' and status = 'active') then raise exception 'Sin permiso'; end if;
-  foreach t in array array['league_teams','tournaments','tournament_teams','league_matches','league_players','player_registrations','match_events','match_players','sanctions','disputes','league_charges','league_movements','player_distinct','player_merges','roster_links','player_training_profiles','player_training_plans','acta_uploads'] loop
+  foreach t in array array['league_teams','tournaments','tournament_teams','league_matches','league_players','player_registrations','match_events','match_players','sanctions','disputes','league_charges','league_movements','player_distinct','player_merges','roster_links','player_training_profiles','player_training_plans','acta_uploads','league_docs','team_requests','result_checks'] loop
+    continue when to_regclass('public.' || t) is null;
     execute format('select coalesce(jsonb_agg(to_jsonb(r)), ''[]'') from public.%I r where league_id = $1', t) into x using l; o := o || jsonb_build_object(t, x);
   end loop;
   update leagues set settings = jsonb_set(settings, '{backup_at}', to_jsonb(now())) where id = l;
@@ -3108,7 +3141,8 @@ begin
   insert into leagues select (jsonb_populate_record(null::leagues, d->'league' || jsonb_build_object('owner', p_owner))).* on conflict (id) do nothing;
   insert into league_admins (league_id, user_id, role, perms, status) values (l, p_owner, 'owner', array['*'], 'active') on conflict (league_id, user_id) do nothing;
   alter table league_matches disable trigger lm_guard;                          -- los torneos terminados también regresan
-  foreach t in array array['league_teams','tournaments','tournament_teams','league_matches','league_players','player_registrations','match_events','match_players','sanctions','disputes','league_charges','league_movements','player_distinct','player_merges','roster_links','player_training_profiles','player_training_plans','acta_uploads'] loop
+  foreach t in array array['league_teams','tournaments','tournament_teams','league_matches','league_players','player_registrations','match_events','match_players','sanctions','disputes','league_charges','league_movements','player_distinct','player_merges','roster_links','player_training_profiles','player_training_plans','acta_uploads','league_docs','team_requests','result_checks'] loop
+    continue when to_regclass('public.' || t) is null;
     n := 0;
     for r in select x from jsonb_array_elements(coalesce(d->'tables'->t, '[]')) x order by (x->>'merged_into') is not null, x->>'created_at' loop
       if r->>'league_id' is distinct from l then raise exception 'Datos no válidos'; end if;
@@ -3167,6 +3201,7 @@ grant execute on function public.set_finance_public(text,text,boolean) to authen
 alter table public.tournaments add column if not exists format text not null default 'league';
 alter table public.tournaments add column if not exists groups smallint not null default 0;
 alter table public.tournaments add column if not exists advance smallint not null default 2;
+alter table public.tournaments add column if not exists conf jsonb not null default '{}';          -- reglas que ajusta la liga (ver «Lo agregado por funciones»)
 alter table public.tournament_teams add column if not exists group_label text;
 alter table public.league_matches add column if not exists stage text not null default 'league';
 alter table public.league_matches add column if not exists group_label text;
@@ -3201,6 +3236,9 @@ language plpgsql security definer set search_path = public as $$
 declare st text := coalesce(nullif(m->>'stage', ''), case t.format when 'league' then 'league' when 'knockout' then 'knockout' else 'group' end);
         r int := nullif(m->>'ko_round', '')::int; sl int := nullif(m->>'ko_slot', '')::int; hg text; ag text; w1 uuid; w2 uuid;
 begin
+  if t.format = 'league' and st <> 'group' then      -- la jornada dice si es de liguilla: ese partido no cuenta para la tabla
+    if ko_phase(m->>'round') is not null then return ko_shape(m); elsif st <> 'league' then raise exception 'Datos no válidos'; end if;
+  end if;
   if st = 'league' then
     if t.format <> 'league' then raise exception 'Datos no válidos'; end if;
     return jsonb_build_object('stage', 'league');
@@ -3245,6 +3283,558 @@ end $$;
 grant execute on function public.set_team_group(text,uuid,text) to authenticated;
 
 -- =====================================================================================================
+-- Lo agregado por funciones (app/funciones). Cada parte se puede quitar sola.
+-- =====================================================================================================
+-- ---- Reglas que ajusta la liga en cada torneo ----
+-- Ninguna viene puesta: lo que no está en conf no se aplica y no sale en la página. Mismas reglas de validez que app/league/conf.js.
+create or replace function public.clean_conf(c jsonb) returns jsonb
+language plpgsql immutable set search_path = public as $$
+declare o jsonb := '{}'; k text; v text; x jsonb; ks jsonb := '[]'; n int;
+begin
+  if c is null or jsonb_typeof(c) <> 'object' or length(c::text) > 4000 then raise exception 'Datos no válidos'; end if;
+  foreach k in array array['yellow_every','yellow_games','red_games','min_games','ko_teams','ko_legs','ko_final_legs'] loop
+    v := nullif(c->>k, ''); continue when v is null;
+    if v !~ '^[0-9]{1,3}$' then raise exception 'Datos no válidos'; end if; n := v::int;
+    if n < 1 or n > (case when k = 'min_games' then 60 else 20 end) or (k = 'ko_teams' and n not in (2,4,8,16)) or (k in ('ko_legs','ko_final_legs') and n not in (1,2)) then raise exception 'Datos no válidos'; end if;
+    o := o || jsonb_build_object(k, n);
+  end loop;
+  foreach k in array array['double_yellow','yellow_reset','manual_serve','ko_reseed','show_tb','show_costs','hide_sanctions','private'] loop
+    continue when coalesce(c->k, 'null') = 'null';
+    if jsonb_typeof(c->k) <> 'boolean' then raise exception 'Datos no válidos'; end if;
+    if (c->>k)::boolean then o := o || jsonb_build_object(k, true); end if;
+  end loop;
+  if nullif(c->>'ko_tie', '') is not null then if c->>'ko_tie' not in ('pens','seed') then raise exception 'Datos no válidos'; end if; o := o || jsonb_build_object('ko_tie', c->>'ko_tie'); end if;
+  if nullif(c->>'reg_close', '') is not null then
+    begin o := o || jsonb_build_object('reg_close', to_char((c->>'reg_close')::date, 'YYYY-MM-DD')); exception when others then raise exception 'Datos no válidos'; end;
+  end if;
+  if coalesce(c->'costs', 'null') <> 'null' then
+    if jsonb_typeof(c->'costs') <> 'array' or jsonb_array_length(c->'costs') > 8 then raise exception 'Datos no válidos'; end if;
+    for x in select value from jsonb_array_elements(c->'costs') loop
+      if jsonb_typeof(x) <> 'object' or length(trim(coalesce(x->>'c', ''))) not between 2 and 60 or x->>'c' ~ '[<>]' or jsonb_typeof(x->'a') is distinct from 'number' or (x->>'a')::numeric <= 0 or (x->>'a')::numeric > 100000 then raise exception 'Datos no válidos'; end if;
+      ks := ks || jsonb_build_array(jsonb_build_object('c', trim(x->>'c'), 'a', round((x->>'a')::numeric, 2)));
+    end loop;
+    if jsonb_array_length(ks) > 0 then o := o || jsonb_build_object('costs', ks); end if;
+  end if;
+  -- 7. protestas
+  v := nullif(c->>'protest_days', ''); if v is not null then if v !~ '^[0-9]{1,2}$' or v::int not between 1 and 30 then raise exception 'Datos no válidos'; end if; o := o || jsonb_build_object('protest_days', v::int); end if;
+  -- 8. equipo que no se presenta
+  v := nullif(c->>'noshow_goals', ''); if v is not null then if v !~ '^[0-9]{1,2}$' or v::int not between 1 and 20 then raise exception 'Datos no válidos'; end if; o := o || jsonb_build_object('noshow_goals', v::int); end if;
+  if coalesce(c->'noshow_serve', 'null') <> 'null' then if jsonb_typeof(c->'noshow_serve') <> 'boolean' then raise exception 'Datos no válidos'; end if; if (c->>'noshow_serve')::boolean then o := o || '{"noshow_serve":true}'; end if; end if;
+  if (o ? 'yellow_every') <> (o ? 'yellow_games') then raise exception 'Faltan datos de las amarillas'; end if;
+  return o;
+end $$;
+-- Lo que puede ver cualquiera: sin lo que es del panel, y los costos solo si la liga quiso enseñarlos.
+create or replace function public.public_conf(t tournaments) returns jsonb
+language sql immutable set search_path = public as $$
+  select (t.conf - array['manual_serve','hide_sanctions','private','show_costs','costs']) || case when coalesce((t.conf->>'show_costs')::boolean, false) and (coalesce(t.fee, 0) > 0 or t.conf ? 'costs') then jsonb_build_object('costs',
+    (case when coalesce(t.fee, 0) > 0 then jsonb_build_array(jsonb_strip_nulls(jsonb_build_object('c', 'Inscripción', 'a', t.fee, 'n', t.fee_note))) else '[]' end) || coalesce(t.conf->'costs', '[]')) else '{}' end $$;
+create or replace function public.set_tournament_rules(l text, tid uuid, c jsonb) returns void
+language plpgsql security definer set search_path = public as $$
+declare cur tournaments; n jsonb;
+begin
+  if not is_league_admin(l, 'tournaments') then raise exception 'Sin permiso'; end if;
+  select * into cur from tournaments where id = tid and league_id = l for update;
+  if cur.id is null then raise exception 'Torneo no encontrado'; end if;
+  if cur.status = 'finished' then raise exception 'El torneo ya terminó'; end if;
+  n := clean_conf(c);
+  update tournaments set conf = n, updated_at = now() where id = tid;
+  perform log_action(l, 'tournament.rules', jsonb_build_object('tournament', tid, 'before', cur.conf, 'after', n));
+  perform sync_suspensions(tid);
+end $$;
+revoke all on function public.clean_conf(jsonb), public.public_conf(tournaments) from public, anon, authenticated;
+grant execute on function public.set_tournament_rules(text,uuid,jsonb) to authenticated;
+-- Un torneo privado solo lo ven sus equipos y la liga.
+create or replace function public.tournament_public(t tournaments) returns boolean
+language sql immutable as $$ select t.status in ('published','paused','finished') and not coalesce((t.conf->>'private')::boolean, false) $$;
+revoke all on function public.tournament_public(tournaments) from public, anon, authenticated;
+
+-- ---- 1. Sancionados ----
+-- Qué tarjetas suspenden, según las reglas del torneo (igual que disparos en app/league/tarjetas.js).
+create or replace function public.card_triggers(tid uuid) returns table (match_id uuid, team_id uuid, player_id uuid, player text, origin text, games int, total int)
+language sql stable security definer set search_path = public as $$
+  with c as (select (conf->>'yellow_every')::int as ye, (conf->>'yellow_games')::int as yg, (conf->>'red_games')::int as rg, coalesce((conf->>'double_yellow')::boolean, false) as dy, coalesce((conf->>'yellow_reset')::boolean, false) as yr from tournaments where id = tid),
+  ev as (select e.match_id, e.team_id, e.player_id, min(e.player) as player, coalesce(e.player_id::text, e.team_id::text || '|' || norm_name(e.player)) as k, coalesce(m.starts_at, m.updated_at) as at, m.stage,
+      coalesce(sum(e.n) filter (where e.kind = 'yellow'), 0)::int as y, coalesce(sum(e.n) filter (where e.kind = 'red'), 0)::int as r
+    from match_events e join league_matches m on m.id = e.match_id where m.tournament_id = tid and m.status = 'played' and e.kind in ('yellow','red') group by 1, 2, 3, 5, 6, 7),
+  s as (select ev.*, c.*, (dy and y >= 2) as doble, case when dy and y >= 2 then 0 else y end as suma from ev, c),
+  a as (select s.*, sum(suma) over (partition by k, (yr and stage = 'knockout') order by at, match_id)::int as tot from s)
+  select match_id, team_id, player_id, player, 'red', rg, 0 from a where rg is not null and (r > 0 or doble)
+  union all select match_id, team_id, player_id, player, 'yellow', (tot / ye - (tot - suma) / ye) * yg, tot from a where ye is not null and yg is not null and tot / ye > (tot - suma) / ye $$;
+-- Pone al día las suspensiones de un torneo: agrega las que tocan por tarjetas, quita las que ya no tienen tarjeta y cierra las cumplidas.
+-- Lo que una persona decidió a mano (revocar, dar por cumplida o cambiar los partidos) se respeta.
+create or replace function public.sync_suspensions(tid uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare t tournaments; x record; s sanctions; ya boolean;
+begin
+  select * into t from tournaments where id = tid for update;
+  if t.id is null or t.status = 'finished' then return; end if;
+  for s in select * from sanctions where tournament_id = tid and origin is not null loop
+    ya := exists (select 1 from card_triggers(tid) d where d.origin = s.origin and d.match_id = s.match_id and d.team_id = s.team_id and (d.player_id = s.player_id or norm_name(d.player) = norm_name(s.player)));
+    if not ya and s.status = 'active' then update sanctions set status = 'revoked', auto_closed = true, updated_at = now() where id = s.id;
+      perform log_action(t.league_id, 'sanction.status', jsonb_build_object('sanction', s.id, 'from', 'active', 'to', 'revoked', 'note', 'Ya no tiene esas tarjetas'));
+    elsif ya and s.status = 'revoked' and s.auto_closed then update sanctions set status = 'active', auto_closed = false, updated_at = now() where id = s.id; end if;
+  end loop;
+  for x in select d.*, m.round from card_triggers(tid) d join league_matches m on m.id = d.match_id
+      where not exists (select 1 from sanctions z where z.tournament_id = tid and z.origin = d.origin and z.match_id = d.match_id and z.team_id = d.team_id and (z.player_id = d.player_id or norm_name(z.player) = norm_name(d.player))) loop
+    insert into sanctions (league_id, tournament_id, team_id, player_id, player, kind, reason, matches, origin, match_id, created_by) values (t.league_id, tid, x.team_id, x.player_id, x.player, 'suspension',
+      case when x.origin = 'red' then 'Tarjeta roja' else 'Acumuló ' || x.total || case when x.total = 1 then ' amarilla' else ' amarillas' end end || coalesce(', ' || x.round, ''), least(99, x.games), x.origin, x.match_id, auth.uid()) returning * into s;
+    if sanction_served(s) >= s.matches then delete from sanctions where id = s.id;                 -- ya la habría cumplido: no se llena la lista de historia vieja
+    else perform log_action(t.league_id, 'sanction.auto', jsonb_build_object('sanction', s.id, 'player', s.player, 'reason', s.reason)); end if;
+  end loop;
+  if coalesce((t.conf->>'manual_serve')::boolean, false) then return; end if;
+  for s in select * from sanctions where tournament_id = tid and matches is not null and kind in ('suspension','expulsion') and (status = 'active' or (status = 'served' and auto_closed)) loop
+    ya := sanction_served(s) >= s.matches;
+    if s.status = 'active' and ya then update sanctions set status = 'served', auto_closed = true, updated_at = now() where id = s.id;
+      perform log_action(t.league_id, 'sanction.status', jsonb_build_object('sanction', s.id, 'from', 'active', 'to', 'served', 'note', 'Cumplió sus partidos'));
+    elsif s.status = 'served' and not ya then update sanctions set status = 'active', auto_closed = false, updated_at = now() where id = s.id; end if;
+  end loop;
+end $$;
+-- Lo público de los suspendidos: nombre, equipo y lo que falta. Nunca el motivo, la evidencia ni notas. nm: 'full' o 'initials'.
+create or replace function public.public_sanctions(tid uuid, nm text) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_agg(jsonb_build_object('player', case when nm = 'full' then s.player else nullif(short_name(s.player), '') end, 'team_id', s.team_id, 'until', s.ends_on, 'out', s.kind = 'expulsion',
+      'left', case when s.matches is null then null when coalesce((t.conf->>'manual_serve')::boolean, false) then s.matches else greatest(0, s.matches - sanction_served(s)) end) order by tt.name, s.player), '[]')
+  from sanctions s join tournaments t on t.id = s.tournament_id left join tournament_teams tt on tt.id = s.team_id
+  where s.tournament_id = tid and s.status = 'active' and s.kind in ('suspension','expulsion') and (s.ends_on is null or s.ends_on >= league_today(s.league_id)) $$;
+-- Partidos cumplidos de cada suspensión, para el panel.
+create or replace function public.sanctions_served(l text) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not is_league_admin(l, 'sanctions') then raise exception 'Sin permiso'; end if;
+  return coalesce((select jsonb_object_agg(s.id, sanction_served(s)) from sanctions s where s.league_id = l and s.matches is not null and s.kind in ('suspension','expulsion')), '{}');
+end $$;
+revoke all on function public.card_triggers(uuid), public.sync_suspensions(uuid), public.public_sanctions(uuid,text) from public, anon, authenticated;
+grant execute on function public.sanctions_served(text) to authenticated;
+
+-- ---- 2. Reglamento y documentos ----
+-- El texto vive en settings->'rulebook' y los archivos en un almacén público: es lo que la liga decide enseñar a todos.
+create table if not exists public.league_docs (
+  id uuid primary key default gen_random_uuid(),
+  league_id text not null references public.leagues(id) on delete cascade,
+  tournament_id uuid references public.tournaments(id) on delete cascade,
+  title text not null check (length(title) between 2 and 80 and title !~ '[<>]'),
+  path text not null unique check (path like league_id || '/%' and length(path) <= 200),
+  mime text not null check (mime in ('application/pdf','image/jpeg','image/png','image/webp')),
+  size int not null check (size between 1 and 10485760),
+  created_by uuid references auth.users(id) on delete set null,
+  created_at timestamptz not null default now());
+create index if not exists ldocs_liga on public.league_docs(league_id, created_at);
+alter table public.league_docs enable row level security;                     -- sin políticas: todo pasa por las funciones de abajo
+revoke all on public.league_docs from anon, authenticated;
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types) values ('league-docs', 'league-docs', true, 10485760, array['application/pdf','image/jpeg','image/png','image/webp']) on conflict (id) do nothing;
+create or replace function public.league_doc_can_write(p text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce(p, '') ~ '^[a-z0-9-]{1,45}/[0-9a-f-]{36}[.](pdf|jpg|png|webp)$' and is_league_admin(split_part(p, '/', 1), 'settings') and league_feature(split_part(p, '/', 1), 'public_page') $$;
+revoke all on function public.league_doc_can_write(text) from public, anon;
+grant execute on function public.league_doc_can_write(text) to authenticated;
+drop policy if exists ldocs_write on storage.objects;
+create policy ldocs_write on storage.objects for insert with check (bucket_id = 'league-docs' and league_doc_can_write(name));
+drop policy if exists ldocs_read on storage.objects;                          -- abrir uno es público por su dirección; hacer la lista, solo la liga
+create policy ldocs_read on storage.objects for select using (bucket_id = 'league-docs' and league_doc_can_write(name));
+drop policy if exists ldocs_delete on storage.objects;
+create policy ldocs_delete on storage.objects for delete using (bucket_id = 'league-docs' and league_doc_can_write(name));
+create or replace function public.doc_json(x league_docs) returns jsonb language sql immutable as $$
+  select jsonb_build_object('id', x.id, 'title', x.title, 'path', x.path, 'mime', x.mime, 'size', x.size, 'tournament_id', x.tournament_id, 'created_at', x.created_at) $$;
+create or replace function public.public_docs(l text) returns jsonb language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_agg(doc_json(x) order by x.created_at), '[]') from league_docs x left join tournaments t on t.id = x.tournament_id where x.league_id = l and (x.tournament_id is null or tournament_public(t)) $$;
+create or replace function public.tournament_has_rules(t tournaments) returns boolean language sql stable security definer set search_path = public as $$
+  select t.rules is not null or public_conf(t) <> '{}' or exists (select 1 from league_docs where tournament_id = t.id) $$;
+revoke all on function public.doc_json(league_docs), public.public_docs(text), public.tournament_has_rules(tournaments) from public, anon, authenticated;
+create or replace function public.league_rulebook(l text) returns jsonb language plpgsql stable security definer set search_path = public as $$
+begin
+  if not is_league_admin(l, 'settings') then raise exception 'Sin permiso'; end if;
+  return jsonb_build_object('text', coalesce((select settings->'rulebook'->>'text' from leagues where id = l), ''), 'at', (select settings->'rulebook'->>'at' from leagues where id = l),
+    'docs', coalesce((select jsonb_agg(doc_json(x) order by x.created_at) from league_docs x where x.league_id = l), '[]'));
+end $$;
+create or replace function public.set_league_rulebook(l text, t text) returns void language plpgsql security definer set search_path = public as $$
+declare x text := trim(coalesce(t, ''));
+begin
+  if not is_league_admin(l, 'settings') then raise exception 'Sin permiso'; end if;
+  if length(x) > 40000 then raise exception 'El reglamento es demasiado largo'; end if;
+  update leagues set settings = case when x = '' then coalesce(settings, '{}') - 'rulebook' else jsonb_set(coalesce(settings, '{}'), '{rulebook}', jsonb_build_object('text', x, 'at', now())) end where id = l;
+  perform log_action(l, 'rulebook.save', jsonb_build_object('chars', length(x)));
+end $$;
+create or replace function public.add_league_doc(l text, d jsonb) returns uuid language plpgsql security definer set search_path = public as $$
+declare i uuid; n text := trim(coalesce(d->>'title', '')); tt uuid := nullif(d->>'tournament', '')::uuid;
+begin
+  if not is_league_admin(l, 'settings') then raise exception 'Sin permiso'; end if;
+  if not league_doc_can_write(d->>'path') or split_part(d->>'path', '/', 1) <> l then raise exception 'Datos no válidos'; end if;
+  if length(n) not between 2 and 80 or n ~ '[<>]' then raise exception 'Ponle un nombre al documento'; end if;
+  perform 1 from leagues where id = l for update;
+  if (select count(*) from league_docs where league_id = l) >= 30 then raise exception 'Ya están los 30 documentos que caben'; end if;
+  if tt is not null and not exists (select 1 from tournaments where id = tt and league_id = l) then raise exception 'Torneo no encontrado'; end if;
+  insert into league_docs (league_id, tournament_id, title, path, mime, size, created_by) values (l, tt, n, d->>'path', d->>'mime', (d->>'size')::int, auth.uid()) returning id into i;
+  perform log_action(l, 'doc.add', jsonb_build_object('doc', i, 'title', n)); return i;
+end $$;
+create or replace function public.remove_league_doc(l text, doc uuid) returns text language plpgsql security definer set search_path = public as $$
+declare x league_docs;
+begin
+  if not is_league_admin(l, 'settings') then raise exception 'Sin permiso'; end if;
+  delete from league_docs where id = doc and league_id = l returning * into x;
+  if x.id is null then raise exception 'Documento no encontrado'; end if;
+  perform log_action(l, 'doc.remove', jsonb_build_object('doc', doc, 'title', x.title)); return x.path;
+end $$;
+grant execute on function public.league_rulebook(text), public.set_league_rulebook(text,text), public.add_league_doc(text,jsonb), public.remove_league_doc(text,uuid) to authenticated;
+
+-- ---- 3. Liguilla ----
+-- Torneo de liga con liguilla: fase, ida o vuelta y lugar en la tabla de cada equipo. Mismas reglas que app/league/liguilla.js.
+alter table public.league_matches add column if not exists ko_leg smallint check (ko_leg in (1, 2));
+alter table public.league_matches add column if not exists home_seed smallint check (home_seed between 1 and 64);
+alter table public.league_matches add column if not exists away_seed smallint check (away_seed between 1 and 64);
+do $$ begin      -- la ida y la vuelta comparten llave
+  if not exists (select 1 from pg_indexes where indexname = 'lm_ko_slot' and indexdef like '%ko_leg%') then
+    drop index if exists public.lm_ko_slot; create unique index lm_ko_slot on public.league_matches (tournament_id, ko_round, ko_slot, coalesce(ko_leg, 0)) where stage = 'knockout' and status <> 'canceled';
+  end if;
+end $$;
+-- 1 dieciseisavos, 2 octavos, 3 cuartos, 4 semifinal, 5 tercer lugar, 6 final, 0 consolación; null: jornada normal.
+create or replace function public.ko_phase(r text) returns int language sql immutable as $$
+  select case when x ~ 'consolaci' then 0 when x ~ 'dieciseisavos|16avos' then 1 when x ~ 'octavos|8vos' then 2 when x ~ 'cuartos|4tos' then 3 when x ~ 'semi' then 4
+              when x ~ 'tercer|3er|bronce' then 5 when x ~ 'final' then 6 when x ~ 'liguilla' then 0 end from (select lower(coalesce(r, '')) as x) y $$;
+create or replace function public.ko_shape(m jsonb) returns jsonb language plpgsql immutable as $$
+declare f int := ko_phase(m->>'round'); sl int := nullif(m->>'ko_slot', '')::int; lg int := nullif(m->>'ko_leg', '')::int; hs int := nullif(m->>'home_seed', '')::int; sa int := nullif(m->>'away_seed', '')::int;
+begin
+  if sl not between 1 and 32 or lg not in (1, 2) or hs not between 1 and 64 or sa not between 1 and 64 then raise exception 'Datos no válidos'; end if;
+  return jsonb_build_object('stage', 'knockout', 'ko_round', nullif(f, 0), 'ko_slot', case when f > 0 then sl end,
+    'ko_leg', case when f > 0 then coalesce(lg, case when m->>'round' ~* '\mida\M' then 1 when m->>'round' ~* 'vuelta' then 2 end) end, 'home_seed', hs, 'away_seed', sa);
+end $$;
+-- Quién pasa en el cruce de este partido: global, luego penales y, si la liga así lo puso, el mejor de la tabla. null si todavía no se sabe.
+create or replace function public.ko_tie_winner(c league_matches) returns uuid language plpgsql stable security definer set search_path = public as $$
+declare a uuid := c.home_id; b uuid := c.away_id; ga int; gb int; pend int; n int; solo_ida boolean; pa int; pb int; sa int; sb int;
+begin
+  if c.ko_round is null then return null; end if;
+  select sum(case when home_id = a then home_goals else away_goals end), sum(case when home_id = a then away_goals else home_goals end), count(*) filter (where status <> 'played'), count(*), bool_and(ko_leg is not distinct from 1),
+      max(case when home_id = a then home_seed else away_seed end), max(case when home_id = a then away_seed else home_seed end) into ga, gb, pend, n, solo_ida, sa, sb
+    from league_matches x where x.tournament_id = c.tournament_id and x.stage = 'knockout' and x.ko_round = c.ko_round and x.status <> 'canceled' and ((x.home_id = a and x.away_id = b) or (x.home_id = b and x.away_id = a));
+  if n = 0 or pend > 0 or (n = 1 and solo_ida) then return null; end if;
+  if ga <> gb then return case when ga > gb then a else b end; end if;
+  select case when home_id = a then home_pens else away_pens end, case when home_id = a then away_pens else home_pens end into pa, pb
+    from league_matches x where x.tournament_id = c.tournament_id and x.stage = 'knockout' and x.ko_round = c.ko_round and x.status = 'played' and x.home_pens <> x.away_pens and ((x.home_id = a and x.away_id = b) or (x.home_id = b and x.away_id = a))
+    order by x.ko_leg desc nulls last, x.starts_at desc nulls last limit 1;
+  if pa is not null then return case when pa > pb then a else b end; end if;
+  if (select conf->>'ko_tie' from tournaments where id = c.tournament_id) = 'seed' and sa is not null and sb is not null then return case when sa < sb then a else b end; end if;
+  return null;
+end $$;
+-- Con este marcador, ¿van penales? 'no', 'si' (hacen falta) u 'opcional' (no se sabe si falta la vuelta).
+create or replace function public.ko_decide(c league_matches, hg int, ag int) returns text language plpgsql stable security definer set search_path = public as $$
+declare g int; pend int; n int; luego boolean; sh int; sa int;
+begin
+  if c.ko_round is null then return case when hg = ag then 'opcional' else 'no' end; end if;
+  select coalesce(sum(case when home_id = c.home_id then home_goals - away_goals else away_goals - home_goals end), 0) + hg - ag, count(*) filter (where status <> 'played'), count(*), coalesce(bool_or(x.starts_at > c.starts_at), false),
+      max(case when home_id = c.home_id then home_seed else away_seed end), max(case when home_id = c.home_id then away_seed else home_seed end) into g, pend, n, luego, sh, sa
+    from league_matches x where x.id <> c.id and x.tournament_id = c.tournament_id and x.stage = 'knockout' and x.ko_round = c.ko_round and x.status <> 'canceled' and ((x.home_id = c.home_id and x.away_id = c.away_id) or (x.home_id = c.away_id and x.away_id = c.home_id));
+  if pend > 0 or c.ko_leg = 1 or (c.ko_leg is null and luego) or g <> 0 then return 'no'; end if;
+  if (select conf->>'ko_tie' from tournaments where id = c.tournament_id) = 'seed' and coalesce(c.home_seed, sh) is not null and coalesce(c.away_seed, sa) is not null then return 'no'; end if;
+  return case when n > 0 or c.ko_leg = 2 then 'si' else 'opcional' end;
+end $$;
+create or replace function public.ko_later(c league_matches) returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from league_matches x where x.tournament_id = c.tournament_id and x.stage = 'knockout' and x.ko_round > c.ko_round and x.status <> 'canceled' and (x.home_id in (c.home_id, c.away_id) or x.away_id in (c.home_id, c.away_id))) $$;
+-- Partidos que lleva cada jugador en la fase regular, para saber quién junta el mínimo de la liguilla.
+create or replace function public.tournament_games(l text, tid uuid) returns jsonb language plpgsql stable security definer set search_path = public as $$
+begin
+  if not (is_league_admin(l, 'results') or is_league_admin(l, 'tournaments')) then raise exception 'Sin permiso'; end if;
+  return coalesce((select jsonb_agg(jsonb_build_object('team_id', r.team_id, 'player_id', r.player_id, 'name', p.name, 'n', (select count(*) from match_players mp join league_matches m on m.id = mp.match_id where mp.player_id = r.player_id and m.tournament_id = tid and m.stage <> 'knockout')) order by p.name)
+    from player_registrations r join league_players p on p.id = r.player_id where r.league_id = l and r.tournament_id = tid and r.status = 'active'), '[]');
+end $$;
+revoke all on function public.ko_tie_winner(league_matches), public.ko_decide(league_matches,int,int), public.ko_later(league_matches), public.ko_shape(jsonb), public.ko_phase(text) from public, anon, authenticated;
+grant execute on function public.tournament_games(text,uuid) to authenticated;
+-- Los partidos que entran sin pasar por el panel (al cargar una liga) traen su propio número de ronda: aquí se acomoda la fase y si es ida o vuelta, para que el global los junte.
+create or replace function public.lm_ko_fase() returns trigger language plpgsql as $$
+begin
+  if new.stage = 'knockout' and new.ko_leg is null and ko_phase(new.round) is not null and (select format from tournaments where id = new.tournament_id) = 'league' then
+    new.ko_round := nullif(ko_phase(new.round), 0); new.ko_leg := case when new.ko_round is null then null when new.round ~* '\mida\M' then 1 when new.round ~* 'vuelta' then 2 end;
+  end if;
+  return new;
+end $$;
+revoke all on function public.lm_ko_fase() from public, anon, authenticated;
+drop trigger if exists lm_ko_fase on public.league_matches;
+create trigger lm_ko_fase before insert on public.league_matches for each row execute function public.lm_ko_fase();
+do $$ begin      -- partidos de liguilla que ya estuvieran capturados como jornada normal
+  if not exists (select 1 from public.schema_migrations where id = '2026-12-liguilla') then
+    update public.league_matches m set stage = 'knockout', ko_round = nullif(ko_phase(m.round), 0), ko_leg = case when ko_phase(m.round) > 0 then case when m.round ~* '\mida\M' then 1 when m.round ~* 'vuelta' then 2 end end
+      from public.tournaments t where t.id = m.tournament_id and t.format = 'league' and t.status <> 'finished' and (m.stage = 'league' or m.ko_leg is null) and ko_phase(m.round) is not null;
+    insert into public.schema_migrations (id) values ('2026-12-liguilla');
+  end if;
+end $$;
+
+-- ---- 4. Lo oficial en el panel del equipo ----
+-- El equipo vinculado ve sus partidos y sus suspendidos (sin el motivo escrito ni la evidencia); lo que debe a la liga, solo quien lo administra. Nunca lo de otro equipo.
+create or replace function public.team_official(c text, t text) returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare ad boolean := is_admin(c, t);
+begin
+  if not is_member(c, t) then raise exception 'Sin permiso'; end if;
+  return coalesce((select jsonb_agg(jsonb_build_object(
+      'tournament', jsonb_build_object('id', tn.id, 'name', tn.name, 'season', tn.season, 'status', tn.status, 'conf', public_conf(tn), 'rules', tn.rules, 'open', tournament_public(tn) and (public_settings(tn.league_id)->>'enabled')::boolean, 'created_at', tn.created_at),
+      'league', jsonb_build_object('id', lg.id, 'name', lg.name), 'team', jsonb_build_object('id', tt.id, 'name', tt.name, 'status', tt.status),
+      'matches', coalesce((select jsonb_agg(jsonb_build_object('id', m.id, 'round', m.round, 'starts_at', m.starts_at, 'venue', m.venue, 'status', m.status, 'stage', m.stage, 'home', m.home_id = tt.id, 'rival', rv.name,
+            'gf', case when m.home_id = tt.id then m.home_goals else m.away_goals end, 'gc', case when m.home_id = tt.id then m.away_goals else m.home_goals end,
+            'pf', case when m.home_id = tt.id then m.home_pens else m.away_pens end, 'pc', case when m.home_id = tt.id then m.away_pens else m.home_pens end) order by m.starts_at nulls last)
+          from league_matches m join tournament_teams rv on rv.id = case when m.home_id = tt.id then m.away_id else m.home_id end where m.tournament_id = tn.id and tt.id in (m.home_id, m.away_id)), '[]'),
+      'sanctions', coalesce((select jsonb_agg(jsonb_build_object('player', s.player, 'kind', s.kind, 'origin', s.origin, 'until', s.ends_on, 'points', s.points,
+            'left', case when s.matches is null then null when coalesce((tn.conf->>'manual_serve')::boolean, false) then s.matches else greatest(0, s.matches - sanction_served(s)) end) order by s.player)
+          from sanctions s where s.team_id = tt.id and s.status = 'active' and s.kind in ('suspension','expulsion','puntos') and (s.ends_on is null or s.ends_on >= league_today(s.league_id))), '[]'),
+      'charges', case when ad then coalesce((select jsonb_agg(jsonb_build_object('concept', x.concept, 'amount', x.amount, 'due_on', x.due_on, 'created_at', x.created_at) order by x.created_at) from league_charges x where x.team_id = tt.id and x.status = 'active'), '[]') end,
+      'payments', case when ad then coalesce((select jsonb_agg(jsonb_build_object('concept', x.concept, 'amount', x.amount, 'paid_on', x.paid_on) order by x.paid_on) from league_movements x where x.team_id = tt.id and x.kind = 'payment' and x.status = 'active'), '[]') end,
+      'balance', case when ad then coalesce((select sum(amount) from league_charges where team_id = tt.id and status = 'active'), 0) - coalesce((select sum(amount) from league_movements where team_id = tt.id and kind = 'payment' and status = 'active'), 0) end)
+      order by tn.status = 'finished', tn.created_at desc)
+    from tournament_teams tt join league_teams lt on lt.id = tt.link_id and lt.club_id = c and lt.team_id = t and lt.status = 'approved'
+    join tournaments tn on tn.id = tt.tournament_id and tn.status <> 'draft' join leagues lg on lg.id = tt.league_id), '[]');
+end $$;
+grant execute on function public.team_official(text,text) to authenticated;
+
+-- ---- 5. Solicitudes de inscripción ----
+-- Un equipo pide inscribirse desde la página, sin cuenta. Solo lo indispensable: equipo, quién llama y a qué teléfono. Solo lo ve la liga.
+create table if not exists public.team_requests (
+  id uuid primary key default gen_random_uuid(),
+  league_id text not null references public.leagues(id) on delete cascade,
+  team_name text not null check (length(team_name) between 2 and 60),
+  wants text check (wants is null or length(wants) <= 80),
+  contact_name text not null check (length(contact_name) between 3 and 80),
+  phone text not null check (phone ~ '^[0-9]{10,15}$'),
+  note text check (note is null or length(note) <= 300),
+  status text not null default 'new' check (status in ('new','accepted','rejected')),
+  team_id uuid references public.tournament_teams(id) on delete set null,
+  consent jsonb,
+  decided_by uuid references auth.users(id) on delete set null, decided_at timestamptz,
+  created_at timestamptz not null default now());
+create index if not exists treq_liga on public.team_requests (league_id, status, created_at desc);
+alter table public.team_requests enable row level security;                  -- sin políticas: todo pasa por las funciones de abajo
+revoke all on public.team_requests from anon, authenticated;
+-- Lo que ve la página: null si no están abiertas, si ya pasó la fecha o si la liga no ha publicado su aviso de privacidad.
+create or replace function public.signup_public(lg leagues) returns jsonb language sql stable security definer set search_path = public as $$
+  select case when coalesce((lg.settings->'signup'->>'open')::boolean, false) and coalesce(trim(lg.settings->'privacy'->>'notice'), '') <> '' and coalesce((lg.settings->'signup'->>'until')::date >= league_today(lg.id), true)
+    then jsonb_build_object('note', lg.settings->'signup'->>'note', 'until', lg.settings->'signup'->>'until', 'privacy', jsonb_build_object('notice', lg.settings->'privacy'->>'notice', 'contact', lg.settings->'privacy'->>'contact', 'version', (lg.settings->'privacy'->>'version')::int)) end $$;
+revoke all on function public.signup_public(leagues) from public, anon, authenticated;
+create or replace function public.request_team(l text, d jsonb) returns jsonb language plpgsql security definer set search_path = public as $$
+declare lg leagues; s jsonb; tn text := regexp_replace(trim(coalesce(d->>'team', '')), '\s+', ' ', 'g'); cn text := regexp_replace(trim(coalesce(d->>'name', '')), '\s+', ' ', 'g');
+        ph text := regexp_replace(coalesce(d->>'phone', ''), '\D', '', 'g'); w text := nullif(left(regexp_replace(trim(coalesce(d->>'wants', '')), '\s+', ' ', 'g'), 80), ''); nt text := nullif(trim(coalesce(d->>'note', '')), ''); ya uuid;
+begin
+  if not rate_ok('team-request-try', client_key(), 30, 3600) then return jsonb_build_object('error', 'rate', 'message', 'Recibimos muchas solicitudes. Vuelve a intentar en una hora.'); end if;
+  select * into lg from leagues where id = l; s := case when lg.id is not null and (public_settings(l)->>'enabled')::boolean and league_feature(l, 'public_page') then signup_public(lg) end;
+  if s is null then return jsonb_build_object('error', 'cerrada', 'message', 'La liga no está recibiendo solicitudes en este momento.'); end if;
+  if trim(coalesce(d->>'sitio', '')) <> '' then return jsonb_build_object('ok', true); end if;      -- campo escondido: solo lo llena un robot; se le contesta igual y no se guarda
+  if not coalesce(d->>'secs', '') ~ '^[0-9]{1,7}$' or (d->>'secs')::int < 3 then return jsonb_build_object('error', 'datos', 'message', 'Revisa tus datos y vuelve a enviar.'); end if;
+  if length(tn) not between 2 and 60 then return jsonb_build_object('error', 'datos', 'message', 'Escribe el nombre de tu equipo.'); end if;
+  if length(cn) not between 3 and 80 then return jsonb_build_object('error', 'datos', 'message', 'Escribe tu nombre completo.'); end if;
+  if ph !~ '^[0-9]{10,15}$' then return jsonb_build_object('error', 'datos', 'message', 'Escribe tu teléfono con lada, 10 dígitos.'); end if;
+  if concat_ws(' ', tn, cn, w, nt) ~* '[<>]|https?:|www[.]' then return jsonb_build_object('error', 'datos', 'message', 'Escribe sin enlaces ni símbolos raros.'); end if;
+  if length(nt) > 300 then return jsonb_build_object('error', 'datos', 'message', 'El mensaje es demasiado largo.'); end if;
+  if coalesce(d->>'accept', '') <> 'true' then return jsonb_build_object('error', 'datos', 'message', 'Falta aceptar el aviso de privacidad.'); end if;
+  if d->>'version' is distinct from s->'privacy'->>'version' then return jsonb_build_object('error', 'datos', 'message', 'El aviso de privacidad cambió. Vuelve a abrir la página y léelo de nuevo.'); end if;
+  if not rate_ok('team-request', client_key(), 5, 3600) or not rate_ok('team-request-league', l, 60, 86400) then return jsonb_build_object('error', 'rate', 'message', 'Recibimos muchas solicitudes. Vuelve a intentar en una hora.'); end if;
+  perform 1 from leagues where id = l for update;      -- dos toques seguidos no hacen dos solicitudes
+  select id into ya from team_requests where league_id = l and status = 'new' and phone = ph and norm_name(team_name) = norm_name(tn) limit 1;
+  if ya is not null then update team_requests set team_name = tn, wants = w, contact_name = cn, note = nt where id = ya;
+  else insert into team_requests (league_id, team_name, wants, contact_name, phone, note, consent) values (l, tn, w, cn, ph, nt, jsonb_build_object('version', s->'privacy'->'version', 'at', now())); end if;
+  return jsonb_build_object('ok', true);
+end $$;
+create or replace function public.team_requests_list(l text) returns jsonb language plpgsql security definer set search_path = public as $$
+begin
+  if not is_league_admin(l, 'teams') then raise exception 'Sin permiso'; end if;
+  delete from team_requests where league_id = l and status = 'rejected' and decided_at < now() - interval '90 days';      -- no se guardan datos de quien no entró
+  return (select jsonb_build_object('signup', jsonb_build_object('open', coalesce((settings->'signup'->>'open')::boolean, false), 'until', settings->'signup'->>'until', 'note', settings->'signup'->>'note'), 'notice', coalesce(trim(settings->'privacy'->>'notice'), '') <> '',
+    'list', coalesce((select jsonb_agg(jsonb_build_object('id', r.id, 'team_name', r.team_name, 'wants', r.wants, 'contact_name', r.contact_name, 'phone', r.phone, 'note', r.note, 'status', r.status, 'team_id', r.team_id, 'decided_at', r.decided_at, 'created_at', r.created_at) order by r.status <> 'new', r.created_at desc) from team_requests r where r.league_id = l), '[]')) from leagues where id = l);
+end $$;
+create or replace function public.set_signup(l text, s jsonb) returns void language plpgsql security definer set search_path = public as $$
+declare o boolean := coalesce((s->>'open')::boolean, false); u date := nullif(s->>'until', '')::date; n text := nullif(trim(coalesce(s->>'note', '')), '');
+begin
+  if not is_league_admin(l, 'teams') then raise exception 'Sin permiso'; end if;
+  if o and coalesce(trim((select settings->'privacy'->>'notice' from leagues where id = l)), '') = '' then raise exception 'Primero publica el aviso de privacidad'; end if;
+  if length(n) > 400 or n ~ '[<>]' then raise exception 'Datos no válidos'; end if;
+  update leagues set settings = jsonb_set(coalesce(settings, '{}'), '{signup}', jsonb_build_object('open', o, 'until', u, 'note', n)) where id = l;
+  perform log_action(l, 'signup.save', jsonb_build_object('open', o, 'until', u));
+end $$;
+create or replace function public.decide_team_request(l text, rid uuid, yes boolean, tid uuid default null, charge boolean default false) returns uuid language plpgsql security definer set search_path = public as $$
+declare r team_requests; tt uuid; f numeric;
+begin
+  if not is_league_admin(l, 'teams') then raise exception 'Sin permiso'; end if;
+  select * into r from team_requests where id = rid and league_id = l for update;
+  if r.id is null then raise exception 'Solicitud no encontrada'; end if;
+  if r.status <> 'new' then raise exception 'Esa solicitud ya se contestó'; end if;
+  if yes and tid is not null then
+    tt := add_tournament_team(l, tid, r.team_name, null, left(r.contact_name || ', ' || r.phone, 120));      -- pide permiso de torneos y avisa si ya está inscrito
+    if coalesce(charge, false) then select fee into f from tournaments where id = tid; perform create_charges(l, tid, 'Inscripción', f, null, tt); end if;
+  end if;
+  update team_requests set status = case when yes then 'accepted' else 'rejected' end, team_id = tt, decided_by = auth.uid(), decided_at = now() where id = rid;
+  perform log_action(l, case when yes then 'signup.accept' else 'signup.reject' end, jsonb_build_object('team', r.team_name)); return tt;
+end $$;
+create or replace function public.delete_team_request(l text, rid uuid) returns void language plpgsql security definer set search_path = public as $$
+begin
+  if not is_league_admin(l, 'teams') then raise exception 'Sin permiso'; end if;
+  delete from team_requests where id = rid and league_id = l; if not found then raise exception 'Solicitud no encontrada'; end if;
+  perform log_action(l, 'signup.delete', '{}');
+end $$;
+grant execute on function public.request_team(text,jsonb), public.team_requests_list(text), public.set_signup(text,jsonb), public.decide_team_request(text,uuid,boolean,uuid,boolean), public.delete_team_request(text,uuid) to authenticated;
+
+-- ---- 6. Semáforo antes del partido ----
+create or replace function public.next_match(tt uuid) returns league_matches language sql stable security definer set search_path = public as $$
+  select * from league_matches where tt in (home_id, away_id) and status = 'scheduled' and (starts_at is null or starts_at > now() - interval '4 hours') order by starts_at nulls last limit 1 $$;
+-- Si puede jugar y por qué. Una sola regla para la credencial (check_card) y para el semáforo. Igual que app/league/puede.js.
+create or replace function public.player_status(r player_registrations, m league_matches) returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare pl league_players; tt tournament_teams; tn tournaments; s jsonb; why jsonb := '[]'; ok text := 'yes'; mn int; n int; hay boolean;
+begin
+  select * into pl from league_players where id = r.player_id; select * into tt from tournament_teams where id = r.team_id; select * into tn from tournaments where id = r.tournament_id;
+  s := player_suspension(r.league_id, pl.id);
+  if r.status in ('removed','rejected') then ok := 'no'; why := why || '["baja"]'::jsonb; elsif r.status = 'pending' then ok := 'no'; why := why || '["pendiente"]'::jsonb; end if;
+  if s is not null then ok := 'no'; why := why || '["suspendido"]'::jsonb; end if;
+  if tt.status <> 'active' then ok := 'no'; why := why || '["retirado"]'::jsonb; end if;
+  if tn.status = 'finished' then ok := 'no'; why := why || '["terminado"]'::jsonb; end if;
+  -- Liguilla con mínimo de partidos: solo si la liga lo puso. Si en su equipo nadie marcó quién jugó, no se adivina.
+  if m.stage = 'knockout' and tn.format = 'league' and tn.conf ? 'min_games' then
+    mn := (tn.conf->>'min_games')::int;
+    select count(*) filter (where p.player_id = pl.id), coalesce(bool_or(p.team_id = tt.id), false) into n, hay from match_players p join league_matches x on x.id = p.match_id where x.tournament_id = tn.id and x.stage <> 'knockout';
+    if not hay then if ok = 'yes' then ok := 'check'; end if; why := why || '["sin_cuenta"]'::jsonb; elsif n < mn then ok := 'no'; why := why || '["minimo"]'::jsonb; end if;
+  end if;
+  if pl.photo_path is null then if ok = 'yes' then ok := 'check'; end if; why := why || '["sin_foto"]'::jsonb; end if;
+  -- Una suspensión escrita con su nombre que nadie ha unido a un registro: mejor avisar.
+  if s is null and exists (select 1 from sanctions x where x.league_id = r.league_id and x.player_id is null and x.status = 'active' and x.kind in ('suspension','expulsion') and (x.ends_on is null or x.ends_on >= league_today(r.league_id)) and norm_name(x.player) = pl.norm and (x.team_id is null or x.team_id = r.team_id)) then
+    if ok = 'yes' then ok := 'check'; end if; why := why || '["por_unir"]'::jsonb; end if;
+  return jsonb_build_object('can', ok, 'why', why, 'susp', s, 'games', n, 'min', mn);
+end $$;
+create or replace function public.team_status(tt uuid, m league_matches) returns jsonb language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_agg(jsonb_build_object('name', p.name, 'number', r.number) || player_status(r, m) order by r.number nulls last, p.name), '[]') from player_registrations r join league_players p on p.id = r.player_id where r.team_id = tt and r.status in ('active','pending') $$;
+-- Quien administra el equipo ve a los suyos, para su próximo partido. Nunca al rival.
+create or replace function public.team_ready(c text, t text) returns jsonb language plpgsql stable security definer set search_path = public as $$
+begin
+  if not is_admin(c, t) then raise exception 'Sin permiso'; end if;
+  return coalesce((select jsonb_agg(jsonb_build_object('tournament_id', tn.id, 'match_id', m.id, 'players', team_status(tt.id, m)))
+    from tournament_teams tt join league_teams lt on lt.id = tt.link_id and lt.club_id = c and lt.team_id = t and lt.status = 'approved' join tournaments tn on tn.id = tt.tournament_id and tn.status not in ('draft','finished')
+    join lateral next_match(tt.id) m on m.id is not null), '[]');
+end $$;
+create or replace function public.match_ready(l text, mid uuid) returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare m league_matches;
+begin
+  if not (is_league_admin(l, 'gate') or is_league_admin(l, 'registration') or is_league_admin(l, 'results')) then raise exception 'Sin permiso'; end if;
+  select * into m from league_matches where id = mid and league_id = l; if m.id is null then raise exception 'Partido no encontrado'; end if;
+  return jsonb_build_array(jsonb_build_object('team_id', m.home_id, 'players', team_status(m.home_id, m)), jsonb_build_object('team_id', m.away_id, 'players', team_status(m.away_id, m)));
+end $$;
+revoke all on function public.next_match(uuid), public.player_status(player_registrations,league_matches), public.team_status(uuid,league_matches) from public, anon, authenticated;
+grant execute on function public.team_ready(text,text), public.match_ready(text,uuid) to authenticated;
+
+-- ---- 7. Resultado confirmado por los equipos ----
+-- Quien administra el equipo confirma el marcador que capturó la liga o abre una protesta (disputes). Nada de esto cambia el marcador ni detiene la tabla.
+alter table public.disputes add column if not exists by_team boolean not null default false;       -- la mandó el equipo desde su panel: él ve el estado y la resolución
+alter table public.disputes add column if not exists reason text check (reason is null or reason in ('marcador','goles','jugador','otro'));
+create table if not exists public.result_checks (
+  match_id uuid not null references public.league_matches(id) on delete cascade, team_id uuid not null references public.tournament_teams(id) on delete cascade,
+  league_id text not null references public.leagues(id) on delete cascade, home int not null, away int not null, home_pens int, away_pens int,      -- el marcador que confirmó: si la liga lo corrige, ya no vale
+  created_by uuid references auth.users(id) on delete set null, created_at timestamptz not null default now(), primary key (match_id, team_id)
+);
+alter table public.result_checks enable row level security;                  -- sin políticas: todo pasa por las funciones de abajo
+revoke all on public.result_checks from anon, authenticated;
+create or replace function public.check_is_current(r result_checks, m league_matches) returns boolean language sql immutable as $$
+  select r.home = m.home_goals and r.away = m.away_goals and r.home_pens is not distinct from m.home_pens and r.away_pens is not distinct from m.away_pens $$;
+-- El equipo de este club en ese partido. Sin vínculo aprobado, o si no lo administra, no hay nada.
+create or replace function public.my_side(c text, t text, mid uuid) returns tournament_teams language plpgsql stable security definer set search_path = public as $$
+declare tt tournament_teams;
+begin
+  if not is_admin(c, t) then raise exception 'Sin permiso'; end if;
+  select x.* into tt from league_matches m join tournament_teams x on x.id in (m.home_id, m.away_id) join league_teams lt on lt.id = x.link_id and lt.club_id = c and lt.team_id = t and lt.status = 'approved' where m.id = mid limit 1;
+  if tt.id is null then raise exception 'Sin permiso'; end if; return tt;
+end $$;
+create or replace function public.team_dispute(m uuid, tt uuid) returns disputes language sql stable security definer set search_path = public as $$
+  select * from disputes where match_id = m and team_id = tt and by_team and status <> 'withdrawn' order by created_at desc limit 1 $$;
+create or replace function public.protest_open(m league_matches) returns boolean language sql stable security definer set search_path = public as $$
+  select t.status <> 'finished' and (not t.conf ? 'protest_days' or now() < m.updated_at + make_interval(days => (t.conf->>'protest_days')::int)) from tournaments t where t.id = m.tournament_id $$;
+create or replace function public.team_checks(c text, t text) returns jsonb language plpgsql stable security definer set search_path = public as $$
+begin
+  if not is_admin(c, t) then raise exception 'Sin permiso'; end if;
+  return coalesce((select jsonb_agg(jsonb_build_object('match_id', m.id, 'open', tn.status <> 'finished', 'state', case when r.match_id is not null then case when check_is_current(r, m) then 'ok' else 'old' end end,
+      'can_protest', protest_open(m) and not (p.id is not null and (p.status in ('open','in_review') or p.resolved_at >= m.updated_at)),
+      'protest', case when p.id is not null then jsonb_build_object('id', p.id, 'status', p.status, 'reason', p.reason, 'detail', p.detail, 'resolution', p.resolution, 'at', p.created_at) end))
+    from tournament_teams tt join league_teams lt on lt.id = tt.link_id and lt.club_id = c and lt.team_id = t and lt.status = 'approved' join tournaments tn on tn.id = tt.tournament_id and tn.status <> 'draft'
+    join league_matches m on m.tournament_id = tn.id and tt.id in (m.home_id, m.away_id) and m.status = 'played'
+    left join result_checks r on r.match_id = m.id and r.team_id = tt.id left join lateral team_dispute(m.id, tt.id) p on true), '[]');
+end $$;
+create or replace function public.confirm_result(c text, t text, mid uuid, h int, a int) returns void language plpgsql security definer set search_path = public as $$
+declare tt tournament_teams := my_side(c, t, mid); m league_matches;
+begin
+  select * into m from league_matches where id = mid for update;
+  if m.status <> 'played' then raise exception 'Ese partido todavía no tiene resultado'; end if;
+  if (select status from tournaments where id = m.tournament_id) = 'finished' then raise exception 'El torneo ya terminó'; end if;
+  if h is distinct from m.home_goals or a is distinct from m.away_goals then raise exception 'La liga cambió el marcador'; end if;
+  if (team_dispute(mid, tt.id)).status in ('open','in_review') then raise exception 'Primero retira tu protesta'; end if;
+  insert into result_checks (match_id, team_id, league_id, home, away, home_pens, away_pens, created_by) values (mid, tt.id, m.league_id, h, a, m.home_pens, m.away_pens, auth.uid())
+    on conflict (match_id, team_id) do update set home = excluded.home, away = excluded.away, home_pens = excluded.home_pens, away_pens = excluded.away_pens, created_by = excluded.created_by, created_at = now();
+  perform log_action(m.league_id, 'result.confirm', jsonb_build_object('match', mid, 'team', tt.id));
+end $$;
+create or replace function public.protest_result(c text, t text, mid uuid, why text, detail text default null) returns void language plpgsql security definer set search_path = public as $$
+declare tt tournament_teams := my_side(c, t, mid); m league_matches; p disputes; d uuid; x text := nullif(left(trim(coalesce(detail, '')), 1000), '');
+begin
+  select * into m from league_matches where id = mid for update;
+  if m.status <> 'played' then raise exception 'Ese partido todavía no tiene resultado'; end if;
+  if (select status from tournaments where id = m.tournament_id) = 'finished' then raise exception 'El torneo ya terminó'; end if;
+  if not league_feature(m.league_id, 'sanctions') then raise exception 'Tu plan no incluye esa función'; end if;
+  if why is null or why not in ('marcador','goles','jugador','otro') then raise exception 'Datos no válidos'; end if;
+  if why = 'otro' and length(coalesce(x, '')) < 5 then raise exception 'Cuéntale a la liga qué pasó'; end if;
+  p := team_dispute(mid, tt.id);
+  if p.status in ('open','in_review') then raise exception 'Ya tienes una protesta abierta'; end if;
+  if not protest_open(m) then raise exception 'Ya pasó el plazo para protestar'; end if;
+  if p.id is not null and p.resolved_at >= m.updated_at then raise exception 'La liga ya resolvió tu protesta'; end if;
+  insert into disputes (league_id, tournament_id, match_id, team_id, kind, by_team, reason, subject, detail, created_by) values (m.league_id, m.tournament_id, mid, tt.id, 'protest', true, why,
+    left(coalesce(m.round || ', ', '') || (select name from tournament_teams where id = m.home_id) || ' ' || m.home_goals || ' - ' || m.away_goals || ' ' || (select name from tournament_teams where id = m.away_id) || '. '
+      || case why when 'marcador' then 'El marcador no es ese' when 'goles' then 'Falta o sobra un gol o una tarjeta' when 'jugador' then 'Jugó alguien que no debía' else 'Otro motivo' end, 120), x, auth.uid()) returning id into d;
+  delete from result_checks where match_id = mid and team_id = tt.id;
+  perform log_action(m.league_id, 'dispute.file', jsonb_build_object('dispute', d, 'kind', 'protest', 'match', mid, 'team', tt.id));
+end $$;
+create or replace function public.withdraw_protest(c text, t text, did uuid) returns void language plpgsql security definer set search_path = public as $$
+declare p disputes; tt tournament_teams;
+begin
+  select * into p from disputes where id = did and by_team for update; if p.id is null then raise exception 'Sin permiso'; end if;
+  tt := my_side(c, t, p.match_id); if tt.id is distinct from p.team_id then raise exception 'Sin permiso'; end if;
+  if p.status not in ('open','in_review') then raise exception 'La liga ya resolvió tu protesta'; end if;
+  update disputes set status = 'withdrawn', resolved_by = auth.uid(), resolved_at = now(), updated_at = now() where id = did;
+  perform log_action(p.league_id, 'dispute.resolve', jsonb_build_object('dispute', did, 'before', jsonb_build_object('status', p.status), 'after', jsonb_build_object('status', 'withdrawn')));
+end $$;
+-- Para el calendario del encargado: qué equipos confirmaron el marcador de hoy y qué partidos están en protesta.
+create or replace function public.result_checks_of(l text, tid uuid) returns jsonb language plpgsql stable security definer set search_path = public as $$
+begin
+  if not is_league_admin(l) then raise exception 'Sin permiso'; end if;
+  return coalesce((select jsonb_object_agg(m.id, jsonb_build_object('ok', x.ok, 'protest', x.n)) from league_matches m
+    cross join lateral (select coalesce((select jsonb_agg(r.team_id) from result_checks r where r.match_id = m.id and check_is_current(r, m)), '[]') as ok, (select count(*) from disputes d where d.match_id = m.id and d.status in ('open','in_review')) as n) x
+    where m.league_id = l and m.tournament_id = tid and m.status = 'played' and (x.n > 0 or x.ok <> '[]')), '{}');
+end $$;
+revoke all on function public.check_is_current(result_checks,league_matches), public.my_side(text,text,uuid), public.team_dispute(uuid,uuid), public.protest_open(league_matches) from public, anon, authenticated;
+grant execute on function public.team_checks(text,text), public.confirm_result(text,text,uuid,int,int), public.protest_result(text,text,uuid,text,text), public.withdraw_protest(text,text,uuid), public.result_checks_of(text,uuid) to authenticated;
+
+-- ---- 8. Equipo que no se presenta ----
+-- La marca vive y muere con el resultado: al corregirlo como partido jugado, o al borrarlo, se quita sola. record_noshow la pone en el mismo movimiento.
+create or replace function public.lm_absent() returns trigger language plpgsql as $$
+begin
+  if new.status <> 'played' then new.absent_id := null;
+  elsif new.updated_at is distinct from old.updated_at or old.status <> 'played' then new.absent_id := nullif(current_setting('app.noshow', true), '')::uuid; end if;
+  return new;
+end $$;
+drop trigger if exists lm_absent on public.league_matches;
+create trigger lm_absent before update on public.league_matches for each row execute function public.lm_absent();
+create or replace function public.mp_absent() returns trigger language plpgsql as $$
+begin
+  if exists (select 1 from league_matches where id = new.match_id and absent_id is not null) then raise exception 'Ese partido no se jugó'; end if; return new;
+end $$;
+drop trigger if exists mp_absent on public.match_players;
+create trigger mp_absent before insert on public.match_players for each row execute function public.mp_absent();
+create or replace function public.record_noshow(l text, mid uuid, absent uuid, hg int, ag int, note text default null, hp int default null, ap int default null) returns void language plpgsql security definer set search_path = public as $$
+declare m league_matches;
+begin
+  if not is_league_admin(l, 'results') then raise exception 'Sin permiso'; end if;
+  select * into m from league_matches where id = mid and league_id = l for update; if m.id is null then raise exception 'Partido no encontrado'; end if;
+  if absent is null or absent not in (m.home_id, m.away_id) or hg is null or ag is null then raise exception 'Datos no válidos'; end if;
+  if (absent = m.home_id and ag <= hg) or (absent = m.away_id and hg <= ag) then raise exception 'Gana el equipo que sí llegó'; end if;
+  delete from match_players where match_id = mid;
+  perform set_config('app.noshow', absent::text, true);
+  perform record_result(l, mid, hg, ag, '[]', note, hp, ap);      -- mismas reglas de siempre: tabla, global, penales y bitácora
+  perform set_config('app.noshow', '', true);
+  perform log_action(l, 'result.noshow', jsonb_build_object('match', mid, 'team', absent));
+end $$;
+create or replace function public.team_absent(c text, t text) returns jsonb language plpgsql stable security definer set search_path = public as $$
+begin
+  if not is_member(c, t) then raise exception 'Sin permiso'; end if;
+  return coalesce((select jsonb_object_agg(m.id, m.absent_id = tt.id) from tournament_teams tt join league_teams lt on lt.id = tt.link_id and lt.club_id = c and lt.team_id = t and lt.status = 'approved'
+    join league_matches m on tt.id in (m.home_id, m.away_id) and m.absent_id is not null), '{}');
+end $$;
+revoke all on function public.lm_absent(), public.mp_absent() from public, anon, authenticated;
+grant execute on function public.record_noshow(text,uuid,uuid,int,int,text,int,int), public.team_absent(text,text) to authenticated;
+
+-- =====================================================================================================
 -- Endurecimiento: los visitantes sin cuenta (anon) solo pueden ejecutar las funciones públicas de abajo.
 -- (En Postgres toda función nueva es ejecutable por PUBLIC y Supabase además la abre a anon; cada función ya valida
 -- permisos por dentro, esto cierra la puerta antes de llegar.) Quien ya podía ejecutarlas con sesión (authenticated) sigue pudiendo;
@@ -3265,3 +3855,4 @@ begin
 end $$;
 grant execute on function public.claimed(text,text), public.team_paid(text,text), public.team_doc(text,text), public.reg_link_info(text), public.register_by_link(text,jsonb),
   public.public_league(text), public.public_tournament(text,uuid), public.chat_take(text), public.training_identify(text,jsonb), public.training_save_self(text,jsonb) to anon;
+grant execute on function public.request_team(text,jsonb) to anon;      -- solicitud de inscripción desde la página

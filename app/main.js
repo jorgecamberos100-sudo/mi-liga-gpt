@@ -77,8 +77,8 @@ async function getCtx(clubId, teamId) {
 }
 
 // Deja a la vista la pestaña en la que se está, aunque la fila sea más ancha que la pantalla.
-const centrar = () => document.querySelectorAll(".tabbar, .sts, .tts").forEach((n) => { const a = n.querySelector("[aria-current]"); if (a && n.scrollWidth > n.clientWidth) {
-  const meta = a.offsetLeft - n.offsetLeft - (n.clientWidth - a.offsetWidth) / 2, L = [...n.querySelectorAll("a")].map((x) => (x.offsetParent === a.offsetParent ? x.offsetLeft : a.offsetLeft) - n.offsetLeft);
+const centrar = () => document.querySelectorAll(".tabbar, .sts, .tts, .seg-tabs").forEach((n) => { const a = n.querySelector("[aria-current], [aria-selected=true]"); if (a && n.scrollWidth > n.clientWidth) {
+  const meta = a.offsetLeft - n.offsetLeft - (n.clientWidth - a.offsetWidth) / 2, L = [...n.querySelectorAll("a, [role=tab]")].map((x) => (x.offsetParent === a.offsetParent ? x.offsetLeft : a.offsetLeft) - n.offsetLeft);
   const i = L.findIndex((x) => x >= meta); n.scrollLeft = meta <= 6 || i < 1 ? meta : L[i] - 34; // la primera que se ve queda completa, junto a la flecha
 } });
 // En las filas que se deslizan de lado, una flecha en cada orilla avisa que hay más hacia allá.

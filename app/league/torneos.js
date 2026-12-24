@@ -8,12 +8,21 @@ import { card, chip, row, btn, empty, dtime, toast } from "../ui.js";
 import * as sheet from "../sheet.js";
 import * as jugo from "./jugaron.js";
 import { disputeFor } from "./sanciones.js";
+import * as reglasLiga from "./reglas.js";
+import * as armar from "./armar.js";
+import { fase as faseKO, pierna } from "./liguilla.js";
 import { standings, scorers, roundRobin, TIEBREAKERS } from "./standings.js";
 import { FORMATS, GROUPS, hasGroups, hasKO, drawGroups, groupFixtures, groupTables, groupsDone, qualifiers, firstRound, nextRound, koRounds, roundName } from "./bracket.js";
-import { tableHTML, bracketHTML, score } from "./views.js";
+import { tableHTML, bracketHTML, liguillaHTML, score } from "./views.js";
 import { printDoc, standingsReport, scheduleReport, scorersReport } from "./printout.js";
 import { toCSV } from "./report.js";
 import { saveFile } from "../ui.js";
+// semáforo
+import * as semaforo from "../semaforo.js";
+// resultado confirmado
+import * as confirma from "../confirma.js";
+// no se presenta
+import * as ausente from "./ausente.js";
 import { aCampo, deCampo } from "../hora.js";
 
 const ST = { draft: ["due", "Borrador"], published: ["ok", "Publicado"], paused: ["due", "En pausa"], finished: ["na", "Terminado"] };
@@ -42,6 +51,8 @@ export async function render(ctx) {
   data.adjust = await api.adjustments(ctx.id, sel);
   const links = ctx.can("tournaments") ? (await api.leagueLinks(ctx.id)).filter((x) => x.status === "approved") : [];
   S = { ctx, t, ...data, links };
+  // resultado confirmado
+  S.checks = await api.resultChecks(ctx.id, sel).catch(() => ({}));
   const act = hasFeature(ctx.ent, "tournaments");
   const may = { t: ctx.can("tournaments") && act, s: ctx.can("schedule") && hasFeature(ctx.ent, "schedule"), r: ctx.can("results") };
   const closed = t.status === "finished";
@@ -50,16 +61,16 @@ export async function render(ctx) {
     <div class="cl-who"><b>${esc(t.name)}</b><span>${chip(ST[t.status][1], ST[t.status][0])}</span></div>
     <p class="hint">${esc([t.season, t.category, "Fútbol " + t.modality, t.day && t.day + (t.shift ? " " + t.shift : "")].filter(Boolean).join(" · "))}</p>
     ${may.t ? `<div class="row-acts">${btn(next[0], `data-la="status" data-v="${next[1]}"`, t.status === "published" ? "ghost" : "")}${t.status !== "finished" ? btn("Terminar", 'data-la="status" data-v="finished"', "ghost") + btn("Editar", 'data-la="edit"', "ghost") : ""}</div>` : ""}
-    <div class="row-acts">${btn("Imprimir / PDF", 'data-la="print"', "ghost")}${btn("Descargar para Excel", 'data-la="csvt"', "ghost")}</div>`);
+    <div class="row-acts">${btn("Imprimir / PDF", 'data-la="print"', "ghost")}<a class="btn sm ghost" href="#/w/t/${encodeURIComponent(t.ref || t.id.replace(/^sr-/, ""))}/resumen">Ver en la página</a>${btn("Descargar para Excel", 'data-la="csvt"', "ghost")}</div>`);
   const tabs = `<div class="seg-tabs" role="tablist">${TABS.map(([k, v]) => `<button type="button" role="tab" aria-selected="${k === tab}" data-la="tab" data-v="${k}">${v}</button>`).join("")}</div>`;
   let body = "";
   if (tab === "tabla") body = tabla(t, data);
   else if (tab === "calendario") body = calendario(t, data, may, closed);
   else if (tab === "equipos") body = equipos(t, data, may, closed, links);
   else if (tab === "goleo") body = goleo(data);
-  else body = reglas(t);
+  else body = reglasLiga.tarjeta(t, may.t && !closed) + reglas(t);
   // La imagen sale de los mismos datos que la página pública, así que hace falta que el torneo esté publicado.
-  const fbk = ["tabla", "goleo"].includes(tab) && t.status !== "draft" ? card("", `<p>Comparte ${tab === "tabla" ? "la tabla" : "el goleo"} en Facebook: se arma la imagen con el escudo de la liga y tú le das publicar.</p><div class="row-acts">${btn("Compartir en Facebook", `data-la="fbk" data-v="${tab}"`)}</div>`) : "";
+  const fbk = ["tabla", "goleo"].includes(tab) && t.status !== "draft" && !(t.conf || {}).private ? card("", `<p>Comparte ${tab === "tabla" ? "la tabla" : "el goleo"} en Facebook: se arma la imagen con el escudo de la liga y tú le das publicar.</p><div class="row-acts">${btn("Compartir en Facebook", `data-la="fbk" data-v="${tab}"`)}</div>`) : "";
   return top + tabs + fbk + body;
 }
 
@@ -67,7 +78,8 @@ function tabla(t, d) {
   if (!d.teams.length) return card("Posiciones", empty("Inscribe equipos para ver la tabla."));
   const fmt = t.format || "league", hint = `<p class="hint">Desempate: ${esc((t.tiebreakers || []).map((c) => TIEBREAKERS[c]).filter(Boolean).join(" → ") || "orden alfabético")}. Solo cuentan los partidos con resultado.</p>`;
   let out = "";
-  if (fmt === "league") out = card("Posiciones", tableHTML(standings(t, d.teams, d.matches.filter((m) => (m.stage || "league") === "league"), d.events, d.adjust || [])) + hint);
+  const kl = liguillaHTML(t, d.matches, tname);
+  if (fmt === "league") out = (kl ? card("Liguilla", kl) : "") + card("Posiciones", tableHTML(standings(t, d.teams, d.matches.filter((m) => (m.stage || "league") === "league"), d.events, d.adjust || [])) + hint);
   if (hasGroups(t)) {
     const gt = groupTables(t, d.teams, d.matches, d.events, d.adjust || []);
     out += gt.length ? gt.map((g) => card("Grupo " + g.group, tableHTML(g.rows, { advance: fmt === "groups_knockout" ? t.advance : 0 }))).join("") + (fmt === "groups_knockout" ? `<p class="hint">Marcados: los ${t.advance} primeros de cada grupo pasan a la eliminatoria.</p>` : "") + hint
@@ -79,13 +91,18 @@ function tabla(t, d) {
 
 function calendario(t, d, may, closed) {
   // Se agrupa por jornada; la eliminatoria va al final, ronda por ronda.
-  const by = {}, label = {};
-  d.matches.forEach((m) => { const k = m.stage === "knockout" ? "~" + String(m.ko_round).padStart(2, "0") : m.round || "Sin jornada"; (by[k] ||= []).push(m); label[k] = m.stage === "knockout" ? m.round || "Eliminatoria" : k; });
+  const by = {}, label = {}, fmtLiga = (t.format || "league") === "league";   // en liga, la fase sale del nombre de la jornada
+  d.matches.forEach((m) => { const k = m.stage === "knockout" ? "~" + (fmtLiga ? String(faseKO(m.round) || 9) + (pierna(m) || 0) + (m.round || "") : String(m.ko_round).padStart(2, "0")) : m.round || "Sin jornada"; (by[k] ||= []).push(m); label[k] = m.stage === "knockout" ? m.round || "Eliminatoria" : k; });
   const rounds = Object.keys(by).sort((a, b) => (a.startsWith("~") - b.startsWith("~")) || a.localeCompare(b, "es", { numeric: true }));
   const MS = { scheduled: "", played: "", postponed: chip("Pospuesto", "due"), canceled: chip("Cancelado", "na") };
+  const marcas = [];   // lo que se le agrega a cada partido
+  // resultado confirmado
+  marcas.push((m) => confirma.marcas(S && S.checks, m));
+  // no se presenta
+  marcas.push((m) => ausente.marca(m, tname));
   const mrow = (m) => row(`${m.stage === "group" ? m.group_label + " · " : ""}${tname(m.home_id)} ${score(m)} ${tname(m.away_id)}`,
     [m.starts_at ? dtime(m.starts_at) : "Sin fecha", m.venue, m.notes].filter(Boolean).join(" · "),
-    MS[m.status] + (S && S.ctx.can("sanctions") ? btn("Protesta", `data-la="dispute" data-id="${esc(m.id)}"`, "ghost") : "") + (!closed && may.r && m.status !== "canceled" ? btn(m.status === "played" ? "Corregir" : "Resultado", `data-la="result" data-id="${esc(m.id)}"`) : "")
+    MS[m.status] + marcas.map((f) => f(m)).join("") + (S && S.ctx.can("sanctions") ? btn("Protesta", `data-la="dispute" data-id="${esc(m.id)}"`, "ghost") : "") + (!closed && may.r && m.status !== "canceled" ? btn(m.status === "played" ? "Corregir" : "Resultado", `data-la="result" data-id="${esc(m.id)}"`) : "")
     + (!closed && may.r && m.status !== "played" && m.status !== "canceled" && S && hasFeature(S.ctx.ent, "actas") ? btn("Acta", `data-la="acta" data-id="${esc(m.id)}"`, "ghost") : "") + (!closed && may.s && m.status !== "played" ? btn("Editar", `data-la="match" data-id="${esc(m.id)}"`, "ghost") : ""));
   const act = d.teams.filter((x) => x.status === "active"), fmt = t.format || "league", b = [];
   if (!closed && may.s && act.length >= 2) {
@@ -95,6 +112,9 @@ function calendario(t, d, may, closed) {
     if (hasKO(t) && !d.matches.some((m) => m.stage === "knockout") && (fmt === "knockout" || groupsDone(d.matches))) b.push(btn("Armar eliminatoria", 'data-la="genko"', "ghost"));
     const nx = hasKO(t) ? nextRound(d.matches) : []; if (nx.length) b.push(btn("Armar " + roundName(nx.length), 'data-la="nextko"'));
   }
+  if (!closed) b.push(...armar.botones(t, d, may));
+  // semáforo
+  if (!closed && semaforo.hay(d.matches)) b.push(btn("¿Quién puede jugar?", 'data-la="listos"', "ghost"));
   const tools = b.length ? `<div class="row-acts">${b.join("")}</div>` : "";
   const hintGroups = hasGroups(t) && act.some((x) => !x.group_label) ? `<p class="hint">Antes de generar los partidos de grupos, asigna un grupo a cada equipo (pestaña Equipos).</p>` : "";
   return card("Calendario", (rounds.length ? rounds.map((r) => `<h3 class="rnd">${esc(label[r])}</h3>${by[r].map(mrow).join("")}`).join("") : empty(d.teams.length < 2 ? "Inscribe al menos dos equipos para armar el calendario." : "Todavía no hay partidos.")) + hintGroups + tools);
@@ -153,7 +173,7 @@ function tournamentSheet(t) {
     <p class="hint">Grupos y pasan por grupo solo aplican si el formato los usa. El formato ya no se cambia cuando hay partidos.</p>
     <div class="three"><label>Pts. victoria<input name="pts_win" type="number" min="0" max="10" value="${x.pts_win}"></label><label>Pts. empate<input name="pts_draw" type="number" min="0" max="10" value="${x.pts_draw}"></label><label>Pts. derrota<input name="pts_loss" type="number" min="0" max="10" value="${x.pts_loss}"></label></div>
     ${[0, 1, 2, 3].map((i) => `<label>Desempate ${i + 1}<select name="tb${i}">${["", "dg", "gf", "wins", "gc_low", "h2h", "fairplay"].map((v) => opt(v, tb[i] || "")).join("")}</select></label>`).join("")}
-    <label>Reglamento<textarea name="rules" rows="5" maxlength="8000">${esc(x.rules || "")}</textarea></label>
+    <label>Reglamento de este torneo (sale en la página)<textarea name="rules" rows="5" maxlength="8000">${esc(x.rules || "")}</textarea></label>
     <button class="btn" type="submit">Guardar</button></form>`);
 }
 
@@ -163,7 +183,7 @@ function matchSheet(m) {
   sheet.open(m ? "Editar partido" : "Agregar partido", S.t.name, `<form data-tform="match" class="fld"><input type="hidden" name="id" value="${esc(x.id || "")}">
     <div class="two"><label>Local${sel2("home", x.home_id)}</label><label>Visitante${sel2("away", x.away_id)}</label></div>
     <div class="two"><label>Jornada<input name="round" maxlength="20" value="${esc(x.round || "")}" placeholder="J1"></label><label>Cancha<input name="venue" maxlength="40" value="${esc(x.venue || "")}"></label></div>
-    ${!m && (S.t.format || "league") === "league" ? `<p class="hint">Para liguilla escribe en Jornada: Semifinal, Final o Consolación. Esos partidos no cuentan para la tabla.</p>` : ""}
+    ${!m && (S.t.format || "league") === "league" ? `<p class="hint">Si en Jornada escribes Cuartos, Semifinal, Final, Tercer lugar o Consolación, el partido es de liguilla y no cuenta para la tabla. A dos partidos: «Semifinal, ida» y «Semifinal, vuelta».</p>` : ""}
     <label>Fecha y hora<input name="starts_at" type="datetime-local" value="${local(x.starts_at)}"></label>
     <label>Estado<select name="status">${[["scheduled", "Programado"], ["postponed", "Pospuesto"], ["canceled", "Cancelado"]].map(([v, l]) => `<option value="${v}"${v === (x.status || "scheduled") ? " selected" : ""}>${l}</option>`).join("")}</select></label>
     <label>Nota (incidencias, motivo)<input name="notes" maxlength="500" value="${esc(x.notes || "")}"></label>
@@ -177,8 +197,11 @@ async function resultSheet(m) {
   await jugo.cargar(S.ctx.id, m.id);
   const evs = S.events.filter((e) => e.match_id === m.id);
   sheet.open(m.status === "played" ? "Corregir resultado" : "Capturar resultado", `${tname(m.home_id)} vs ${tname(m.away_id)}`, `<form data-tform="result" class="fld"><input type="hidden" name="id" value="${esc(m.id)}">
+    <!-- no se presenta -->
+    ${ausente.campo(S.t, m, tname)}
+    <!-- marcador -->
     <div class="two"><label>${esc(tname(m.home_id))}<input name="hg" type="number" min="0" max="99" required value="${m.home_goals ?? ""}"></label><label>${esc(tname(m.away_id))}<input name="ag" type="number" min="0" max="99" required value="${m.away_goals ?? ""}"></label></div>
-    ${m.stage === "knockout" ? `<div class="two"><label>Penales ${esc(tname(m.home_id))}<input name="hp" type="number" min="0" max="99" value="${m.home_pens ?? ""}"></label><label>Penales ${esc(tname(m.away_id))}<input name="ap" type="number" min="0" max="99" value="${m.away_pens ?? ""}"></label></div><p class="hint">${(S.t.format || "league") === "league" ? "Si se definió en penales, escríbelos. Si es la ida, déjalos en blanco." : "Eliminatoria: si empatan, escribe los penales (no pueden quedar iguales)."}</p>` : ""}
+    ${m.stage === "knockout" ? `<div class="two"><label>Penales ${esc(tname(m.home_id))}<input name="hp" type="number" min="0" max="99" value="${m.home_pens ?? ""}"></label><label>Penales ${esc(tname(m.away_id))}<input name="ap" type="number" min="0" max="99" value="${m.away_pens ?? ""}"></label></div><p class="hint">${esc(armar.ayudaPenales(S.t, m, S.matches))}</p>${await armar.avisoMinimo(S.ctx, S.t, m)}` : ""}
     <h3>Goles y tarjetas</h3><div id="evs">${evs.map((e) => evRow(m, e)).join("")}</div>
     <button type="button" class="btn sm ghost" data-tj="evadd" data-id="${esc(m.id)}">+ Agregar gol o tarjeta</button>
     ${jugo.lista([m.home_id, m.away_id].map((id) => ({ id, name: tname(id) })))}
@@ -186,6 +209,8 @@ async function resultSheet(m) {
     <p class="hint">Los goles de los jugadores no pueden superar el marcador. Cada cambio queda en la bitácora con el valor anterior.</p>
     <button class="btn" type="submit">Guardar resultado</button>${m.status === "played" ? `<button class="btn ghost" type="button" data-tj="clear" data-id="${esc(m.id)}">Borrar resultado</button>` : ""}</form>`);
   jugo.contar(document.getElementById("sheet"));
+  // no se presenta
+  ausente.alAbrir();
 }
 
 function genSheet() {
@@ -242,6 +267,7 @@ export const actions = {
   async tab(ctx, el) { tab = el.dataset.v; done(ctx); },
   async new() { tournamentSheet(null); },
   async edit() { tournamentSheet(S.t); },
+  async conf(ctx) { reglasLiga.abrir(ctx, S.t); },
   async status(ctx, el) {
     if (el.dataset.v === "paused" && !confirm("¿Poner el torneo en pausa? Puedes reanudarlo cuando quieras.")) return;
     if (el.dataset.v === "finished" && !confirm("¿Terminar el torneo? Ya no se podrán cambiar partidos ni resultados (puedes reabrirlo después).")) return;
@@ -251,6 +277,7 @@ export const actions = {
   async result(ctx, el) { await resultSheet(find(el.dataset.id)); },
   async acta(ctx, el) { const m = find(el.dataset.id); await openActas(ctx, m, { id: m.home_id, name: tname(m.home_id) }, { id: m.away_id, name: tname(m.away_id) }); },
   async gen() { genSheet(); },
+  async listos(ctx) { semaforo.abrir(ctx.id, S.matches, tname); },
   async print() {
     sheet.open("Imprimir o guardar como PDF", S.t.name, `<p>Elige qué imprimir. En el diálogo de impresión puedes elegir «Guardar como PDF».</p><div class="row-acts">${[["tabla", "Tabla"], ["calendario", "Calendario"], ["goleo", "Goleo"], ["todo", "Todo"]].map(([k, v]) => btn(v, `data-tj="pr" data-v="${k}"`)).join("")}</div>`);
   },
@@ -259,6 +286,9 @@ export const actions = {
   },
   async genko() { koSheet(false); },
   async nextko() { koSheet(true); },
+  async liguilla(ctx, el) { armar.abrir(ctx, S, el.dataset.v); },
+  async koquita(ctx, el) { await armar.quita(ctx, S, el.dataset.v); },
+  async minimos(ctx) { await armar.minimos(ctx, S); },
   async drawgroups() {
     const sels = [...document.querySelectorAll("form[data-lf=groups] select")], ids = sels.map((x) => x.name.slice(2)), shuffled = ids.slice().sort(() => Math.random() - 0.5), g = drawGroups(shuffled, S.t.groups);
     sels.forEach((x) => (x.value = g[x.name.slice(2)])); toast("Grupos sorteados: revisa y guarda");
@@ -312,6 +342,9 @@ export function wireSheets(getCtx) {
         await api.leagueSaveMatch(ctx.id, m);
       } else if (k === "result") {
         const rows = [...f.querySelectorAll(".ev")].map((r) => ({ team: r.querySelector("[name=ev_team]").value, ...jugo.leer(r), kind: r.querySelector("[name=ev_kind]").value })).filter((x) => x.player);
+        // no se presenta
+        if (fd.get("ausente")) { const p = (k) => (fd.get(k) ? +fd.get(k) : null); await api.recordNoShow(ctx.id, fd.get("id"), fd.get("ausente"), +fd.get("hg"), +fd.get("ag"), fd.get("notes").trim(), p("hp"), p("ap")); sheet.close(); toast("Guardado"); return ctx.reload(); }
+        // se jugó
         if (!jugo.completos(f)) return;
         const pen = (k) => (fd.get(k) === null || fd.get(k) === "" ? null : +fd.get(k));
         await api.recordResult(ctx.id, fd.get("id"), +fd.get("hg"), +fd.get("ag"), rows, fd.get("notes").trim(), pen("hp"), pen("ap"));
