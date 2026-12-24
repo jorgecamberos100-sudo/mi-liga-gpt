@@ -3078,7 +3078,7 @@ begin
     from ts join tournament_teams tt on tt.id = ts.team_id join tournaments tn on tn.id = tt.tournament_id left join rg on rg.team_id = ts.team_id;
   with ev as (select e.* from match_events e where e.player_id = pid), pj as (select match_id, team_id from match_players where player_id = pid union select match_id, team_id from ev)
   select coalesce(jsonb_agg(to_jsonb(z) order by z.at desc nulls last), '[]') into mt from (
-    select m.id, m.starts_at as at, m.round, m.tournament_id, pj.team_id, case when m.home_id = pj.team_id then h.name else a.name end as team, case when m.home_id = pj.team_id then a.name else h.name end as rival,
+    select m.id, m.starts_at as at, m.round, m.tournament_id, pj.team_id, case when m.home_id = pj.team_id then h.name else a.name end as team, case when m.home_id = pj.team_id then a.name else h.name end as rival, m.home_id = pj.team_id as home,
       case when m.home_id = pj.team_id then m.home_goals else m.away_goals end as gf, case when m.home_id = pj.team_id then m.away_goals else m.home_goals end as gc,
       (select coalesce(sum(n), 0) from ev where ev.match_id = m.id and kind = 'goal') as goals, (select coalesce(sum(n), 0) from ev where ev.match_id = m.id and kind = 'yellow') as yellow, (select coalesce(sum(n), 0) from ev where ev.match_id = m.id and kind = 'red') as red,
       case when p_all then (select coalesce(jsonb_agg(id), '[]') from ev where ev.match_id = m.id) end as events
