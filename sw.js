@@ -36,6 +36,7 @@ const BASE = [
   // 1. sancionados
   "app/funciones/sancionados.js", "app/league/tarjetas.js",
   // 2. reglamento
+  "app/funciones/reglamento.js", "app/league/reglamento.js", "app/reforma/reglamento.js", "app/reforma/texto.js",
   // 3. liguilla
   // 4. lo oficial del equipo
   // 5. inscripciones

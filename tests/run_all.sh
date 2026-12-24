@@ -19,6 +19,7 @@ run "Reglas de la liga" node tests/unit/test_conf.mjs
 # sancionados
 run "Suspensión por tarjetas" node tests/unit/test_tarjetas.mjs
 # reglamento
+run "Reglamento escrito" node tests/unit/test_texto.mjs
 # liguilla
 # inscripciones
 # semáforo

@@ -3,6 +3,7 @@ import { esc } from "../util.js";
 import { api, mode } from "../cloud.js";
 import { FUNCIONES, OCR } from "../config.js";
 import * as respaldo from "./respaldo.js";
+import * as regl from "./reglamento.js";
 import { FEATURES, can as hasFeature } from "../plans.js";
 import { card, chip, row, btn, empty, dtime, toast, copyText, waLink, appURL, shrinkImage } from "../ui.js";
 import * as sheet from "../sheet.js";
@@ -56,7 +57,7 @@ export async function render(ctx) {
   S = { ctx, admins };
   const info = card("Tu liga", `<div class="cl-who"><b>${esc(ctx.l.name)}</b><span>${esc(ROLE[ctx.l?.me?.role] || "")}</span></div>${!FUNCIONES.planes ? "" : `<p class="hint">Plan: ${esc(ctx.ent ? ctx.ent.name : "—")}</p>
     <ul class="feat">${["public_page"].map((f) => `<li><span>${esc(FEATURES[f])}</span><span class="chip ${hasFeature(ctx.ent, f) ? "ok" : "due"}">${hasFeature(ctx.ent, f) ? "En tu plan" : "No incluido"}</span></li>`).join("")}</ul>
-    <p class="hint">Reglamento y precios llegan en una etapa posterior.</p>`}`);
+`}`);
   let brandCard = "";
   if (ctx.can("settings")) {
     const b = await api.leagueBrand(ctx.id);
@@ -76,6 +77,7 @@ export async function render(ctx) {
       ${fs.length < 8 ? `<label>Agregar fotos<input type="file" name="nuevas" accept="image/*" multiple></label><p class="hint">Puedes elegir varias. Sube solo fotos que sean de la liga o que tengas permiso de usar. Si se reconoce a menores de edad, pide antes la autorización de su madre, padre o tutor.</p>` : `<p class="hint">Ya están las 8. Quita alguna para poner otra.</p>`}</fieldset>
       <button class="btn" type="submit">Guardar en la página</button></form><div class="row-acts"><a class="btn sm ghost" href="#/w/info">Ver cómo se ve</a></div>`);
   }
+  const regCard = ctx.can("settings") && hasFeature(ctx.ent, "public_page") ? await regl.tarjeta(ctx) : "";
   let pubCard = "", privCard = "";
   if (ctx.can("settings")) {
     const pv = await api.privacyState(ctx.id);
@@ -122,13 +124,14 @@ export async function render(ctx) {
   const aud = log ? card("Bitácora", (log.length ? log.map((a) => row(actionLabel(a.action), `${a.actor || "—"} · ${dtime(a.at)}${detailText(a) ? " · " + detailText(a) : ""}`)).join("") : empty("Todavía no hay movimientos."))
     + (log.length >= auditN ? `<div class="row-acts">${btn("Ver más", 'data-la="more"', "ghost")}</div>` : "")
     + `<p class="hint">Cada cambio importante queda con quién lo hizo, cuándo y, en las correcciones, el valor anterior. No se puede borrar desde la app.</p>`) : "";
-  const partes = [["escudo", "Escudo y colores", brandCard], ["datos", "Datos y fotos", pagCard], ["privacidad", "Privacidad", privCard], ["pagina", "Página pública", pubCard], ["administradores", "Administradores", adm], ["respaldo", "Respaldo", mine ? respaldo.tarjeta(ctx) : ""], ["bitacora", "Bitácora", aud]].filter((x) => x[2]);
+  const partes = [["escudo", "Escudo y colores", brandCard], ["datos", "Datos y fotos", pagCard], ["reglamento", "Reglamento", regCard], ["privacidad", "Privacidad", privCard], ["pagina", "Página pública", pubCard], ["administradores", "Administradores", adm], ["respaldo", "Respaldo", mine ? respaldo.tarjeta(ctx) : ""], ["bitacora", "Bitácora", aud]].filter((x) => x[2]);
   const ir = partes.length > 1 ? `<nav class="jump irs" aria-label="Partes de Ajustes">${partes.map(([k, t]) => `<button type="button" data-la="ir" data-v="${k}">${t}</button>`).join("")}</nav>` : "";
   return info + ir + partes.map(([k, , h]) => h.replace("<section ", `<section id="aj-${k}" `)).join("");
 }
 
 const done = (ctx) => (ctx.reload(), undefined);
 export const actions = {
+  ...regl.actions,
   async ir(ctx, el) { irA(el.dataset.v); },
   async respaldo(ctx) { await respaldo.descargar(ctx); },
   async tpl(ctx) { const t = document.querySelector("form[data-lf=privacy] textarea[name=notice]"); if (t && !t.value.trim()) t.value = TEMPLATE(ctx.l.name); },
@@ -145,6 +148,7 @@ export const actions = {
   },
 };
 export const forms = {
+  ...regl.forms,
   async brand(ctx, f, fd) {
     const file = fd.get("logo"); await api.setLeagueBrand(ctx.id, fd.get("color"), file && file.size ? await shrinkImage(file, 400, 0.9, "image/png") : null); toast("Marca guardada"); done(ctx);
   },

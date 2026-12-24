@@ -579,7 +579,7 @@ try:
     check("nadie edita la liga directo: solo por funciones", val("srv", f"select settings::text from leagues where id='{L}'") == sb4 and val("srv", f"select name from leagues where id='{L}'") == "Liga Reforma")
     check("los códigos completos no quedan en la bitácora", val("srv", "select count(*) from audit_log a, (select code from admin_invites union all select code from league_invites union all select code from registration_links) c where a.detail::text like '%' || c.code || '%'") == "0")
     pt3 = pub(f"select public_tournament('{L}','{tid}')")
-    check("la API pública no entrega el reglamento escrito", "rules" not in pt3["tournament"], list(pt3["tournament"]))
+    check("la API pública entrega el reglamento del torneo (el campo avisa que sale en la página)", "rules" in pt3["tournament"], list(pt3["tournament"]))
     q("srv", f"insert into tournaments (league_id, name, status) values ('{L}', 'Viejo', 'finished')")
     vid = val("srv", "select id from tournaments where name='Viejo'")
     nact = int(val("srv", f"select count(*) from tournaments where league_id='{L}' and status <> 'finished'"))
@@ -630,7 +630,7 @@ try:
     # --- almacenes: tamaño, tipo y rutas
     bk = {r.split("|")[0]: r.split("|")[1:] for r in val("srv", "select string_agg(id||'|'||public||'|'||file_size_limit||'|'||array_to_string(allowed_mime_types,','), E'\\n') from storage.buckets").split("\n")}
     check("almacenes privados siguen privados y todos tienen tope de tamaño y tipos", bk["player-photos"][0] == "false" and bk["actas"][0] == "false" and bk["receipts"][0] == "false" and bk["photos"][0] == "true"
-          and all(int(v[1]) <= 5242880 and "image/jpeg" in v[2] and "svg" not in v[2] and "html" not in v[2] for v in bk.values()), bk)
+          and all(int(v[1]) <= (10485760 if k == 'league-docs' else 5242880) and "image/jpeg" in v[2] and "svg" not in v[2] and "html" not in v[2] for k, v in bk.items()), bk)
     DENY = lambda sql: (lambda o: o == "0" or o.startswith("ERR"))(val("anon", sql))   # sin cuenta: 0 filas o acceso negado
     pp = f"{L}/33333333-3333-3333-3333-333333333333/p.jpg"
     check("foto de jugador: ruta válida con permiso sí", val("gus", f"select storage_can_write('player-photos','{pp}')") == "t")
