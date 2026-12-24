@@ -16,9 +16,11 @@ import * as equipos from "./league/equipos.js";
 import * as torneos from "./league/torneos.js";
 import * as sanciones from "./league/sanciones.js";
 import * as finanzas from "./league/finanzas.js";
+import * as verificar from "./verificar.js";
 import * as ajustes from "./league/ajustes.js";
 import * as jugadores from "./league/jugadores.js";
 import * as delegate from "./league/delegate.js";
+import { mio } from "./league/historial.js";
 
 // Cada sección con módulo propio exporta render(ctx), actions y forms. Las demás muestran su descripción.
 const MODULES = { equipos, torneos, jugadores, sanciones, finanzas, ajustes };
@@ -59,10 +61,14 @@ export async function renderPlatform(app, [kind, id, sec, parte]) {
   await init();
   if (kind === "registro") { await registro(app, id); wire(app); return; }
   const user = await api.user();
+  if (kind === "v") { document.title = "Revisión en la cancha"; app.innerHTML = shell("Revisión en la cancha", "Credencial de la liga", await verificar.render(id, user)); wire(app); return; }
   if (!user) {
     app.innerHTML = shell("Mi cuenta", "", card(QUIEN[id] ? QUIEN[id][0] : "Entra para organizar", `<p>${QUIEN[id] ? QUIEN[id][1] : "Con tu cuenta administras tu equipo o la liga desde un solo lugar."}</p>${entrarBtns()}`));
+  } else if (kind === "mi-historial") {
+    const m = (await api.misEquipos().catch(() => [])).find((x) => x.club_id === id && x.team_id === sec), f = m && (await api.profiles(id).catch(() => [])).find((x) => x.player_id === m.player_id);
+    document.title = "Mi historial"; app.innerHTML = shell("Mi historial", "", await mio(id, sec, f && f.photo_url));
   } else if (kind === "liga") {
-    await league(app, user, id, SECTIONS[sec] ? sec : "inicio");
+    await league(app, user, id, SECTIONS[sec] ? sec : "inicio", parte);
     if (sec === "ajustes" && parte) setTimeout(() => ajustes.irA(parte), 450);
   } else {
     await hub(app, user, id);
@@ -199,7 +205,7 @@ async function empezar(ctx) {
   if (P.length < 2 || n === P.length) return "";
   return card("Para empezar", `<p>Llevas ${n} de ${P.length} pasos.</p><ol class="pasos">${P.map(([ok, t, s, h]) => `<li${ok ? ' class="ok"' : ""}><a href="${L}${h}"><i aria-hidden="true"></i><span><b>${t}${ok ? '<span class="sr"> (hecho)</span>' : ""}</b><small>${s}</small></span></a></li>`).join("")}</ol>`);
 }
-async function league(app, user, id, sec) {
+async function league(app, user, id, sec, parte) {
   const [l, ent] = await Promise.all([api.league(id), api.entitlement("league", id).catch(() => null)]);
   const acc = `<span class="top-ac"><a class="top-acc liga" href="#/w/inicio" aria-label="Página de la liga"><img src="${LIGA.carpeta}img/escudo-borde.webp" alt=""></a><a class="top-acc" href="#/cuenta" aria-label="Mi cuenta">${icon.cuenta}</a></span>`;
   if (!l) {
@@ -209,7 +215,7 @@ async function league(app, user, id, sec) {
   document.title = l.name; store("mi-panel", `#/liga/${id}/inicio`);
   const S = SECTIONS[sec];
   const can2 = (perm) => (l.me && l.me.role === "owner") || (l.me && (l.me.perms || []).includes("*")) || (l.me && (l.me.perms || []).includes(perm));
-  curLeague = { id, l, ent, user, can: can2, sec, reload: () => window.__reload() };
+  curLeague = { id, l, ent, user, can: can2, sec, parte, reload: () => window.__reload() };
   torneos.wireSheets(() => curLeague);
   let body;
   if (MODULES[sec]) {

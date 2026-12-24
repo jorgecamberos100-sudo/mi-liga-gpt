@@ -11,8 +11,11 @@ run "Una liga con cuentas reales" env PUERTO_PRUEBA=5434 python3 tests/db/test_l
 run "La app conectada a la base" python3 tests/real/test_app_real.py
 run "Poner otra liga" node tests/unit/test_otra_liga.mjs
 run "Base de datos sin planes" python3 tests/db/test_sin_planes.py
+run "Registro único e historial en la base" python3 tests/db/test_historial.py
 run "Formaciones" node tests/unit/test_forms.mjs
 run "Posiciones y goleo" node tests/unit/test_standings.mjs
+run "Registro único" node tests/unit/test_personas.mjs
+run "Código de la credencial" node tests/unit/test_qr.mjs
 run "Saldos y CSV" node tests/unit/test_report.mjs
 run "Lectura de actas" node tests/unit/test_ocr.mjs
 run "Asistente de la liga" node tests/unit/test_chat.mjs
@@ -24,6 +27,6 @@ run "Hora de la liga" node tests/unit/test_hora.mjs
 run "Orden del marcador" node tests/unit/test_marcador.mjs
 run "Abrir sin internet" node tests/unit/test_sinred.mjs
 (sh tests/e2e/serve.sh >/dev/null 2>&1 &) ; sleep 1
-for t in test_links test_regress test_team test_auth_google test_tournaments test_league_admin test_players test_public test_actas test_mobile test_integral test_formats test_reports test_entrenamiento test_franjas test_toque test_detalles; do run "Navegador: $t" python3 tests/e2e/$t.py; done
+for t in test_links test_regress test_team test_auth_google test_tournaments test_league_admin test_players test_public test_actas test_mobile test_integral test_formats test_reports test_entrenamiento test_franjas test_toque test_detalles test_historial; do run "Navegador: $t" python3 tests/e2e/$t.py; done
 pkill -f "puente.cjs . 8765" 2>/dev/null
 [ $fail = 0 ] && echo "TODO EN VERDE" || echo "HAY FALLAS"; exit $fail

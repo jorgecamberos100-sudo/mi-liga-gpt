@@ -6,6 +6,7 @@ import { api } from "../cloud.js";
 import { can as hasFeature } from "../plans.js";
 import { card, chip, row, btn, empty, dtime, toast } from "../ui.js";
 import * as sheet from "../sheet.js";
+import * as jugo from "./jugaron.js";
 import { disputeFor } from "./sanciones.js";
 import { standings, scorers, roundRobin, TIEBREAKERS } from "./standings.js";
 import { FORMATS, GROUPS, hasGroups, hasKO, drawGroups, groupFixtures, groupTables, groupsDone, qualifiers, firstRound, nextRound, koRounds, roundName } from "./bracket.js";
@@ -170,18 +171,21 @@ function matchSheet(m) {
 }
 
 const evRow = (m, e = {}) => `<div class="ev"><select name="ev_team" aria-label="Equipo"><option value="${esc(m.home_id)}"${e.team_id === m.home_id ? " selected" : ""}>${esc(tname(m.home_id))}</option><option value="${esc(m.away_id)}"${e.team_id === m.away_id ? " selected" : ""}>${esc(tname(m.away_id))}</option></select>
-  <input name="ev_player" maxlength="60" placeholder="Jugador" aria-label="Jugador" value="${esc(e.player || "")}">
+  ${jugo.campo(e.team_id || m.home_id, e)}
   <select name="ev_kind" aria-label="Tipo">${[["goal", "Gol"], ["own_goal", "Autogol"], ["yellow", "Amarilla"], ["red", "Roja"]].map(([v, l]) => `<option value="${v}"${v === (e.kind || "goal") ? " selected" : ""}>${l}</option>`).join("")}</select></div>`;
-function resultSheet(m) {
+async function resultSheet(m) {
+  await jugo.cargar(S.ctx.id, m.id);
   const evs = S.events.filter((e) => e.match_id === m.id);
   sheet.open(m.status === "played" ? "Corregir resultado" : "Capturar resultado", `${tname(m.home_id)} vs ${tname(m.away_id)}`, `<form data-tform="result" class="fld"><input type="hidden" name="id" value="${esc(m.id)}">
     <div class="two"><label>${esc(tname(m.home_id))}<input name="hg" type="number" min="0" max="99" required value="${m.home_goals ?? ""}"></label><label>${esc(tname(m.away_id))}<input name="ag" type="number" min="0" max="99" required value="${m.away_goals ?? ""}"></label></div>
     ${m.stage === "knockout" ? `<div class="two"><label>Penales ${esc(tname(m.home_id))}<input name="hp" type="number" min="0" max="99" value="${m.home_pens ?? ""}"></label><label>Penales ${esc(tname(m.away_id))}<input name="ap" type="number" min="0" max="99" value="${m.away_pens ?? ""}"></label></div><p class="hint">${(S.t.format || "league") === "league" ? "Si se definió en penales, escríbelos. Si es la ida, déjalos en blanco." : "Eliminatoria: si empatan, escribe los penales (no pueden quedar iguales)."}</p>` : ""}
     <h3>Goles y tarjetas</h3><div id="evs">${evs.map((e) => evRow(m, e)).join("")}</div>
     <button type="button" class="btn sm ghost" data-tj="evadd" data-id="${esc(m.id)}">+ Agregar gol o tarjeta</button>
+    ${jugo.lista([m.home_id, m.away_id].map((id) => ({ id, name: tname(id) })))}
     <label>Nota<input name="notes" maxlength="500" value="${esc(m.notes || "")}"></label>
     <p class="hint">Los goles de los jugadores no pueden superar el marcador. Cada cambio queda en la bitácora con el valor anterior.</p>
     <button class="btn" type="submit">Guardar resultado</button>${m.status === "played" ? `<button class="btn ghost" type="button" data-tj="clear" data-id="${esc(m.id)}">Borrar resultado</button>` : ""}</form>`);
+  jugo.contar(document.getElementById("sheet"));
 }
 
 function genSheet() {
@@ -244,7 +248,7 @@ export const actions = {
     await api.setTournamentStatus(ctx.id, sel, el.dataset.v); toast("Torneo actualizado"); done(ctx);
   },
   async match(ctx, el) { matchSheet(el.dataset.id ? find(el.dataset.id) : null); },
-  async result(ctx, el) { resultSheet(find(el.dataset.id)); },
+  async result(ctx, el) { await resultSheet(find(el.dataset.id)); },
   async acta(ctx, el) { const m = find(el.dataset.id); await openActas(ctx, m, { id: m.home_id, name: tname(m.home_id) }, { id: m.away_id, name: tname(m.away_id) }); },
   async gen() { genSheet(); },
   async print() {
@@ -307,9 +311,11 @@ export function wireSheets(getCtx) {
         const m = { id: fd.get("id") || undefined, tournament: sel, home: fd.get("home"), away: fd.get("away"), round: fd.get("round").trim(), venue: fd.get("venue").trim(), starts_at: iso(fd.get("starts_at")), status: fd.get("status"), notes: fd.get("notes").trim() };
         await api.leagueSaveMatch(ctx.id, m);
       } else if (k === "result") {
-        const rows = [...f.querySelectorAll(".ev")].map((r) => ({ team: r.querySelector("[name=ev_team]").value, player: r.querySelector("[name=ev_player]").value.trim(), kind: r.querySelector("[name=ev_kind]").value })).filter((x) => x.player);
+        const rows = [...f.querySelectorAll(".ev")].map((r) => ({ team: r.querySelector("[name=ev_team]").value, ...jugo.leer(r), kind: r.querySelector("[name=ev_kind]").value })).filter((x) => x.player);
+        if (!jugo.completos(f)) return;
         const pen = (k) => (fd.get(k) === null || fd.get(k) === "" ? null : +fd.get(k));
         await api.recordResult(ctx.id, fd.get("id"), +fd.get("hg"), +fd.get("ag"), rows, fd.get("notes").trim(), pen("hp"), pen("ap"));
+        await jugo.guardar(ctx.id, fd.get("id"), f);
       } else if (k === "ko") {
         const start = fd.get("start") ? deCampo(fd.get("start")).toISOString() : null; let pairs;
         if (fd.get("next")) pairs = nextRound(S.matches);

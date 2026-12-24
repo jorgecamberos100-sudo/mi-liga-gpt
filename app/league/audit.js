@@ -10,6 +10,8 @@ const LABEL = {
   "acta.upload": "Subió la foto de un acta", "acta.confirm": "Confirmó un acta y registró el resultado", "acta.discard": "Descartó un acta", "public.settings": "Cambió la página pública", "league.page": "Cambió los datos o las fotos de la página",
   "player.register": "Registró a un jugador", "player.submit": "Recibió el registro de un jugador", "player.approve": "Aprobó a un jugador", "player.reject": "Rechazó un registro", "player.remove": "Dio de baja a un jugador", "player.update": "Editó los datos de un jugador", "player.forget": "Borró los datos de un jugador",
   "player.photo": "Un jugador mandó su foto para la credencial", "player.photo_decide": "Decidió qué foto lleva una credencial",
+  "player.distinct": "Dijo que dos jugadores son personas distintas", "player.merge": "Unió dos registros de un jugador", "player.unmerge": "Deshizo la unión de dos registros", "player.id_check": "Revisó la identificación de un jugador", "player.id_clear": "Quitó la revisión de identidad de un jugador",
+  "player.link": "Dijo de quién son unos goles o tarjetas", "match.players": "Anotó quién jugó un partido", "card.renew": "Repuso una credencial", "backup.export": "Descargó un respaldo de la liga",
   "invite.create": "Creó una invitación de equipos", "invite.revoke": "Revocó una invitación de equipos",
 };
 export const actionLabel = (a) => LABEL[a] || a;

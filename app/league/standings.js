@@ -76,6 +76,7 @@ export function standings(tournament, teams, matches, events = [], adjust = []) 
 }
 
 // Goleo: solo goles a favor de jugadores (los autogoles no cuentan). Un mismo nombre en dos equipos son dos jugadores.
+// Con el registro único, dos que se llaman igual en el mismo equipo también son dos (e.player_id, o e.pk en la página pública).
 export function scorers(teams, matches, events) {
   const played = new Set(matches.filter((m) => m.status === "played").map((m) => m.id));
   const name = new Map(teams.map((t) => [t.id, t.name]));
@@ -84,9 +85,15 @@ export function scorers(teams, matches, events) {
     if (e.kind !== "goal" || !played.has(e.match_id)) continue;
     const pName = String(e.player || "").trim();
     if (!pName) continue;
-    const k = e.team_id + "|" + pName.toLowerCase();
-    const s = S.get(k) || { player: pName, team_id: e.team_id, team: name.get(e.team_id) || "", goals: 0 };
+    const id = e.player_id || e.pk || null, k = e.team_id + "|" + (id || pName.toLowerCase());
+    const s = S.get(k) || { player: pName, team_id: e.team_id, team: name.get(e.team_id) || "", goals: 0, ...(id ? { pk: id } : {}) };
     s.goals += e.n || 1; S.set(k, s);
+  }
+  // Goles viejos que solo traen el nombre: si en ese equipo hay un único registro que se llama así, son suyos.
+  for (const [k, s] of [...S]) {
+    if (s.pk) continue;
+    const suyos = [...S.values()].filter((x) => x.pk && x.team_id === s.team_id && x.player.toLowerCase() === s.player.toLowerCase());
+    if (suyos.length === 1) { suyos[0].goals += s.goals; S.delete(k); }
   }
   return [...S.values()].sort((a, b) => b.goals - a.goals || a.player.localeCompare(b.player, "es"));
 }
