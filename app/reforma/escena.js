@@ -79,7 +79,7 @@ function acomodar() {
   if (!caja || !caja.clientWidth) return; const L = lugares(), f = $(".esc-foto");
   f.style.cssText = `width:${L.foto.w.toFixed(1)}px;height:${L.foto.h.toFixed(1)}px;left:${L.foto.x.toFixed(1)}px;top:${L.foto.y.toFixed(1)}px`;
   centro = L.centro; $(".esc-cerca").style.transformOrigin = `${centro[0].toFixed(1)}px ${centro[1].toFixed(1)}px`;
-  $(".esc-toma").style.transform = ultima = L[punto || "dron"];
+  $(".esc-toma").style.transform = ultima = L[punto || "dron"]; retrataFondo();
 }
 function poner(p) {
   punto = p; caja.dataset.punto = p;
@@ -147,7 +147,15 @@ async function preparar() {
 }
 
 // En la app no hay bandera: la toma se acerca un poco.
-const acercar = () => { const f = $(".esc-foto"); if (f.animate) f.animate([{ transform: "scale(1.16)" }, { transform: "none" }], { duration: 900, easing: "cubic-bezier(.2,.7,.2,1)" }); };
+// Igual que la bandera: empieza a moverse cuando la sección ya está dibujada, para que no dé un salto a la mitad.
+let acerca = null;
+function acercar() {
+  const f = $(".esc-foto"); if (!f.animate) return () => {};
+  const a = acerca = f.animate([{ transform: "scale(1.16)" }, { transform: "none" }], { duration: 900, easing: "cubic-bezier(.2,.7,.2,1)" }); a.pause();
+  const fin = new Promise((ok) => { pasa = ok; }), mia = pasa, i = document.createElement("i"); entera = fin; i.className = "ps-aviso"; i.setAttribute("aria-hidden", "true"); document.body.append(i);
+  const va = () => { i.remove(); if (a.playState === "paused") a.play(); }, ya = () => { if (pasa === mia) quitaPaso(); }; setTimeout(() => { va(); setTimeout(ya, 700); }, 1500);
+  return async (tarjetas) => { await dibujada(i, tarjetas); if (pasa !== mia) return i.remove(); calmado = fin; await dosCuadros(); va(); setTimeout(ya, 700); };
+}
 
 // ---------- la bandera, entre una sección y otra de la página ----------
 // Una sola, de corrido: delante sigue la sección anterior y detrás ya está la nueva. La anterior es una copia, encima de la nueva y con su mismo fondo,
@@ -159,26 +167,56 @@ export function retratar() {
   const e = getComputedStyle(document.body);
   retrato = { y: scrollY, clase: document.body.className.replace(/\b(viajando|llegando|fijo)\b/g, ""), foto: $(".esc-foto").style.cssText, luz: MEDIDAS.map((m) => `${m}:${e.getPropertyValue(m)}`).join(";") };
 }
-const quitaPaso = () => { if (paso) { paso.remove(); paso = null; } };
+const quitaPaso = () => { if (paso) { paso.remove(); paso = null; if (fondo) fondo.c.remove(); } if (acerca && acerca.playState === "paused") acerca.play(); acerca = null; if (pasa) { pasa(); pasa = calmado = entera = null; } };
+// Mientras la bandera va pasando no se mete nada nuevo en la pantalla: quien llegue tarde con una tarjeta espera aquí a que termine.
+let calmado = null, entera = null, pasa = null;
+// Se cumple cuando la sección nueva ya está: sus tarjetas, sus imágenes a la vista y su primer dibujo. Si algo tarda, no se espera más de un momento.
+function dibujada(aviso, tarjetas) {
+  const aLaVista = () => [...document.getElementById("app").querySelectorAll("img")].filter((i) => i.getAttribute("src") && !i.closest(".espera") && i.getBoundingClientRect().top < innerHeight * 1.2);
+  // Una animación que no se ve: cuando el celular avisa que ya la lleva él, es que terminó de dibujar lo que hay en pantalla.
+  const lista = aviso.animate([{ opacity: .001 }, { opacity: .002 }], { duration: 900 }).ready.catch(() => {});
+  return Promise.race([Promise.all([lista, Promise.resolve(tarjetas).then(() => Promise.all(aLaVista().map((i) => i.decode().catch(() => {}))))]), espera(tarjetas ? 420 : 260)]);
+}
+const dosCuadros = () => Promise.race([new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))), espera(150)]); // con la página tapada no hay cuadros: que no se quede puesta
+export const calma = () => calmado || Promise.resolve();
+// Lo que cuesta dibujar espera a que la bandera haya pasado, desde antes de que arranque.
+export const despues = () => entera || Promise.resolve();
+// La foto del pasto que lleva la copia: un retrato de lo que se ve, tomado con la pantalla quieta. Copiar la foto entera al momento del toque
+// hacía que el celular la pidiera y la abriera otra vez, justo cuando arrancaba la bandera.
+let fondo = null, alRato = 0;
+const claveFondo = (css = $(".esc-foto").style.cssText) => [$(".esc-foto img").src, caja.clientWidth, caja.clientHeight, devicePixelRatio, css].join("|");
+function retrataFondo() {
+  clearTimeout(alRato); if (punto !== "balon" || enApp()) return;
+  alRato = setTimeout(async () => {
+    const i = $(".esc-foto img"); if (saltar || paso) return retrataFondo(); if (punto !== "balon" || !caja.clientWidth || (fondo && fondo.clave === claveFondo())) return;
+    if (!(await llega(i, 20000))) return; try { await i.decode(); } catch (e) { return; }
+    if (saltar || paso) return retrataFondo(); if (punto !== "balon") return;
+    const L = lugares().foto, k = Math.min(devicePixelRatio || 1, PASTO.w / L.w), c = document.createElement("canvas"), x = c.getContext("2d"); c.className = "ps-foto";
+    c.width = Math.round(caja.clientWidth * k); c.height = Math.round(caja.clientHeight * k); x.imageSmoothingQuality = "high"; x.drawImage(i, L.x * k, L.y * k, L.w * k, L.h * k); fondo = { c, clave: claveFondo() };
+  }, 500);
+}
 function barrer(n) {
   const app = document.getElementById("app"), r = retrato; retrato = null;
   if (!r || !app || !app.firstElementChild || !app.animate) { poner(n); return () => {}; }
   const copia = app.cloneNode(true); copia.querySelectorAll("[name]").forEach((x) => x.removeAttribute("name")); copia.querySelectorAll("video, iframe, .cj, .vl").forEach((x) => x.remove());
   const m = document.createElement("div"); m.id = "paso"; m.setAttribute("aria-hidden", "true"); m.inert = true;
-  m.innerHTML = `<div class="ps-corte"><div class="ps-mira ${r.clase}" style="${r.luz}"><div class="ps-fondo"><div class="esc-foto" style="${r.foto}"></div><i class="esc-luz"></i></div><div class="ps-hoja"></div></div></div><i class="ps-bandera"></i>`;
-  m.querySelector(".esc-foto").append($(".esc-foto img").cloneNode()); const hoja = m.querySelector(".ps-hoja"); hoja.append(copia);
-  document.body.append(m); hoja.scrollTop = r.y; paso = m;
+  m.innerHTML = `<div class="ps-sesgo"><div class="ps-corte"><div class="ps-mira"><div class="ps-recta ${r.clase}" style="${r.luz}"><div class="ps-fondo"><div class="esc-foto" style="${r.foto}"></div><i class="esc-luz"></i></div><div class="ps-hoja"></div></div></div></div></div><div class="ps-sesgo"><i class="ps-bandera"></i></div><i class="ps-aviso"></i>`;
+  if (fondo && fondo.clave === claveFondo(r.foto)) m.querySelector(".esc-foto").replaceWith(fondo.c); else m.querySelector(".esc-foto").append($(".esc-foto img").cloneNode());
+  const hoja = m.querySelector(".ps-hoja"); hoja.append(copia);
+  document.body.append(m); hoja.scrollTop = r.y; paso = m; entera = new Promise((ok) => { pasa = ok; });
   const W = document.documentElement.clientWidth, H = innerHeight, t = Math.tan(INCLINA * Math.PI / 180) * H, b = m.querySelector(".ps-bandera"), B = b.offsetWidth, corte = m.querySelector(".ps-corte"), mira = m.querySelector(".ps-mira");
-  corte.style.width = mira.style.width = hoja.style.width = W + "px"; corte.style.width = W + t + "px";
+  corte.style.width = mira.style.width = mira.firstElementChild.style.width = hoja.style.width = W + "px"; corte.style.width = W + t + "px";
+  // La inclinación está fija (reforma.css, .ps-sesgo y .ps-recta) y lo único que se anima es el desplazamiento: si se anima también la inclinación,
+  // el celular vuelve a dibujar la copia entera al arrancar. Y va inclinada desde que se pone: derecha taparía por completo a la sección nueva,
+  // y lo que está tapado no lo dibuja hasta que la bandera lo destapa.
+  const x0 = -B / 2, x1 = W + t + B / 2, en = (x) => [[corte, x], [mira, -x], [b, x - B / 2]].map(([e, v]) => [e, `translateX(${v}px)`]), v0 = en(x0), v1 = en(x1);
+  v0.forEach(([e, v]) => { e.style.transform = v; });
   poner(n);
-  return () => requestAnimationFrame(() => requestAnimationFrame(() => { // la sección nueva ya quedó pintada debajo
-    if (paso !== m) return;
-    const o = { duration: W < 700 ? 620 : 760, easing: "linear", fill: "both" }, x0 = -B / 2, x1 = W + t + B / 2;
-    corte.animate([{ transform: `translateX(${x0}px) skewX(-${INCLINA}deg)` }, { transform: `translateX(${x1}px) skewX(-${INCLINA}deg)` }], o);
-    mira.animate([{ transform: `skewX(${INCLINA}deg) translateX(${-x0}px)` }, { transform: `skewX(${INCLINA}deg) translateX(${-x1}px)` }], o);
-    const a = b.animate([{ transform: `translateX(${x0 - B / 2}px) skewX(-${INCLINA}deg)` }, { transform: `translateX(${x1 - B / 2}px) skewX(-${INCLINA}deg)` }], o), ya = () => { if (paso === m) quitaPaso(); };
+  return async (tarjetas) => {
+    await dibujada(m.querySelector(".ps-aviso"), tarjetas); if (paso !== m) return; calmado = entera; await dosCuadros(); if (paso !== m) return;
+    const o = { duration: W < 700 ? 620 : 760, easing: "linear", fill: "both" }, [, , a] = v0.map(([e, v], i) => e.animate([{ transform: v }, { transform: v1[i][1] }], o)), ya = () => { if (paso === m) quitaPaso(); };
     a.finished.then(ya, () => {}); setTimeout(ya, o.duration + 500); // si el celular congela la animación, la página sigue
-  }));
+  };
 }
 
 // Arranca el recorrido y regresa enseguida: la sección se pone debajo mientras la cámara se mueve.
@@ -268,7 +306,7 @@ export async function ir(clave) {
   if (n === punto) { // de una sección a otra
     if (igual || n !== "balon" || app || clave === "panel") { if (n === "balon") ponFoto(); acomodar(); }
     if (igual || n !== "balon") return acomodar;
-    if (app) { acercar(); return () => {}; }
+    if (app) return acercar();
     return barrer(n);
   }
   if (n !== "balon" && punto !== "balon") { poner(n); return acomodar; } // de una toma de arriba a la otra

@@ -13,6 +13,7 @@ async def main():
     # --- el jugador
     await entra("jugador", "/muestra/principal/inicio"); await pg.wait_for_selector(".mis-cr")
     check("el jugador encuentra su credencial en su inicio", "tu credencial" in (await txt(".mis-cr h2")).lower() and "Verla en grande" in await txt(".mis-cr"))
+    check("la miniatura sí se pinta", await pg.evaluate("getComputedStyle(document.querySelector('.mis-cr .cr-mini')).visibility") == "visible")
     await pg.click(".mis-cr .btn"); await pg.wait_for_selector("#vitrina .cr-f"); await pg.wait_for_timeout(2200)
     check("se abre la suya, de frente", "gabo" in (await txt("#vitrina h2")).lower() and await cara() == "frente")
     check("el jugador la ve pero no la imprime", await pg.locator("#vitrina [data-vt=una], #vitrina [data-vt=todas]").count() == 0)

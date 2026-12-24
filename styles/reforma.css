@@ -58,8 +58,8 @@ body { --tx: #fff; --tx2: #d6d6de; --muted: #bdbdc7; --velo: 5, 5, 6; --barra: #
 .sitio.con-escena .web > :is(.por, .cu, .pie) { transition: opacity .26s; } .sitio.llegando .web > :is(.por, .cu, .pie) { will-change: opacity; } .sitio.viajando .web > :is(.por, .cu, .pie) { opacity: .001; pointer-events: none; transition: none; }
 /* la bandera entre secciones: una sola, que va destapando la nueva (escena.js, barrer) */
 #paso { position: fixed; inset: 0; z-index: 60; overflow: hidden; pointer-events: none; }
-.ps-corte, .ps-mira, .ps-bandera { position: absolute; left: 0; top: 0; height: 100%; transform-origin: 0 0; will-change: transform; } .ps-corte { overflow: hidden; } .ps-hoja { position: relative; z-index: 1; height: 100%; overflow: hidden; }
-.ps-fondo { position: fixed; left: 0; top: 0; width: 100%; height: 100lvh; overflow: hidden; background: var(--negro); } .ps-fondo :is(.esc-foto, .esc-luz) { will-change: auto; transition: none; } .ps-fondo .esc-luz::after { transition: none; }
+.ps-sesgo, .ps-recta, .ps-corte, .ps-mira, .ps-bandera { position: absolute; left: 0; top: 0; height: 100%; transform-origin: 0 0; } .ps-corte, .ps-mira, .ps-bandera { will-change: transform; } .ps-sesgo { width: 100%; transform: skewX(-22deg); } .ps-recta { transform: skewX(22deg); } .ps-aviso { position: absolute; left: 0; top: 0; width: 1px; height: 1px; opacity: .001; will-change: opacity; } .ps-corte { overflow: hidden; } .ps-hoja { position: relative; z-index: 1; height: 100%; overflow: hidden; }
+.ps-fondo { position: fixed; left: 0; top: 0; width: 100%; height: 100lvh; overflow: hidden; background: var(--negro); } .ps-fondo :is(.esc-foto, .esc-luz) { will-change: auto; transition: none; } .ps-fondo .esc-luz::after { transition: none; } .ps-foto { position: absolute; inset: 0; width: 100%; height: 100%; }
 .ps-bandera { width: clamp(64px, 9vw, 128px); background: linear-gradient(90deg, var(--azul) 0 30%, #050506 30% 35%, #fff 35% 65%, #050506 65% 70%, var(--naranja) 70%); }
 
 /* ---- encabezado: redes, escudo y cuenta, torneos, y el menú del torneo ---- */
