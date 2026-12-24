@@ -27,12 +27,18 @@ function cerrarPanel() { if (!panel) return; panel.classList.remove("ab"); docum
 function cerrarMenu() { if (!menu || menu.hidden) return; menu.classList.remove("ab"); fab.setAttribute("aria-expanded", "false"); setTimeout(() => { if (!menu.classList.contains("ab")) menu.hidden = true; }, 200); }
 function abrirMenu() { menu.hidden = false; void menu.offsetWidth; requestAnimationFrame(() => menu.classList.add("ab")); fab.setAttribute("aria-expanded", "true"); menu.querySelector("button").focus({ preventScroll: true }); }
 
-// Que no tape la barra de abajo de la app ni la de los paneles.
+// Que no tape la barra de abajo de la app ni la de los paneles, ni la tira de marcadores de la portada.
+let pend = 0;
+const pronto = () => { if (!pend) pend = requestAnimationFrame(() => { pend = 0; acomodar(); }); };
 function acomodar() {
   if (!fab) return;
-  const n = [...document.querySelectorAll(".ap-n, .tabbar")].find((x) => x.offsetParent !== null || getComputedStyle(x).position === "fixed");
-  const r = n && n.getBoundingClientRect(), abajo = r && r.height && r.top < innerHeight ? Math.max(0, innerHeight - r.top) : 0;
-  document.documentElement.style.setProperty("--fab-b", abajo + "px");
+  const n = [...document.querySelectorAll(".ap-n, .tabbar")].find((x) => getComputedStyle(x).position === "fixed" && x.getBoundingClientRect().height);
+  const r = n && n.getBoundingClientRect();
+  let abajo = r && r.top < innerHeight ? Math.max(0, innerHeight - r.top) : 0;
+  // La tira de marcadores llega al borde de abajo en la primera pantalla: mientras el botón la pisaría, va encima de ella.
+  const t = document.querySelector(".mrc"), alto = fab.offsetHeight || 58, base = 18;
+  if (t) { const q = t.getBoundingClientRect(), techo = innerHeight - abajo - base - alto; if (q.height && q.bottom > techo && q.top < innerHeight - abajo) abajo = Math.max(abajo, innerHeight - q.top - base + 10); }
+  document.documentElement.style.setProperty("--fab-b", Math.round(abajo) + "px");
   const fuera = /^#\/?embed/.test(location.hash); fab.hidden = fuera; if (fuera) { cerrarMenu(); cerrarPanel(); }
 }
 
@@ -48,7 +54,8 @@ export async function montarFlotante() {
   menu.onclick = (e) => { const b = e.target.closest("[data-op]"); if (b) (b.dataset.op === "llamar" ? llamar : escribir)(); };
   document.addEventListener("click", (e) => { if (!menu.hidden && !menu.contains(e.target) && !fab.contains(e.target)) cerrarMenu(); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") cerrarMenu(); });
-  addEventListener("hashchange", () => { cerrarMenu(); setTimeout(acomodar, 60); }); addEventListener("resize", acomodar);
-  new MutationObserver(() => acomodar()).observe(document.getElementById("app"), { childList: true });
-  acomodar();
+  addEventListener("hashchange", () => { cerrarMenu(); setTimeout(acomodar, 60); }); addEventListener("resize", pronto); addEventListener("scroll", pronto, { passive: true });
+  // la app pinta su barra un momento después (y dentro de otros bloques): se vuelve a medir cada vez que cambia algo adentro
+  new MutationObserver(pronto).observe(document.getElementById("app"), { childList: true, subtree: true });
+  acomodar(); setTimeout(acomodar, 400);
 }
