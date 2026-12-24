@@ -3939,6 +3939,45 @@ grant execute on function public.set_card_prefix(text,text) to authenticated;
 grant execute on function public.card_prefix(text) to authenticated;
 
 -- =====================================================================================================
+-- ---- 10. Foto original junto a la de fondo quitado ----
+-- La cámara quita el fondo en el celular; la foto tal como se tomó se sube junto, en la misma carpeta y con «-original» en el nombre.
+-- Se guarda solo mientras siga siendo la de la credencial: si la foto cambia, se olvida.
+alter table league_players add column if not exists photo_orig text check (photo_orig is null or length(photo_orig) <= 300);
+create or replace function public.lp_foto_orig() returns trigger
+language plpgsql set search_path = public as $$
+begin
+  if new.photo_path is distinct from old.photo_path and new.photo_orig is not distinct from old.photo_orig then new.photo_orig := null; end if;
+  return new;
+end $$;
+revoke all on function public.lp_foto_orig() from public, anon, authenticated;
+drop trigger if exists lp_foto_orig on league_players;
+create trigger lp_foto_orig before update on league_players for each row execute function lp_foto_orig();
+
+create or replace function public.member_can_photo(p text) returns boolean
+language plpgsql stable security definer set search_path = public as $$
+declare f text[] := string_to_array(coalesce(p, ''), '/');
+begin
+  return p ~ '^[a-z0-9-]{1,45}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/jugador-[0-9]{1,15}(-original)?\.jpg$' and league_feature(f[1], 'registration')
+    and exists (select 1 from roster_links rl where rl.league_id = f[1] and rl.player_id::text = f[2] and can_photo(rl.club_id, rl.team_id, rl.member_player));
+end $$;
+revoke all on function public.member_can_photo(text) from public, anon;
+grant execute on function public.member_can_photo(text) to authenticated;
+
+create or replace function public.keep_photo_orig(l text, p_path text) returns boolean
+language plpgsql security definer set search_path = public as $$
+declare pl league_players; o text := regexp_replace(coalesce(p_path, ''), '\.jpg$', '-original.jpg');
+begin
+  if p_path is null or p_path !~ ('^' || l || '/[0-9a-f-]{36}/[A-Za-z0-9._-]{1,80}\.jpg$') or p_path like '%-original.jpg' then raise exception 'Datos no válidos'; end if;
+  select * into pl from league_players where league_id = l and photo_path = p_path and status <> 'merged' for update;
+  if pl.id is null then return false; end if;
+  if not (is_league_admin(l, 'registration') or exists (select 1 from roster_links rl where rl.league_id = l and rl.player_id = pl.id and can_photo(rl.club_id, rl.team_id, rl.member_player))) then raise exception 'Sin permiso'; end if;
+  if not exists (select 1 from storage.objects s where s.bucket_id = 'player-photos' and s.name = o) then return false; end if;
+  update league_players set photo_orig = o where id = pl.id;
+  return true;
+end $$;
+revoke all on function public.keep_photo_orig(text,text) from public, anon;
+grant execute on function public.keep_photo_orig(text,text) to authenticated;
+
 -- Endurecimiento: los visitantes sin cuenta (anon) solo pueden ejecutar las funciones públicas de abajo.
 -- (En Postgres toda función nueva es ejecutable por PUBLIC y Supabase además la abre a anon; cada función ya valida
 -- permisos por dentro, esto cierra la puerta antes de llegar.) Quien ya podía ejecutarlas con sesión (authenticated) sigue pudiendo;

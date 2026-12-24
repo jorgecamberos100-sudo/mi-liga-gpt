@@ -39,6 +39,19 @@ try:
     check("solo con permiso de ajustes", not q("gus", f"select set_card_prefix('{L}','LR')")[0])
     check("no más de 4 letras", "1 a 4" in str(q("ana", f"select set_card_prefix('{L}','REFORMA')")[1]))
     val("ana", f"select set_card_prefix('{L}','l-r')"); check("se guarda limpio y en mayúsculas", js("mesa", f"select check_card('{tk(r1)}')").get("prefix") == "LR")
+
+    print("Foto original")
+    import uuid as _u
+    F = f"{L}/{_u.uuid4()}"; foto, orig = f"{F}/p-1.jpg", f"{F}/p-1-original.jpg"
+    sube = lambda path: q("srv", f"insert into storage.objects (bucket_id, name) values ('player-photos','{path}')")
+    po = lambda pid: val("srv", f"select coalesce(photo_orig,'') from league_players where id='{pid}'")
+    sube(foto); r5 = alta(A1, "Beto Foto", "1998-06-13", number=11, photo_path=foto); p5 = de(r5)
+    check("sin la original subida no se guarda nada", val("gus", f"select keep_photo_orig('{L}','{foto}')") == "f" and po(p5) == "")
+    sube(orig); check("con la original subida se guarda junto a su foto", val("gus", f"select keep_photo_orig('{L}','{foto}')") == "t" and po(p5) == orig)
+    check("alguien sin permiso no la toca", not q("ajeno", f"select keep_photo_orig('{L}','{foto}')")[0])
+    check("no acepta la original como si fuera la foto", not q("gus", f"select keep_photo_orig('{L}','{orig}')")[0])
+    val("gus", f"""select update_league_player('{L}','{p5}','{J(photo_path=orig)}')"""); check("si la foto cambia (aunque sea por la original), ya no queda otra original", po(p5) == "")
+    check("el jugador también puede subir su original", val("srv", "select bool_and(prosrc like '%(-original)?%') from pg_proc where proname='member_can_photo'") == "t")
 except BaseException:
     import traceback; traceback.print_exc(); import harness; harness.failed += 1; print("  FALLA la prueba se interrumpió con una excepción (arriba)")
 finally:

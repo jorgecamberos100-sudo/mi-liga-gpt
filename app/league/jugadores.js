@@ -103,7 +103,7 @@ export const actions = {
       ${r.doc === "off" ? "" : `<label>Documento de identidad${r.doc === "required" ? " (obligatorio)" : " (opcional)"}<input name="doc" maxlength="30"${r.doc === "required" ? " required" : ""}></label>`}
       ${photoInput(r.photo)}<p class="hint">Si ya hay alguien parecido en la liga, te lo mostramos para que digas si es la misma persona.</p>
       ${consentFields(S.privacy, "attest")}<button class="btn" type="submit"${S.privacy ? "" : " disabled"}>Registrar</button></form>`);
-    camara.pon(document.querySelector("#sheet form"));
+    camara.pon(document.querySelector("#sheet form"), { color: S.brand && S.brand.color });
   },
   async edit(ctx, el) {
     const p = S.players.find((x) => x.id === el.dataset.id), r = S.rules;
@@ -116,18 +116,19 @@ export const actions = {
       <button class="btn" type="submit">Guardar</button></form>
       <details class="danger"><summary>Borrar sus datos personales</summary><p class="hint">Si el jugador (o su tutor) lo pide: se borran nombre, fecha de nacimiento, documento y foto, y se le da de baja. Queda un registro anónimo para no romper el historial. Los nombres escritos en actas y goles no se tocan. No se puede deshacer.</p>
       <button class="btn ghost" type="button" data-jj="forget" data-id="${esc(p.id)}">Borrar datos de ${esc(p.name)}</button></details>`);
-    camara.pon(document.querySelector("#sheet form"));
+    camara.pon(document.querySelector("#sheet form"), { color: S.brand && S.brand.color });
   },
   async approve(ctx, el) {
     if (dup.frena((S.regs.find((x) => x.id === el.dataset.id) || {}).player_id)) return;
-    const reg = S.regs.find((x) => x.id === el.dataset.id), p = S.players.find((x) => x.id === reg.player_id), ph = p.photo_path && await api.playerPhotoUrl(p.photo_path).catch(() => null);
+    const reg = S.regs.find((x) => x.id === el.dataset.id), p = S.players.find((x) => x.id === reg.player_id), [ph, po] = await Promise.all([p.photo_path, p.photo_orig].map((x) => x && api.playerPhotoUrl(x).catch(() => null)));
     sheet.open("Aprobar registro", `${p.name} · ${tname(reg.team_id)}`, `<form data-jform="approve" class="fld"><input type="hidden" name="id" value="${esc(reg.id)}"><input type="hidden" name="player" value="${esc(p.id)}">
       <label>Número de camiseta (opcional)<input name="number" type="number" min="0" max="99"></label>
-      ${ph ? `<div class="cl-row static pl"><span class="pl-ph gr"><img src="${esc(ph)}" alt=""></span><span><b>Foto de su credencial</b><small>${p.photo_src === "player" ? "La subió el jugador" : "La puso la liga"}</small></span></div>` : ""}
+      ${ph ? `<div class="cl-row static pl"><span class="pl-ph gr"><img src="${esc(ph)}" alt=""></span><span><b>Foto de su credencial</b><small>${p.photo_src === "player" ? "La subió el jugador" : "La puso la liga"}${po ? " · con el fondo quitado" : ""}</small></span></div>` : ""}
+      ${ph && po ? `<div class="cl-row static pl"><span class="pl-ph gr"><img src="${esc(po)}" alt=""></span><span><b>La original, tal como se tomó</b><small>Si el fondo no quedó bien quitado, usa esta.</small></span><button type="button" class="btn ghost sm" data-jj="orig" data-id="${esc(p.id)}">Usar la original</button></div>` : ""}
       ${S.rules.photo === "off" ? "" : `<label>${p.photo_path ? "Cambiar foto (opcional)" : "Foto" + (S.rules.photo === "required" ? " (obligatoria)" : " (opcional)")}<input type="file" name="photo" accept="image/*" capture="environment"${S.rules.photo === "required" && !p.photo_path ? " required" : ""}></label>`}
       ${S.rules.doc === "required" && !p.doc_norm ? `<label>Documento (obligatorio)<input name="doc" required maxlength="30"></label>` : ""}
       <button class="btn" type="submit">Aprobar y activar</button></form>`);
-    camara.pon(document.querySelector("#sheet form"));
+    camara.pon(document.querySelector("#sheet form"), { color: S.brand && S.brand.color });
   },
   async phnew(ctx, el) { await api.decidePlayerPhoto(ctx.id, el.dataset.id, true); toast("Foto cambiada en su credencial"); done(ctx); },
   async phold(ctx, el) { await api.decidePlayerPhoto(ctx.id, el.dataset.id, false, (S.players.find((x) => x.id === el.dataset.id) || {}).photo_new); toast("Se queda la foto actual"); done(ctx); },
@@ -155,8 +156,12 @@ export const forms = {
 };
 
 // 1000 px por lado: nítida en la credencial impresa (la foto mide 4 cm de ancho) y por debajo del límite de 1 MB.
-async function upload(ctx, file) { return api.uploadPlayerPhoto(ctx.id, await shrinkImage(file, 1000, 0.86)); }
+// Si la foto salió de la cámara con el fondo quitado, se sube también la original, en la misma carpeta, y se guarda junto a ella.
+let original = null;
+async function upload(ctx, file, f) { const o = camara.originalDe(f), path = await api.uploadPlayerPhoto(ctx.id, await shrinkImage(file, 1000, 0.86), o && await shrinkImage(o, 1000, 0.86).catch(() => null)); original = o ? path : null; return path; }
+const guardaOriginal = async (ctx) => { if (original) await api.keepPhotoOrig(ctx.id, original).catch(() => {}); original = null; };
 sheet.wireNs("j", (k, el) => {
+  if (k === "orig") return sheet.guard(async () => { const p = S.players.find((x) => x.id === el.dataset.id); await api.updateLeaguePlayer(S.ctx.id, p.id, { photo_path: p.photo_orig }); toast("Ahora su credencial lleva la original"); sheet.close(); S.ctx.reload(); });
   if (k !== "forget") return;
   sheet.guard(async () => {
     if (!confirm("¿Borrar los datos personales de este jugador? No se puede deshacer.")) return;
@@ -169,14 +174,14 @@ sheet.wireNs("j", (k, el) => {
     if (k === "reg") {
       const p = { name: fd.get("name").trim(), birth_date: fd.get("birth") || null, doc_id: (fd.get("doc") || "").trim() || null, number: fd.get("number") === "" ? null : +fd.get("number"), consent: consentFrom(fd) };
       const same = await dup.quienEs(ctx, p); if (same === null) return; if (same) p.same = same;
-      if (has) p.photo_path = await upload(ctx, file);
-      await api.officeRegister(ctx.id, fd.get("team"), p);
+      if (has) p.photo_path = await upload(ctx, file, f);
+      await api.officeRegister(ctx.id, fd.get("team"), p); await guardaOriginal(ctx);
     } else if (k === "edit") {
-      const p = { name: fd.get("name").trim(), birth_date: fd.get("birth") || null }; if (fd.get("sindoc")) p.doc_id = ""; else if ((fd.get("doc") || "").trim()) p.doc_id = fd.get("doc").trim(); if (has) p.photo_path = await upload(ctx, file);
-      await api.updateLeaguePlayer(ctx.id, fd.get("id"), p);
+      const p = { name: fd.get("name").trim(), birth_date: fd.get("birth") || null }; if (fd.get("sindoc")) p.doc_id = ""; else if ((fd.get("doc") || "").trim()) p.doc_id = fd.get("doc").trim(); if (has) p.photo_path = await upload(ctx, file, f);
+      await api.updateLeaguePlayer(ctx.id, fd.get("id"), p); await guardaOriginal(ctx);
     } else if (k === "approve") {
-      const upd = {}; if (has) upd.photo_path = await upload(ctx, file); if (fd.get("doc")) upd.doc_id = fd.get("doc").trim();
-      if (Object.keys(upd).length) await api.updateLeaguePlayer(ctx.id, fd.get("player"), upd);
+      const upd = {}; if (has) upd.photo_path = await upload(ctx, file, f); if (fd.get("doc")) upd.doc_id = fd.get("doc").trim();
+      if (Object.keys(upd).length) { await api.updateLeaguePlayer(ctx.id, fd.get("player"), upd); await guardaOriginal(ctx); }
       await api.decideRegistration(ctx.id, fd.get("id"), true, fd.get("number") === "" ? null : +fd.get("number"));
     }
     sheet.close(); toast("Guardado"); ctx.reload();
