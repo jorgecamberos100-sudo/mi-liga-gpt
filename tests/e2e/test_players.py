@@ -29,6 +29,7 @@ async def main():
     await tab(pg, "Torneos")
     if await pg.locator("button:text-is('Abrir')").count(): await pg.click("button:text-is('Abrir')")
     await pg.wait_for_selector("button[role=tab]:text-is('Equipos')"); await pg.click("button[role=tab]:text-is('Equipos')"); await pg.wait_for_selector("form[data-lf=addteam] select[name=link]")
+    await pg.wait_for_function("document.querySelectorAll('form[data-lf=addteam] select[name=link] option').length > 1"); await pg.wait_for_timeout(300)  # la lista de equipos de la app llega después del formulario
     await pg.select_option("form[data-lf=addteam] select[name=link]", index=1); await pg.click("form[data-lf=addteam] button[type=submit]"); await pg.wait_for_selector(".cl-row:has-text('Equipo de la app')")
     check("el equipo de la app se inscribe al torneo", True)
 
