@@ -460,3 +460,8 @@ html.dia body.con-escena:not(.sitio) .view > .s[id]:not(.cl-card) { background: 
   #escena[data-punto="dron"]:not(.rueda) .esc-cerca { animation: cerca linear both; animation-timeline: scroll(root block); animation-range: 0 100svh; }
   #escena[data-punto="dron"]:not(.rueda) .esc-luz::after { opacity: 0; transition: none; animation: velo linear both; animation-timeline: scroll(root block); animation-range: 0 30svh; }
 } }
+/* Lo que marcó la prueba de detalles (24-dic): botones de al menos 32 px de alto para atinarles con el dedo y el aviso rojo de finanzas legible de noche. */
+.tb td.n a { min-height: 32px; }
+.me-chg summary { padding-block: 10px; margin-block: -6px; }
+.cl-list.otra > summary { padding-block: 8px; }
+:root:not(.dia) .view .grp:not(.ok) { color: #ff5a62; }
