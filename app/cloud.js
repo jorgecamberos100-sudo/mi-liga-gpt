@@ -182,7 +182,7 @@ export function checkImage(blob, max) {
 
 // ---------- Supabase ----------
 async function supa() {
-  const { createClient } = await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm");
+  const { createClient } = await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.50.0/+esm");
   const pubPhoto = (path) => (path ? sb.storage.from("photos").getPublicUrl(path).data.publicUrl : null);
   const sb = createClient(CLOUD.url, CLOUD.key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: "pkce" } });
   const back = restoreRoute();

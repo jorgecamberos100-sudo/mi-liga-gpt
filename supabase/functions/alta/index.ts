@@ -2,7 +2,7 @@
 // Por qué existe: el correo de confirmación que trae Supabase solo llega a la gente del propio proyecto, así que los jugadores
 // nunca lo recibirían. Tener cuenta no da acceso a nada: a la liga se entra con código y a un equipo, cuando su administrador aprueba.
 // Se publica sin exigir sesión (verify_jwt = false). Usa la clave secreta que Supabase pone sola en el servidor: nunca sale de aquí.
-import { createClient } from "npm:@supabase/supabase-js@2.45.4";
+import { createClient } from "npm:@supabase/supabase-js@2.50.0";
 
 const CORS = { "access-control-allow-origin": "*", "access-control-allow-headers": "content-type, apikey, authorization, x-client-info", "access-control-allow-methods": "POST, OPTIONS" };
 const di = (estado: number, cuerpo: unknown) => new Response(JSON.stringify(cuerpo), { status: estado, headers: { ...CORS, "content-type": "application/json" } });
