@@ -106,6 +106,8 @@ export function crearMotor({ L, Ts, ahora = () => Date.now() }) {
   function proximoDe(x) {
     const p = prox(x.T, x.nombre)[0];
     if (!p) {
+      const pend = x.T.partidos.filter((q) => !jugado(q) && q.estado !== "canceled" && (q.local === x.nombre || q.visita === x.nombre) && !vivo(q, ahora())).sort((a, b) => cuando(b).localeCompare(cuando(a)))[0];
+      if (pend) { const w = cuandoTexto(pend); return r(`${x.nombre} jugó contra ${rival(pend, x.nombre)}${w ? " (" + w + ")" : ""}, pero la liga todavía no publica el resultado.${L.calendario ? " " + L.calendario : ""}`, { voz: `${x.nombre} jugó contra ${rival(pend, x.nombre)} ${cuandoVoz(pend)}, pero la liga todavía no publica el resultado.` }); }
       const u = ult(x.T, x.nombre)[0];
       const txt = `${x.nombre} no tiene partido pendiente en el calendario de ${x.T.nombre}.` + (u ? ` Su último partido: ${marcador(u)}.` : "") + (L.calendario ? ` ${L.calendario}` : "");
       return r(txt, { voz: txt.replace(/(\d+) - (\d+)/g, "$1 a $2") });
