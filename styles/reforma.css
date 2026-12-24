@@ -463,6 +463,6 @@ html.dia body.con-escena:not(.sitio) .view > .s[id]:not(.cl-card) { background: 
 } }
 /* Lo que marcó la prueba de detalles (24-dic): botones de al menos 32 px de alto para atinarles con el dedo y el aviso rojo de finanzas legible de noche. */
 .tb td.n a { min-height: 32px; }
-.me-chg summary { padding-block: 10px; margin-block: -6px; }
+.me-chg summary { padding-block: 10px; margin-block: -6px; } .me-chg > summary { min-height: 32px; box-sizing: border-box; display: flex; align-items: center; }
 .cl-list.otra > summary { padding-block: 8px; }
-:root:not(.dia) .view .grp:not(.ok) { color: #ff5a62; }
+:root:not(.dia) .view .grp:not(.ok) { color: #ff6b72; background: rgba(5, 5, 6, .8); width: fit-content; padding: 5px 9px; border-radius: 6px; }
