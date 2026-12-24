@@ -13,6 +13,7 @@ run "Registro único e historial en la base" python3 tests/db/test_historial.py
 run "Lo agregado por funciones en la base" python3 tests/db/test_funciones.py
 run "Credenciales en la base" python3 tests/db/test_credencial.py
 run "Seguridad de la base (dos pasos, tablas cerradas)" env PUERTO_PRUEBA=5436 python3 tests/db/test_seguridad.py
+run "Copia de seguridad que se regresa completa" env PUERTO_PRUEBA=5437 python3 tests/db/test_respaldo.py
 run "Formaciones" node tests/unit/test_forms.mjs
 run "Posiciones y goleo" node tests/unit/test_standings.mjs
 run "Reglas de la liga" node tests/unit/test_conf.mjs
