@@ -38,7 +38,12 @@ const ROLE = { owner: "Encargado de la liga", admin: "Administrador" };
 let S = null, auditN = 30;
 
 // Baja hasta una parte de Ajustes. También se llega con #/liga/<liga>/ajustes/<parte>.
-export function irA(k) { const n = document.getElementById("aj-" + k); if (n) n.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" }); }
+export function irA(k) {
+  const n = document.getElementById("aj-" + k); if (!n) return; let toco = false; const ya = () => { toco = true; }, oye = ["wheel", "touchstart", "keydown", "pointerdown"];
+  oye.forEach((e) => addEventListener(e, ya, { passive: true, once: true })); n.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+  // Si algo cortó el recorrido (la pantalla se acomodó a medio camino), llega de una vez; si la persona ya se movió, se respeta.
+  setTimeout(() => { oye.forEach((e) => removeEventListener(e, ya)); if (!toco && n.isConnected && Math.abs(n.getBoundingClientRect().top) > 160) n.scrollIntoView({ behavior: "auto", block: "start" }); }, 1500);
+}
 
 export async function render(ctx) {
   const mine = ctx.can("admins") || ctx.l?.me?.role === "owner";
