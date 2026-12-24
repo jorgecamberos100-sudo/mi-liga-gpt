@@ -14,7 +14,8 @@ log.push(await p.evaluate(async (voz) => {
   } catch (e) { out.push("mediabunny falló: " + e.message); }
   const lz = document.createElement("canvas"); lz.width = 360; lz.height = 640; const x = lz.getContext("2d");
   const dib = (t) => { x.fillStyle = "#123"; x.fillRect(0, 0, 360, 640); x.fillStyle = "#f80"; x.fillRect(t * 100, 300, 60, 60); };
-  try { const t0 = performance.now(), r = await c.crear({ lienzo: lz, dibujar: dib, dura: 2 }); out.push(`crear: ${r.via} ${r.codec} ${Math.round(r.blob.size / 1024)} KB en ${Math.round(performance.now() - t0)} ms`); } catch (e) { out.push("crear falló: " + e.message); }
+  try { const oc = new OfflineAudioContext(2, 48000 * 2, 48000), os = oc.createOscillator(); os.connect(oc.destination); os.start(); const audio = await oc.startRendering();
+    const t0 = performance.now(), r = await c.crear({ lienzo: lz, dibujar: dib, dura: 2, audio }); out.push(`crear: ${r.via} ${r.codec} audio ${r.audioCodec} ${Math.round(r.blob.size / 1024)} KB en ${Math.round(performance.now() - t0)} ms`); } catch (e) { out.push("crear falló: " + e.message); }
   if (voz) { try { const v = await import("/app/video/voz.js"); out.push("voz disponible " + (await v.disponible())); const t0 = performance.now(); await v.preparar((q) => {}); const b = await v.decir("Hola, este es el resumen de la jornada en la Liga Reforma."); out.push(`voz: ${b ? Math.round(b.size / 1024) + " KB " + b.type : "nada"} en ${Math.round(performance.now() - t0)} ms`); } catch (e) { out.push("voz falló: " + (e.stack || e.message).slice(0, 600)); } }
   return out.join("\n");
 }, process.argv[2] === "voz"));
