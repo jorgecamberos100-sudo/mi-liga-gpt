@@ -13,3 +13,8 @@ la foto se guarda tal como se tomó y el código se puede escribir a mano.
 
 Apache 2.0 pide conservar el aviso de licencia y de autor de cada una; como se cargan desde su propio sitio, sin cambios, el aviso va con ellas.
 Texto de la licencia: https://www.apache.org/licenses/LICENSE-2.0
+
+## Tesseract.js (leer la INE en el registro y las actas)
+- Qué hace: lee el texto de la foto de la INE en el mismo celular, para llenar nombre y fecha de nacimiento. La foto no sale del teléfono ni se guarda.
+- De dónde: cdn.jsdelivr.net (tesseract.js 5.1.1) y su idioma español, que se descargan la primera vez.
+- Licencia: Apache 2.0. Permite uso comercial.

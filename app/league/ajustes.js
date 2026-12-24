@@ -22,6 +22,8 @@ Responsable: [nombre de la persona o asociación responsable de la liga], con do
 
 Datos que pedimos: nombre, fecha de nacimiento y, si la liga lo pide, foto [y documento de identidad]. No pedimos datos que no necesitemos para organizar el torneo.
 
+Identificación oficial (INE): para llenar más rápido tu registro, el celular puede leer el frente de tu INE. Se lee en el mismo teléfono y solo se toman tu nombre y tu fecha de nacimiento. No guardamos la foto de tu INE ni la enviamos a nadie, y no guardamos su número, tu CURP, tu clave de elector ni tu domicilio. Solo anotamos que tu identificación se revisó, cuándo y quién la revisó. En la mesa del partido, antes de la fecha límite del torneo, puedes jugar enseñando tu INE: se mira y se te devuelve.
+
 Para qué los usamos: registrar a cada jugador en su equipo, verificar su categoría y su identidad en los partidos, imprimir credenciales y publicar resultados. [Agrega aquí cualquier otro uso.]
 
 Quién los ve: solo la administración de la liga. Si la liga publica su página, solo se muestran nombres de equipos, calendario y resultados; [los nombres de goleadores solo si la liga lo activa].

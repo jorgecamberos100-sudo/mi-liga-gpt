@@ -6,8 +6,9 @@
 // que no deja leerse), usa el encuadre de una foto de credencial normal: cara al centro y un poco arriba. Nunca deforma la foto.
 //
 // El recuadro de la foto (.cr-fw) mide 42 × 57.2 mm de tarjeta y empieza abajo de la etiqueta «Jugador»; la cara va con su centro
-// a 15 mm de la orilla izquierda y 27 mm de arriba de la credencial, y unos 21 mm de ancho: a la izquierda del escudo y arriba de las franjas.
-const META = { x: .452, y: .318, w: .495 }, FW = 42, FH = 57.2, NORMAL = { cx: .5, cy: .4, fw: .5 };
+// a 15 mm de la orilla izquierda y 23 mm de arriba de la credencial, y unos 19 mm de ancho: a la izquierda del escudo y arriba de las franjas,
+// con la barbilla y el cuello completos (antes iba a 27 mm y la franja cortaba la papada).
+const META = { x: .452, y: .25, w: .44 }, FW = 42, FH = 57.2, NORMAL = { cx: .5, cy: .4, fw: .5 };
 const hechas = new Map();   // src → cara encontrada (o null), para no buscarla dos veces
 
 // fuente: una imagen, el video de la cámara o un lienzo; nw y nh, su tamaño. Devuelve { cx, cy, fw, top, luz } en partes del ancho y el alto, o null.
