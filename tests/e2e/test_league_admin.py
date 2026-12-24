@@ -81,6 +81,8 @@ async def main():
     body = await pg.inner_text("body")
     check("la bitácora dice quién hizo qué", "gus@liga.com" in body and "Registró una sanción" in body and "Registró un pago" in body, body[-600:])
     await pg.locator(".cl-row:has-text('gus@liga.com')").locator("text=Quitar").click(); await toast(pg, "Acceso retirado")
+    try: await pg.wait_for_selector(".cl-row:has-text('gus@liga.com'):has-text('Retirado')", timeout=5000)  # la lista se vuelve a pintar después del aviso
+    except Exception: pass
     check("el administrador quitado aparece como retirado", await pg.locator(".cl-row:has-text('gus@liga.com'):has-text('Retirado')").count() == 1)
     await signout(pg)
     await signin(pg, "gus@liga.com"); await pg.goto(B + "#/liga/liga-reforma/finanzas"); await pg.wait_for_selector("text=Sin acceso")
