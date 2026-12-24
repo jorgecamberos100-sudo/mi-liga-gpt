@@ -53,6 +53,11 @@
 
 
 /* == 6. semáforo == */
+.sm-r { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; } .sm-r li { flex: 1 1 88px; display: grid; gap: 1px; padding: 10px 12px; background: var(--raise); box-shadow: inset 0 4px 0 var(--sm); } .sm-r b { font: italic 900 28px/1 var(--letra, var(--display)); font-stretch: 112%; font-variant-numeric: tabular-nums; } .sm-r span { font-size: 14px; line-height: 1.25; }
+:is(.sm-r, .sm-l) .yes { --sm: #1f9d55; } :is(.sm-r, .sm-l) .no { --sm: #d9232f; } :is(.sm-r, .sm-l) .check { --sm: #f0b400; }
+.sm-l { list-style: none; margin: 0 0 8px; padding: 0; } .sm-l li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 14px; align-items: start; padding: 12px 0 12px 14px; border-left: 5px solid var(--sm); border-bottom: 1px solid var(--line); } .sm-l span { display: grid; gap: 3px; min-width: 0; } .sm-l b { font-weight: 750; line-height: 1.25; overflow-wrap: anywhere; } .sm-l em { font-style: normal; color: var(--muted); font-weight: 600; } .sm-l small { color: var(--tx2, var(--muted)); font-size: 14px; line-height: 1.4; } .sm-l strong { font-size: 13.5px; line-height: 1.3; text-align: right; }
+.sm-c { margin: 6px 0 16px; } .sm-c h3 { margin: 0 0 8px; } .sm-e + .sm-e { margin-top: 22px; } .sm-e h3 { font: italic 900 20px/1.1 var(--letra, var(--display)); font-stretch: 112%; text-transform: uppercase; margin: 18px 0 10px; }
+@media (max-width: 420px) { .sm-l li { grid-template-columns: minmax(0, 1fr); } .sm-l strong { text-align: left; grid-row: 1; } }
 
 /* == 7. resultado confirmado == */
 

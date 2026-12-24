@@ -25,6 +25,7 @@ run "Liguilla con ida, vuelta y global" node tests/unit/test_liguilla.mjs
 # inscripciones
 run "Solicitud de inscripción" node tests/unit/test_inscripcion.mjs
 # semáforo
+run "Quién puede jugar" node tests/unit/test_puede.mjs
 # registro
 run "Registro único" node tests/unit/test_personas.mjs
 run "Código de la credencial" node tests/unit/test_qr.mjs
