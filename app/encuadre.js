@@ -5,9 +5,9 @@
 // y mide su ancho desde la frente hacia abajo. Si no la encuentra con seguridad (foto rara, fondo color piel, imagen de otro sitio
 // que no deja leerse), usa el encuadre de una foto de credencial normal: cara al centro y un poco arriba. Nunca deforma la foto.
 //
-// El recuadro de la foto (.cr-fw) mide 38 × 57.2 mm de tarjeta y empieza abajo de la etiqueta «Jugador»; la cara va con su centro
+// El recuadro de la foto (.cr-fw) mide 42 × 57.2 mm de tarjeta y empieza abajo de la etiqueta «Jugador»; la cara va con su centro
 // a 15 mm de la orilla izquierda y 27 mm de arriba de la credencial, y unos 21 mm de ancho: a la izquierda del escudo y arriba de las franjas.
-const META = { x: .5, y: .318, w: .547 }, FW = 38, FH = 57.2, NORMAL = { cx: .5, cy: .4, fw: .5 };
+const META = { x: .452, y: .318, w: .495 }, FW = 42, FH = 57.2, NORMAL = { cx: .5, cy: .4, fw: .5 };
 const hechas = new Map();   // src → cara encontrada (o null), para no buscarla dos veces
 
 function piel(k) {
