@@ -17,7 +17,7 @@ async def browser():
 async def signup(pg, email, roles=None):
     await pg.goto(B + "#/cuenta"); await pg.wait_for_selector(".top h1")
     await pg.click("text=Entrar con correo"); await pg.click("text=No tengo cuenta")
-    await pg.fill("#sheet input[name=email]", email); await pg.fill("#sheet input[name=pw]", "123456")
+    await pg.fill("#sheet input[name=email]", email); await pg.fill("#sheet input[name=pw]", "12345678")
     await pg.click("#sheet button[type=submit]")
     if roles:
         await pg.wait_for_selector("text=¿Qué vas a organizar?")
@@ -27,7 +27,7 @@ async def signup(pg, email, roles=None):
 
 async def signin(pg, email):
     await pg.goto(B + "#/cuenta"); await pg.wait_for_selector(".top h1")
-    await pg.click("text=Entrar con correo"); await pg.fill("#sheet input[name=email]", email); await pg.fill("#sheet input[name=pw]", "123456")
+    await pg.click("text=Entrar con correo"); await pg.fill("#sheet input[name=email]", email); await pg.fill("#sheet input[name=pw]", "12345678")
     await pg.click("#sheet button[type=submit]"); await pg.wait_for_selector("text=Lo que organizas")
 
 async def signout(pg):

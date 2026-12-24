@@ -37,6 +37,7 @@ run "Reportes imprimibles" node tests/unit/test_printout.mjs
 run "Calificación y MVP" node tests/unit/test_rating.mjs
 run "Planes de entrenamiento" node tests/unit/test_entrenamiento.mjs
 run "Hora de la liga" node tests/unit/test_hora.mjs
+run "Seguridad de la cuenta (intentos y dos pasos)" node tests/unit/test_seguridad.mjs
 run "Orden del marcador" node tests/unit/test_marcador.mjs
 run "Folio de por vida" node tests/unit/test_folio.mjs
 run "Cámara: cara, centro y luz" node tests/unit/test_camara.mjs
