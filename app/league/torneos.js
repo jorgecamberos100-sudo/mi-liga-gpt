@@ -67,7 +67,7 @@ export async function render(ctx) {
   else if (tab === "goleo") body = goleo(data);
   else body = reglasLiga.tarjeta(t, may.t && !closed) + reglas(t);
   // La imagen sale de los mismos datos que la página pública, así que hace falta que el torneo esté publicado.
-  const fbk = ["tabla", "goleo"].includes(tab) && t.status !== "draft" ? card("", `<p>Comparte ${tab === "tabla" ? "la tabla" : "el goleo"} en Facebook: se arma la imagen con el escudo de la liga y tú le das publicar.</p><div class="row-acts">${btn("Compartir en Facebook", `data-la="fbk" data-v="${tab}"`)}</div>`) : "";
+  const fbk = ["tabla", "goleo"].includes(tab) && t.status !== "draft" && !(t.conf || {}).private ? card("", `<p>Comparte ${tab === "tabla" ? "la tabla" : "el goleo"} en Facebook: se arma la imagen con el escudo de la liga y tú le das publicar.</p><div class="row-acts">${btn("Compartir en Facebook", `data-la="fbk" data-v="${tab}"`)}</div>`) : "";
   return top + tabs + fbk + body;
 }
 
