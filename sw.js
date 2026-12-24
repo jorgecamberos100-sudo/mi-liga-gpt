@@ -18,8 +18,9 @@ const BASE = [
   "app/reforma/semilla.js", "app/reforma/sitio.js", "app/reforma/tema.js", "app/sheet.js", "app/teamadmin.js", "app/theme.js", "app/ui.js", "app/util.js",
   "app/views/alineacion.js", "app/views/cuentas.js", "app/views/entrenamiento.js", "app/views/inicio.js", "app/views/partidos.js",
   "app/views/plantel.js",
-  // asistente: escribir o llamar
+  // asistente (escribir o llamar) y video resumen. La voz del video y sus motores no se guardan aquí: se bajan solo si se usan.
   "styles/asistente.css", "app/asistente/chat.js", "app/asistente/datos.js", "app/asistente/flotante.js", "app/asistente/llamada.js", "app/asistente/motor.js",
+  "app/video/codificar.js", "app/video/datos.js", "app/video/escenas.js", "app/video/guion.js", "app/video/index.js", "app/video/musica.js", "app/video/voz.js",
 ];
 // El recorrido de la cámara en cuadros: también sin señal. Si no alcanzan a bajar, la página abre igual.
 const DESPUES = ["video/cuadros-a.bin", "video/cuadros-b.bin", "img/marca/escudo.png" /* de día */, "img/entrada/dia/dron.webp", "img/entrada/dia/aerea.webp", "img/entrada/dia/pasto.webp", "img/entrada/dia/circulo.webp", "img/entrada/dia/arboles.webp", "video/dia/cuadros-a.bin", "video/dia/cuadros-b.bin"];

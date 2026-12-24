@@ -46,6 +46,8 @@ const mas = (href, txt = "Más info") => `<a class="mas" href="${href}">${txt}</
 // Solo para quien administra la liga y ya entró en este aparato: arma la imagen y abre Facebook (app/compartir.js).
 const fbk = (tipo, hay) => (hay && miPanel().startsWith("#/liga/") ? `<p class="fbk-b"><button type="button" class="btn" data-fbk="${tipo}">Compartir en Facebook</button></p>` : "");
 const compartirEnFacebook = async (tipo, T) => (await import("../compartir.js")).abrir(tipo, T);
+// También solo para quien administra la liga: el video resumen de la jornada, con voz y música (app/video/).
+const vid = (alcance) => (miPanel().startsWith("#/liga/") ? `<p class="fbk-b"><button type="button" class="btn" data-video="${esc(alcance)}">Video resumen de la jornada</button></p>` : "");
 const vacio = (t) => `<p class="vacio">${esc(t)}</p>`;
 const fuente = (T) => (T.fuente ? `<p class="fte">${esc(T.fuente)}</p>` : "");
 
@@ -158,7 +160,7 @@ function tablero(todos) {
 }
 function vInicio(L, todos) {
   return `${tablero(todos)}
-    <div class="dos">${cResultados(L, todos, mas(ruta(actual(todos), "resultados"), "Ver todos"))}<div class="dos-d">${cAsistente(L)}${cInscribe(L)}${cLideres(todos)}${tarjeta("Tu lugar en la liga", `<div class="lug"><p>Encargados, administradores de equipo y jugadores entran desde aquí a su panel.</p><a class="btn" href="#/w/entrar">Entrar a mi panel</a></div>`)}</div></div>
+    ${vid("liga")}<div class="dos">${cResultados(L, todos, mas(ruta(actual(todos), "resultados"), "Ver todos"))}<div class="dos-d">${cAsistente(L)}${cInscribe(L)}${cLideres(todos)}${tarjeta("Tu lugar en la liga", `<div class="lug"><p>Encargados, administradores de equipo y jugadores entran desde aquí a su panel.</p><a class="btn" href="#/w/entrar">Entrar a mi panel</a></div>`)}</div></div>
     <section class="sec"><h2 class="tit">${F3}Torneos y categorías</h2>${cTorneos(todos)}</section>
     ${cFotos(L)}${cPatrocinios(L)}<div id="pub-chat"></div>`;
 }
@@ -219,14 +221,14 @@ function vResumen(T) {
 const jornada = (T, j) => lista(T, T.partidos.filter((p) => p.jornada === j), "Sin partidos en esta jornada.");
 function vLiga(T) {
   const ll = llaves(T), tb = tabla(T, false);
-  return (ll ? tarjeta(T.fase || "Eliminatoria", ll + fuente(T), {}) : "") + (tb || !ll ? tarjeta("Tabla general", (tb || vacio("Todavía no está cargada la tabla de este torneo.")) + fuente(T) + fbk("tabla", tb)) : "");
+  return (ll ? tarjeta(T.fase || "Eliminatoria", ll + fuente(T), {}) : "") + (tb || !ll ? tarjeta("Tabla general", (tb || vacio("Todavía no está cargada la tabla de este torneo.")) + fuente(T) + fbk("tabla", tb) + vid(T.id)) : "");
 }
 const esLiguilla = (p) => p.llave != null || p.ronda != null || p.ko;
 function vResultados(T) {
   const js = [...new Set(T.partidos.map((p) => p.jornada).filter(Boolean))], op = (v) => `<option value="${esc(v)}">${esc(v)}</option>`, eq = T.equipos.map((e) => e.nombre).sort((a, b) => a.localeCompare(b, "es"));
   return `<form class="fil" data-fil>${tarjeta("Filtrar partidos", `<div class="fl"><label>Fase<select name="fase"><option value="">Todas</option>${T.partidos.some((p) => !esLiguilla(p)) ? '<option value="r">Fase regular</option>' : ""}${T.partidos.some(esLiguilla) ? '<option value="l">Liguilla</option>' : ""}</select></label><label>Jornada<select name="j"><option value="">Todas</option>${js.map(op).join("")}</select></label></div>`)}
     <details class="tj av"><summary class="tj-h"><h2>Más filtros</h2></summary><div class="fl"><label>Estado<select name="e"><option value="">Cualquiera</option><option value="j">Jugado</option><option value="p">Pendiente</option></select></label><label>Equipo<select name="q"><option value="">Todos</option>${eq.map(op).join("")}</select></label></div></details></form>
-    ${tarjeta("Resultados", `<div data-res>${lista(T, T.partidos, "Todavía no están cargados los partidos de este torneo.")}</div>${fuente(T)}`, {})}`;
+    ${tarjeta("Resultados", `<div data-res>${lista(T, T.partidos, "Todavía no están cargados los partidos de este torneo.")}</div>${fuente(T)}${vid(T.id)}`, {})}`;
 }
 const vEquipos = (T) => `<section class="tj"><header class="tj-h"><h2>${T.equipos.length} equipos</h2>${T.equipos.length ? `<label class="bus"><input type="search" placeholder="Buscar" aria-label="Buscar equipo" data-bus>${I.lupa}</label>` : ""}</header>${T.equipos.length ? "" : vacio("Todavía no están cargados los equipos de este torneo.")}</section>
   <div class="eqs">${T.equipos.map((e) => `<a class="ec" data-n="${esc(norm(e.nombre))}" href="${rutaEq(T.id, e.nombre)}">${escudo(T, e.nombre, "xl")}<b>${esc(e.nombre)}</b><small>Tijuana</small></a>`).join("")}</div>`;
@@ -312,6 +314,7 @@ function eventos(app, L, T) {
   W.onclick = async (e) => {
     const ft = e.target.closest("[data-foto]"); if (ft) { const x = L.pag.photos[+ft.dataset.foto]; return (await import("../sheet.js")).open(x.text || "La liga en fotos", L.nombre, `<img class="foto-g" src="${esc(x.url)}" alt="${esc(x.text || "Foto de la liga")}">`); }
     const f = e.target.closest("[data-fbk]"); if (f) return compartirEnFacebook(f.dataset.fbk, T);
+    const vd = e.target.closest("[data-video]"); if (vd) return (await import("../video/index.js")).abrir({ alcance: vd.dataset.video });
     const as = e.target.closest("[data-as-op]"); if (as) return as.dataset.asOp === "llamar" ? llamarAsistente() : (await import("../asistente/flotante.js")).escribir();
     const w = e.target.closest("[data-w]"), r = e.target.closest("[data-rol]"), tb = e.target.closest("[data-tb]"), jn = e.target.closest("[data-jn]");
     if (w) { const k = w.dataset.w; if (k === "cerrar") return cerrar(); if (k === "compartir") { try { if (navigator.share) await navigator.share({ title: L.nombre, url: location.href }); else open("https://wa.me/?text=" + encodeURIComponent(L.nombre + " " + location.href), "_blank", "noopener"); } catch (err) { /* canceló */ } return; } return abrir(k, w); }

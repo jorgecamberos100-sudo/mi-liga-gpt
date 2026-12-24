@@ -1,0 +1,34 @@
+// El video resumen: qué entra (solo lo publicado), qué escenas salen y qué dice el guion.
+import { alcances, jornadas, armar, ULTIMA } from "../../app/video/datos.js";
+import { escribir, paraVoz, publicacion } from "../../app/video/guion.js";
+import { L, Ts } from "./_liga.mjs";
+let ok = 0, mal = 0; const check = (n, c, i = "") => { c ? ok++ : mal++; if (!c) console.log("  FALLA " + n + " -> " + JSON.stringify(i)); };
+const ahora = Date.parse("2026-12-24T12:00:00-08:00");
+
+check("alcances: toda la liga y cada categoría", alcances(Ts).map((a) => a.nombre).join("|") === "Toda la liga|1ra Fuerza|Intermedia|2da Fuerza");
+check("jornadas con partidos jugados, la más reciente primero", jornadas(Ts, "primera")[0].nombre === "Cuartos, ida", jornadas(Ts, "primera"));
+check("toda la liga ofrece «lo más reciente de cada torneo»", jornadas(Ts, "liga")[0].id === ULTIMA);
+const R = armar({ L, Ts, alcance: "primera", jornada: "Cuartos, ida", ahora }), E = escribir(R);
+check("los cuatro partidos de la ida de 1ra", R.bloques[0].partidos.length === 4);
+check("marcadores tal como se publicaron", R.bloques[0].partidos.some((p) => p.local === "Deportivo Tonaya" && p.visita === "Deportivo Corona" && p.gl === 1 && p.gv === 5));
+check("escenas en orden", E.map((e) => e.tipo).join(",") === "portada,resultados,goleo,lider,proximos,cierre", E.map((e) => e.tipo));
+check("el último lugar no sale si todavía juega la liguilla", !R.ultimo);
+check("el goleador es el del torneo", /Carlos Villaman/.test(E.find((e) => e.tipo === "goleo").texto));
+check("líder de la fase regular", /Deportivo Corona/.test(E.find((e) => e.tipo === "lider").texto) && /fase regular/.test(E.find((e) => e.tipo === "lider").texto));
+check("sin próximos con fecha, usa el calendario publicado", /Semifinales/.test(E.find((e) => e.tipo === "proximos").texto));
+const R2 = armar({ L, Ts, alcance: "segunda", jornada: "Cuartos, ida", ahora }), E2 = escribir(R2);
+check("el último lugar sale con respeto cuando ya no juega", /Olimpo/.test(E2.find((e) => e.tipo === "ultimo").texto) && !/peor|fracaso|desastre|vergüenza/i.test(E2.find((e) => e.tipo === "ultimo").texto));
+const RL = armar({ L, Ts, alcance: "liga", jornada: ULTIMA, ahora }), EL = escribir(RL);
+check("toda la liga: un bloque de resultados por torneo", EL.filter((e) => e.tipo === "resultados").length === 3);
+check("toda la liga: sin «último lugar»", !EL.some((e) => e.tipo === "ultimo"));
+check("toda la liga: goleo de los tres torneos", /1ra Fuerza.*Intermedia.*2da Fuerza/.test(EL.find((e) => e.tipo === "goleo").texto));
+const nombres = new Set(Ts.flatMap((t) => [...t.equipos.map((e) => e.nombre), ...t.goleo.map((g) => g.jugador)]));
+check("el guion no inventa nombres (solo de la liga)", EL.every((e) => (e.texto.match(/[A-ZÁÉÍÓÚÑ][\wáéíóúñ.]+(?: [A-ZÁÉÍÓÚÑ][\wáéíóúñ.]+)+/g) || []).every((n) => [...nombres].some((x) => x.includes(n) || n.includes(x)) || /^(Liga Reforma|Lo que|Así va|Los que|Primera|Semifinales|Final|Esto fue|Nos vemos|Gracias por|La pasión|Este es|Llegó|Cuartos|Consolación|Arrancamos|Comparte|Reforma Tijuana|Liga Reforma Tijuana)/.test(n))), EL.map((e) => e.texto));
+check("sin jugados no hay video", !armar({ L, Ts: [{ ...Ts[0], partidos: Ts[0].partidos.map((p) => ({ ...p, gl: null, gv: null, estado: "scheduled" })) }], alcance: "primera", jornada: "Cuartos, ida", ahora }).hay);
+check("sin goleo publicado no hay escena de goleo", !escribir(armar({ L, Ts: [{ ...Ts[0], goleo: [] }], alcance: "primera", jornada: "Cuartos, ida", ahora })).some((e) => e.tipo === "goleo"));
+check("sin tabla no hay líder", !escribir(armar({ L, Ts: [{ ...Ts[0], tabla: null }], alcance: "primera", jornada: "Cuartos, ida", ahora })).some((e) => e.tipo === "lider"));
+check("otra redacción cambia el texto", escribir(R, 1).map((e) => e.texto).join() !== E.map((e) => e.texto).join());
+check("la voz deletrea siglas", paraVoz("Barcel F.C. ganó a R.B.F.C.") === "Barcel efe ce ganó a erre be efe ce", paraVoz("Barcel F.C. ganó a R.B.F.C."));
+check("la voz dice «primera» y «a»", paraVoz("En 1ra Fuerza, 3-1") === "En Primera Fuerza, 3 a 1");
+check("texto de la publicación con el nombre de la liga", publicacion(R, E).endsWith("Liga Reforma Tijuana"));
+console.log(`${ok} de ${ok + mal} pruebas pasaron`); process.exit(mal ? 1 : 0);
