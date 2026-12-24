@@ -8,6 +8,7 @@ const LABEL = {
   // protestas
   "result.confirm": "Un equipo confirmó el marcador",
   // no se presenta
+  "result.noshow": "Marcó que un equipo no llegó",
   // partidos
   "match.create": "Programó un partido", "match.generate": "Generó el calendario", "match.reschedule": "Reprogramó un partido", "match.update": "Editó un partido", "match.delete": "Eliminó un partido",
   "result.record": "Capturó un resultado", "result.correct": "Corrigió un resultado", "result.clear": "Borró un resultado",

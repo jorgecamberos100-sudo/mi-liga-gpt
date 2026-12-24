@@ -54,7 +54,7 @@ const palabra = (n) => Math.max(...String(n).split(/\s+/).map((w) => w.length), 
 const liga = (T, n, cls, dentro) => { const l = ` style="--l:${palabra(n)}"`; return T.equipos.some((x) => x.nombre === n) ? `<a class="${cls}"${l} href="${rutaEq(T.id, n)}">${dentro}</a>` : `<span class="${cls}"${l}>${dentro}</span>`; };
 function fila(T, p, cat) {
   const g = jugado(p) ? (p.gl > p.gv || (p.gl === p.gv && p.pl > p.pv) ? 1 : p.gl < p.gv || (p.gl === p.gv && p.pv > p.pl) ? 2 : 0) : 0, est = { postponed: "Pospuesto", canceled: "Cancelado" }[p.estado];
-  const centro = jugado(p) ? `<b class="mc">${p.gl}-${p.gv}</b>${p.pl != null ? `<small>(${p.pl}-${p.pv} pen.)</small>` : ""}` : paso(p) ? `<b class="mc pd">Por confirmar</b>` : `<b class="mc">${esc(est || hora(p.fecha) || "vs")}</b>`;
+  const centro = jugado(p) ? `<b class="mc">${p.gl}-${p.gv}</b>${p.pl != null ? `<small>(${p.pl}-${p.pv} pen.)</small>` : ""}${p.ausente ? `<small class="ns">No se presentó ${esc(p.ausente)}</small>` : ""}` : paso(p) ? `<b class="mc pd">Por confirmar</b>` : `<b class="mc">${esc(est || hora(p.fecha) || "vs")}</b>`;
   return `<li class="pt">${liga(T, p.local, "eq l" + (g === 1 ? " g" : ""), `${escudo(T, p.local)}<span>${esc(p.local)}</span>`)}
     <span class="ct">${cat ? `<small class="cat">${esc(T.nombre)}</small>` : ""}${centro}${p.fecha || p.cuando ? `<small>${esc(p.fecha ? dia(p.fecha) : p.cuando)}</small>` : ""}${p.sede ? `<small>${esc(p.sede)}</small>` : ""}${p.global && !jugado(p) ? `<small class="gb">Global de ida ${esc(p.global.replace(/ /g, "\u00a0"))}</small>` : ""}</span>
     ${liga(T, p.visita, "eq v" + (g === 2 ? " g" : ""), `<span>${esc(p.visita)}</span>${escudo(T, p.visita)}`)}</li>`;

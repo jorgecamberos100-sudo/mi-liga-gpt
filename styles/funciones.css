@@ -64,3 +64,4 @@
 .cf-g { font: italic 900 54px/1 var(--letra, var(--display)); font-stretch: 112%; margin: 4px 0 12px; font-variant-numeric: tabular-nums; } .cf-m { border: 0; margin: 0; padding: 0; display: grid; gap: 8px; } .cf-m legend { padding: 0 0 8px; font-weight: 700; } .cf-m .opt span { text-align: left; padding: 13px 14px; }
 
 /* == 8. no se presenta == */
+form.nsp > :is(h3, #evs, #evs ~ .hint, #evs ~ .jgs, #evs ~ .btn.sm) { display: none; } .ns-h[hidden] { display: none; } .ct small.ns, .ofi-l small.ns-t { color: var(--tx, inherit); font-weight: 650; }

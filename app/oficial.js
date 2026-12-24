@@ -8,6 +8,7 @@ import * as semaforo from "./semaforo.js";
 // resultado confirmado
 import * as confirma from "./confirma.js";
 // no se presenta
+import * as ausente from "./league/ausente.js";
 
 const pesos = (n) => "$" + Math.abs(+n || 0).toLocaleString("es-MX", { maximumFractionDigits: 2 });
 const jug = (m) => m.status === "played", vivo = (m) => !jug(m) && m.status !== "canceled", yaPaso = (m) => m.starts_at && new Date(m.starts_at).getTime() < Date.now() - 3 * 36e5;
@@ -55,4 +56,5 @@ export async function monta(root, ctx, view) {
   // resultado confirmado
   confirma.monta(root, ctx, l, view);
   // no se presenta
+  ausente.monta(root, ctx, view);
 }

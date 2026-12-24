@@ -6,9 +6,9 @@ export const real = ({ sb, ok }) => ({
   async sanctionsServed(l) { return ok(await sb.rpc("sanctions_served", { l })) || {}; },   // { sanción: partidos cumplidos }
 });
 
-export function piezas({ uuid, log, tz }) {
+export function piezas({ uuid, log, tz, sirve = () => true }) {
   const SUSP = ["suspension", "expulsion"], hoy = () => new Date().toISOString();
-  const dia = (d, l) => (v) => new Date(v).toLocaleDateString("en-CA", { timeZone: tz(d, l) }), van = (d, s) => cumplidos(s, d.lmatches, d.mplay || [], dia(d, s.league_id));
+  const dia = (d, l) => (v) => new Date(v).toLocaleDateString("en-CA", { timeZone: tz(d, l) }), van = (d, s) => cumplidos(s, d.lmatches.filter((m) => sirve(d, m)), d.mplay || [], dia(d, s.league_id));
   // Pone al día las suspensiones de un torneo. Se llama al guardar o borrar un resultado, la lista de quién jugó, una sanción o las reglas.
   function alDia(d, tid) {
     const t = d.tourn.find((x) => x.id === tid); if (!t || t.status === "finished") return;
