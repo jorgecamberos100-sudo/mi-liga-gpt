@@ -235,9 +235,9 @@
    "id": "j1",
    "jornada": "J1",
    "date": "2026-10-04T20:00:00-07:00",
-   "rival": "Halcones",
+   "rival": "Club Centro",
    "home": true,
-   "venue": "Cancha 2",
+   "venue": "Campo Reforma",
    "score": {
     "for": 3,
     "against": 1
@@ -1227,9 +1227,9 @@
    "id": "j2",
    "jornada": "J2",
    "date": "2026-10-11T20:00:00-07:00",
-   "rival": "Real Norte",
+   "rival": "Rival de muestra",
    "home": false,
-   "venue": "Cancha 2",
+   "venue": "Campo Reforma",
    "score": {
     "for": 2,
     "against": 2
@@ -2215,9 +2215,9 @@
    "id": "j3",
    "jornada": "J3",
    "date": "2026-10-18T20:00:00-07:00",
-   "rival": "Deportivo Sur",
-   "home": true,
-   "venue": "Cancha 2",
+   "rival": "Club Centro",
+   "home": false,
+   "venue": "Campo Reforma",
    "score": {
     "for": 1,
     "against": 2
@@ -3199,9 +3199,9 @@
    "id": "j4",
    "jornada": "J4",
    "date": "2026-10-25T20:00:00-07:00",
-   "rival": "Atlas Barrio",
+   "rival": "Rival de muestra",
    "home": false,
-   "venue": "Cancha 2",
+   "venue": "Campo Reforma",
    "score": {
     "for": 4,
     "against": 0
