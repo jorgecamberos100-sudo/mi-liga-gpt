@@ -30,7 +30,7 @@ const BASE = [
   "app/views/alineacion.js", "app/views/cuentas.js", "app/views/entrenamiento.js", "app/views/inicio.js", "app/views/partidos.js",
   "app/views/plantel.js",
   // Lo agregado por funciones: un renglón por función, para que cada una se pueda quitar sola.
-  "styles/funciones.css", "app/league/conf.js", "app/league/reglas.js", "app/funciones/reglas.js",
+  "styles/funciones.css", "app/league/conf.js", "app/league/reglas.js", "app/funciones/reglas.js", "app/panel-equipo.js",
   // 1. sancionados
   "app/funciones/sancionados.js", "app/league/tarjetas.js",
   // 2. reglamento

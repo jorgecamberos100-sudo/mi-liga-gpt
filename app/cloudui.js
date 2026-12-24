@@ -10,7 +10,7 @@ import { nextMatch, sorted, versus, whenText } from "./matches.js";
 import { calc } from "./finance.js";
 import { toast } from "./ui.js";
 import * as foto from "./foto.js";
-import * as oficial from "./oficial.js";
+import * as panelEquipo from "./panel-equipo.js";
 
 const sheet = () => document.getElementById("sheet");
 const ANS = [["va", "Voy"], ["duda", "Duda"], ["no", "No voy"]];
@@ -93,7 +93,7 @@ export function mount(root, ctx, view) {
   { const ta = teamadmin.cards(ctx, view); if (ta && view !== "inicio") root.insertAdjacentHTML("afterbegin", ta); }
   if (view === "partidos" && !ctx.live.user) root.insertAdjacentHTML("afterbegin", `<section class="s cl-card"><p class="hint">Entra desde Inicio para calificar los partidos.</p></section>`);
   root.addEventListener("click", (e) => { const t = e.target.closest("[data-cl]"); if (t && !t.closest("#sheet")) act(ctx, t.dataset.cl, t); });
-  oficial.monta(root, ctx, view);   // lo oficial de la liga, aparte de lo que el equipo captura
+  panelEquipo.monta(root, ctx, view);   // lo oficial de la liga, aparte de lo que el equipo captura
   ligaCard(root, ctx, view);
   const L = ctx.live;
   if (view === "inicio" && L.user && !L.member && !L.error) {

@@ -3,12 +3,6 @@ import { esc } from "./util.js";
 import { api } from "./cloud.js";
 import { dshort, dtime } from "./ui.js";
 import { enCorto } from "./league/reglas.js";
-// semáforo
-import * as semaforo from "./semaforo.js";
-// resultado confirmado
-import * as confirma from "./confirma.js";
-// no se presenta
-import * as ausente from "./league/ausente.js";
 
 const pesos = (n) => "$" + Math.abs(+n || 0).toLocaleString("es-MX", { maximumFractionDigits: 2 });
 const jug = (m) => m.status === "played", vivo = (m) => !jug(m) && m.status !== "canceled", yaPaso = (m) => m.starts_at && new Date(m.starts_at).getTime() < Date.now() - 3 * 36e5;
@@ -47,14 +41,9 @@ function cuenta(l) {
     <p class="hint">Es lo que tiene anotado la liga. Solo lo ve quien administra el equipo. Si algo no cuadra, háblalo con la liga.</p>`)).join("");
 }
 export async function monta(root, ctx, view) {
-  if (!ctx.live || !ctx.live.approved || !["inicio", "partidos", "finanzas"].includes(view)) return;
-  const l = await api.teamOfficial(ctx.clubId, ctx.team.id).catch(() => []); if (!l.length || !root.isConnected) return;
-  const h = view === "inicio" ? inicio(l, (v) => `#/${ctx.clubId}/${ctx.team.id}/${v}`, !!ctx.team.finance) : view === "partidos" ? calendario(l) : cuenta(l); if (!h) return;
+  if (!ctx.live || !ctx.live.approved || !["inicio", "partidos", "finanzas"].includes(view)) return [];
+  const l = await api.teamOfficial(ctx.clubId, ctx.team.id).catch(() => []); if (!l.length || !root.isConnected) return [];
+  const h = view === "inicio" ? inicio(l, (v) => `#/${ctx.clubId}/${ctx.team.id}/${v}`, !!ctx.team.finance) : view === "partidos" ? calendario(l) : cuenta(l); if (!h) return l;
   const hero = view === "inicio" && root.querySelector(".hero-match"); if (hero) hero.insertAdjacentHTML("afterend", h); else root.insertAdjacentHTML("afterbegin", h);
-  // semáforo
-  semaforo.monta(root, ctx, l, view);
-  // resultado confirmado
-  confirma.monta(root, ctx, l, view);
-  // no se presenta
-  ausente.monta(root, ctx, view);
+  return l;
 }
