@@ -19,8 +19,10 @@ function partido(p, k) {
 }
 function resultados(b, k, varios) {
   const ps = b.partidos, de = varios ? `En ${b.T.nombre}, ` : "";
-  if (ps.length <= 4) return de + lista(ps.map((p, i) => partido(p, k + i))) + ".";
   const fuerte = ps.slice().sort((x, y) => Math.abs(y.gl - y.gv) - Math.abs(x.gl - x.gv))[0];
+  // toda la liga: una frase por categoría (los marcadores van en pantalla), para que el video no pase del minuto
+  if (varios) return ps.length === 1 ? `${de}${partido(fuerte, k)}.` : `${de}${ps.length} partidos; el más contundente: ${partido(fuerte, k)}.`;
+  if (ps.length <= 4) return de + lista(ps.map((p, i) => partido(p, k + i))) + ".";
   return `${de}se jugaron ${ps.length} partidos. El más contundente: ${partido(fuerte, k)}.`;
 }
 
@@ -38,14 +40,14 @@ export function escribir(R, otra = 0) {
   if (R.goleo.length) {
     const x = R.goleo[0];
     E.push({ id: "goleo", tipo: "goleo", datos: { goleo: R.goleo }, texto: varios && R.goleo.length > 1
-      ? "Así va el goleo: " + lista(R.goleo.map((y) => `en ${y.T.nombre}, ${y.jugador}, de ${y.equipo}, con ${g(y.goles)}`)) + "."
+      ? "Líderes de goleo: " + lista(R.goleo.map((y) => `${y.jugador} en ${y.T.nombre}, con ${y.goles}`)) + "."
       : x.empatados > 1 ? `Arriba del goleo hay empate: ${x.jugador}, de ${x.equipo}, comparte la cima con ${g(x.goles)}.`
         : una([`Al frente del goleo va ${x.jugador}, de ${x.equipo}, con ${g(x.goles)}.`, `El líder de goleo es ${x.jugador}: ${g(x.goles)} con ${x.equipo}.`, `${x.jugador}, de ${x.equipo}, manda en el goleo con ${g(x.goles)}.`], k) });
   }
   if (R.lideres.length) {
     const x = R.lideres[0];
     E.push({ id: "lider", tipo: "lider", datos: { lideres: R.lideres }, texto: varios && R.lideres.length > 1
-      ? (x.final ? "Los que terminaron la fase regular en primer lugar: " : "Los líderes: ") + lista(R.lideres.map((y) => `${y.equipo} en ${y.T.nombre}, con ${y.pts} puntos`)) + "."
+      ? (x.final ? "Primeros de la fase regular: " : "Primeros lugares: ") + lista(R.lideres.map((y) => `${y.equipo} en ${y.T.nombre}`)) + "."
       : x.final ? una([`${x.equipo} terminó la fase regular en primer lugar, con ${x.pts} puntos.`, `El superlíder de la fase regular fue ${x.equipo}: ${x.pts} puntos.`], k)
         : una([`${x.equipo} manda en la tabla con ${x.pts} puntos.`, `En la cima está ${x.equipo}, con ${x.pts} puntos${x.pj != null ? " en " + x.pj + " partidos" : ""}.`], k) });
   }

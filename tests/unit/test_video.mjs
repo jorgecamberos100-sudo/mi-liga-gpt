@@ -21,6 +21,7 @@ check("el último lugar sale con respeto cuando ya no juega", /Olimpo/.test(E2.f
 const RL = armar({ L, Ts, alcance: "liga", jornada: ULTIMA, ahora }), EL = escribir(RL);
 check("toda la liga: un bloque de resultados por torneo", EL.filter((e) => e.tipo === "resultados").length === 3);
 check("toda la liga: sin «último lugar»", !EL.some((e) => e.tipo === "ultimo"));
+check("toda la liga: guion corto, para no pasar del minuto (unas 12 letras por segundo)", EL.reduce((n, e) => n + e.texto.length, 0) <= 760, EL.reduce((n, e) => n + e.texto.length, 0));
 check("toda la liga: goleo de los tres torneos", /1ra Fuerza.*Intermedia.*2da Fuerza/.test(EL.find((e) => e.tipo === "goleo").texto));
 const nombres = new Set(Ts.flatMap((t) => [...t.equipos.map((e) => e.nombre), ...t.goleo.map((g) => g.jugador)]));
 check("el guion no inventa nombres (solo de la liga)", EL.every((e) => (e.texto.match(/[A-ZÁÉÍÓÚÑ][\wáéíóúñ.]+(?: [A-ZÁÉÍÓÚÑ][\wáéíóúñ.]+)+/g) || []).every((n) => [...nombres].some((x) => x.includes(n) || n.includes(x)) || /^(Liga Reforma|Lo que|Así va|Los que|Primera|Semifinales|Final|Esto fue|Nos vemos|Gracias por|La pasión|Este es|Llegó|Cuartos|Consolación|Arrancamos|Comparte|Reforma Tijuana|Liga Reforma Tijuana)/.test(n))), EL.map((e) => e.texto));

@@ -70,6 +70,8 @@ async function crear() {
     let E = S.E.map((e, i) => ({ ...e, dura: Math.max(MIN[e.tipo] || 4, voces[i] ? voces[i].duration + (e.tipo === "portada" ? 1.7 : .9) : (MIN[e.tipo] || 4) + Math.min(3, e.texto.length / 70)) + (e.tipo === "resultados" ? Math.max(0, e.datos.bloque.partidos.length - 4) * .25 : 0), voz: voces[i] ? { desde: e.tipo === "portada" ? 1.25 : .45, dura: voces[i].duration } : null, buf: voces[i] }));
     const total = () => E.reduce((s, e) => s + e.dura, 0);
     for (const quita of ["ultimo", "proximos"]) if (total() > 62) E = E.filter((e) => e.tipo !== quita);
+    if (total() > 62) E.forEach((e) => { if (e.buf) e.dura = Math.max(e.buf.duration + (e.tipo === "portada" ? 1.4 : .5), 2.6); }); // último recurso: menos pausa entre frases
+    if (total() > 66) notas.push(`El video quedó de ${Math.round(total())} segundos porque hay mucho que contar. Si lo quieres más corto, elige una sola categoría o recorta el guion.`);
     if (total() < 30) { const k = 30 / total(); E.forEach((e) => (e.dura *= k)); }
     let t = 0; E.forEach((e) => { e.desde = t; t += e.dura; }); const dura = t;
     avance("Mezclando la música", .52);
