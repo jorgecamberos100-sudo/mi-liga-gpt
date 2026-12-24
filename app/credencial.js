@@ -8,7 +8,7 @@
 // EL CÓDIGO PARA ESCANEAR: si la credencial trae c.codigo (el dibujo del código como <svg> propio o imagen https/data), se pinta en su lugar,
 // sobre blanco y a 21 mm. Mientras no lo traiga, ahí va el escudo grabado y el folio: nunca un código de adorno que parezca servir.
 import { esc } from "./util.js";
-import { LIGA } from "./config.js";
+import { LIGA, MARCA } from "./config.js";
 import { escudoDe } from "./reforma/escudos.js";
 
 const U = (f) => new URL(f, import.meta.url).href;
@@ -37,8 +37,9 @@ export const estilos = () => (hoja = hoja || new Promise((ok) => { const l = doc
 
 function tonos(brand) {
   const css = typeof document === "undefined" ? null : getComputedStyle(document.documentElement), v = (n, si) => color(css && css.getPropertyValue(n).trim(), si);
-  const propia = !brand || !brand.color || brand.color.toLowerCase() === v("--azul", "#0018d6").toLowerCase();
-  const a = propia ? v("--azul", "#0018d6") : color(brand.color, "#0018d6"), b = color(brand && brand.color2, propia ? v("--naranja", "#ff7800") : mez(a, "#ffffff", .35));
+  const P = MARCA.colores.principal, N = MARCA.colores.acento; // los colores de la liga puesta
+  const propia = !brand || !brand.color || brand.color.toLowerCase() === v("--azul", P).toLowerCase();
+  const a = propia ? v("--azul", P) : color(brand.color, P), b = color(brand && brand.color2, propia ? v("--naranja", N) : mez(a, "#ffffff", .35));
   return { a, b, viva: mez(a, "#ffffff", .84), hondo: mez(a, "#02030d", .34), noche: mez(a, "#02030d", .12), sb: claro(b) ? "#0a0a0a" : "#fff" };
 }
 const estilo = (t) => `--ca:${t.a};--cb:${t.b};--cv:${t.viva};--ch:${t.hondo};--cn:${t.noche};--cs:${t.sb}`;
