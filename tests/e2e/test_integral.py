@@ -89,7 +89,7 @@ async def main():
     # 6. tabla y goleo
     await pg.click("button[role=tab]:text-is('Tabla')"); await pg.wait_for_selector("table.tbl"); rows = await pg.locator("table.tbl tbody tr").all_inner_texts()
     check("6. tabla: Rayos primero con 3 puntos", rows[0].split("\t")[1].startswith("Rayos") and rows[0].split("\t")[-1].strip() == "3", rows)
-    await pg.click("button[role=tab]:text-is('Goleo')"); await pg.wait_for_selector("table.tbl")
+    await pg.click("button[role=tab]:text-is('Goleo')"); await pg.wait_for_selector("table.tbl:has-text('Juan Pérez')")  # espera la tabla del goleo, no la de posiciones que sigue en pantalla
     check("6. goleo: Juan Pérez con 2", "Juan Pérez" in (g := await pg.inner_text("table.tbl")) and g.strip().endswith("2"), g)
 
     # 7. sanción, objeción y movimiento financiero
@@ -118,6 +118,7 @@ async def main():
     home = (await pg.inner_text("#sheet .sp-h p")).split(" vs ")[0]
     await pg.fill("#sheet textarea[name=text]", f"Marcador: 1 - 1\nGol: Pepe ({home})"); await pg.click("#sheet button:text-is('Llenar con este texto')"); await pg.wait_for_selector("#sheet .ev")
     check("9. el acta propone marcador y goleador para revisar", await pg.input_value("#sheet input[name=hg]") == "1" and await pg.locator("#sheet .ev").count() == 1)
+    for v in await pg.locator("#sheet input[name=visto]").all(): await v.check()  # el encargado confirma punto por punto contra la foto
     await pg.click("#sheet button:text-is('Confirmar y registrar resultado')"); await toast(pg, "Resultado registrado desde el acta")
     await pg.wait_for_selector(".cl-row:has-text('1 - 1')"); check("9. al confirmar, el resultado del acta es oficial", True)
 
