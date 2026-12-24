@@ -54,7 +54,7 @@ export async function render(ctx) {
     <p class="hint">Cada jugador tiene un solo registro para siempre: si se va y regresa, conserva el suyo. Si alguien se parece a otro, te preguntamos si es la misma persona. Solo puede estar en un equipo por torneo.</p>`);
 
   const list = reg.players.map((p) => { const r = cur(p.id), a = age(p.birth_date), ph = photos.get(p.id), st = ST[p.status] || ["na", p.status || "—"];
-    return `<div class="cl-row static pl" data-n="${esc(p.norm)}"><span class="pl-ph">${ph ? `<img src="${esc(ph)}" alt="">` : "·"}</span><span><b>${esc(p.name)}</b><small>${esc([a != null && a + " años", veces[p.norm] > 1 && "nació el " + nacio(p.birth_date), r && tname(r.team_id) + (r.number != null ? " #" + r.number : ""), r && r.status === "pending" && "Pendiente", p.photo_path && p.photo_src === "player" && "Foto del jugador"].filter(Boolean).join(" · "))}</small></span>
+    return `<div class="cl-row static pl" data-n="${esc(p.norm)}"><span class="pl-ph">${ph ? `<img src="${esc(ph)}" alt="">` : "·"}</span><span><b>${esc(p.name)}</b><small>${esc([a != null && a + " años", veces[p.norm] > 1 && "nació el " + nacio(p.birth_date), r && tname(r.team_id) + (r.number != null ? " #" + r.number : ""), r && r.status === "pending" && "Pendiente", p.photo_path && p.photo_src === "player" && "Foto del jugador"].filter(Boolean).join("\u00a0· "))}</small></span>
       <span class="acts">${a != null && a < 18 ? chip("Menor", "due") : ""}${chip(st[1], st[0])}
       ${marca(p)}
       <a class="btn sm" href="#/liga/${esc(ctx.id)}/jugadores/${esc(p.id)}">Historial</a>
