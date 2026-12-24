@@ -12,13 +12,13 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return di(405, { error: "alta" });
   const d = await req.json().catch(() => null), email = String(d?.email ?? "").trim().toLowerCase(), password = String(d?.password ?? "");
   if (email.length > 200 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return di(400, { error: "Unable to validate email" });
-  if (password.length < 6 || password.length > 72) return di(400, { error: "Password should be at least 6" });
+  if (password.length < 8 || password.length > 72) return di(400, { error: "Password should be at least 8" });
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false, autoRefreshToken: false } });
   const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim();
   const paso = await db.rpc("signup_take", { ip });
   if (paso.error) return di(500, { error: "alta" });
   if (!paso.data) return di(429, { error: "Demasiados intentos" });
   const { error } = await db.auth.admin.createUser({ email, password, email_confirm: true });
-  if (error) return /already|exists|registered/i.test(error.message) ? di(409, { error: "User already registered" }) : di(400, { error: /password/i.test(error.message) ? "Password should be at least 6" : "alta" });
+  if (error) return /already|exists|registered/i.test(error.message) ? di(409, { error: "User already registered" }) : di(400, { error: /password/i.test(error.message) ? "Password should be at least 8" : "alta" });
   return di(200, { ok: true });
 });

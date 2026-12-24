@@ -753,3 +753,9 @@ details.danger summary { cursor: pointer; color: var(--muted); min-height: 30px;
 
 /* Acta: cada dato leído se compara con la foto y se marca */
 .ev .rev { grid-column: 1 / -1; } .rev span::before { content: "\2713"; display: inline-block; width: 1.4em; opacity: .25; } .rev input:checked + span::before { opacity: 1; } .rev input:checked + span { background: var(--raise); color: var(--fg); border-color: var(--red); box-shadow: inset 4px 0 var(--red); }
+
+/* Verificación en dos pasos (app/seguridad.js) */
+.dp-qr { display: flex; justify-content: center; margin: 4px 0 12px; }
+.dp-qr img, .dp-qr svg { width: 200px; height: 200px; background: #fff; padding: 8px; border-radius: 12px; box-sizing: border-box; }
+.dp-clave { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.dp-clave code { font-size: 14px; letter-spacing: .06em; word-break: break-all; user-select: all; }
