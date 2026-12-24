@@ -176,13 +176,16 @@ const fb = (L, t, cls = "btn") => `<a class="${cls}" href="${esc(L.facebook)}" t
 const abiertas = (L) => !!(L.pag && L.pag.signup);   // la liga recibe solicitudes desde la página
 function cInscribe(L, aqui = false) {
   const i = L.inscripciones || {};
-  return `<section class="insc lisa"><div><small>Inscripciones</small><h2>${esc(i.titulo || `Trae a tu equipo a la ${NOMBRE(L).a}`)}</h2><p>${esc(i.texto || "Pregunta a la liga por lugares, fechas y requisitos del siguiente torneo.")}</p>${abiertas(L) ? (aqui ? "" : '<a class="btn" href="#/w/inscripciones">Inscribir a mi equipo</a>') : i.enlace ? `<a class="btn" href="${esc(i.enlace)}" target="_blank" rel="noopener">Inscribir a mi equipo</a>` : wa(L) ? `<a class="btn" href="${esc(wa(L, `Hola, quiero inscribir a mi equipo en la ${L.nombre}.`))}" target="_blank" rel="noopener">Preguntar por WhatsApp</a>` : tel(L) ? `<a class="btn" href="${tel(L)}">Llamar a la liga</a>` : fb(L, "Preguntar en Facebook")}</div></section>`;
+  // solicitud en la página: se agrega a lo que ya había para preguntar
+  const pide = abiertas(L) && !aqui ? '<a class="btn" href="#/w/inscripciones">Inscribir a mi equipo</a>' : "", cls = abiertas(L) ? "btn otra" : "btn";
+  const contacto = i.enlace ? `<a class="${cls}" href="${esc(i.enlace)}" target="_blank" rel="noopener">${abiertas(L) ? "Más información" : "Inscribir a mi equipo"}</a>` : wa(L) ? `<a class="${cls}" href="${esc(wa(L, `Hola, quiero inscribir a mi equipo en la ${L.nombre}.`))}" target="_blank" rel="noopener">Preguntar por WhatsApp</a>` : tel(L) ? `<a class="${cls}" href="${tel(L)}">Llamar a la liga</a>` : fb(L, "Preguntar en Facebook", cls);
+  return `<section class="insc lisa"><div><small>Inscripciones</small><h2>${esc(i.titulo || `Trae a tu equipo a la ${NOMBRE(L).a}`)}</h2><p>${esc(i.texto || "Pregunta a la liga por lugares, fechas y requisitos del siguiente torneo.")}</p><p class="insc-b">${pide}${contacto}</p></div></section>`;
 }
 function cPatrocinios(L, titulo = true) {
   const ps = L.patrocinadores || [], libres = Math.max(0, 4 - ps.length);
   return `<section class="sec patr">${titulo ? `<h2 class="tit">${F3}Patrocinadores</h2>` : ""}<ul>${ps.map((p) => `<li><a href="${esc(p.enlace || L.facebook)}" target="_blank" rel="noopener">${p.logo ? `<img src="${esc(p.logo)}" alt="${esc(p.nombre)}" loading="lazy">` : `<b>${esc(p.nombre)}</b>`}</a></li>`).join("")}${Array.from({ length: libres }, () => `<li><a class="libre" href="${esc(L.facebook)}" target="_blank" rel="noopener">${F3}<b>Tu marca aquí</b></a></li>`).join("")}</ul></section>`;
 }
-const vInscribe = (L, todos, forma = "") => `${forma && esApp() ? "" : cInscribe(L, !!forma)}${forma}
+const vInscribe = (L, todos, forma = "") => `${forma && esApp() ? forma + cInscribe(L, true) : cInscribe(L, !!forma) + forma}
   <section class="sec"><h2 class="tit">${F3}Categorías de la liga</h2>${cTorneos(todos)}</section>
   ${tarjeta("¿Ya estás en un equipo?", `<div class="lug"><p>Administradores y jugadores entran a su panel con su cuenta.</p><a class="btn" href="#/w/entrar">Entrar a mi panel</a></div>`)}`;
 const vPatrocinios = (L) => `${cPatrocinios(L, false)}${tarjeta("Anúnciate con la liga", `<div class="lug"><p>Tu marca puede aparecer aquí, a la vista de equipos, jugadores y afición. Pide informes directamente con la liga.</p>${fb(L, "Pedir informes en Facebook")}</div>`)}`;
