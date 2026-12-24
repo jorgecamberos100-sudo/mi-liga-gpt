@@ -44,8 +44,9 @@ function mascara(r, W, H) {
 }
 
 // src: lienzo con la foto. Devuelve otro lienzo del mismo tamaño con la persona sobre los colores de la liga, o null si no se pudo.
-export async function quitaFondo(src, color) {
-  const seg = await prepara(), W = src.width, H = src.height;
+// prueba: otro recortador con el mismo uso (solo para las páginas de prueba).
+export async function quitaFondo(src, color, prueba) {
+  const seg = prueba || await prepara(), W = src.width, H = src.height;
   const m = mascara(seg.segment(src), W, H); if (!m) return null;
   const p = document.createElement("canvas"); p.width = W; p.height = H; const px = p.getContext("2d");
   px.drawImage(src, 0, 0); px.globalCompositeOperation = "destination-in"; px.drawImage(m, 0, 0);
