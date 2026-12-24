@@ -70,3 +70,6 @@
 .ms-r { position: absolute; inset: 0; z-index: 2; overflow: auto; padding: 14px; background: rgba(5, 5, 6, .94); } .ms-r .vz { max-width: 760px; margin: 0 auto; } .ms-r .dec { margin-inline: 18px; } .ms-r .dec .btn { min-height: 54px; width: 100%; font-size: 18px; }
 .ms-a { display: flex; gap: 8px; padding: 10px 14px 4px; } .ms-a input { flex: 1; min-width: 0; min-height: 46px; padding: 0 12px; border-radius: 10px; border: 1px solid #3a3a44; background: #15151a; color: #fff; font-size: 16px; }
 .ms-l { padding: 4px 14px 12px; max-height: 34svh; overflow: auto; } .ms-l summary { cursor: pointer; font-weight: 800; padding: 6px 0; } .ms-l h4 { margin: 10px 0 4px; font-size: 15px; } .ms-l .cl-row { background: #15151a; color: #fff; } .ms-l .hint { color: #b9b9c4; }
+/* Elegir qué credenciales imprimir: la lista con casillas, de uno o varios equipos. */
+.pr-l { display: grid; gap: 6px; max-height: 52svh; overflow: auto; padding: 2px; } .pr-r { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; cursor: pointer; } .pr-r input { width: 22px; height: 22px; accent-color: var(--azul, #0018d6); } .pr-r small { display: block; }
+.pr-m { border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; display: grid; gap: 8px; } .pr-m legend { font-weight: 800; padding: 0 6px; }

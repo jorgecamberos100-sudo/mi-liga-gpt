@@ -69,6 +69,14 @@ try:
     check("una credencial vieja no sirve", ci("0000000000aaaaaaaaaa") == {"error": "invalid"})
     check("solo con permiso de cancha", not q("ajeno", f"select gate_checkin('{L}','{m1}','{tk(ra)}')")[0] and not q("gus", f"select gate_checkin('{L}','{m1}','{tk(ra)}')")[0])
     val("mesa", f"select gate_undo('{L}','{m1}','{de(ra)}')"); check("se puede quitar si se escaneó por error", js("mesa", f"select match_checkins_list('{L}','{m1}')") == [])
+
+    print("Credenciales impresas")
+    pv = lambda rid: val("srv", f"select coalesce(printed_v::text,'') from player_registrations where id='{rid}'")
+    check("al principio ninguna está impresa", pv(r2) == "")
+    check("solo con permiso de registro", not q("mesa", f"select mark_printed('{L}','[\"{r2}\"]')")[0])
+    check("se marcan las que se imprimieron", val("gus", f"select mark_printed('{L}','[\"{r2}\",\"{r3}\"]')") == "2" and pv(r2) == "1")
+    val("gus", f"select renew_card('{L}','{r2}')"); check("al reponerla vuelve a quedar por imprimir (su versión subió)", val("srv", f"select card_v > coalesce(printed_v,0) from player_registrations where id='{r2}'") == "t")
+    check("se puede volver a imprimir", val("gus", f"select mark_printed('{L}','[\"{r2}\"]')") == "1" and pv(r2) == "2")
 except BaseException:
     import traceback; traceback.print_exc(); import harness; harness.failed += 1; print("  FALLA la prueba se interrumpió con una excepción (arriba)")
 finally:
