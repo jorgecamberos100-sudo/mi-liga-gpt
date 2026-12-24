@@ -50,9 +50,9 @@ if (solo === "todo" || solo === "ui") for (const tema of ["oscura", "clara"]) {
 }
 
 if (solo === "todo" || solo === "video") {
-  const p = await pagina(390, 844, "oscura");
+  const TV = process.env.TEMA || "oscura", p = await pagina(390, 844, TV);
   await p.goto(B + "?modo=web&tema=oscura#/w/entrar"); await p.waitForSelector('[data-rol="liga"]'); await p.click('[data-rol="liga"]'); await espera(3000);
-  await p.goto(B + "?modo=web&tema=oscura#/w/t/" + (process.argv[3] || "primera") + "/resultados"); await p.waitForSelector("[data-video]"); await espera(1500);
+  await p.goto(B + "?modo=web&tema=" + TV + "#/w/t/" + (process.argv[3] || "primera") + "/resultados"); await p.waitForSelector("[data-video]"); await espera(1500);
   await p.click("[data-video]"); await p.waitForSelector('#sheet [data-vj="guion"]'); await espera(800); await foto(p, "v-01-elegir");
   if (process.argv[4] === "liga") { await p.click('#sheet [data-v="liga"]'); await espera(400); }
   if (process.argv[5] === "sinvoz") await p.click('#sheet [data-vj="voz"]');
