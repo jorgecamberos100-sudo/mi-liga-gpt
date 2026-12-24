@@ -74,3 +74,13 @@
 .pr-l { display: grid; gap: 6px; max-height: 52svh; overflow: auto; padding: 2px; } .fld .pr-l label.pr-r, .pr-r { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; justify-items: start; gap: 12px; margin: 0; text-align: left; cursor: pointer; } .fld .pr-l label.pr-r > :last-child { justify-self: end; } .pr-r[hidden] { display: none !important; } .pr-r input { width: 22px; height: 22px; accent-color: var(--azul, #0018d6); } .pr-r small { display: block; }
 .pr-m { border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; display: grid; gap: 8px; } .pr-m legend { font-weight: 800; padding: 0 6px; }
 .fld label.chk { display: flex; align-items: center; gap: 10px; flex-direction: row; font-weight: 700; } .fld label.chk input { width: 22px; height: 22px; flex: none; margin: 0; accent-color: var(--azul, #0018d6); }
+
+/* Mesa: el que llega sin credencial. Amarillo «Juega con INE» antes de la fecha límite; la lista de los dos equipos para buscarlo. */
+.vz.ine { --vz: #ffc400; --vt: #111; } .vz.ine .vz-l i::before { content: "ID"; font-size: .5em; letter-spacing: 0; }
+.ms-b { display: flex; justify-content: center; padding: 4px 14px 6px; } .ms-b .btn { width: 100%; max-width: 420px; }
+.ms-s { max-width: 760px; margin: 0 auto; display: grid; gap: 10px; color: #fff; --panel: #15151a; --raise: #1f1f27; --line: #34343e; --muted: #b9b9c4; --text: #fff; }
+.ms-s h2 { margin: 6px 0 0; font: italic 900 26px/1.05 var(--letra, var(--display)); text-transform: uppercase; } .ms-s h3 { margin: 10px 0 0; font-size: 15px; color: #c9c9d2; }
+.ms-s p { margin: 0; color: #e4e4ea; } .ms-s p.ms-x { color: #ff8a92; font-weight: 700; }
+.ms-s input[type=search] { min-height: 46px; padding: 0 12px; border-radius: 10px; border: 1px solid #3a3a44; background: #1f1f27; color: #fff; font-size: 16px; }
+.ms-p { display: grid; gap: 6px; } .ms-p .cl-row { background: #1f1f27; border-color: #34343e; color: #fff; } .ms-p .cl-row small { color: #b9b9c4; } .ms-p .cl-row em { color: var(--naranja, #ff7a00); font-style: normal; }
+.ms-n { gap: 8px; } .ms-n label { color: #e4e4ea; } .ms-n select, .ms-n input { background: #1f1f27; color: #fff; border-color: #3a3a44; }

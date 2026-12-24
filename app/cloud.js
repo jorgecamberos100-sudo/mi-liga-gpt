@@ -679,7 +679,7 @@ function demo() {
     ...fAus.prueba({ db, save, ensure, isLeagueAdmin, isAdmin, log, graba: (...a) => api.recordResult(...a) }),
     // credenciales: folio y versión
     ...fCred.prueba({ db, save, ensure, isLeagueAdmin, log }),
-    ...fMesa.prueba({ db, save, ensure, isLeagueAdmin, log, demoRate, estado: (...a) => SU.estado(...a) }),
+    ...fMesa.prueba({ db, save, ensure, isLeagueAdmin, log, demoRate, estado: (...a) => SU.estado(...a), hoyDe: (d, l) => new Date().toLocaleDateString("en-CA", { timeZone: pubSettings(d, l).tz }) }),
     // fin de lo agregado por funciones
     async user() { const d = db(); const u = d.users.find((x) => x.id === d.session); return u ? { id: u.id, email: u.email } : null; },
     async signUp(email, pw) {

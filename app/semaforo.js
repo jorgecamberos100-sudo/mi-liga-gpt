@@ -5,11 +5,14 @@ import { dtime, toast } from "./ui.js";
 import * as sheet from "./sheet.js";
 import { suspendido } from "./league/historial.js";
 
-export const LETRERO = { yes: "Puede jugar", no: "No puede jugar", check: "Revísalo antes" };
+export const LETRERO = { yes: "Puede jugar", no: "No puede jugar", check: "Revísalo antes", ine: "Juega con INE" };
 const POR = {
   baja: "Ya no está en este equipo: se le dio de baja.", pendiente: "La liga todavía no aprueba su registro.", retirado: "Su equipo ya no está en el torneo.", terminado: "Este torneo ya terminó.",
   sin_foto: "La liga no tiene su foto. Pídele una identificación.", por_unir: "Hay una suspensión con su mismo nombre y nadie ha dicho si es suya. Pregunta en la liga.",
   otro_partido: "Su equipo no juega este partido. Revisa que sea el partido correcto.",
+  ine: "Todavía no trae credencial. Antes de la fecha límite juega enseñando su INE u otra identificación oficial: revísala y confirma.",
+  pendiente_ine: "Su registro todavía no lo aprueba la liga.",
+  sin_credencial: "Ya pasó la fecha límite para tener credencial: sin credencial no puede jugar.",
   sin_cuenta: "Es liguilla y en su equipo no se ha marcado quién jugó, así que no se sabe si junta sus partidos.",
 };
 const partidos = (n) => `${n} ${n === 1 ? "partido" : "partidos"}`;

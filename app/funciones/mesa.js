@@ -10,9 +10,16 @@ export const real = ({ sb, ok }) => ({
   async gateCheckin(l, mid, token) { return ok(await sb.rpc("gate_checkin", { l, mid, p_token: deCodigo(token) })); },
   async matchCheckins(l, mid) { return ok(await sb.rpc("match_checkins_list", { l, mid })) || []; },
   async gateUndo(l, mid, pid) { ok(await sb.rpc("gate_undo", { l, mid, pid })); },
+  async gateRoster(l, mid) { return ok(await sb.rpc("gate_roster", { l, mid })); },
+  async gateIne(l, mid, rid, confirm) { return ok(await sb.rpc("gate_ine", { l, mid, rid, confirm: !!confirm })); },
+  async gateGuest(l, mid, tid, name) { return ok(await sb.rpc("gate_guest", { l, mid, tid, p_name: name })); },
+  async gateGuestUndo(l, gid) { ok(await sb.rpc("gate_guest_undo", { l, gid })); },
 });
+// La fecha límite es el «Último día para dar de alta» de las reglas del torneo. Hasta ese día (o si no hay) se juega con INE.
+export const ineOk = (cierre, hoy) => !cierre || hoy <= cierre;
+const DURO = ["baja", "suspendido", "retirado", "terminado", "minimo"];
 
-export const prueba = ({ db, save, ensure, isLeagueAdmin, log, demoRate, estado }) => {
+export const prueba = ({ db, save, ensure, isLeagueAdmin, log, demoRate, estado, hoyDe = () => new Date().toISOString().slice(0, 10) }) => {
   const H = 36 * 3600e3, puede = (d, l) => isLeagueAdmin(d, l, "gate") || isLeagueAdmin(d, l, "results");
   return {
     async gateMatches(l) {
@@ -38,6 +45,33 @@ export const prueba = ({ db, save, ensure, isLeagueAdmin, log, demoRate, estado 
       save(d); return { ...e, present: true, again: !!ya, count: d.mcheck.filter((c) => c.match_id === mid && c.team_id === rr.team_id).length };
     },
     async matchCheckins(l, mid) { const d = db(); ensure(puede(d, l), "Sin permiso"); return (d.mcheck || []).filter((c) => c.match_id === mid && c.league_id === l).sort((a, b) => a.at.localeCompare(b.at)).map((c) => ({ player_id: c.player_id, team_id: c.team_id, name: (d.lplayers.find((x) => x.id === c.player_id) || {}).name, can: c.can, at: c.at })); },
+    async gateRoster(l, mid) {
+      const d = db(); ensure(isLeagueAdmin(d, l, "gate"), "Sin permiso"); const m = d.lmatches.find((x) => x.id === mid && x.league_id === l); ensure(m, "Partido no encontrado");
+      const cierre = ((d.tourn.find((x) => x.id === m.tournament_id) || {}).conf || {}).reg_close || null, ya = (pid) => (d.mcheck || []).some((c) => c.match_id === mid && c.player_id === pid);
+      return { deadline: cierre, ine: ineOk(cierre, hoyDe(d, l)), guests: (d.mguest || []).filter((g) => g.match_id === mid).map(({ id, team_id, name, at }) => ({ id, team_id, name, at })),
+        teams: [m.home_id, m.away_id].map((tid) => ({ team_id: tid, team: (d.ttems.find((x) => x.id === tid) || {}).name, players: d.lregs.filter((r) => r.team_id === tid && ["active", "pending"].includes(r.status)).map((r) => { const p = d.lplayers.find((x) => x.id === r.player_id) || {}; return { id: r.id, player_id: p.id, name: p.name, number: r.number ?? null, role: r.role || "player", status: r.status, present: ya(p.id) }; })
+          .sort((a, b) => (a.number ?? 999) - (b.number ?? 999) || String(a.name).localeCompare(String(b.name))) })) };
+    },
+    async gateIne(l, mid, rid, confirm) {
+      const d = db(); ensure(isLeagueAdmin(d, l, "gate"), "Sin permiso"); if (!demoRate(d, "gate:" + d.session, 200, 600)) return { error: "rate" };
+      const m = d.lmatches.find((x) => x.id === mid && x.league_id === l); ensure(m, "Partido no encontrado"); const tn = d.tourn.find((x) => x.id === m.tournament_id) || {}, cierre = (tn.conf || {}).reg_close || null;
+      const r = d.lregs.find((x) => x.id === rid && x.league_id === l && ["active", "pending"].includes(x.status) && [m.home_id, m.away_id].includes(x.team_id)); ensure(r, "Jugador no encontrado");
+      if (ponFolios(d, l)) save(d); const p = d.lplayers.find((x) => x.id === r.player_id), st = estado(d, r, m);
+      const v = { name: p.name, photo_path: p.photo_path, number: r.number ?? null, role: r.role || "player", team: (d.ttems.find((x) => x.id === r.team_id) || {}).name, team_id: r.team_id, player_id: p.id, folio: p.folio, prefix: prefijoGuardado(d, l), league: (d.leagues.find((x) => x.id === l) || {}).name, deadline: cierre, sin_credencial: true, susp: st.susp };
+      const duro = (st.why || []).filter((w) => DURO.includes(w)); if (duro.length) return { ...v, can: "no", why: duro, present: false };
+      if (!ineOk(cierre, hoyDe(d, l))) return { ...v, can: "no", why: ["sin_credencial"], present: false };
+      const e = { ...v, can: "ine", why: r.status === "pending" ? ["ine", "pendiente_ine"] : ["ine"] }; if (!confirm) return { ...e, present: false };
+      d.mcheck = d.mcheck || []; const ya = d.mcheck.find((c) => c.match_id === mid && c.player_id === p.id);
+      if (ya) Object.assign(ya, { can: "ine", at: new Date().toISOString(), by: d.session }); else { d.mcheck.push({ match_id: mid, player_id: p.id, team_id: r.team_id, league_id: l, card_v: null, can: "ine", by: d.session, at: new Date().toISOString() }); log(d, l, "match.checkin", { match: mid, player: p.id, team: r.team_id, ine: true }); }
+      save(d); return { ...e, present: true, again: !!ya, count: d.mcheck.filter((c) => c.match_id === mid && c.team_id === r.team_id).length };
+    },
+    async gateGuest(l, mid, tid, name) {
+      const d = db(); ensure(isLeagueAdmin(d, l, "gate"), "Sin permiso"); const m = d.lmatches.find((x) => x.id === mid && x.league_id === l); ensure(m, "Partido no encontrado"); ensure([m.home_id, m.away_id].includes(tid), "Ese equipo no juega este partido");
+      const cierre = ((d.tourn.find((x) => x.id === m.tournament_id) || {}).conf || {}).reg_close || null; if (!ineOk(cierre, hoyDe(d, l))) return { can: "no", why: ["sin_credencial"], deadline: cierre };
+      const n = String(name || "").replace(/\s+/g, " ").trim().slice(0, 80); ensure(n.length >= 2, "Escribe su nombre");
+      const g = { id: crypto.randomUUID(), match_id: mid, team_id: tid, league_id: l, name: n, at: new Date().toISOString() }; (d.mguest = d.mguest || []).push(g); log(d, l, "match.guest", { match: mid, team: tid }); save(d); return { can: "ine", id: g.id, name: n };
+    },
+    async gateGuestUndo(l, gid) { const d = db(); ensure(isLeagueAdmin(d, l, "gate"), "Sin permiso"); d.mguest = (d.mguest || []).filter((g) => !(g.id === gid && g.league_id === l)); save(d); },
     async gateUndo(l, mid, pid) { const d = db(); ensure(isLeagueAdmin(d, l, "gate"), "Sin permiso"); const n = (d.mcheck || []).length; d.mcheck = (d.mcheck || []).filter((c) => !(c.match_id === mid && c.player_id === pid && c.league_id === l)); if (d.mcheck.length !== n) { log(d, l, "match.checkin_undo", { match: mid, player: pid }); save(d); } },
   };
 };
