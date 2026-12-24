@@ -2269,6 +2269,7 @@ begin
       from match_events e join league_matches m on m.id = e.match_id where m.tournament_id = tid and e.kind in ('goal','yellow','red')), '[]'),
     'adjust', coalesce((select jsonb_agg(jsonb_build_object('team_id', team_id, 'points', pts)) from (select team_id, sum(points)::int as pts from sanctions where tournament_id = tid and kind = 'puntos' and status <> 'revoked' group by team_id) s), '[]'),
     'sanctioned', case when nm = 'off' or coalesce((t.conf->>'hide_sanctions')::boolean, false) then '[]' else public_sanctions(tid, nm) end,
+    -- no se presenta
     'absent', coalesce((select jsonb_object_agg(m.id, m.absent_id) from league_matches m where m.tournament_id = tid and m.absent_id is not null), '{}'),
     'scorers', nm <> 'off', 'names', nm, 'details', dt, 'preview', not tournament_public(t));
 end $$;
