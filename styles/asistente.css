@@ -105,7 +105,8 @@ body.en-llamada .as-fab, body.con-panel .as-fab, body:has(#sheet:not([hidden])) 
 .lla-f { display: flex; gap: 8px; padding-top: 10px; } .lla-f[hidden] { display: none; } .lla-f input { flex: 1; min-width: 0; border: 0; padding: 14px; font: 16px var(--texto, sans-serif); color: #fff; background: rgba(255,255,255,.13); outline: none; border-radius: 0; }
 .lla-f input::placeholder { color: rgba(255,255,255,.7); } .lla-f input:focus { box-shadow: inset 0 -2px 0 var(--a-nar); }
 .lla-f button { width: 52px; border: 0; color: #0a0a0a; background: var(--a-nar); display: grid; place-items: center; cursor: pointer; clip-path: polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%); }
-.lla-aviso { margin: 10px 0 0; text-align: center; font-size: 12px; color: rgba(255,255,255,.66); }
+.lla-aviso { position: relative; z-index: 2; margin: 10px auto 0; width: auto !important; max-width: min(560px, calc(100% - 32px)) !important; padding: 7px 12px !important; text-align: center; font-size: 12px; line-height: 1.4; color: rgba(255,255,255,.82); background: rgba(5,5,10,.62); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.dia .lla-aviso { background: rgba(255,255,255,.72); }
 .lla-b { display: flex; justify-content: center; align-items: flex-start; gap: clamp(14px, 5vw, 28px); padding: 14px 16px calc(18px + env(safe-area-inset-bottom)); }
 .lla-b button { display: grid; justify-items: center; gap: 7px; border: 0; background: none; color: #fff; cursor: pointer; font: 600 12.5px/1 var(--texto, sans-serif); min-width: 60px; }
 .lla-b button svg { width: 58px; height: 58px; padding: 16px; border-radius: 50%; background: rgba(255,255,255,.14); box-sizing: border-box; transition: background .15s; }

@@ -107,9 +107,9 @@ export function crearMotor({ L, Ts, ahora = () => Date.now() }) {
     const p = prox(x.T, x.nombre)[0];
     if (!p) {
       const pend = x.T.partidos.filter((q) => !jugado(q) && q.estado !== "canceled" && (q.local === x.nombre || q.visita === x.nombre) && !vivo(q, ahora())).sort((a, b) => cuando(b).localeCompare(cuando(a)))[0];
-      if (pend) { const w = cuandoTexto(pend); return r(`${x.nombre} jugó contra ${rival(pend, x.nombre)}${w ? " (" + w + ")" : ""}, pero la liga todavía no publica el resultado.${L.calendario ? " " + L.calendario : ""}`, { voz: `${x.nombre} jugó contra ${rival(pend, x.nombre)} ${cuandoVoz(pend)}, pero la liga todavía no publica el resultado.` }); }
+      if (pend) { const w = cuandoTexto(pend); return r(`${x.nombre} jugó contra ${rival(pend, x.nombre)}${w ? " (" + w + ")" : ""}, pero la liga todavía no publica el resultado.${L.calendario ? " Lo que sigue en la liga: " + L.calendario : ""}`, { voz: `${x.nombre} jugó contra ${rival(pend, x.nombre)} ${cuandoVoz(pend)}, pero la liga todavía no publica el resultado.` }); }
       const u = ult(x.T, x.nombre)[0];
-      const txt = `${x.nombre} no tiene partido pendiente en el calendario de ${x.T.nombre}.` + (u ? ` Su último partido: ${marcador(u)}.` : "") + (L.calendario ? ` ${L.calendario}` : "");
+      const txt = `${x.nombre} no tiene partido pendiente en el calendario de ${x.T.nombre}.` + (u ? ` Su último partido: ${marcador(u)}.` : "") + (L.calendario ? ` Lo que sigue en la liga: ${L.calendario}` : "");
       return r(txt, { voz: txt.replace(/(\d+) - (\d+)/g, "$1 a $2") });
     }
     const w = cuandoTexto(p), wv = cuandoVoz(p), s = sede(p);
@@ -167,7 +167,7 @@ export function crearMotor({ L, Ts, ahora = () => Date.now() }) {
     if (tiene(n, "inscrib", "inscripc", "registr", "meter (a )?mi equipo", "entrar (a|en) la liga", "unirme", "nuevo equipo", "apuntar")) {
       const i = L.inscripciones || {}, c = pidaA(L, "Para inscribirte"), acc = i.enlace ? [{ tipo: "link", etiqueta: "Inscribir a mi equipo", href: i.enlace }, ...contacto(L)] : contacto(L);
       const base = i.texto || "La liga da los lugares, fechas y requisitos del siguiente torneo.";
-      return r(`${base}${L.calendario ? " " + L.calendario : ""} ${i.enlace ? "Puedes inscribirte con el botón de abajo." : c.texto}`.trim(), { voz: `${base} ${i.enlace ? "Te dejo en pantalla el botón para inscribirte." : c.voz}`, acciones: acc });
+      return r(`${base}${L.calendario ? " El torneo de ahora: " + L.calendario : ""} ${i.enlace ? "Puedes inscribirte con el botón de abajo." : c.texto}`.trim(), { voz: `${base} ${i.enlace ? "Te dejo en pantalla el botón para inscribirte." : c.voz}`, acciones: acc });
     }
     if (tiene(n, "donde (es|esta|queda|se juega|juegan)", "ubicacion", "direccion", "como llego", "llegar", "mapa", "en que cancha", "cancha", "campo")) {
       if (!L.sede) return noSe(n);

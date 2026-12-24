@@ -12,6 +12,7 @@ async function pagina(w, h, tema, movil = true) {
   return p;
 }
 const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
+const teclado = async (p) => { if (!(await p.locator(".lla-f input").isVisible())) { await p.click('[data-ll="teclado"]'); await espera(400); } };
 const foto = async (p, n) => { await p.screenshot({ path: O + n + ".png" }); log.push("foto " + n); };
 
 if (solo === "todo" || solo === "ui") for (const tema of ["oscura", "clara"]) {
@@ -25,7 +26,7 @@ if (solo === "todo" || solo === "ui") for (const tema of ["oscura", "clara"]) {
   await p.fill(".as-p input[name=q]", "a que hora juega barsel"); await p.press(".as-p input[name=q]", "Enter"); await espera(1600);
   await p.fill(".as-p input[name=q]", "como me inscribo"); await p.press(".as-p input[name=q]", "Enter"); await espera(1600);
   await foto(p, `${tema}-04-web-chat`);
-  await p.click('.as-p [data-ap="llamar"]'); await espera(2500); await foto(p, `${tema}-05-llamada-saludo`);
+  await p.click('.as-p [data-ap="llamar"]'); await espera(2500); await foto(p, `${tema}-05-llamada-saludo`); await teclado(p);
   await p.fill(".lla-f input", "quien va primero en intermedia"); await p.press(".lla-f input", "Enter"); await espera(900); await foto(p, `${tema}-06-llamada-respuesta`);
   await p.fill(".lla-f input", "cuanto cuesta el arbitraje"); await p.press(".lla-f input", "Enter"); await espera(600);
   await p.fill(".lla-f input", "quien gano el mundial"); await p.press(".lla-f input", "Enter"); await espera(900); await foto(p, `${tema}-07-llamada-no-entiende`);
@@ -44,7 +45,7 @@ if (solo === "todo" || solo === "ui") for (const tema of ["oscura", "clara"]) {
   await p.goto(B + `?modo=web&tema=${tema}#/w/inicio`); await p.waitForSelector(".as-fab"); await espera(2500);
   await p.click(".as-fab"); await espera(400); await p.click('[data-op="escribir"]'); await espera(800);
   await p.fill(".as-p input[name=q]", "que equipos hay en primera"); await p.press(".as-p input[name=q]", "Enter"); await espera(1500); await foto(p, `${tema}-13-pc-chat`);
-  await p.click('.as-p [data-ap="llamar"]'); await espera(2000); await p.fill(".lla-f input", "donde esta la cancha"); await p.press(".lla-f input", "Enter"); await espera(1000); await foto(p, `${tema}-14-pc-llamada`);
+  await p.click('.as-p [data-ap="llamar"]'); await espera(2000); await teclado(p); await p.fill(".lla-f input", "donde esta la cancha"); await p.press(".lla-f input", "Enter"); await espera(1000); await foto(p, `${tema}-14-pc-llamada`);
   await p.context().close();
 }
 
