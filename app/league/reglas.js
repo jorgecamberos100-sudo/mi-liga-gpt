@@ -19,6 +19,7 @@ export function enCorto(t) {
   if (c.ko_teams) o.push(["Liguilla", `Pasan ${c.ko_teams} equipos${c.ko_legs ? (c.ko_legs === 2 ? ", a ida y vuelta" : ", a un partido") : ""}${c.ko_final_legs && c.ko_final_legs !== c.ko_legs ? (c.ko_final_legs === 2 ? "; la final, a ida y vuelta" : "; la final, a un partido") : ""}.`]);
   if (c.ko_tie) o.push(["Empate en el global", c.ko_tie === "seed" ? "Pasa el que quedó mejor en la tabla." : "Se define en penales."]);
   // protestas
+  if (c.protest_days) o.push(["Protestas", `El equipo tiene ${cuantos(c.protest_days, "día", "días")} para protestar desde que la liga pone el marcador.`]);
   // equipo que no se presenta
   if (c.show_tb && (t.tiebreakers || []).length) o.push(["Empate en puntos", t.tiebreakers.map((x) => TIEBREAKERS[x]).filter(Boolean).join(", luego ") + "."]);
   return o;
@@ -51,6 +52,7 @@ export function abrir(ctx, t) {
       ${marca("ko_reseed", "En cada ronda se reacomodan: el mejor de la tabla contra el último que siga", c.ko_reseed)}</fieldset>
     <fieldset><legend>Altas de jugadores</legend><label>Último día para dar de alta<input name="reg_close" type="date" value="${esc(c.reg_close || "")}"></label><p class="hint">Después de ese día los equipos ya no pueden mandar jugadores. La liga sí puede registrarlos.</p></fieldset>
     <!-- protestas -->
+    <fieldset><legend>Protestas</legend>${num("protest_days", "Días para protestar un marcador", c.protest_days, "Sin límite")}<p class="hint">Cada equipo confirma o protesta desde su panel. El marcador solo lo cambia la liga.</p></fieldset>
     <!-- equipo que no se presenta -->
     <fieldset><legend>Costos</legend><p class="hint">La inscripción se pone en «Editar» el torneo. Aquí van los demás.</p><div id="rg-ks">${(c.costs || []).map(costo).join("")}${costo()}</div>
       <button type="button" class="btn sm ghost" data-qj="costo">+ Otro costo</button>${marca("show_costs", "Enseñar los costos en la página", c.show_costs)}</fieldset>
@@ -63,6 +65,7 @@ sheet.wireNs("q", (k) => { if (k === "costo") { const n = document.getElementByI
     const c = {}; for (const n of ["yellow_every", "yellow_games", "red_games", "min_games", "ko_teams", "ko_legs", "ko_final_legs", "ko_tie", "reg_close"]) if (fd.get(n)) c[n] = /^\d+$/.test(fd.get(n)) ? +fd.get(n) : fd.get(n);
     for (const n of ["double_yellow", "yellow_reset", "manual_serve", "ko_reseed", "show_tb", "show_costs", "hide_sanctions", "private"]) if (fd.get(n)) c[n] = true;
     // protestas
+    if (fd.get("protest_days")) c.protest_days = +fd.get("protest_days");
     // equipo que no se presenta
     const a = fd.getAll("k_a"); c.costs = fd.getAll("k_c").map((x, i) => ({ c: x.trim(), a: +a[i] })).filter((x) => x.c || x.a);
     await api.setTournamentRules(C.id, T.id, c); sheet.close(); toast("Reglas guardadas"); C.reload();

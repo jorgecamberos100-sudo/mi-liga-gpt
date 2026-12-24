@@ -44,6 +44,7 @@ const BASE = [
   // 6. semáforo
   "app/funciones/semaforo.js", "app/league/puede.js", "app/semaforo.js",
   // 7. resultado confirmado
+  "app/funciones/confirma.js", "app/confirma.js",
   // 8. no se presenta
 ];
 // El recorrido de la cámara en cuadros: también sin señal. Si no alcanzan a bajar, la página abre igual.

@@ -22,6 +22,7 @@ import * as fSanc from "./funciones/sancionados.js";
 // semáforo
 import * as fSem from "./funciones/semaforo.js";
 // resultado confirmado
+import * as fConf from "./funciones/confirma.js";
 // no se presenta
 
 const DEMO = CLOUD.url === "demo" || /[?&]demo\b/.test(location.search);
@@ -202,6 +203,7 @@ async function supa() {
     // semáforo
     ...fSem.real({ sb, ok }),
     // resultado confirmado
+    ...fConf.real({ sb, ok }),
     // no se presenta
     // fin de lo agregado por funciones
     async user() { const { data } = await sb.auth.getSession(); const u = data.session && data.session.user; return u ? { id: u.id, email: u.email } : null; },
@@ -643,6 +645,7 @@ function demo() {
     // semáforo
     ...fSem.prueba({ db, ensure, isAdmin, isLeagueAdmin, estado: (...a) => SU.estado(...a) }),
     // resultado confirmado
+    ...fConf.prueba({ db, save, ensure, isAdmin, isLeagueAdmin, log, uuid, lneed }),
     // no se presenta
     // fin de lo agregado por funciones
     async user() { const d = db(); const u = d.users.find((x) => x.id === d.session); return u ? { id: u.id, email: u.email } : null; },
