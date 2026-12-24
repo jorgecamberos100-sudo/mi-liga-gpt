@@ -25,7 +25,7 @@ const mez = (a, b, t) => "#" + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(
 export function coloresLiga(color) {
   const css = typeof document === "undefined" ? null : getComputedStyle(document.documentElement);
   const a = hex(color) || hex(css && css.getPropertyValue("--azul").trim()) || "#0018d6";
-  return { arriba: mez(a, "#ffffff", .18), medio: a, abajo: mez(a, "#02030d", .34) };
+  return { arriba: mez(a, "#ffffff", .08), medio: mez(a, "#02030d", .22), abajo: mez(a, "#02030d", .62) };
 }
 
 // Qué tanto de cada punto es persona (0 a 1), al tamaño de la foto. Revisa que el centro sea persona y las esquinas no.
