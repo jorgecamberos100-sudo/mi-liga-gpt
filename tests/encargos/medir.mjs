@@ -113,12 +113,79 @@ async function datos() {
   guarda("datos", R); await ctx.close(); console.log("datos: listo (ver datos.json)"); return R;
 }
 
-// ---------- Pantalla del encargado: para conocer la captura (encargos 5 y 7) ----------
+// ---------- Encargos 5 y 7: el encargado captura resultados en su celular ----------
+// Cuenta lo que haría una persona: toques, opciones elegidas en listas y letras escritas, y cuánto tarda la página en responder.
+// Tiempo de una persona (estimado, a propósito sin prisa): 1 s por toque, 2 s por lista (abrir y elegir), 0.35 s por letra; más lo que tarda la página.
+const HUMANO = { toque: 1, lista: 2, letra: 0.35 };
+async function panelTorneo(pg, id) {
+  await irA(pg, L + "torneos"); await pg.click(`[data-la=open][data-id="${id}"]`); await pg.waitForSelector("[role=tab][data-v=calendario]"); await esp(300);
+}
+const tab = async (pg, v) => { await pg.click(`[role=tab][data-v=${v}]`); await pg.waitForSelector(`[role=tab][data-v=${v}][aria-selected=true]`); await esp(250); };
+const leeTabla = (pg) => pg.$$eval(".tbl tbody tr", (rs) => Object.fromEntries(rs.map((r) => { const c = [...r.cells].map((x) => x.innerText.trim()); return [c[1].replace(/\s*\(retirado\)$/, ""), { pj: +c[2], g: +c[3], e: +c[4], p: +c[5], gf: +c[6], gc: +c[7], pts: parseInt(c[9]) }]; })));
+const leeGoleo = (pg) => pg.$$eval(".tbl tbody tr", (rs) => Object.fromEntries(rs.map((r) => { const c = [...r.cells].map((x) => x.innerText.trim()); return [c[1] + "|" + c[2], +c[3]]; })));
+// Un partido: marcador y renglones de gol o tarjeta. plan: { hg, ag, ev: [[lado, tipo]] }. Devuelve lo que costó.
+async function capturaManual(pg, boton, plan, nombre) {
+  const c = { toques: 0, listas: 0, letras: 0, ms: 0 }, t0 = Date.now(), cuenta = async (f) => { const a = Date.now(); await f(); c.ms += Date.now() - a; };
+  await cuenta(async () => { await boton.click(); await pg.waitForSelector("#sheet form[data-tform=result] input[name=hg]"); }); c.toques++;
+  await pg.fill("#sheet input[name=hg]", String(plan.hg)); c.toques++; c.letras += String(plan.hg).length;
+  await pg.fill("#sheet input[name=ag]", String(plan.ag)); c.toques++; c.letras += String(plan.ag).length;
+  const nombres = [];
+  for (const [lado, tipo] of plan.ev) {
+    await pg.click("#sheet [data-tj=evadd]"); c.toques++; const ev = (await pg.$$("#sheet .ev")).at(-1);
+    const eq = await ev.$("[name=ev_team]"), ops = await eq.$$eval("option", (o) => o.map((x) => x.value)); if (lado === "v") { await eq.selectOption(ops[1]); c.listas++; }
+    const pid = await ev.$("[name=ev_pid]");
+    if (pid && (await pid.isVisible())) { const vs = (await pid.$$eval("option", (o) => o.map((x) => [x.value, x.textContent]))).filter((x) => x[0] && x[0] !== "otro"); const k = vs[(nombres.length * 3 + (lado === "v" ? 1 : 0)) % vs.length]; await pid.selectOption(k[0]); c.listas++; nombres.push(k[1].replace(/^#\d+\s*/, "")); }
+    else { const n = `${nombre} ${lado}${nombres.length + 1}`; await (await ev.$("[name=ev_player]")).fill(n); c.toques++; c.letras += n.length; nombres.push(n); }
+    if (tipo !== "goal") { await (await ev.$("[name=ev_kind]")).selectOption(tipo); c.listas++; }
+  }
+  await cuenta(async () => { await pg.click("#sheet form[data-tform=result] button[type=submit]"); await pg.waitForFunction(() => document.getElementById("sheet").hidden, null, { timeout: 15000 }); await quieto(pg); await esp(200); }); c.toques++;
+  c.persona_s = +(c.toques * HUMANO.toque + c.listas * HUMANO.lista + c.letras * HUMANO.letra + c.ms / 1000).toFixed(1); c.total_ms = Date.now() - t0; c.nombres = nombres; return c;
+}
+const PLANES = [[2, 1, [["l", "goal"], ["l", "goal"], ["v", "goal"], ["v", "yellow"]]], [0, 0, [["l", "yellow"]]], [3, 2, [["l", "goal"], ["l", "goal"], ["l", "goal"], ["v", "goal"], ["v", "goal"], ["l", "yellow"], ["v", "red"]]], [1, 1, [["l", "goal"], ["v", "goal"]]], [4, 0, [["l", "goal"], ["l", "goal"], ["l", "goal"], ["l", "goal"]]],
+  [1, 2, [["l", "goal"], ["v", "goal"], ["v", "goal"], ["v", "yellow"], ["l", "yellow"]]], [2, 2, [["l", "goal"], ["l", "goal"], ["v", "goal"], ["v", "goal"]]], [0, 1, [["v", "goal"]]], [3, 1, [["l", "goal"], ["l", "goal"], ["l", "goal"], ["v", "goal"], ["l", "yellow"]]], [2, 0, [["l", "goal"], ["l", "goal"], ["v", "yellow"]]]].map(([hg, ag, ev]) => ({ hg, ag, ev }));
 async function captura() {
-  const { ctx, pg } = await abrir({ w: 360, h: 800 }); await comoRol(pg, "liga"); await irA(pg, L + "torneos");
-  const R = { torneos: await pg.evaluate(() => document.getElementById("app").innerHTML.slice(0, 20000)) };
-  await pg.screenshot({ path: `${OUT}/encargado-torneos.png`, fullPage: true });
-  guarda("captura", R); await ctx.close(); console.log("captura: listo"); return R;
+  const R = { torneo: process.env.TORNEO || "sr-muestra", partidos: [], fallas: [] }, { ctx, pg } = await abrir({ w: 360, h: 800, cpu: 4 });
+  const pide = (pg2) => pg2.evaluate(() => { const d = JSON.parse(localStorage.getItem("demo-db")); return d; });
+  await comoRol(pg, "liga"); await panelTorneo(pg, R.torneo); await tab(pg, "calendario");
+  // Que haya 10 partidos de liga por capturar: si faltan, se agregan (como lo haría el encargado)
+  const pendientes = async () => { const bs = []; for (const b of await pg.$$("[data-la=result]")) if ((await b.innerText()).trim() === "Resultado") bs.push(b); return bs; };
+  const ligaPend = async () => (await pg.evaluate((t) => { const d = JSON.parse(localStorage.getItem("demo-db")); return d.lmatches.filter((m) => m.tournament_id === t && m.status !== "played" && m.status !== "canceled" && (m.stage || "league") === "league").length; }, R.torneo));
+  R.pendientes_al_inicio = await ligaPend(); let agregados = 0;
+  while ((await ligaPend()) < 10 && agregados < 12) {
+    await pg.click("[data-la=match]:not([data-id])"); await pg.waitForSelector("#sheet form[data-tform=match]");
+    const ops = await pg.$$eval("#sheet select[name=home] option", (o) => o.map((x) => x.value).filter(Boolean)); await pg.selectOption("#sheet select[name=home]", ops[agregados % ops.length]); await pg.selectOption("#sheet select[name=away]", ops[(agregados + 1) % ops.length]);
+    await pg.fill("#sheet input[name=round]", "J9"); await pg.click("#sheet form[data-tform=match] button[type=submit]"); await pg.waitForFunction(() => document.getElementById("sheet").hidden); await esp(400); agregados++; await tab(pg, "calendario");
+  }
+  R.agregados = agregados;
+  await tab(pg, "tabla"); let antes = await leeTabla(pg); await tab(pg, "goleo"); let golAntes = await leeGoleo(pg); await tab(pg, "calendario");
+  for (let i = 0; i < 10; i++) {
+    const ids = await pg.evaluate((t) => { const d = JSON.parse(localStorage.getItem("demo-db")); const n = new Map(d.tteams ? [] : []); return d.lmatches.filter((m) => m.tournament_id === t && m.status !== "played" && m.status !== "canceled" && (m.stage || "league") === "league").map((m) => m.id); }, R.torneo);
+    if (!ids.length) { R.fallas.push("no quedan partidos por capturar"); break; }
+    const b = await pg.$(`[data-la=result][data-id="${ids[0]}"]`); if (!b) { R.fallas.push("no está el botón del partido " + ids[0]); break; }
+    await b.scrollIntoViewIfNeeded(); const plan = PLANES[i], c = await capturaManual(pg, b, plan, "Prueba" + (i + 1));
+    const m = await pg.evaluate(([t, id]) => { const d = JSON.parse(localStorage.getItem("demo-db")), m = d.lmatches.find((x) => x.id === id), nm = (tid) => ((d.lteams || []).find((x) => x.id === tid) || {}).name; return { status: m.status, hg: m.home_goals, ag: m.away_goals, home: m.home_id, away: m.away_id, eventos: (d.mevents || []).filter((e) => e.match_id === id).length }; }, [R.torneo, ids[0]]);
+    await tab(pg, "tabla"); const desp = await leeTabla(pg); await tab(pg, "goleo"); const golDesp = await leeGoleo(pg); await tab(pg, "calendario");
+    // lo que se esperaba: los dos equipos con un partido más, sus goles y sus puntos; los demás igual; el goleo con los goles de cada quien
+    const cambia = Object.keys(desp).filter((k) => JSON.stringify(desp[k]) !== JSON.stringify(antes[k]));
+    const g = (a, b) => (a > b ? 3 : a === b ? 1 : 0), ok = [];
+    const [lo, vi] = cambia.length === 2 ? cambia.sort((x, y) => (desp[x].gf - antes[x].gf === plan.hg && desp[y].gf - antes[y].gf === plan.ag ? -1 : 1)) : [null, null];
+    ok.push(m.status === "played" && m.hg === plan.hg && m.ag === plan.ag && m.eventos === plan.ev.length);
+    ok.push(cambia.length === 2 && lo && desp[lo].pj - antes[lo].pj === 1 && desp[vi].pj - antes[vi].pj === 1 && desp[lo].gf - antes[lo].gf === plan.hg && desp[lo].gc - antes[lo].gc === plan.ag && desp[vi].gf - antes[vi].gf === plan.ag && desp[lo].pts - antes[lo].pts === g(plan.hg, plan.ag) && desp[vi].pts - antes[vi].pts === g(plan.ag, plan.hg));
+    const goles = plan.ev.filter((e) => e[1] === "goal").length, sube = Object.keys(golDesp).reduce((n, k) => n + golDesp[k] - (golAntes[k] || 0), 0); ok.push(sube === goles);
+    R.partidos.push({ i: i + 1, plan: `${plan.hg}-${plan.ag} con ${plan.ev.length} goles o tarjetas`, bien: ok.every(Boolean), detalle: ok, ...c });
+    console.log(`captura ${i + 1}: ${ok.every(Boolean) ? "bien" : "MAL " + ok}, ${c.toques} toques, ${c.listas} listas, ${c.letras} letras, página ${c.ms} ms, persona ~${c.persona_s} s`);
+    antes = desp; golAntes = golDesp;
+  }
+  // Corregir un resultado: queda en la bitácora con lo que había antes y el partido no se borra
+  const p0 = await pg.evaluate((t) => { const d = JSON.parse(localStorage.getItem("demo-db")); const ms = d.lmatches.filter((m) => m.tournament_id === t); const m = ms.filter((x) => x.status === "played").at(-1); return { id: m.id, total: ms.length, hg: m.home_goals, ag: m.away_goals, audit: d.audit.length }; }, R.torneo);
+  const bc = await pg.$(`[data-la=result][data-id="${p0.id}"]`); await bc.scrollIntoViewIfNeeded(); await bc.click(); await pg.waitForSelector("#sheet input[name=hg]");
+  await pg.fill("#sheet input[name=hg]", String(p0.hg + 1)); await pg.click("#sheet form[data-tform=result] button[type=submit]"); await pg.waitForFunction(() => document.getElementById("sheet").hidden); await esp(400);
+  R.correccion = await pg.evaluate(([t, p]) => { const d = JSON.parse(localStorage.getItem("demo-db")), ms = d.lmatches.filter((m) => m.tournament_id === t), m = ms.find((x) => x.id === p.id), a = d.audit.slice(p.audit).find((x) => x.action === "result.correct" && x.detail && x.detail.match === p.id);
+    return { sigue_el_partido: !!m && ms.length === p.total, marcador_nuevo: m && m.home_goals === p.hg + 1, en_bitacora: !!a, antes: a && a.detail.before, despues: a && a.detail.after }; }, [R.torneo, p0]);
+  await irA(pg, L + "ajustes"); R.bitacora_visible = await pg.evaluate(() => /Corrigió un resultado/.test(document.getElementById("app").innerText));
+  R.bien = R.partidos.filter((x) => x.bien).length; R.mediana_persona_s = med(R.partidos.map((x) => x.persona_s)); R.mediana_toques = med(R.partidos.map((x) => x.toques + x.listas * 2));
+  console.log(`captura: ${R.bien} de ${R.partidos.length} bien; corrección ${JSON.stringify(R.correccion)}; bitácora visible ${R.bitacora_visible}; persona mediana ${R.mediana_persona_s} s por partido`);
+  guarda("captura", R); await ctx.close(); return R;
 }
 
 const F = { errores, roles, clics, datos, captura };
