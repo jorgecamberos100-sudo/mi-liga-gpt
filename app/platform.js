@@ -13,7 +13,7 @@ import { on, init, api, friendly, mode } from "./cloud.js";
 import { openAuth, entrarBtns } from "./cloudui.js";
 import { loadClubs } from "./data.js";
 import { TEMA } from "./reforma/sitio.js";
-import { FUNCIONES, LIGA, CLOUD } from "./config.js";
+import { FUNCIONES, LIGA, CLOUD, MUESTRA } from "./config.js";
 import { FEATURES, featOn, can, priceLine, limitsLine } from "./plans.js";
 import { card, chip, toast, dshort } from "./ui.js";
 import { consentFields, consentFrom } from "./consent.js";
@@ -263,7 +263,7 @@ function wire(app) {
     try {
       if (a === "auth-in" || a === "auth-up") return openAuth(a === "auth-up");
       if (a === "google") return await api.signInGoogle();
-      if (a === "out") { await api.signOut(); return window.__reload(); }
+      if (a === "out") { await api.signOut(); if (MUESTRA) { window.__limpia && window.__limpia(); location.hash = "#/w/entrar"; return; } return window.__reload(); } // en la presentación, al salir se vuelve a «¿Quién eres?»
       if (a === "regleague") return await delegate.open(t.dataset.c, t.dataset.t);
       if (a === "unlink") { if (!confirm("¿Salir de esta liga? Tu equipo conserva todo" + (FUNCIONES.planes ? "; solo pierde el Pro que venía de la liga." : "."))) return; await api.unlinkTeam(t.dataset.id); toast("Saliste de la liga"); return window.__reload(); }
       if (a === "add-role") { const acc = (await api.account()) || { roles: [] }; await api.setRoles([...new Set([...(acc.roles || []), t.dataset.r])]); return window.__reload(); }
