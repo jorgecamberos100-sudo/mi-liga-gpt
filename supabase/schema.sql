@@ -61,13 +61,21 @@ create table if not exists public.mvp_votes (
 );
 
 -- ============ Ayudas de permisos ============
+-- Verificación en dos pasos (código de una app como Google Authenticator; viene gratis en Supabase).
+-- Quien la activó solo actúa como administrador (de liga o de equipo) si entró CON el código: así, aunque alguien sepa su
+-- contraseña, no puede tocar nada. Quien no la ha activado sigue igual que siempre.
+create or replace function public.mfa_ok() returns boolean
+language sql stable security definer set search_path = public, auth as $$
+  select coalesce(auth.jwt() ->> 'aal', 'aal1') = 'aal2'
+      or not exists (select 1 from auth.mfa_factors f where f.user_id = auth.uid() and f.status = 'verified') $$;
 create or replace function public.is_member(c text, t text) returns boolean
 language sql stable security definer set search_path = public as $$
   select exists (select 1 from members where club_id = c and team_id = t and user_id = auth.uid() and status = 'approved') $$;
 
 create or replace function public.is_admin(c text, t text) returns boolean
 language sql stable security definer set search_path = public as $$
-  select exists (select 1 from members where club_id = c and team_id = t and user_id = auth.uid() and status = 'approved' and role = 'admin') $$;
+  select exists (select 1 from members where club_id = c and team_id = t and user_id = auth.uid() and status = 'approved' and role = 'admin')
+    and public.mfa_ok() $$;
 
 create or replace function public.my_player(c text, t text) returns text
 language sql stable security definer set search_path = public as $$
@@ -316,7 +324,8 @@ create table if not exists public.league_admins (
 create or replace function public.is_league_admin(l text, perm text default null) returns boolean
 language sql stable security definer set search_path = public as $$
   select exists (select 1 from league_admins where league_id = l and user_id = auth.uid() and status = 'active'
-    and (role = 'owner' or perm is null or '*' = any (perms) or perm = any (perms))) $$;
+    and (role = 'owner' or perm is null or '*' = any (perms) or perm = any (perms)))
+    and public.mfa_ok() $$;
 
 -- Elegir qué organiza la cuenta (se puede tener ambos).
 create or replace function public.set_roles(r text[]) returns text[]
@@ -3146,7 +3155,7 @@ create or replace function public.export_league(l text) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare o jsonb := '{}'; t text; x jsonb;
 begin
-  if not exists (select 1 from league_admins where league_id = l and user_id = auth.uid() and role = 'owner' and status = 'active') then raise exception 'Sin permiso'; end if;
+  if not exists (select 1 from league_admins where league_id = l and user_id = auth.uid() and role = 'owner' and status = 'active') or not public.mfa_ok() then raise exception 'Sin permiso'; end if;
   foreach t in array array['league_teams','tournaments','tournament_teams','league_matches','league_players','player_registrations','match_events','match_players','sanctions','disputes','league_charges','league_movements','player_distinct','player_merges','roster_links','player_training_profiles','player_training_plans','acta_uploads','league_docs','team_requests','result_checks'] loop
     continue when to_regclass('public.' || t) is null;
     execute format('select coalesce(jsonb_agg(to_jsonb(r)), ''[]'') from public.%I r where league_id = $1', t) into x using l; o := o || jsonb_build_object(t, x);
@@ -4217,3 +4226,14 @@ end $$;
 grant execute on function public.claimed(text,text), public.team_paid(text,text), public.team_doc(text,text), public.reg_link_info(text), public.register_by_link(text,jsonb),
   public.public_league(text), public.public_tournament(text,uuid), public.chat_take(text), public.training_identify(text,jsonb), public.training_save_self(text,jsonb) to anon;
 grant execute on function public.request_team(text,jsonb) to anon;      -- solicitud de inscripción desde la página
+
+-- Endurecimiento de tablas: nadie desde la app puede vaciar una tabla de golpe (TRUNCATE no respeta las reglas por fila),
+-- ni colgarle disparadores o referencias. Leer y escribir sigue decidido por las reglas de cada tabla (RLS). Se aplica en cada corrida.
+do $$
+declare t record;
+begin
+  for t in select c.oid::regclass as tab from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relkind in ('r', 'p') loop
+    execute format('revoke truncate, references, trigger on table %s from public, anon, authenticated', t.tab);
+  end loop;
+end $$;
+alter default privileges in schema public revoke truncate, references, trigger on tables from anon, authenticated;

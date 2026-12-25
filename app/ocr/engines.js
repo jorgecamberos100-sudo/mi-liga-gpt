@@ -14,7 +14,7 @@ export const ENGINES = {
 export const available = () => ["manual", ...(typeof Worker !== "undefined" ? ["browser"] : []), ...(OCR && OCR.server ? ["server"] : [])];
 
 export async function readBrowser(blob, load = () => import("https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.esm.min.js")) {
-  const { createWorker } = await load();
+  const m = await load(), createWorker = m.createWorker || (m.default && m.default.createWorker);   // el archivo de jsdelivr lo trae dentro de «default»
   const w = await createWorker("spa");
   try { const r = await w.recognize(blob); return String(r.data.text || ""); } finally { await w.terminate(); }
 }
