@@ -20,7 +20,7 @@ const BASE = [
   "app/league/credentials.js", "app/league/delegate.js", "app/league/equipos.js", "app/league/finanzas.js", "app/league/jugadores.js",
   "app/league/duplicados.js",
   "app/league/persona.js", "app/league/personas.js",
-  "app/league/jugaron.js",
+  "app/league/jugaron.js", "app/league/rapida.js",
   "app/league/printout.js", "app/league/report.js", "app/league/sanciones.js", "app/league/standings.js", "app/league/torneos.js",
   "app/league/respaldo.js",
   "app/league/views.js", "app/live.js", "app/main.js", "app/matches.js", "app/ocr/engines.js", "app/ocr/parse.js", "app/plans.js", "app/platform.js",

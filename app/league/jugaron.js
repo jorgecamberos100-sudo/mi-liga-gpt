@@ -15,6 +15,8 @@ export async function cargar(l, mid) {
   return R;
 }
 export const olvida = () => { R = []; };
+// La lista del equipo en el partido abierto (para la captura rápida).
+export const delEquipo = (t) => R.filter((x) => x.team_id === t);
 const de = (t) => R.filter((x) => x.team_id === t), et = (x) => (x.number != null ? "#" + x.number + " " : "") + x.name;
 
 // El campo del jugador en un renglón de gol o tarjeta. e: { player, player_id }. Un nombre escrito que coincide con uno solo del equipo queda elegido.

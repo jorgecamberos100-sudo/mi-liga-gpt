@@ -68,3 +68,14 @@
 
 /* == 8. no se presenta == */
 form.nsp > :is(h3, #evs, #evs ~ .hint, #evs ~ .jgs, #evs ~ .btn.sm) { display: none; } .ns-h[hidden] { display: none; } .ct small.ns, .ofi-l small.ns-t { color: var(--tx, inherit); font-weight: 650; }
+
+/* captura rápida del resultado (app/league/rapida.js): un toque por gol */
+.rap { display: grid; gap: 10px; } .rap h3 { margin: 6px 0 0; } .rap .hint { margin: 0; }
+.rap-k { display: flex; flex-wrap: wrap; gap: 6px; } .rap-b { min-height: 44px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--ink); color: var(--fg); font: 700 15px/1 var(--texto, var(--body)); cursor: pointer; }
+.rap-b[aria-pressed="true"] { background: var(--red); border-color: var(--red); color: var(--on-red); } .rap-b[data-rk="yellow"][aria-pressed="true"] { background: #f5c518; border-color: #f5c518; color: #111; }
+.rap-t { display: grid; gap: 8px; padding: 12px; background: var(--raise); border-radius: 12px; } .rap-t > b { font-size: 16px; }
+.rap-l { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 8px; }
+.rap-j { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 8px; min-height: 48px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--ink); color: var(--fg); font: 600 14.5px/1.2 var(--texto, var(--body)); text-align: left; cursor: pointer; }
+.rap-j i { font: italic 900 18px/1 var(--letra, var(--display)); min-width: 22px; text-align: center; } .rap-j span { min-width: 0; overflow-wrap: anywhere; } .rap-j u { grid-column: 1 / -1; text-decoration: none; font-size: 12.5px; color: var(--muted); } .rap-j u:empty { display: none; }
+.rap-j.con { border-color: var(--red); } .rap-j.otro { grid-template-columns: 1fr; color: var(--muted); border-style: dashed; } .rap-j:focus-visible, .rap-b:focus-visible { outline: 3px solid var(--fg); outline-offset: 2px; }
+form.nsp > .rap { display: none; }

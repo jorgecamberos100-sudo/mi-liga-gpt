@@ -7,6 +7,7 @@ import { can as hasFeature } from "../plans.js";
 import { card, chip, row, btn, empty, dtime, toast } from "../ui.js";
 import * as sheet from "../sheet.js";
 import * as jugo from "./jugaron.js";
+import * as rapida from "./rapida.js";
 import { disputeFor } from "./sanciones.js";
 import * as reglasLiga from "./reglas.js";
 import * as armar from "./armar.js";
@@ -204,6 +205,8 @@ async function resultSheet(m) {
     <!-- marcador -->
     <div class="two"><label>${esc(tname(m.home_id))}<input name="hg" type="number" min="0" max="99" required value="${m.home_goals ?? ""}"></label><label>${esc(tname(m.away_id))}<input name="ag" type="number" min="0" max="99" required value="${m.away_goals ?? ""}"></label></div>
     ${m.stage === "knockout" ? `<div class="two"><label>Penales ${esc(tname(m.home_id))}<input name="hp" type="number" min="0" max="99" value="${m.home_pens ?? ""}"></label><label>Penales ${esc(tname(m.away_id))}<input name="ap" type="number" min="0" max="99" value="${m.away_pens ?? ""}"></label></div><p class="hint">${esc(armar.ayudaPenales(S.t, m, S.matches))}</p>${await armar.avisoMinimo(S.ctx, S.t, m)}` : ""}
+    <!-- captura rápida -->
+    ${rapida.bloque(m, tname, evRow)}
     <h3>Goles y tarjetas</h3><div id="evs">${evs.map((e) => evRow(m, e)).join("")}</div>
     <button type="button" class="btn sm ghost" data-tj="evadd" data-id="${esc(m.id)}">+ Agregar gol o tarjeta</button>
     ${jugo.lista([m.home_id, m.away_id].map((id) => ({ id, name: tname(id) })))}
