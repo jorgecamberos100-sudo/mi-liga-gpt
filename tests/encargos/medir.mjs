@@ -241,8 +241,9 @@ async function acta() {
     const info = await pg.evaluate((id) => { const d = JSON.parse(localStorage.getItem("demo-db")), m = d.lmatches.find((x) => x.id === id), n = (t) => ((d.lteams || []).find((x) => x.id === t) || {}).name || "";
       const del = (t) => (d.lplayers || []).filter((p) => p.team_id === t || (d.lregs || []).some((r) => r.team_id === t && r.player_id === p.id)).map((p) => p.name || p.full_name).filter(Boolean); return { home: n(m.home_id), away: n(m.away_id), jh: del(m.home_id), ja: del(m.away_id) }; }, id);
     const gh = info.jh[0] || "Pepe Pérez", ga = info.ja[0] || "Tito López";
-    const txt = `Local: ${info.home}\nVisitante: ${info.away}\nMarcador: 2 - 1\nGol: ${gh} (${info.home})\nGol: ${gh} (${info.home})\nGol: ${ga} (${info.away})\nAmarilla: ${ga} (${info.away})`;
     await cuenta(async () => { await b.scrollIntoViewIfNeeded(); await b.click(); await pg.waitForSelector("#sheet input[name=photo]"); }); c.toques++;
+    if (!info.home || !info.away) { const vs = await pg.evaluate(() => (document.getElementById("sheet").innerText.match(/^(.+?) vs (.+?)$/m) || []).slice(1)); if (vs.length) [info.home, info.away] = vs; } // los nombres como los dice la hoja
+    const txt = `Local: ${info.home}\nVisitante: ${info.away}\nMarcador: 2 - 1\nGol: ${gh} (${info.home})\nGol: ${gh} (${info.home})\nGol: ${ga} (${info.away})\nAmarilla: ${ga} (${info.away})`;
     await pg.setInputFiles("#sheet input[name=photo]", { name: "acta.png", mimeType: "image/png", buffer: await hoja(br, txt) }); c.toques += 2; // tomar la foto y aceptarla
     await cuenta(async () => { await pg.click("#sheet button:text-is('Subir foto')"); await pg.waitForSelector("#sheet img.acta-img", { timeout: 20000 }); }); c.toques++;
     if (ocr) {
