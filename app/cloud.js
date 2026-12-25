@@ -28,6 +28,7 @@ import * as fAus from "./funciones/ausente.js";
 // credenciales: folio y versión
 import * as fCred from "./funciones/credencial.js";
 import * as fMesa from "./funciones/mesa.js";
+import * as seg from "./seguridad.js";
 
 const DEMO = CLOUD.url === "demo" || /[?&]demo\b/.test(location.search);
 export const mode = DEMO ? "demo" : CLOUD.url && CLOUD.key ? "supabase" : "off";
@@ -36,6 +37,11 @@ let B = null;
 export async function init() {
   if (!on || B) return;
   B = mode === "demo" ? demo() : await supa();
+  // Seguridad al entrar: tope de intentos por correo y, para quien activó los dos pasos, su código (app/seguridad.js).
+  const entrar = B.signIn;
+  B.signIn = async (email, pw) => { seg.antes(email); try { await entrar(email, pw); } catch (e) { seg.fallo(email); throw e; } seg.bien(email); await seg.dosPasos(B); };
+  seg.atar(B, () => window.__reload && window.__reload());
+  if (typeof document !== "undefined") setTimeout(() => seg.dosPasos(B).catch(() => {}), 0);   // al volver de Google o al abrir con una sesión que aún no puso su código
 }
 export const api = new Proxy({}, { get: (_, k) => (...a) => B[k](...a) });
 
@@ -49,7 +55,7 @@ const ERR = {
   "Email not confirmed": "Tu correo aún no está confirmado. Busca el correo de confirmación (revisa también spam) y toca el enlace.",
   "User already registered": "Ese correo ya tiene cuenta. Toca «Ya tengo cuenta».",
   "ya se contestó": "Esa solicitud ya se contestó.", "Primero publica el aviso": "Primero publica el aviso de privacidad en Ajustes.", "Solicitud no encontrada": "Esa solicitud ya no está. Actualiza la página.", "Elige el torneo para": "Elige el torneo para anotarle la inscripción.",
-  "Password should be at least": "La contraseña debe tener al menos 6 caracteres.",
+  "Password should be at least": "La contraseña debe tener al menos 8 caracteres.",
   "Unable to validate email": "Escribe un correo válido.",
   "provider is not enabled": "La entrada con Google todavía no está activada. Avísale al administrador.",
   "payments_amount": "Escribe una cantidad mayor a cero.",
@@ -182,7 +188,7 @@ export function checkImage(blob, max) {
 
 // ---------- Supabase ----------
 async function supa() {
-  const { createClient } = await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm");
+  const { createClient } = await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.50.0/+esm");
   const pubPhoto = (path) => (path ? sb.storage.from("photos").getPublicUrl(path).data.publicUrl : null);
   const sb = createClient(CLOUD.url, CLOUD.key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: "pkce" } });
   const back = restoreRoute();
@@ -221,7 +227,7 @@ async function supa() {
     async signUp(email, pw) {
       // Alta por la función "alta": la cuenta queda lista sin correo de confirmación (supabase/functions/alta).
       if (CLOUD.alta) {
-        if (String(pw || "").length < 6) throw new Error("Password should be at least");
+        if (String(pw || "").length < 8) throw new Error("Password should be at least");
         const r = await fetch(CLOUD.url + "/functions/v1/alta", { method: "POST", headers: { "content-type": "application/json", apikey: CLOUD.key }, body: JSON.stringify({ email, password: pw }) });
         const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || "alta");
         ok(await sb.auth.signInWithPassword({ email, password: pw })); return;
@@ -236,6 +242,22 @@ async function supa() {
       try { localStorage.setItem(BACK, location.hash); } catch (e) { /* sin almacenamiento */ }
       ok(await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + location.pathname } }));
     },
+    // Verificación en dos pasos (Supabase la trae gratis; app/seguridad.js arma las pantallas).
+    async mfaEstado() {
+      const m = sb.auth.mfa; if (!m) return null;
+      const { data } = await sb.auth.getSession(); if (!data.session) return null;
+      const a = ok(await m.getAuthenticatorAssuranceLevel()), f = ok(await m.listFactors()), v = (f.totp || []).find((x) => x.status === "verified");
+      return { activa: !!v, falta: a.nextLevel === "aal2" && a.currentLevel !== "aal2", factor: v ? v.id : null };
+    },
+    async mfaEmpezar() {
+      const m = sb.auth.mfa, f = ok(await m.listFactors());
+      for (const x of (f.all || []).filter((y) => y.status !== "verified")) await m.unenroll({ factorId: x.id });   // un intento que no se terminó
+      const d = ok(await m.enroll({ factorType: "totp", friendlyName: "Mi Liga", issuer: document.title.split("|")[0].trim() || "Mi Liga" }));
+      return { id: d.id, qr: `<img alt="Cuadro para tu app de códigos" src="${String(d.totp.qr_code).replace(/"/g, "%22")}" width="200" height="200">`, secreto: d.totp.secret };
+    },
+    async mfaConfirmar(id, codigo) { ok(await sb.auth.mfa.challengeAndVerify({ factorId: id, code: codigo })); },
+    async mfaEntrar(codigo) { const f = ok(await sb.auth.mfa.listFactors()), v = (f.totp || []).find((x) => x.status === "verified"); if (!v) return; ok(await sb.auth.mfa.challengeAndVerify({ factorId: v.id, code: codigo })); },
+    async mfaQuitar(id) { ok(await sb.auth.mfa.unenroll({ factorId: id })); await sb.auth.refreshSession().catch(() => null); },
     async signOut() { try { localStorage.removeItem("mi-panel"); } catch (e) { /* sin almacenamiento */ } await sb.auth.signOut(); },
     // Los equipos donde está esta cuenta, como administrador o como jugador (también si espera aprobación).
     async misEquipos() { const u = await uid(); return u ? ok(await sb.from("members").select("club_id, team_id, role, status, display_name").eq("user_id", u).order("created_at")) : []; },
@@ -683,18 +705,29 @@ function demo() {
     // fin de lo agregado por funciones
     async user() { const d = db(); const u = d.users.find((x) => x.id === d.session); return u ? { id: u.id, email: u.email } : null; },
     async signUp(email, pw) {
-      const d = db(); ensure(/.+@.+\..+/.test(email), "Unable to validate email"); ensure(pw.length >= 6, "Password should be at least 6");
+      const d = db(); ensure(/.+@.+\..+/.test(email), "Unable to validate email"); ensure(pw.length >= 8, "Password should be at least 8");
       ensure(!d.users.some((u) => u.email === email), "User already registered");
       const u = { id: "u" + (d.users.length + 1) + Math.random().toString(36).slice(2, 6), email, pw }; d.users.push(u); d.session = u.id; save(d);
     },
-    async signIn(email, pw) { const d = db(); const u = d.users.find((x) => x.email === email && x.pw === pw); ensure(u, "Invalid login credentials"); d.session = u.id; save(d); },
+    async signIn(email, pw) { const d = db(); const u = d.users.find((x) => x.email === email && x.pw === pw); ensure(u, "Invalid login credentials"); d.session = u.id; d.aal2 = false; save(d); },
+    // Dos pasos en la muestra: el código se revisa aquí con la clave guardada en este navegador (en la base real lo hace Supabase).
+    async mfaEstado() { const d = db(); if (!d.session) return null; const f = (d.mfa || {})[d.session]; return { activa: !!(f && f.ok), falta: !!(f && f.ok) && !d.aal2, factor: f && f.ok ? f.id : null }; },
+    async mfaEmpezar() {
+      const d = db(), u = d.users.find((x) => x.id === d.session); ensure(u, "Inicia sesión primero");
+      const secreto = seg.secretoNuevo(), id = uuid(); d.mfa = d.mfa || {}; d.mfa[d.session] = { id, secreto, ok: false }; save(d);
+      const { dibujo } = await import("./qr.js");
+      return { id, qr: dibujo(`otpauth://totp/${encodeURIComponent("Mi Liga:" + u.email)}?secret=${secreto}&issuer=${encodeURIComponent("Mi Liga")}`, "Cuadro para tu app de códigos"), secreto };
+    },
+    async mfaConfirmar(id, codigo) { const d = db(), f = (d.mfa || {})[d.session]; ensure(f && f.id === id && (await seg.codigoBueno(f.secreto, codigo)), "Código incorrecto"); f.ok = true; d.aal2 = true; save(d); },
+    async mfaEntrar(codigo) { const d = db(), f = (d.mfa || {})[d.session]; if (!f || !f.ok) return; ensure(await seg.codigoBueno(f.secreto, codigo), "Código incorrecto"); d.aal2 = true; save(d); },
+    async mfaQuitar(id) { const d = db(), f = (d.mfa || {})[d.session]; ensure(f && f.id === id && d.aal2, "Primero entra con tu código"); delete d.mfa[d.session]; save(d); },
     // En la prueba, "Google" crea una cuenta nueva al instante.
     async signInGoogle() {
       const d = db(), n = d.users.length + 1;
       const u = { id: "g" + n + Math.random().toString(36).slice(2, 6), email: "jugador" + n + "@gmail.com", pw: null }; d.users.push(u); d.session = u.id; save(d);
       setTimeout(() => window.__reload && window.__reload(), 0);
     },
-    async signOut() { const d = db(); d.session = null; save(d); },
+    async signOut() { const d = db(); d.session = null; d.aal2 = false; save(d); },
     async membership(c, t) { const d = db(); return d.session ? mem(d, c, t) || null : null; },
     async claimed(c, t) { return db().members.filter((m) => same(c, t)(m) && m.player_id && m.status !== "rejected").map((m) => m.player_id); },
     async join(c, t, pid, nm) {

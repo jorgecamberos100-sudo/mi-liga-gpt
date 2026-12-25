@@ -44,6 +44,7 @@ export const createClient = () => ({
     async getSession() { return { data: { session: sesion.uid ? { user: { id: sesion.uid, email: sesion.emails.get(sesion.uid) } } : null } }; },
     async signInWithPassword({ email }) { const u = [...sesion.emails].find(([, e]) => e === email); if (!u) return { data: null, error: { message: "Invalid login credentials" } }; sesion.uid = u[0]; return { data: {}, error: null }; },
     async signOut() { sesion.uid = null; },
+    mfa: { async getAuthenticatorAssuranceLevel() { return { data: { currentLevel: "aal1", nextLevel: "aal1" }, error: null }; }, async listFactors() { return { data: { all: [], totp: [] }, error: null }; } },
   },
   storage: { from: (b) => ({ getPublicUrl: (p) => ({ data: { publicUrl: "https://x.supabase.co/storage/v1/object/public/" + b + "/" + p } }), async upload(p) { return res(psql(`insert into storage.objects (bucket_id, name) values (${lit(b)}, ${lit(p)})`)); } }) },
 });

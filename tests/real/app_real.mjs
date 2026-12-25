@@ -23,7 +23,7 @@ const f0 = L.torneos[0], t0 = await D.torneo(f0.id); check("con equipos, partido
 check("la tabla es la que publicó la liga", JSON.stringify(t0.tabla.filas.map((x) => [x.equipo, x.pts])) === JSON.stringify(f0.tabla.filas.map((x) => [x.equipo, x.pts])));
 
 console.log("Encargado de la liga");
-check("contraseña corta: aviso claro", (await falla(api.signUp("jefe@x.com", "123"), /6 caracteres/)) === true);
+check("contraseña corta: aviso claro", (await falla(api.signUp("jefe@x.com", "123"), /8 caracteres/)) === true);
 await alta("jefe@x.com"); check("crea su cuenta y queda dentro", (await api.user()).email === "jefe@x.com");
 await api.signOut(); check("un correo repetido no crea otra cuenta", (await falla(api.signUp("jefe@x.com", "secreta1"), /ya tiene cuenta/)) === true); await entrar("jefe@x.com");
 check("código equivocado", (await api.acceptAdminInvite("0000-0000-0000")).error === "invalid");

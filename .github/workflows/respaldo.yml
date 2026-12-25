@@ -1,0 +1,59 @@
+# Copia de seguridad diaria y gratis de la base de Supabase (el plan gratis de Supabase no trae copias automáticas).
+# Cada noche: saca la copia cifrada, la regresa en una base vacía para comprobar que sirve, y la guarda 30 días aquí en GitHub.
+# Se enciende sola cuando el repositorio tenga los dos secretos (Settings > Secrets and variables > Actions):
+#   SUPABASE_DB_URL : la dirección «Session pooler» de Supabase (Connect), con la contraseña de la base.
+#   RESPALDO_CLAVE  : una frase larga para cifrar la copia. Sin ella nadie puede abrirla, tampoco tú: guárdala bien.
+# Mientras falten, el trabajo solo avisa y termina sin error. Cómo regresar una copia: docs/RESPALDO.md.
+name: Respaldo de la base
+on:
+  schedule:
+    - cron: "17 10 * * *"   # 10:17 UTC = 2:17 o 3:17 de la mañana en Tijuana
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: respaldo
+jobs:
+  respaldo:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      prueba:
+        image: postgres:17
+        env: { POSTGRES_PASSWORD: prueba, POSTGRES_DB: vacia }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      BASE: ${{ secrets.SUPABASE_DB_URL }}
+      CLAVE: ${{ secrets.RESPALDO_CLAVE }}
+    steps:
+      - name: ¿Ya está conectada la base?
+        id: listo
+        run: |
+          if [ -z "$BASE" ] || [ -z "$CLAVE" ]; then echo "::notice::Aún no hay base conectada (faltan SUPABASE_DB_URL o RESPALDO_CLAVE): no se saca copia."; echo "si=no" >> "$GITHUB_OUTPUT"; else echo "si=si" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/checkout@v4
+        if: steps.listo.outputs.si == 'si'
+      - name: Herramientas de PostgreSQL 17
+        if: steps.listo.outputs.si == 'si'
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt noble-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client-17
+          echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
+      - name: Sacar la copia cifrada
+        if: steps.listo.outputs.si == 'si'
+        run: sh herramientas/respaldo.sh copia
+      - name: Comprobar que la copia se puede regresar
+        if: steps.listo.outputs.si == 'si'
+        env:
+          PRUEBA: postgresql://postgres:prueba@localhost:5432/vacia
+        run: sh herramientas/comprobar-respaldo.sh copia/respaldo-*.dump.gpg copia/conteo.txt
+      - name: Guardar la copia (30 días)
+        if: steps.listo.outputs.si == 'si'
+        uses: actions/upload-artifact@v4
+        with:
+          name: respaldo-${{ github.run_id }}
+          path: copia/
+          retention-days: 30
+          if-no-files-found: error
