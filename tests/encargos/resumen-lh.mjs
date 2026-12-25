@@ -10,6 +10,10 @@ for (const m of ["web", "app"]) {
   out[m] = { corridas: R.length, rendimiento: c("performance"), accesibilidad: c("accessibility"), buenas_practicas: c("best-practices"), seo: c("seo"),
     fcp_ms: a("first-contentful-paint"), lcp_ms: a("largest-contentful-paint"), tbt_ms: a("total-blocking-time"), cls: a("cumulative-layout-shift"), si_ms: a("speed-index"),
     lcp_elemento: items, bytes: a("total-byte-weight"), pide_antes: (r0.audits["render-blocking-resources"] || r0.audits["render-blocking-insight"] || {}).displayValue || "",
+    trabajo: ((r0.audits["mainthread-work-breakdown"] || {}).details || { items: [] }).items.slice(0, 6).map((i) => `${i.groupLabel || i.group} ${Math.round(i.duration)}`),
+    scripts: ((r0.audits["bootup-time"] || {}).details || { items: [] }).items.slice(0, 8).map((i) => `${String(i.url).replace(/^https?:\/\/[^/]+\//, "")} ${Math.round(i.total)} (js ${Math.round(i.scripting)})`),
+    largas: ((r0.audits["long-tasks"] || {}).details || { items: [] }).items.slice(0, 10).map((i) => `${String(i.url).replace(/^https?:\/\/[^/]+\//, "")} @${Math.round(i.startTime)} ${Math.round(i.duration)}ms`),
+    red: ((r0.audits["network-requests"] || {}).details || { items: [] }).items.filter((i) => i.transferSize > 20000 || /dron|main\.js|reforma\.json|fonts/.test(i.url)).slice(0, 25).map((i) => `${String(i.url).replace(/^https?:\/\/[^/]+\//, "").slice(0, 60)} ${Math.round(i.networkRequestTime)}-${Math.round(i.networkEndTime)} ${Math.round(i.transferSize / 1024)}KB ${i.priority}`),
     fallan: Object.entries(malos).map(([k, n]) => `${k} (${n}/${R.length}): ${r0.audits[k].title}${r0.audits[k].displayValue ? " · " + r0.audits[k].displayValue : ""}`) };
 }
 fs.writeFileSync(`${O}/lighthouse.json`, JSON.stringify(out, null, 1));
