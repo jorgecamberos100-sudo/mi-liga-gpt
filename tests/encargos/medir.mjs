@@ -215,6 +215,50 @@ async function captura() {
   guarda("captura", R); await ctx.close(); return R;
 }
 
-const F = { errores, roles, clics, datos, captura };
+// ---------- Encargo 7 con la hoja del árbitro: foto del acta, lectura en el celular (Tesseract) o captura mirando la foto ----------
+// La hoja de prueba es impresa (la letra a mano no se pudo probar aquí: hace falta la foto de una hoja de verdad).
+async function hoja(br2, txt) {
+  const p = await br2.newPage({ viewport: { width: 900, height: 1200 } });
+  await p.setContent(`<body style="margin:0;background:#f4f1ea;font:34px/1.5 Arial;padding:60px"><h1 style="font-size:44px">CÉDULA ARBITRAL</h1><pre style="font:34px/1.6 Arial;white-space:pre-wrap">${txt.replace(/</g, "&lt;")}</pre></body>`);
+  const b = await p.screenshot({ type: "png" }); await p.close(); return b;
+}
+async function acta() {
+  const R = { torneo: "sr-muestra", partidos: [], fallas: [] }, { ctx, pg } = await abrir({ w: 360, h: 800, cpu: 4 });
+  await comoRol(pg, "liga"); await panelTorneo(pg, R.torneo); await tab(pg, "calendario");
+  const pend = () => pg.evaluate((t) => { const d = JSON.parse(localStorage.getItem("demo-db")); return d.lmatches.filter((m) => m.tournament_id === t && m.status !== "played" && m.status !== "canceled" && (m.stage || "league") === "league").map((m) => m.id); }, R.torneo);
+  if ((await pend()).length < 4) { await pg.evaluate(([t, n]) => { const d = JSON.parse(localStorage.getItem("demo-db")), ms = d.lmatches.filter((m) => m.tournament_id === t), base = ms.find((m) => m.status === "scheduled") || ms[0], eq = [...new Set(ms.flatMap((m) => [m.home_id, m.away_id]))];
+    for (let k = 0; k < n; k++) d.lmatches.push({ ...base, id: base.id + "-acta-" + k, home_id: eq[k % eq.length], away_id: eq[(k + 1) % eq.length], round: "J" + (7 + k), status: "scheduled", home_goals: null, away_goals: null, notes: "" }); localStorage.setItem("demo-db", JSON.stringify(d)); }, [R.torneo, 4]);
+    await pg.evaluate(() => window.__reload && window.__reload()); await esp(800); await panelTorneo(pg, R.torneo); await tab(pg, "calendario"); }
+  for (let i = 0; i < 4; i++) {
+    const id = (await pend())[0]; if (!id) break; const b = await pg.$(`[data-la=acta][data-id="${id}"]`); if (!b) { R.fallas.push("no hay botón Acta (¿el plan de la liga no trae actas?)"); break; }
+    const ocr = i < 2, c = { ocr, toques: 0, letras: 0, ms: 0, lectura_ms: null }, cuenta = async (f) => { const a = Date.now(); await f(); c.ms += Date.now() - a; };
+    const info = await pg.evaluate((id) => { const d = JSON.parse(localStorage.getItem("demo-db")), m = d.lmatches.find((x) => x.id === id), n = (t) => ((d.lteams || []).find((x) => x.id === t) || {}).name || "";
+      const del = (t) => (d.lplayers || []).filter((p) => p.team_id === t || (d.lregs || []).some((r) => r.team_id === t && r.player_id === p.id)).map((p) => p.name || p.full_name).filter(Boolean); return { home: n(m.home_id), away: n(m.away_id), jh: del(m.home_id), ja: del(m.away_id) }; }, id);
+    const gh = info.jh[0] || "Pepe Pérez", ga = info.ja[0] || "Tito López";
+    const txt = `Local: ${info.home}\nVisitante: ${info.away}\nMarcador: 2 - 1\nGol: ${gh} (${info.home})\nGol: ${gh} (${info.home})\nGol: ${ga} (${info.away})\nAmarilla: ${ga} (${info.away})`;
+    await cuenta(async () => { await b.scrollIntoViewIfNeeded(); await b.click(); await pg.waitForSelector("#sheet input[name=photo]"); }); c.toques++;
+    await pg.setInputFiles("#sheet input[name=photo]", { name: "acta.png", mimeType: "image/png", buffer: await hoja(br, txt) }); c.toques += 2; // tomar la foto y aceptarla
+    await cuenta(async () => { await pg.click("#sheet button:text-is('Subir foto')"); await pg.waitForSelector("#sheet img.acta-img", { timeout: 20000 }); }); c.toques++;
+    if (ocr) {
+      const lee = await pg.$("#sheet [data-kj=read][data-v=browser]"); if (!lee) { R.fallas.push("no aparece «Leer con el celular»"); break; }
+      const t0 = Date.now(); await lee.click(); c.toques++;
+      const ok = await pg.waitForFunction(() => /Listo|No se encontró/.test(document.querySelector(".toast.show")?.textContent || "") || document.querySelectorAll("#sheet #evs .ev").length > 0, null, { timeout: 120000 }).then(() => true, () => false);
+      c.lectura_ms = Date.now() - t0; c.ms += c.lectura_ms; c.leyo = ok ? await pg.evaluate(() => ({ hg: document.querySelector("#sheet [name=hg]").value, ag: document.querySelector("#sheet [name=ag]").value, eventos: document.querySelectorAll("#sheet #evs .ev").length, texto: (document.querySelector("#sheet [name=text]") || {}).value?.slice(0, 300) })) : null;
+      for (const v of await pg.$$("#sheet [name=visto]")) { await v.check(); c.toques++; }
+      const hg = await pg.inputValue("#sheet [name=hg]"), ag = await pg.inputValue("#sheet [name=ag]"); if (hg !== "2") { await pg.fill("#sheet [name=hg]", "2"); c.toques++; c.letras++; } if (ag !== "1") { await pg.fill("#sheet [name=ag]", "1"); c.toques++; c.letras++; }
+    } else {
+      const toca = async (lado, k) => { if (k) { await pg.click(`#sheet [data-rk=${k}]`); c.toques++; } const eq = (await pg.$$("#sheet .rap-t"))[lado], js = await eq.$$(".rap-j:not(.otro)"); if (js.length) { await js[0].click(); c.toques++; } else { await (await eq.$(".rap-j.otro")).click(); c.toques++; const n = lado ? ga : gh; await (await pg.$$("#sheet .ev [name=ev_player]")).at(-1).fill(n); c.letras += n.length; } };
+      await toca(0); await toca(0); await toca(1); await toca(1, "yellow");
+    }
+    await cuenta(async () => { await pg.click("#sheet [data-kj=confirm]"); await pg.waitForFunction(() => document.getElementById("sheet").hidden, null, { timeout: 15000 }); await quieto(pg); }); c.toques += 2; // confirmar y aceptar el aviso
+    const m = await pg.evaluate((id) => { const d = JSON.parse(localStorage.getItem("demo-db")), m = d.lmatches.find((x) => x.id === id); return { status: m.status, hg: m.home_goals, ag: m.away_goals, eventos: (d.mevents || []).filter((e) => e.match_id === id).length }; }, id);
+    c.bien = m.status === "played" && m.hg === 2 && m.ag === 1 && m.eventos === 4; c.resultado = m;
+    c.persona_s = +(c.toques * HUMANO.toque + c.letras * HUMANO.letra + c.ms / 1000).toFixed(1); R.partidos.push(c);
+    console.log(`acta ${i + 1} (${ocr ? "lectura en el celular" : "mirando la foto"}): ${c.bien ? "bien" : "MAL " + JSON.stringify(m)}, ${c.toques} toques, ${c.letras} letras, lectura ${c.lectura_ms} ms, persona ~${c.persona_s} s ${c.leyo ? JSON.stringify(c.leyo).slice(0, 200) : ""}`);
+  }
+  guarda("acta", R); await ctx.close(); return R;
+}
+
+const F = { errores, roles, clics, datos, captura, acta };
 for (const q of QUE) { if (!F[q]) continue; try { await F[q](); } catch (e) { console.log(`${q}: FALLÓ ${e.message}`); guarda(q + "-fallo", { error: String(e.stack || e) }); } }
 await br.close();
