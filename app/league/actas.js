@@ -6,6 +6,7 @@ import { btn, chip, dtime, toast } from "../ui.js";
 import { shrinkImage } from "../ui.js";
 import * as sheet from "../sheet.js";
 import * as jugo from "./jugaron.js";
+import * as rapida from "./rapida.js"; // captura rápida mirando la foto: un toque por gol (lo que se toca ya lo vio quien lo toca)
 import { parseActa } from "../ocr/parse.js";
 import { ENGINES, available, faltaAviso, read, SinLectura } from "../ocr/engines.js";
 
@@ -39,6 +40,7 @@ async function review(a) {
     <form id="actaform" data-kform="draft" class="fld"><div class="two"><label>${esc(M.home.name)}<input name="hg" type="number" min="0" max="99" required value="${esc(d.hg ?? "")}"></label><label>${esc(M.away.name)}<input name="ag" type="number" min="0" max="99" required value="${esc(d.ag ?? "")}"></label></div>
       ${M.match.stage === "knockout" ? `<div class="two"><label>Penales ${esc(M.home.name)}<input name="hp" type="number" min="0" max="99" value="${esc(d.hp ?? "")}"></label><label>Penales ${esc(M.away.name)}<input name="ap" type="number" min="0" max="99" value="${esc(d.ap ?? "")}"></label></div><p class="hint">Eliminatoria: si empatan, escribe los penales.</p>` : ""}
       <div id="vmar">${visto("El marcador es el de la foto")}</div>
+      ${rapida.bloque(M.match, (id) => (id === M.home.id ? M.home.name : M.away.name), (m, e) => { const a = M.auto; M.auto = false; const h = evRow({ team: e.team_id, player_id: e.player_id, player: e.player, kind: e.kind }); M.auto = a; return h; })}
       <h3>Goles y tarjetas</h3><div id="evs">${(d.events || []).map(evRow).join("")}</div><button type="button" class="btn sm ghost" data-kj="evadd">+ Agregar gol o tarjeta</button>
       ${jugo.lista([M.home, M.away], d.played)}
       <label>Nota<input name="notes" maxlength="500" value="${esc(d.note || "")}"></label>
