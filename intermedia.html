@@ -60,7 +60,7 @@ function noAbrio() {
 }
 setTimeout(function () { if (/^\s*Cargando…\s*$/.test(document.getElementById("app").textContent)) noAbrio(); }, 20000);
 </script>
-<script type="module">
+<script type="module" async>
 // La cancha de la portada se pone en cuanto llegan escena.js y su foto, sin esperar al resto del código; main.js la encuentra ya puesta.
 import { previa } from "./app/reforma/escena.js"; import { esApp } from "./app/reforma/modo.js";
 if (!location.hash || /^#\/?(w\/?(inicio)?)?$/.test(location.hash)) { const a = esApp(); document.body.classList.toggle("modo-app", a); document.body.classList.toggle("modo-web", !a); previa(); }
