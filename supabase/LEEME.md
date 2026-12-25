@@ -134,3 +134,7 @@ Los crea `schema.sql` con tope de tamaño y solo imágenes JPG, PNG o WEBP (nada
 ## Pagos del equipo
 - El jugador, en **Finanzas > Mi cuenta**, toca **Ya pagué**, pone la cantidad y la foto del comprobante. Queda en revisión; al aprobar se actualizan su cuenta, la caja y lo que falta.
 - En el **Panel de administrador** se registran pagos en efectivo, uniformes y lo que se paga a la liga. Los comprobantes son privados.
+
+## Seguridad al activar (agregado el 24 de diciembre de 2026)
+Antes de abrir la base a la liga, sigue «Al activar la base» en `docs/SEGURIDAD.md`: contraseña mínima de 8, tope de entradas por conexión, verificación en dos pasos encendida, Advisors sin errores y la copia diaria de GitHub.
+- [ ] En la prueba integral de arriba, agrega: activar la verificación en dos pasos con una cuenta de encargado, salir, entrar (pide el código) y comprobar que **sin** el código no se puede administrar.

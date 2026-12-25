@@ -11,6 +11,7 @@ import { esc, icon, store } from "./util.js";
 import { applyTheme } from "./theme.js";
 import { on, init, api, friendly, mode } from "./cloud.js";
 import { openAuth, entrarBtns } from "./cloudui.js";
+import * as seguridad from "./seguridad.js";
 import { loadClubs } from "./data.js";
 import { TEMA } from "./reforma/sitio.js";
 import { FUNCIONES, LIGA, CLOUD, MUESTRA } from "./config.js";
@@ -127,6 +128,7 @@ async function hub(app, user, quien) {
   if (roles.includes("league")) parts.push(await leaguesCard());
   parts.push(await plansCard());
   parts.push(codigoCard());
+  parts.push(await seguridad.tarjeta(api));   // verificación en dos pasos para quien administra
   const missing = Object.keys(ROLES).filter((r) => !roles.includes(r) && (FUNCIONES.planes || r !== "league"));
   parts.push(card("Lo que organizas", `<p>${roles.map((r) => ROLES[r][0]).join(" y ")}.</p>
     ${missing.length ? `<div class="row-acts">${missing.map((r) => `<button type="button" class="btn ghost" data-cl="add-role" data-r="${r}">Agregar: ${esc(ROLES[r][0].toLowerCase())}</button>`).join("")}</div>` : ""}`));

@@ -6,6 +6,7 @@ fail=0
 run() { echo "== $1"; shift; "$@" > /tmp/run_all.out 2>&1 || { fail=1; tail -15 /tmp/run_all.out; }; tail -1 /tmp/run_all.out; }
 run "Sintaxis de módulos" sh tests/check_syntax.sh
 run "Sin secretos" sh tests/check_secrets.sh
+run "Versiones de librerías" sh tests/check_versiones.sh
 run "Base de datos" python3 tests/db/test_db.py
 run "Una liga con cuentas reales" env PUERTO_PRUEBA=5434 python3 tests/db/test_liga.py
 run "La app conectada a la base" python3 tests/real/test_app_real.py
@@ -14,6 +15,8 @@ run "Base de datos sin planes" python3 tests/db/test_sin_planes.py
 run "Registro único e historial en la base" python3 tests/db/test_historial.py
 run "Lo agregado por funciones en la base" python3 tests/db/test_funciones.py
 run "Credenciales en la base" python3 tests/db/test_credencial.py
+run "Seguridad de la base (dos pasos, tablas cerradas)" env PUERTO_PRUEBA=5436 python3 tests/db/test_seguridad.py
+run "Copia de seguridad que se regresa completa" env PUERTO_PRUEBA=5437 python3 tests/db/test_respaldo.py
 run "Formaciones" node tests/unit/test_forms.mjs
 run "Posiciones y goleo" node tests/unit/test_standings.mjs
 run "Reglas de la liga" node tests/unit/test_conf.mjs
@@ -38,6 +41,7 @@ run "Reportes imprimibles" node tests/unit/test_printout.mjs
 run "Calificación y MVP" node tests/unit/test_rating.mjs
 run "Planes de entrenamiento" node tests/unit/test_entrenamiento.mjs
 run "Hora de la liga" node tests/unit/test_hora.mjs
+run "Seguridad de la cuenta (intentos y dos pasos)" node tests/unit/test_seguridad.mjs
 run "Orden del marcador" node tests/unit/test_marcador.mjs
 run "Folio de por vida" node tests/unit/test_folio.mjs
 run "Cámara: cara, centro y luz" node tests/unit/test_camara.mjs
