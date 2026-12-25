@@ -1,0 +1,53 @@
+// Arma la página para publicar en la carpeta publicar/ (la que sirve Vercel; vercel.json la usa con buildCommand).
+// Es una copia de todo, con dos cosas distintas que no cambian lo que se ve:
+//   1) los módulos de app/ se juntan en pocas piezas comprimidas (esbuild, gratis) en publicar/armado/,
+//   2) los estilos van sin espacios.
+// Las páginas usan lo armado y sw.js guarda en el celular esas piezas (en lugar de los módulos sueltos) para abrir sin internet.
+// Lo de app/ sigue igual en el repositorio: es la versión para leer y editar.
+//   node herramientas/armar.mjs           (necesita esbuild: npm i esbuild)
+// Las direcciones que cada módulo calcula desde su propio lugar (import.meta.url) se fijan a su lugar original,
+// para que fotos y datos se sigan encontrando aunque el código quede en otra carpeta.
+import { build, transform } from "esbuild";
+import { readFileSync, writeFileSync, readdirSync, rmSync, cpSync, existsSync } from "node:fs";
+import { createHash } from "node:crypto";
+import vm from "node:vm";
+import path from "node:path";
+const R = path.resolve(new URL("..", import.meta.url).pathname), P = path.join(R, "publicar"), rel = (f) => path.relative(R, f).split(path.sep).join("/");
+const FUERA = new Set([".git", ".github", "node_modules", "publicar", ".vercel"]);
+rmSync(P, { recursive: true, force: true });
+for (const f of readdirSync(R)) if (!FUERA.has(f)) cpSync(path.join(R, f), path.join(P, f), { recursive: true });
+
+const lugar = {
+  name: "lugar-original",
+  setup(b) {
+    b.onResolve({ filter: /^https?:\/\// }, (a) => ({ path: a.path, external: true }));
+    b.onLoad({ filter: /[\\/]app[\\/].*\.js$/ }, (a) => ({ contents: readFileSync(a.path, "utf8").replaceAll("import.meta.url", `new URL(${JSON.stringify(rel(a.path))}, document.baseURI).href`), loader: "js" }));
+  },
+};
+const r = await build({
+  absWorkingDir: R, entryPoints: ["app/main.js", "app/reforma/escena.js", "app/reforma/modo.js"], outbase: "app", outdir: path.join(P, "armado"),
+  bundle: true, splitting: true, format: "esm", minify: true, target: "es2020", plugins: [lugar], metafile: true, logLevel: "warning", legalComments: "none",
+});
+const piezas = Object.keys(r.metafile.outputs).map((f) => rel(path.resolve(R, f)).replace(/^publicar\//, "")).sort();
+const huella = createHash("sha256"); for (const f of piezas) huella.update(readFileSync(path.join(P, f)));
+
+for (const f of readdirSync(path.join(P, "styles")).filter((x) => x.endsWith(".css"))) { const p = path.join(P, "styles", f); writeFileSync(p, (await transform(readFileSync(p, "utf8"), { loader: "css", minify: true })).code); }
+
+for (const f of readdirSync(P).filter((x) => x.endsWith(".html"))) {
+  const p = path.join(P, f); let s = readFileSync(p, "utf8");
+  s = s.replace('src="app/main.js"', 'src="armado/main.js"').replace('"./app/reforma/escena.js"', '"./armado/reforma/escena.js"').replace('"./app/reforma/modo.js"', '"./armado/reforma/modo.js"');
+  writeFileSync(p, s);
+}
+
+// sw.js: la misma lista, con las piezas armadas en lugar de los módulos de app/, y otro nombre de copia para que el celular la renueve
+const sw = readFileSync(path.join(P, "sw.js"), "utf8"), self = { registration: { scope: "https://x/" }, addEventListener() {}, skipWaiting() {}, clients: { claim() {} } };
+const ctx = vm.createContext({ self, caches: {}, fetch() {}, URL, location: { origin: "https://x" }, setTimeout, Promise, console });
+vm.runInContext(sw + "\nself.__base = BASE; self.__cache = CACHE;", ctx);
+const base = self.__base.filter((f) => !/^app\/.*\.js$/.test(f)).concat(piezas), bloque = /const BASE = \[[\s\S]*?\];/;
+if (!bloque.test(sw)) throw new Error("no encontré la lista BASE en sw.js");
+let nuevo = sw.replace(bloque, `const BASE = ${JSON.stringify(base)};`);
+nuevo = nuevo.replace(/const CACHE = "([^"]+)"/, (_, c) => `const CACHE = "${c}-a${huella.digest("hex").slice(0, 8)}"`);
+writeFileSync(path.join(P, "sw.js"), nuevo);
+for (const f of base) if (f !== "./" && !existsSync(path.join(P, f))) throw new Error("la copia del celular pide " + f + " y no está en publicar/");
+let total = 0; for (const o of Object.values(r.metafile.outputs)) total += o.bytes;
+console.log(`publicar/: ${piezas.length} piezas armadas (${Math.round(total / 1024)} KB sin comprimir), estilos sin espacios, sw.js con ${base.length} archivos`);
