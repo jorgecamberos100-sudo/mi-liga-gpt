@@ -30,9 +30,13 @@ async function comoRol(pg, rol) {
 async function salir(pg) {
   await irA(pg, "cuenta"); const b = await pg.$("button:text-is('Salir'), [data-cl=out]"); if (!b) return false; await b.click(); await esp(1200); await quieto(pg); return true;
 }
-const anchoDe = (pg) => pg.evaluate(() => { const d = document.documentElement, x = Math.max(d.scrollWidth, document.body.scrollWidth) - d.clientWidth; let quien = "";
-  if (x > 1) { const W = d.clientWidth; for (const e of document.querySelectorAll("body *")) { const r = e.getBoundingClientRect(); if (r.right > W + 1 && r.width > 0 && getComputedStyle(e).position !== "fixed" && !e.closest("[style*=overflow], .tbl-wrap, .tabbar, .sts, .tts, .mrc, .seg-tabs, nav.jump, #escena, #paso")) { quien = (e.className && String(e.className).slice(0, 40)) || e.tagName; break; } } }
-  return { sobra: x, quien }; });
+// Cuánto sobra de lado: «mueve» es lo que de verdad se puede desplazar (lo que siente la gente); «sobra» lo que mide la página.
+const anchoDe = (pg) => pg.evaluate(() => { const d = document.documentElement, W = d.clientWidth, x0 = scrollX; scrollTo(99999, scrollY); const mueve = scrollX; scrollTo(x0, scrollY);
+  const sobra = Math.max(d.scrollWidth, document.body.scrollWidth) - W; let quien = "", mas = 0;
+  if (sobra > 1 || mueve > 0) for (const e of document.querySelectorAll("body *")) { const r = e.getBoundingClientRect(); if (r.right - W <= mas || !r.width) continue;
+    let a = e, fijo = false; while (a && a !== document.body) { const c = getComputedStyle(a); if (c.position === "fixed" || /auto|scroll|hidden|clip/.test(c.overflowX) && a !== e) { fijo = true; break; } a = a.parentElement; }
+    if (!fijo) { mas = r.right - W; quien = `${e.tagName.toLowerCase()}${e.id ? "#" + e.id : ""}.${String(e.className || "").split(" ").slice(0, 2).join(".")} (${Math.round(r.width)}px)`; } }
+  return { sobra, mueve, quien }; });
 const PUBLICAS = ["w/inicio", "w/torneos", "w/info", "w/entrar", "w/inscripciones", "w/patrocinios", ...["resumen", "liga", "resultados", "goleo", "equipos", "sancionados", "equipo/sinpot/resumen", "equipo/sinpot/plantilla", "equipo/sinpot/calendario"].map((s) => "w/t/primera/" + s), "w/t/intermedia/liga", "w/t/segunda/liga", "w/t/intermedia/goleo", "w/t/segunda/goleo"];
 const PANELES = { admin: ["muestra/principal/inicio", "muestra/principal/partidos", "muestra/principal/plantel", "muestra/principal/alineacion", "muestra/principal/finanzas", "cuenta"],
   jugador: ["muestra/principal/inicio", "muestra/principal/partidos", "muestra/principal/plantel", "muestra/principal/alineacion", "mi-historial/muestra/principal", "cuenta"],
@@ -43,7 +47,7 @@ async function errores() {
   const R = { combos: [], total_errores: 0, total_sobra: 0 };
   for (const [w, h] of [[360, 800], [1280, 800]]) for (const tema of ["clara", "oscura"]) for (const modo of ["web", "app"]) {
     const { ctx, pg } = await abrir({ w, h, tema, modo }); const c = { w, tema, modo, pantallas: 0, errores: [], sobra: [] };
-    const ver = async (r, rol) => { await irA(pg, r); c.pantallas++; const a = await anchoDe(pg); if (a.sobra > 1) c.sobra.push(`${rol} ${r}: ${a.sobra}px (${a.quien})`); for (const e of pg.errores.splice(0)) c.errores.push(`${rol} ${r}: ${e}`); };
+    const ver = async (r, rol) => { await irA(pg, r); c.pantallas++; const a = await anchoDe(pg); if (a.sobra > 1 || a.mueve > 0) c.sobra.push(`${rol} ${r}: se mueve ${a.mueve}px, mide ${a.sobra}px de más (${a.quien})`); for (const e of pg.errores.splice(0)) c.errores.push(`${rol} ${r}: ${e}`); };
     for (const r of PUBLICAS) await ver(r, "visitante");
     for (const [rol, rs] of Object.entries(PANELES)) { await comoRol(pg, rol); for (const e of pg.errores.splice(0)) c.errores.push(`${rol} entrar: ${e}`); for (const r of rs) await ver(r, rol); await salir(pg); }
     R.combos.push(c); R.total_errores += c.errores.length; R.total_sobra += c.sobra.length; await ctx.close();

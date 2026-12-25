@@ -26,11 +26,14 @@ jobs:
       - name: Servidor como Vercel
         run: node tests/encargos/servidor.cjs . 8080 & sleep 1
       - name: Encargo 1, Lighthouse móvil
-        if: ${{ !contains(github.event.head_commit.message, '[sin-lh]') }}
+        if: ${{ !contains(github.event.head_commit.message, '[sin-lh]') && (!contains(github.event.head_commit.message, '[solo:') || contains(github.event.head_commit.message, 'lh')) }}
         run: CHROME_PATH=$(which google-chrome) sh tests/encargos/lighthouse.sh http://localhost:8080/ salida
       - name: Encargos 2 a 7 en navegador real
-        run: ln -sfn /tmp/h/node_modules node_modules && node tests/encargos/medir.mjs http://localhost:8080/ salida
-        env: { QUE: "${{ vars.QUE || 'errores,roles,clics,datos,captura' }}" }
+        run: |
+          Q=$(printf '%s' "$MSG" | grep -o '\[solo:[^]]*\]' | sed 's/\[solo:\(.*\)\]/\1/;s/lh,\?//;s/,$//' || true)
+          if printf '%s' "$MSG" | grep -q '\[solo:' && [ -z "$Q" ]; then echo "solo Lighthouse"; exit 0; fi
+          ln -sfn /tmp/h/node_modules node_modules && QUE=${Q:-errores,roles,clics,datos,captura} node tests/encargos/medir.mjs http://localhost:8080/ salida
+        env: { MSG: "${{ github.event.head_commit.message }}" }
       - name: Resumen
         if: always()
         run: |
