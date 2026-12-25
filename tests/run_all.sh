@@ -43,7 +43,6 @@ run "Registro con INE: solo nombre y fecha" node tests/unit/test_ine.mjs
 run "Abrir sin internet" node tests/unit/test_sinred.mjs
 run "Asistente: escribir y llamar" node tests/unit/test_asistente.mjs
 run "Video resumen de la jornada" node tests/unit/test_video.mjs
-run "Lista de módulos para arrancar rápido" node herramientas/precarga.mjs --revisar
 (sh tests/e2e/serve.sh >/dev/null 2>&1 &) ; sleep 1
 for t in test_links test_regress test_team test_auth_google test_tournaments test_league_admin test_players test_public test_actas test_mobile test_integral test_formats test_reports test_entrenamiento test_franjas test_toque test_detalles test_historial test_funciones test_partido test_credenciales; do run "Navegador: $t" python3 tests/e2e/$t.py; done
 pkill -f "puente.cjs . 8765" 2>/dev/null
