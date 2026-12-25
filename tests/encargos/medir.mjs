@@ -300,6 +300,25 @@ async function perfil() {
   guarda("perfil", R); return R;
 }
 
-const F = { errores, roles, clics, datos, captura, acta, perfil };
+// ---------- Recorrido para verlo: capturas de la portada, una tabla, Entrar y la alineación (celular y computadora, clara y oscura, web y app) ----------
+// Cada captura sale en el registro como «CAPTURA <nombre> <jpeg en base64>», para poder verla sin descargar nada.
+async function recorrido() {
+  const tomas = [], foto = async (pg, n) => { const b = await pg.screenshot({ type: "jpeg", quality: 55, scale: "css" }); tomas.push(n); console.log(`CAPTURA ${n} ${b.toString("base64")}`); };
+  const combos = [[360, 800, "clara", "web"], [360, 800, "oscura", "web"], [360, 800, "clara", "app"], [360, 800, "oscura", "app"], [1280, 800, "clara", "web"], [1280, 800, "oscura", "web"], [1280, 800, "oscura", "app"]];
+  for (const [w, h, tema, modo] of combos) {
+    const { ctx, pg } = await abrir({ w, h, tema, modo }); const k = `${w}-${tema}-${modo}`;
+    await quieto(pg); await esp(2500); await foto(pg, `${k}-inicio`);
+    if (w < 700 && tema === "oscura" && modo === "web") { await pg.evaluate(() => { location.hash = "#/w/t/primera/liga"; }); await esp(350); await foto(pg, `${k}-en-camino`); await quieto(pg); await esp(800); }
+    else await irA(pg, "w/t/primera/liga");
+    await foto(pg, `${k}-tabla`);
+    if (modo === "web" || w < 700) { await irA(pg, "w/entrar"); await esp(600); await foto(pg, `${k}-entrar`); }
+    if (tema === "oscura") { await comoRol(pg, "admin"); await irA(pg, "muestra/principal/alineacion"); await esp(1500); await foto(pg, `${k}-alineacion`); }
+    for (const e of pg.errores.splice(0)) console.log("recorrido error: " + e);
+    await ctx.close();
+  }
+  guarda("recorrido", { tomas }); return tomas;
+}
+
+const F = { errores, roles, clics, datos, captura, acta, perfil, recorrido };
 for (const q of QUE) { if (!F[q]) continue; try { await F[q](); } catch (e) { console.log(`${q}: FALLÓ ${e.message}`); guarda(q + "-fallo", { error: String(e.stack || e) }); } }
 await br.close();
