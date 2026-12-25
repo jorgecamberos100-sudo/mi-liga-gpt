@@ -34,7 +34,7 @@
 // (app/reforma/escena.js la pone tal cual, con la misma dirección). La app instalada con alguien adentro abre en su panel: ahí no se pide.
 // La carpeta la escribe herramientas/poner-liga.mjs (la de la liga si trae su propio recorrido).
 (function () { var C = "ligas/liga-reforma-tijuana/img/", h = location.hash; if (h && !/^#\/?(w\/?(inicio)?)?$/.test(h)) return; try { if (matchMedia("(display-mode: standalone)").matches && /"session":"/.test(localStorage.getItem("demo-db") || "")) return; } catch (e) { /* sin almacenamiento */ }
-  var l = document.createElement("link"); l.rel = "preload"; l.as = "image"; l.setAttribute("fetchpriority", "high"); l.href = C + (document.documentElement.classList.contains("dia") ? "dia/" : "") + ("fetchPriority" in HTMLImageElement.prototype && !matchMedia("(min-aspect-ratio: 1/1)").matches ? "dron-1080.avif" : "dron.webp"); document.head.appendChild(l); })();
+  var l = document.createElement("link"); l.rel = "preload"; l.as = "image"; l.setAttribute("fetchpriority", "high"); l.href = C + (document.documentElement.classList.contains("dia") ? "dia/" : "") + (function () { var n = Math.max(innerWidth, innerHeight * 0.5641) * (devicePixelRatio || 1); return "fetchPriority" in HTMLImageElement.prototype && !matchMedia("(min-aspect-ratio: 1/1)").matches ? (n <= 940 ? "dron-940.avif" : n <= 1080 ? "dron-1080.avif" : n <= 1350 ? "dron-1350.avif" : "dron.webp") : "dron.webp"; })(); document.head.appendChild(l); })();
 </script>
 <link rel="icon" href="ligas/liga-reforma-tijuana/icons/favicon.png">
 <link rel="apple-touch-icon" href="ligas/liga-reforma-tijuana/icons/apple-touch-icon.png">

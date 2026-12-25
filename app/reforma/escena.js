@@ -22,7 +22,7 @@
 import { esDia, alCambiar } from "./tema.js";
 import { LIGA, MARCA } from "../config.js";
 const PROPIO = MARCA.recorrido === "propio", URLDE = (f) => new URL("../../" + f, import.meta.url).href, dia = () => (esDia() ? "dia/" : "");
-const IMG = (f) => ((f === "dron.webp" || f === "dron-1080.avif" || f === "centro.webp") && PROPIO ? LIGA.carpeta + "img/" : URLDE("img/entrada/")) + dia() + f, VID = (f) => (PROPIO ? LIGA.carpeta + "video/" : URLDE("video/")) + dia() + f;
+const IMG = (f) => ((/^dron(-\d+\.avif|\.webp)$/.test(f) || f === "centro.webp") && PROPIO ? LIGA.carpeta + "img/" : URLDE("img/entrada/")) + dia() + f, VID = (f) => (PROPIO ? LIGA.carpeta + "video/" : URLDE("video/")) + dia() + f;
 const VIDEO = { baja: "dron-balon.mp4", sube: "balon-dron.mp4" }, CUADROS = { a: "cuadros-a.bin", b: "cuadros-b.bin" }, ULTIMO = 32, DURA = 1100;
 const TOMA = { w: 704, h: 1248, cx: 358.5, cy: 633 };                       // las medidas con las que se acomoda la toma (el video trae 1.25 veces más puntos por lado) y el centro del círculo central
 const PASTO = { f: "pasto.webp", w: 1344, h: 2986, g: 1186, medio: 665 };    // la foto completa; g: el travesaño, medio: a la mitad entre la portería y el balón
@@ -108,12 +108,14 @@ const pone = (sel, f) => { const i = $(sel), s = IMG(f); if (i.getAttribute("src
 // así la portada aparece antes. Ya cargada la página, se cambia sola por la completa (más detalle al acercarse con el dedo o en pantallas
 // de muchos puntos). En computadora, y donde el navegador no la sabe abrir, va la completa desde el principio. index.html pide la misma.
 const AVIF = "fetchPriority" in HTMLImageElement.prototype; let dronCompleto = false;
-const DRON = () => (dronCompleto || !AVIF || ancho.matches ? "dron.webp" : "dron-1080.avif");
+// La medida que pide esta pantalla (la foto llena el alto: ancho de la foto = alto de la pantalla x 1619/2870), en puntos reales: la más chica que alcanza.
+const MEDIDA = () => { const n = Math.max(innerWidth, innerHeight * 0.5641) * (devicePixelRatio || 1); return n <= 940 ? "dron-940.avif" : n <= 1080 ? "dron-1080.avif" : n <= 1350 ? "dron-1350.avif" : "dron.webp"; };
+const DRON = () => (dronCompleto || !AVIF || ancho.matches ? "dron.webp" : MEDIDA());
 function completarDron() {
   if (dronCompleto) return; dronCompleto = true; const i = $(".esc-dron"), s = IMG("dron.webp"); if (!i || i.getAttribute("src") === s) return;
-  const n = new Image(); n.src = s; n.decode().then(() => { if (!/dron-1080/.test(i.getAttribute("src") || "")) return; i.src = s; const c = $(".esc-centro"); if (c) c.dataset.de = i.src; }).catch(() => {});
+  const n = new Image(); n.src = s; n.decode().then(() => { if (!/dron-\d+\.avif/.test(i.getAttribute("src") || "")) return; i.src = s; const c = $(".esc-centro"); if (c) c.dataset.de = i.src; }).catch(() => {});
 }
-const poner1 = () => { const i = $(".esc-dron"); i.onerror = () => { if (/dron-1080/.test(i.src)) { dronCompleto = true; i.src = IMG("dron.webp"); } }; pone(".esc-dron", DRON()); ponCentro(); }, // si la ligera no está (otra liga), va la completa
+const poner1 = () => { const i = $(".esc-dron"); i.onerror = () => { if (/dron-\d+\.avif/.test(i.src)) { dronCompleto = true; i.src = IMG("dron.webp"); } }; pone(".esc-dron", DRON()); ponCentro(); }, // si la ligera no está (otra liga), va la completa
   ponAlto = () => pone(".esc-alto img", ancho.matches && !ahorra() && caja.clientWidth * (devicePixelRatio || 1) > 1650 ? "aerea-ancha.webp" : "aerea.webp"); // la ancha: el tramo de en medio, con más puntos
 // El escudo y las letras del centro, con casi el doble de detalle: al deslizar en el inicio la cámara se acerca justo ahí. Va encima de la toma, en el mismo lugar,
 // y llega después de ella. Si no está (otra liga) o hay ahorro de datos, se ve la toma sola.
