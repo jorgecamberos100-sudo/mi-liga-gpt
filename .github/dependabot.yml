@@ -1,0 +1,9 @@
+# GitHub revisa las librerías de dependencias/package.json y avisa (y propone el arreglo) solo cuando una tiene un problema de seguridad.
+# open-pull-requests-limit: 0 apaga las propuestas de "versión nueva" normales; los arreglos de seguridad siguen llegando.
+version: 2
+updates:
+  - package-ecosystem: "npm"
+    directory: "/dependencias"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 0
