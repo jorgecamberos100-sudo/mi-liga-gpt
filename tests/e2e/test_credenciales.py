@@ -21,7 +21,7 @@ async def main():
     await pg.click("#vitrina [data-vt=voltear]"); await pg.wait_for_timeout(200); check("Ver vuelta enseña la vuelta al instante", await cara() == "vuelta" and await pg.is_visible("#vitrina .cr-t") and not await pg.is_visible("#vitrina .cr-f"))
     h = await pg.evaluate("document.querySelector('.vt-g').innerHTML"); check("no lleva fecha de nacimiento ni documento", "1998" not in h and "nacimiento" not in h.lower() and "documento" not in h.lower())
     check("atrás lleva el folio y el lugar del código, sin un código falso", "A700-0000" in h and await pg.locator("#vitrina .cr-co:not(.si)").count() == 1)
-    await pg.click("#vitrina [data-vt=ir][data-v='1']"); await pg.wait_for_timeout(300); check("sigue la del equipo; las de sus compañeros no", "equipo de muestra" in (await txt("#vitrina h2")).lower() and "2 de 2" in await txt("#vitrina .vt-h p"))
+    await pg.click("#vitrina [data-vt=ir][data-v='1']"); await pg.wait_for_timeout(300); check("sigue la del equipo; las de sus compañeros no", "atlético laureles" in (await txt("#vitrina h2")).lower() and "2 de 2" in await txt("#vitrina .vt-h p"))
     await pg.click("#vitrina [data-vt=x]"); check("se cierra", await pg.locator("#vitrina").count() == 0)
     # --- el administrador del equipo
     await entra("admin", "/muestra/principal/plantel"); await pg.wait_for_selector(".mis-cr"); await pg.click(".mis-cr [data-cr=todas].btn"); await pg.wait_for_selector("#vitrina .cr-f")

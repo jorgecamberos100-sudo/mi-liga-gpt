@@ -6,7 +6,7 @@ async def jug(pg):
     await clic(pg, 'button[data-la=open][data-id="sr-muestra"]'); await clic(pg, '[data-la=tab][data-v=calendario]'); await clic(pg, '[data-la=result][data-id="sr-muestra-h11"]'); await baja(pg, ".jgs")
 async def idr(pg): await clic(pg, '[data-idr=abre]')
 async def cod(pg): await clic(pg, '[data-cz=ver]')
-async def cam(pg): await clic(pg, '.pl[data-n="dani muestra"] [data-la=edit]'); await clic(pg, ".cam-p button"); await pg.wait_for_timeout(900)
+async def cam(pg): await clic(pg, '.pl[data-n="dani cisneros"] [data-la=edit]'); await clic(pg, ".cam-p button"); await pg.wait_for_timeout(900)
 async def cam2(pg): await cam(pg); await clic(pg, '[data-cam=si]'); await clic(pg, '[data-cam=usa]')
 async def resp(pg): await baja(pg, "#aj-respaldo")
 MAS = {
