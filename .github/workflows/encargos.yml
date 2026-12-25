@@ -34,7 +34,7 @@ jobs:
       - name: Resumen
         if: always()
         run: |
-          { echo '```'; for f in salida/*.json; do echo "== $f"; head -c 6000 "$f"; echo; done; echo '```'; } >> $GITHUB_STEP_SUMMARY || true
+          for f in salida/lighthouse.json salida/errores.json salida/roles.json salida/clics.json salida/datos.json salida/captura.json salida/*-fallo.json; do [ -f "$f" ] && { echo "== $f"; cat "$f"; echo; }; done; true
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: encargos, path: salida, retention-days: 14 }

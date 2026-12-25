@@ -68,11 +68,11 @@ async function roles() {
 // "responde": el primer cuadro en que la pantalla cambia (empieza la bandera o la cámara, o se pinta lo nuevo). "lista": la sección nueva quieta.
 const SONDA = () => { window.__toque = (sel) => new Promise((ok) => {
   const el = document.querySelector(sel); if (!el) return ok({ error: "no está " + sel });
-  const antes = document.getElementById("app").innerHTML, h0 = location.hash; let t0 = 0, resp = 0;
+  const antes = document.getElementById("app").innerHTML, txt0 = document.getElementById("app").innerText, h0 = location.hash; let t0 = 0, resp = 0, estable = 0;
   const cambio = () => { const p = document.getElementById("paso"); if (p) { const b = p.querySelector(".ps-bandera"); return b && b.getAnimations().some((a) => a.playState === "running" && a.currentTime > 0); }
     const e = document.getElementById("escena"); if (e && e.classList.contains("rueda")) return [...e.querySelectorAll(".esc-toma")].some((t) => t.getAnimations().some((a) => a.playState === "running" && a.currentTime > 0));
-    return document.getElementById("app").innerHTML !== antes; };
-  const quieta = () => !document.getElementById("paso") && !document.body.classList.contains("viajando") && !document.body.classList.contains("llegando") && !(document.getElementById("escena") && document.getElementById("escena").classList.contains("rueda")) && document.getElementById("app").innerHTML !== antes && location.hash !== h0;
+    return document.getElementById("app").innerText !== txt0; };
+  const quieta = () => !document.getElementById("paso") && !document.body.classList.contains("viajando") && !document.body.classList.contains("llegando") && !(document.getElementById("escena") && document.getElementById("escena").classList.contains("rueda")) && location.hash !== h0 && !document.querySelector("#app [data-rol], #app .hint:only-child") && document.getElementById("app").innerHTML !== antes && (estable = estable + 1) > 2;
   const cuadro = () => { const t = performance.now(); if (!resp && cambio()) resp = t - t0; if (resp && quieta()) return ok({ responde: Math.round(resp), lista: Math.round(t - t0) }); if (t - t0 > 15000) return ok({ responde: Math.round(resp) || null, lista: null }); requestAnimationFrame(cuadro); };
   addEventListener("click", (e) => { t0 = e.timeStamp; requestAnimationFrame(cuadro); }, { once: true, capture: true }); el.click(); }); };
 async function clics() {
