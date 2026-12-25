@@ -173,7 +173,7 @@ function dibuja(p) {
   return true;
 }
 async function preparar() {
-  completarDron();
+  addEventListener("scroll", completarDron, { once: true, passive: true }); setTimeout(completarDron, 6000);
   await cuadros("a");
   if (ahorra()) sinVideo = true;                                      // con ahorro de datos: solo los cuadros, que sirven de ida y de regreso
   if (punto !== "balon") { ponFoto(); if (!sinVideo) await cargar("baja"); } else { poner1(); if (!sinVideo) await cargar("sube"); }
