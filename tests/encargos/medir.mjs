@@ -6,6 +6,12 @@ import fs from "fs";
 const BASE = process.argv[2] || "http://localhost:8080/", OUT = process.argv[3] || "salida", QUE = (process.env.QUE || "errores,roles,clics,datos,captura").split(",");
 fs.mkdirSync(OUT, { recursive: true });
 const esp = (ms) => new Promise((r) => setTimeout(r, ms)), med = (a) => { const s = a.slice().sort((x, y) => x - y); return s.length ? s[(s.length - 1) >> 1] + (s.length % 2 ? 0 : (s[s.length >> 1] - s[(s.length - 1) >> 1]) / 2) : null; };
+// Espera a que la página cumpla algo. No usa waitForFunction de Playwright, que evalúa texto y la regla de seguridad
+// de la página (sin 'unsafe-eval') lo bloquea: así se mide con las mismas reglas que tendrá la gente.
+async function esperaQue(pg, fn, arg = null, { timeout = 30000 } = {}) {
+  const t0 = Date.now();
+  for (;;) { const v = await pg.evaluate(fn, arg).catch(() => false); if (v) return v; if (Date.now() - t0 > timeout) throw new Error("tiempo agotado esperando: " + String(fn).slice(0, 90)); await esp(60); }
+}
 const L = "liga/liga-reforma-tijuana/";
 const br = await chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required"] });
 const guarda = (n, d) => fs.writeFileSync(`${OUT}/${n}.json`, JSON.stringify(d, null, 1));
@@ -21,11 +27,11 @@ async function abrir({ w = 360, h = 800, tema = "oscura", modo = "web", cpu = 1,
   await pg.waitForSelector("#app .web, #app .ap, #app .top", { timeout: 30000 }); await esp(1500);
   return { ctx, pg };
 }
-const quieto = (pg) => pg.waitForFunction(() => !document.getElementById("paso") && !document.body.classList.contains("viajando") && !document.body.classList.contains("llegando") && !(document.getElementById("escena") || { classList: { contains: () => 0 } }).classList.contains("rueda"), null, { timeout: 15000 }).catch(() => {});
+const quieto = (pg) => esperaQue(pg, () => !document.getElementById("paso") && !document.body.classList.contains("viajando") && !document.body.classList.contains("llegando") && !(document.getElementById("escena") || { classList: { contains: () => 0 } }).classList.contains("rueda"), null, { timeout: 15000 }).catch(() => {});
 async function irA(pg, r) { await pg.evaluate((r) => { location.hash = "#/" + r; }, r); await esp(300); await quieto(pg); await esp(400); }
 async function comoRol(pg, rol) {
   await irA(pg, "w/entrar"); const b = await pg.waitForSelector(`[data-rol=${rol}]`); await esp(800); await b.click();
-  await pg.waitForFunction(() => /^#\/(liga|muestra)\//.test(location.hash), null, { timeout: 20000 }); await quieto(pg); await esp(800);
+  await esperaQue(pg, () => /^#\/(liga|muestra)\//.test(location.hash), null, { timeout: 20000 }); await quieto(pg); await esp(800);
 }
 async function salir(pg) {
   await irA(pg, "cuenta"); const b = await pg.$("button:text-is('Salir'), [data-cl=out]"); if (!b) return false; await b.click(); await esp(1200); await quieto(pg); return true;
@@ -100,7 +106,7 @@ async function clics() {
 
 // ---------- Encargo 4: lo que se ve contra lo que está cargado ----------
 async function datos() {
-  const J = JSON.parse(fs.readFileSync("data/liga/reforma.json", "utf8")), { ctx, pg } = await abrir({ w: 1280, h: 800 }), R = { torneos: [] };
+  const J = JSON.parse(fs.readFileSync(fs.existsSync("data/liga/reforma.json") ? "data/liga/reforma.json" : "ligas/liga-reforma-tijuana/liga.json", "utf8")), { ctx, pg } = await abrir({ w: 1280, h: 800 }), R = { torneos: [] };
   for (const t of J.torneos) {
     const o = { id: t.id, nombre: t.nombre, equipos: (t.equipos || []).length };
     await irA(pg, `w/t/${t.id}/liga`); o.tabla = await pg.$$eval("#app table tbody tr", (rs) => rs.map((r) => [...r.cells].map((c) => c.innerText.trim())));
@@ -139,7 +145,7 @@ async function capturaManual(pg, boton, plan, nombre) {
     else { const n = `${nombre} ${lado}${nombres.length + 1}`; await (await ev.$("[name=ev_player]")).fill(n); c.toques++; c.letras += n.length; nombres.push(n); }
     if (tipo !== "goal") { await (await ev.$("[name=ev_kind]")).selectOption(tipo); c.listas++; }
   }
-  await cuenta(async () => { await pg.click("#sheet form[data-tform=result] button[type=submit]"); await pg.waitForFunction(() => document.getElementById("sheet").hidden, null, { timeout: 15000 }); await quieto(pg); await esp(200); }); c.toques++;
+  await cuenta(async () => { await pg.click("#sheet form[data-tform=result] button[type=submit]"); await esperaQue(pg, () => document.getElementById("sheet").hidden, null, { timeout: 15000 }); await quieto(pg); await esp(200); }); c.toques++;
   c.persona_s = +(c.toques * HUMANO.toque + c.listas * HUMANO.lista + c.letras * HUMANO.letra + c.ms / 1000).toFixed(1); c.total_ms = Date.now() - t0; c.nombres = nombres; return c;
 }
 // La misma captura con «Captura rápida»: un toque por gol, dos por tarjeta; el marcador se suma solo.
@@ -157,7 +163,7 @@ async function capturaRapida(pg, boton, plan, nombre) {
   c.marcador_solo = hg === String(plan.hg) && ag === String(plan.ag);
   if (hg !== String(plan.hg)) { await pg.fill("#sheet input[name=hg]", String(plan.hg)); c.toques++; c.letras++; }
   if (ag !== String(plan.ag)) { await pg.fill("#sheet input[name=ag]", String(plan.ag)); c.toques++; c.letras++; }
-  await cuenta(async () => { await pg.click("#sheet form[data-tform=result] button[type=submit]"); await pg.waitForFunction(() => document.getElementById("sheet").hidden, null, { timeout: 15000 }); await quieto(pg); await esp(200); }); c.toques++;
+  await cuenta(async () => { await pg.click("#sheet form[data-tform=result] button[type=submit]"); await esperaQue(pg, () => document.getElementById("sheet").hidden, null, { timeout: 15000 }); await quieto(pg); await esp(200); }); c.toques++;
   c.persona_s = +(c.toques * HUMANO.toque + c.listas * HUMANO.lista + c.letras * HUMANO.letra + c.ms / 1000).toFixed(1); c.total_ms = Date.now() - t0; c.nombres = nombres; return c;
 }
 const PLANES = [[2, 1, [["l", "goal"], ["l", "goal"], ["v", "goal"], ["v", "yellow"]]], [0, 0, [["l", "yellow"]]], [3, 2, [["l", "goal"], ["l", "goal"], ["l", "goal"], ["v", "goal"], ["v", "goal"], ["l", "yellow"], ["v", "red"]]], [1, 1, [["l", "goal"], ["v", "goal"]]], [4, 0, [["l", "goal"], ["l", "goal"], ["l", "goal"], ["l", "goal"]]],
@@ -204,7 +210,7 @@ async function captura() {
   // Corregir un resultado: queda en la bitácora con lo que había antes y el partido no se borra
   const p0 = await pg.evaluate((t) => { const d = JSON.parse(localStorage.getItem("demo-db")); const ms = d.lmatches.filter((m) => m.tournament_id === t); const m = ms.filter((x) => x.status === "played").at(-1); return { id: m.id, total: ms.length, hg: m.home_goals, ag: m.away_goals, audit: d.audit.length }; }, R.torneo);
   const bc = await pg.$(`[data-la=result][data-id="${p0.id}"]`); await bc.scrollIntoViewIfNeeded(); await bc.click(); await pg.waitForSelector("#sheet input[name=hg]");
-  await pg.fill("#sheet input[name=hg]", String(p0.hg + 1)); await pg.click("#sheet form[data-tform=result] button[type=submit]"); await pg.waitForFunction(() => document.getElementById("sheet").hidden); await esp(400);
+  await pg.fill("#sheet input[name=hg]", String(p0.hg + 1)); await pg.click("#sheet form[data-tform=result] button[type=submit]"); await esperaQue(pg, () => document.getElementById("sheet").hidden); await esp(400);
   R.correccion = await pg.evaluate(([t, p]) => { const d = JSON.parse(localStorage.getItem("demo-db")), ms = d.lmatches.filter((m) => m.tournament_id === t), m = ms.find((x) => x.id === p.id), a = d.audit.slice(p.audit).find((x) => x.action === "result.correct" && x.detail && x.detail.match === p.id);
     return { sigue_el_partido: !!m && ms.length === p.total, marcador_nuevo: m && m.home_goals === p.hg + 1, en_bitacora: !!a, antes: a && a.detail.before, despues: a && a.detail.after }; }, [R.torneo, p0]);
   await irA(pg, L + "ajustes"); R.bitacora_visible = await pg.evaluate(() => /Corrigió un resultado/.test(document.getElementById("app").innerText));
@@ -242,7 +248,7 @@ async function acta() {
     if (ocr) {
       const lee = await pg.$("#sheet [data-kj=read][data-v=browser]"); if (!lee) { R.fallas.push("no aparece «Leer con el celular»"); break; }
       const t0 = Date.now(); await lee.click(); c.toques++;
-      const ok = await pg.waitForFunction(() => /Listo|No se encontró/.test(document.querySelector(".toast.show")?.textContent || "") || document.querySelectorAll("#sheet #evs .ev").length > 0 || !/Leyendo/.test((document.getElementById("eng-note") || {}).textContent || ""), null, { timeout: 120000 }).then(() => true, () => false);
+      const ok = await esperaQue(pg, () => /Listo|No se encontró/.test(document.querySelector(".toast.show")?.textContent || "") || document.querySelectorAll("#sheet #evs .ev").length > 0 || !/Leyendo/.test((document.getElementById("eng-note") || {}).textContent || ""), null, { timeout: 120000 }).then(() => true, () => false);
       c.lectura_ms = Date.now() - t0; c.ms += c.lectura_ms; c.nota = await pg.evaluate(() => (document.getElementById("eng-note") || {}).textContent || ""); c.errores = pg.errores.splice(0).slice(0, 5); c.leyo = ok ? await pg.evaluate(() => ({ hg: document.querySelector("#sheet [name=hg]").value, ag: document.querySelector("#sheet [name=ag]").value, eventos: document.querySelectorAll("#sheet #evs .ev").length, texto: (document.querySelector("#sheet [name=text]") || {}).value?.slice(0, 300) })) : null;
       for (const v of await pg.$$("#sheet [name=visto]")) { await v.check(); c.toques++; }
       const hg = await pg.inputValue("#sheet [name=hg]"), ag = await pg.inputValue("#sheet [name=ag]"); if (hg !== "2") { await pg.fill("#sheet [name=hg]", "2"); c.toques++; c.letras++; } if (ag !== "1") { await pg.fill("#sheet [name=ag]", "1"); c.toques++; c.letras++; }
@@ -250,7 +256,7 @@ async function acta() {
       const toca = async (lado, k) => { if (k) { await pg.click(`#sheet [data-rk=${k}]`); c.toques++; } const eq = (await pg.$$("#sheet .rap-t"))[lado], js = await eq.$$(".rap-j:not(.otro)"); if (js.length) { await js[0].click(); c.toques++; } else { await (await eq.$(".rap-j.otro")).click(); c.toques++; const n = lado ? ga : gh; await (await pg.$$("#sheet .ev [name=ev_player]")).at(-1).fill(n); c.letras += n.length; } };
       await toca(0); await toca(0); await toca(1); await toca(1, "yellow");
     }
-    await cuenta(async () => { await pg.click("#sheet [data-kj=confirm]"); await pg.waitForFunction(() => document.getElementById("sheet").hidden, null, { timeout: 15000 }); await quieto(pg); }); c.toques += 2; // confirmar y aceptar el aviso
+    await cuenta(async () => { await pg.click("#sheet [data-kj=confirm]"); await esperaQue(pg, () => document.getElementById("sheet").hidden, null, { timeout: 15000 }); await quieto(pg); }); c.toques += 2; // confirmar y aceptar el aviso
     const m = await pg.evaluate((id) => { const d = JSON.parse(localStorage.getItem("demo-db")), m = d.lmatches.find((x) => x.id === id); return { status: m.status, hg: m.home_goals, ag: m.away_goals, eventos: (d.mevents || []).filter((e) => e.match_id === id).length }; }, id);
     c.bien = m.status === "played" && m.hg === 2 && m.ag === 1 && m.eventos === 4; c.resultado = m;
     c.persona_s = +(c.toques * HUMANO.toque + c.letras * HUMANO.letra + c.ms / 1000).toFixed(1); R.partidos.push(c);
