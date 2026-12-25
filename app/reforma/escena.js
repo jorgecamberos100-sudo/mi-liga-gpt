@@ -104,7 +104,7 @@ const pone = (sel, f) => { const i = $(sel), s = IMG(f); if (i.getAttribute("src
 // de muchos puntos). En computadora, y donde el navegador no la sabe abrir, va la completa desde el principio. index.html pide la misma.
 const AVIF = "fetchPriority" in HTMLImageElement.prototype; let dronCompleto = false;
 // La medida que pide esta pantalla (la foto llena el alto: ancho de la foto = alto de la pantalla x 1619/2870), en puntos reales: la más chica que alcanza.
-const MEDIDA = () => { const n = Math.max(innerWidth, innerHeight * 0.5641) * (devicePixelRatio || 1); return n <= 900 ? "dron-900.avif" : n <= 1080 ? "dron-1080.avif" : n <= 1350 ? "dron-1350.avif" : "dron.webp"; };
+const MEDIDA = () => { const n = Math.max(innerWidth, innerHeight * 0.5641) * (devicePixelRatio || 1); return n <= 940 ? "dron-940.avif" : n <= 1080 ? "dron-1080.avif" : n <= 1350 ? "dron-1350.avif" : "dron.webp"; };
 const DRON = () => (dronCompleto || !AVIF || ancho.matches ? "dron.webp" : MEDIDA());
 function completarDron() {
   if (dronCompleto) return; dronCompleto = true; const i = $(".esc-dron"), s = IMG("dron.webp"); if (!i || i.getAttribute("src") === s) return;
