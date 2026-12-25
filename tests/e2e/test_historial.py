@@ -82,6 +82,6 @@ async def main():
     print("Respaldo"); await ve(f"#/liga/{L}/ajustes")
     async with pg.expect_download() as d: await pg.click("[data-la=respaldo]")
     j = json.load(open(await (await d.value).path())); check("la copia trae a todos los jugadores con su historial", len(j["tables"]["league_players"]) >= 25 and len(j["tables"]["match_events"]) > 20 and len(j["tables"]["match_players"]) > 50); await pg.wait_for_timeout(900); check("y la app recuerda cuándo fue la última", "Tu última copia es del" in await txt("#aj-respaldo"))
-    await soy(None); await ve("#/w/torneos", "body.sitio"); x = await txt("body"); check("nada de esto sale en la página pública", "Muestra" not in x and "muestra" not in x)
+    await soy(None); await ve("#/w/torneos", "body.sitio"); x = await txt("body"); check("nada de esto sale en la página pública", "Muestra" not in x and "muestra" not in x and "Laureles" not in x)
     check("sin errores de JavaScript", not err, err); await br.close(); await p.stop(); print(f"\n{ok} de {ok + bad} pruebas pasaron"); sys.exit(1 if bad else 0)
 asyncio.run(main())
