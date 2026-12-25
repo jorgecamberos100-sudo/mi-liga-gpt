@@ -337,7 +337,7 @@ export async function ir(clave) {
   const app = enApp(), n = clave === "inicio" ? "dron" : clave === "aerea" ? "aerea" : "balon", primera = !punto, igual = lugar === clave; lugar = clave;
   if (primera) {
     if (app && n === "balon") { poner("dron"); rodar("baja", n); return () => {}; }
-    poner(n); llega($(n === "dron" ? ".esc-dron" : n === "balon" ? ".esc-foto img" : ".esc-alto img"), 4000).then(preparar); return acomodar;
+    poner(n); llega($(n === "dron" ? ".esc-dron" : n === "balon" ? ".esc-foto img" : ".esc-alto img"), 4000).then(() => alCargar(preparar)); return acomodar;
   }
   if (n === punto) { // de una sección a otra
     if (igual || n !== "balon" || app || clave === "panel") { if (n === "balon") ponFoto(); acomodar(); }
@@ -347,5 +347,14 @@ export async function ir(clave) {
   }
   if (n !== "balon" && punto !== "balon") { poner(n); return acomodar; } // de una toma de arriba a la otra
   rodar(n === "balon" ? "baja" : "sube", n); return () => {};
+}
+// Lo pesado del recorrido (cuadros, videos y la foto del pasto) se pide cuando la página ya terminó de cargar, para que no le quite señal
+// a lo primero que se ve. Si alguien toca antes, el recorrido arranca igual y se le une en cuanto llega (ver rodar).
+function alCargar(f) { const va = () => (window.requestIdleCallback || ((g) => setTimeout(g, 300)))(f, { timeout: 1200 }); if (document.readyState === "complete") va(); else addEventListener("load", va, { once: true }); }
+// La portada sin esperar los datos de la liga: la cancha desde arriba se pone en cuanto arranca la página (es lo más grande que se ve,
+// y index.html ya la pidió antes que el código). Después ir("inicio") la encuentra en su lugar y no la mueve.
+export function previa() {
+  montar(); if (punto) return; document.body.classList.add("con-escena");
+  poner("dron"); lugar = "inicio"; llega($(".esc-dron"), 4000).then(() => alCargar(preparar));
 }
 export function quitar() { if (saltar) saltar(); quitaPaso(); document.body.classList.remove("con-escena", "viajando"); lugar = null; }
