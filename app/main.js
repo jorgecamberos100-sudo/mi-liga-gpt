@@ -109,10 +109,12 @@ async function dibujar() {
   document.body.classList.remove("sitio", "fijo", "aerea");
   document.body.classList.toggle("modo-app", esApp()); document.body.classList.toggle("modo-web", !esApp());
   try {
-    // La portada pública no espera a nada: la cancha se pone ya.
+    // La portada pública no espera a nada: la cancha se pone ya, y los accesos de presentación se siembran cuando la página ya se ve
+    // (los necesita Entrar y los paneles, que sí esperan; mientras, la página lee lo publicado en el archivo de la liga).
     const publica = !club || club === "w";
     if (publica && /^#?\/?(w\/?(inicio)?)?$/.test(location.hash)) previa();
-    await sembrar();
+    if (publica && !/^#\/w\/entrar/.test(location.hash)) (window.requestIdleCallback || ((f) => setTimeout(f, 1500)))(() => sembrar().catch(() => {}), { timeout: 4000 });
+    else await sembrar();
     // Página de la liga: es lo primero que ve la gente. Los equipos y paneles siguen en sus rutas de siempre.
     if (!club || club === "w") {
       current = null;
