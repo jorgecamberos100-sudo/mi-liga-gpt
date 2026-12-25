@@ -49,4 +49,12 @@ check("navegador: lee y libera el motor", txt === "Gol: Pepe" && terminated);
 terminated = false; err = null;
 try { await readBrowser(blob, async () => ({ createWorker: async () => ({ recognize: async () => { throw new Error("boom"); }, terminate: async () => { terminated = true; } }) })); } catch (e) { err = e.message; }
 check("navegador: libera el motor aun si falla", err === "boom" && terminated);
+// Sin equipo escrito: el plantel decide (y si el nombre está en los dos, o en ninguno, se queda como antes, con aviso)
+{ const H = { id: "h", name: "Rayos", players: ["Andrés Salinas", "Beto Ruiz"] }, A = { id: "a", name: "Lobos", players: ["Kike Acosta", "Beto Ruiz"] };
+  const r = parseActa("Marcador: 2-1\nGol: Andrés Salinas\nGol: Salinas\nGol: Kike Acosta ()\nAmarilla: Kike Acosta", H, A);
+  check("plantel: cada gol a su equipo", r.events.map((e) => e.team).join("") === "hhaa" && !r.warnings.length, JSON.stringify(r));
+  const r2 = parseActa("Marcador: 2-0\nGol: Beto Ruiz\nGol: Nadie Conocido", H, A);
+  check("plantel: nombre en los dos o en ninguno sigue con aviso", r2.events.every((e) => e.team === "h") && r2.warnings.length === 2, JSON.stringify(r2));
+  const r3 = parseActa("Marcador: 1-0\nGol: Kike Acosta (Rayos)", H, A);
+  check("plantel: lo escrito en la hoja manda", r3.events[0].team === "h", JSON.stringify(r3)); }
 console.log(`${ok} pruebas pasaron, ${bad} fallaron`); process.exit(bad ? 1 : 0);
