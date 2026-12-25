@@ -4,6 +4,7 @@
 O=${1:-salida}; shift; N=${N:-3}; MODOS=${MODOS:-web}; p=8090
 for c in "$@"; do
   d=/tmp/v-$c; [ -d "$d" ] || git worktree add -q "$d" "$c" || continue
+  [ -f "$d/herramientas/armar.mjs" ] && (cd "$d" && ln -sfn /tmp/h/node_modules node_modules && node herramientas/armar.mjs) # la versión que se arma para publicar
   node tests/encargos/servidor.cjs "$d" $p > /dev/null & s=$!; sleep 1
   mkdir -p "$O/v-$c"
   for m in $MODOS; do i=1; while [ $i -le $N ]; do
