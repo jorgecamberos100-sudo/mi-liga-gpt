@@ -1,6 +1,6 @@
 // Pantallas de cuenta: entrar, elegir nombre, aprobar, perfil, asistencia, resultados y votos.
 import { esc } from "./util.js";
-import { FUNCIONES } from "./config.js";
+import { FUNCIONES, MUESTRA } from "./config.js";
 import { enZona } from "./hora.js";
 import { api, friendly } from "./cloud.js";
 import { open, close, say, guard, reload } from "./sheet.js";
@@ -141,7 +141,7 @@ function act(ctx, a, el) {
     await (up ? api.signUp(f.get("email").trim().toLowerCase(), f.get("pw")) : api.signIn(f.get("email").trim().toLowerCase(), f.get("pw")));
     close(); reload();
   });
-  if (a === "out") return guard(async () => { await api.signOut(); reload(); });
+  if (a === "out") return guard(async () => { await api.signOut(); if (MUESTRA) { window.__limpia && window.__limpia(); location.hash = "#/w/entrar"; return; } reload(); }); // en la presentación, al salir se vuelve a «¿Quién eres?»
   if (a === "join") return guard(async () => joinSheet(ctx, await api.claimed(c, t)));
   if (a === "submit-join") return guard(async () => {
     const f = new FormData(el), pid = f.get("pid") || "", nm = pid ? nameOf(ctx, pid) : (f.get("nm") || "").trim();
