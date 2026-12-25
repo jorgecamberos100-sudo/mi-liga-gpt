@@ -256,11 +256,14 @@ async function acta() {
       const toca = async (lado, k) => { if (k) { await pg.click(`#sheet [data-rk=${k}]`); c.toques++; } const eq = (await pg.$$("#sheet .rap-t"))[lado], js = await eq.$$(".rap-j:not(.otro)"); if (js.length) { await js[0].click(); c.toques++; } else { await (await eq.$(".rap-j.otro")).click(); c.toques++; const n = lado ? ga : gh; await (await pg.$$("#sheet .ev [name=ev_player]")).at(-1).fill(n); c.letras += n.length; } };
       await toca(0); await toca(0); await toca(1); await toca(1, "yellow");
     }
-    await cuenta(async () => { await pg.click("#sheet [data-kj=confirm]"); await esperaQue(pg, () => document.getElementById("sheet").hidden, null, { timeout: 15000 }); await quieto(pg); }); c.toques += 2; // confirmar y aceptar el aviso
+    await cuenta(async () => { await pg.click("#sheet [data-kj=confirm]"); const cerro = await esperaQue(pg, () => document.getElementById("sheet").hidden, null, { timeout: 15000 }).then(() => true, () => false);
+      if (!cerro) { c.atorado = await pg.evaluate(() => ({ aviso: document.querySelector(".toast.show")?.textContent || "", invalidos: [...document.querySelectorAll("#sheet :invalid")].map((e) => e.name + "=" + e.value).slice(0, 8), hoja: document.getElementById("sheet").innerText.slice(0, 900) }));
+        c.errores = (c.errores || []).concat(pg.errores.splice(0).slice(0, 5)); await pg.keyboard.press("Escape"); await esp(500); await pg.evaluate(() => { const s = document.getElementById("sheet"); if (!s.hidden) s.querySelector("[data-close], .x, button[aria-label=Cerrar]")?.click(); }); await esp(500); }
+      await quieto(pg); }); c.toques += 2; // confirmar y aceptar el aviso
     const m = await pg.evaluate((id) => { const d = JSON.parse(localStorage.getItem("demo-db")), m = d.lmatches.find((x) => x.id === id); return { status: m.status, hg: m.home_goals, ag: m.away_goals, eventos: (d.mevents || []).filter((e) => e.match_id === id).length }; }, id);
     c.bien = m.status === "played" && m.hg === 2 && m.ag === 1 && m.eventos === 4; c.resultado = m;
     c.persona_s = +(c.toques * HUMANO.toque + c.letras * HUMANO.letra + c.ms / 1000).toFixed(1); R.partidos.push(c);
-    console.log(`acta ${i + 1} (${ocr ? "lectura en el celular" : "mirando la foto"}): ${c.bien ? "bien" : "MAL " + JSON.stringify(m)}, ${c.toques} toques, ${c.letras} letras, lectura ${c.lectura_ms} ms, persona ~${c.persona_s} s ${c.leyo ? JSON.stringify(c.leyo).slice(0, 200) : ""} ${c.nota || ""} ${(c.errores || []).join(" / ").slice(0, 400)}`);
+    console.log(`acta ${i + 1} (${ocr ? "lectura en el celular" : "mirando la foto"}): ${c.bien ? "bien" : "MAL " + JSON.stringify(m)}, ${c.toques} toques, ${c.letras} letras, lectura ${c.lectura_ms} ms, persona ~${c.persona_s} s ${c.leyo ? JSON.stringify(c.leyo).slice(0, 200) : ""} ${c.nota || ""} ${c.atorado ? "ATORADO " + JSON.stringify(c.atorado).slice(0, 700) : ""} ${(c.errores || []).join(" / ").slice(0, 400)}`);
   }
   guarda("acta", R); await ctx.close(); return R;
 }
