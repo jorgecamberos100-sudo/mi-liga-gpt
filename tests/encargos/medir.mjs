@@ -118,7 +118,8 @@ async function datos() {
 // Tiempo de una persona (estimado, a propósito sin prisa): 1 s por toque, 2 s por lista (abrir y elegir), 0.35 s por letra; más lo que tarda la página.
 const HUMANO = { toque: 1, lista: 2, letra: 0.35 };
 async function panelTorneo(pg, id) {
-  await irA(pg, L + "torneos"); await pg.click(`[data-la=open][data-id="${id}"]`); await pg.waitForSelector("[role=tab][data-v=calendario]"); await esp(300);
+  await irA(pg, L + "torneos"); await pg.waitForSelector(`[data-la=open][data-id="${id}"], [role=tab][data-v=calendario]`); // si ya estaba abierto, se queda abierto
+  if (await pg.$(`[data-la=open][data-id="${id}"]`)) await pg.click(`[data-la=open][data-id="${id}"]`); await pg.waitForSelector("[role=tab][data-v=calendario]"); await esp(300);
 }
 const tab = async (pg, v) => { await pg.click(`[role=tab][data-v=${v}]`); await pg.waitForSelector(`[role=tab][data-v=${v}][aria-selected=true]`); await esp(250); };
 const leeTabla = (pg) => pg.$$eval(".tbl tbody tr", (rs) => Object.fromEntries(rs.map((r) => { const c = [...r.cells].map((x) => x.innerText.trim()); return [c[1].replace(/\s*\(retirado\)$/, ""), { pj: +c[2], g: +c[3], e: +c[4], p: +c[5], gf: +c[6], gc: +c[7], pts: parseInt(c[9]) }]; })));
