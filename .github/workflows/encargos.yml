@@ -1,0 +1,40 @@
+# Mide los encargos de Mi Liga en un navegador real (gratis en GitHub, repositorio público): Lighthouse móvil y las pruebas de tests/encargos.
+# Corre solo en las ramas claude/encargos*; el resultado queda en el resumen del trabajo y en el artefacto "encargos".
+name: Encargos medibles
+on:
+  push:
+    branches: ["claude/encargos", "claude/encargos-*"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: encargos-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  medir:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Herramientas de medición
+        run: |
+          mkdir -p /tmp/h && cd /tmp/h && npm init -y >/dev/null && npm i --no-audit --no-fund lighthouse@12 playwright@1.49.1 >/dev/null
+          npx playwright install --with-deps chromium >/dev/null
+          echo "/tmp/h/node_modules/.bin" >> $GITHUB_PATH
+      - name: Servidor como Vercel
+        run: node tests/encargos/servidor.cjs . 8080 & sleep 1
+      - name: Encargo 1, Lighthouse móvil
+        if: ${{ !contains(github.event.head_commit.message, '[sin-lh]') }}
+        run: CHROME_PATH=$(which google-chrome) sh tests/encargos/lighthouse.sh http://localhost:8080/ salida
+      - name: Encargos 2 a 7 en navegador real
+        run: ln -sfn /tmp/h/node_modules node_modules && node tests/encargos/medir.mjs http://localhost:8080/ salida
+        env: { QUE: "${{ vars.QUE || 'errores,roles,clics,datos,captura' }}" }
+      - name: Resumen
+        if: always()
+        run: |
+          { echo '```'; for f in salida/*.json; do echo "== $f"; head -c 6000 "$f"; echo; done; echo '```'; } >> $GITHUB_STEP_SUMMARY || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: encargos, path: salida, retention-days: 14 }
