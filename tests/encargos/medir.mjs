@@ -259,6 +259,37 @@ async function acta() {
   guarda("acta", R); await ctx.close(); return R;
 }
 
-const F = { errores, roles, clics, datos, captura, acta };
+
+// ---------- Encargo 1, de cerca: qué ocupa el arranque del celular (perfil del procesador y cuándo sale la foto) ----------
+async function perfil() {
+  const R = [];
+  for (const modo of ["web", "app"]) for (let v = 0; v < 2; v++) {
+    const ctx = await br.newContext({ viewport: { width: 360, height: 800 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, colorScheme: "light", locale: "es-MX" });
+    const pg = await ctx.newPage(), c = await ctx.newCDPSession(pg);
+    await c.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+    await c.send("Network.enable"); await c.send("Network.emulateNetworkConditions", { offline: false, latency: 150, downloadThroughput: 1638400 / 8 * 0.9, uploadThroughput: 750000 / 8 });
+    await pg.addInitScript(() => {
+      const T = (window.__t = []), t = (k) => T.push([k, Math.round(performance.now())]);
+      new PerformanceObserver((l) => { for (const e of l.getEntries()) T.push(["lcp " + (e.element ? (e.element.className || e.element.tagName) + " " + (e.url || "").split("/").pop() : e.url), Math.round(e.startTime)]); }).observe({ type: "largest-contentful-paint", buffered: true });
+      new PerformanceObserver((l) => { for (const e of l.getEntries()) T.push(["larga " + Math.round(e.duration) + " ms", Math.round(e.startTime)]); }).observe({ type: "longtask", buffered: true });
+      new PerformanceObserver((l) => { for (const e of l.getEntries()) T.push([e.name, Math.round(e.startTime)]); }).observe({ type: "paint", buffered: true });
+      new MutationObserver((ms) => { for (const m of ms) if (m.target.classList && m.target.classList.contains("esc-dron") && m.attributeName === "src") { t("dron src " + m.target.getAttribute("src").split("/").pop()); m.target.addEventListener("load", () => t("dron cargó"), { once: true }); } })
+        .observe(document, { subtree: true, attributes: true, attributeFilter: ["src"] });
+      addEventListener("DOMContentLoaded", () => t("DOMContentLoaded")); addEventListener("load", () => t("load"));
+    });
+    await c.send("Profiler.enable"); await c.send("Profiler.setSamplingInterval", { interval: 200 }); await c.send("Profiler.start");
+    await pg.goto(`${BASE}?modo=${modo}`, { waitUntil: "load", timeout: 60000 }); await esp(4000);
+    const { profile } = await c.send("Profiler.stop");
+    const dt = {}; profile.timeDeltas.forEach((d, i) => { const id = profile.samples[i]; dt[id] = (dt[id] || 0) + d; });
+    const self = {}; for (const n of profile.nodes) { const f = n.callFrame; if (!dt[n.id]) continue; const k = `${f.functionName || "(anónima)"} ${f.url.replace(BASE, "").split("?")[0]}:${f.lineNumber + 1}`; self[k] = (self[k] || 0) + dt[n.id] / 1000; }
+    const top = Object.entries(self).filter(([k]) => !/^\((idle|program|garbage collector)\)/.test(k)).sort((a, b) => b[1] - a[1]).slice(0, 25).map(([k, ms]) => `${Math.round(ms)} ms ${k}`);
+    const linea = (await pg.evaluate(() => window.__t)).sort((a, b) => a[1] - b[1]).map(([k, ms]) => `${ms} ${k}`);
+    const r = { modo, vuelta: v + 1, linea, top }; R.push(r); await ctx.close();
+    console.log(`perfil ${modo} ${v + 1}: ` + linea.filter((l) => /lcp|dron|first-contentful|load/.test(l)).join(" | "));
+  }
+  guarda("perfil", R); return R;
+}
+
+const F = { errores, roles, clics, datos, captura, acta, perfil };
 for (const q of QUE) { if (!F[q]) continue; try { await F[q](); } catch (e) { console.log(`${q}: FALLÓ ${e.message}`); guarda(q + "-fallo", { error: String(e.stack || e) }); } }
 await br.close();
