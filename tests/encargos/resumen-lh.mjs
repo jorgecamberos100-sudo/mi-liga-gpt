@@ -14,6 +14,7 @@ for (const m of ["web", "app"]) {
     scripts: ((r0.audits["bootup-time"] || {}).details || { items: [] }).items.slice(0, 8).map((i) => `${String(i.url).replace(/^https?:\/\/[^/]+\//, "")} ${Math.round(i.total)} (js ${Math.round(i.scripting)})`),
     largas: ((r0.audits["long-tasks"] || {}).details || { items: [] }).items.slice(0, 10).map((i) => `${String(i.url).replace(/^https?:\/\/[^/]+\//, "")} @${Math.round(i.startTime)} ${Math.round(i.duration)}ms`),
     red: ((r0.audits["network-requests"] || {}).details || { items: [] }).items.filter((i) => i.transferSize > 20000 || /dron|main\.js|reforma\.json|fonts/.test(i.url)).slice(0, 25).map((i) => `${String(i.url).replace(/^https?:\/\/[^/]+\//, "").slice(0, 60)} ${Math.round(i.networkRequestTime)}-${Math.round(i.networkEndTime)} ${Math.round(i.transferSize / 1024)}KB ${i.priority}`),
+    movidas: ((r0.audits["layout-shifts"] || {}).details || { items: [] }).items.slice(0, 6).map((i) => `${(i.node && (i.node.selector || i.node.snippet) || "").slice(0, 120)} ${i.score != null ? i.score.toFixed(3) : ""}`),
     fallan: Object.entries(malos).map(([k, n]) => `${k} (${n}/${R.length}): ${r0.audits[k].title}${r0.audits[k].displayValue ? " · " + r0.audits[k].displayValue : ""}`) };
 }
 fs.writeFileSync(`${O}/lighthouse.json`, JSON.stringify(out, null, 1));
