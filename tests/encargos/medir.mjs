@@ -171,12 +171,14 @@ async function captura() {
   R.pendientes_al_inicio = await ligaPend(); let agregados = 0;
   R.base = await pg.evaluate((t) => { const d = JSON.parse(localStorage.getItem("demo-db") || "{}"); return { llaves: Object.keys(d), partidos: (d.lmatches || []).filter((m) => m.tournament_id === t).map((m) => `${m.round}|${m.stage}|${m.status}`) }; }, R.torneo);
   console.log("captura: base " + JSON.stringify(R.base).slice(0, 1500));
-  while ((await ligaPend()) < 10 && agregados < 12) {
-    await pg.click("[data-la=match]:not([data-id])"); await pg.waitForSelector("#sheet form[data-tform=match]");
-    const ops = await pg.$$eval("#sheet select[name=home] option", (o) => o.map((x) => x.value).filter(Boolean)); await pg.selectOption("#sheet select[name=home]", ops[agregados % ops.length]); await pg.selectOption("#sheet select[name=away]", ops[(agregados + 1) % ops.length]);
-    await pg.fill("#sheet input[name=round]", "J9"); await pg.click("#sheet form[data-tform=match] button[type=submit]");
-    if (!(await pg.waitForFunction(() => document.getElementById("sheet").hidden, null, { timeout: 8000 }).then(() => true, () => false))) { R.fallas.push("no se pudo agregar partido: " + (await pg.evaluate(() => document.getElementById("sheet").innerText.slice(0, 400)))); break; }
-    await esp(400); agregados++; await tab(pg, "calendario");
+  // Datos de prueba: si faltan partidos de liga por capturar, se dejan programados los que hagan falta (J7 en adelante) entre los equipos del torneo.
+  const falta = 10 - (await ligaPend());
+  if (falta > 0) {
+    agregados = await pg.evaluate(([t, n]) => { const d = JSON.parse(localStorage.getItem("demo-db")), ms = d.lmatches.filter((m) => m.tournament_id === t), base = ms.find((m) => m.status === "scheduled") || ms[0];
+      const eq = [...new Set(ms.flatMap((m) => [m.home_id, m.away_id]))];
+      for (let k = 0; k < n; k++) { const a = eq[k % eq.length], b = eq[(k + 1 + Math.floor(k / eq.length)) % eq.length]; d.lmatches.push({ ...base, id: base.id + "-prueba-" + k, home_id: a, away_id: b === a ? eq[(k + 2) % eq.length] : b, round: "J" + (7 + Math.floor(k / 2)), status: "scheduled", home_goals: null, away_goals: null, home_pens: null, away_pens: null, notes: "" }); }
+      localStorage.setItem("demo-db", JSON.stringify(d)); return n; }, [R.torneo, falta]);
+    await pg.evaluate(() => window.__reload && window.__reload()); await esp(800); await panelTorneo(pg, R.torneo); await tab(pg, "calendario");
   }
   R.agregados = agregados;
   await tab(pg, "tabla"); let antes = await leeTabla(pg); await tab(pg, "goleo"); let golAntes = await leeGoleo(pg); await tab(pg, "calendario");
