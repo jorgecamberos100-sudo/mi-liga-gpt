@@ -213,5 +213,5 @@ async function captura() {
 }
 
 const F = { errores, roles, clics, datos, captura };
-for (const q of QUE) { try { await F[q](); } catch (e) { console.log(`${q}: FALLÓ ${e.message}`); guarda(q + "-fallo", { error: String(e.stack || e) }); } }
+for (const q of QUE) { if (!F[q]) continue; try { await F[q](); } catch (e) { console.log(`${q}: FALLÓ ${e.message}`); guarda(q + "-fallo", { error: String(e.stack || e) }); } }
 await br.close();
