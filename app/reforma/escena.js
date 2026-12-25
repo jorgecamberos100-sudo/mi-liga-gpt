@@ -108,7 +108,7 @@ function completarDron() {
   if (dronCompleto) return; dronCompleto = true; const i = $(".esc-dron"), s = IMG("dron.webp"); if (!i || i.getAttribute("src") === s) return;
   const n = new Image(); n.src = s; n.decode().then(() => { if (!/dron-1080/.test(i.getAttribute("src") || "")) return; i.src = s; const c = $(".esc-centro"); if (c) c.dataset.de = i.src; }).catch(() => {});
 }
-const poner1 = () => { const i = $(".esc-dron"); i.onerror = () => { if (/dron-1080/.test(i.src)) { dronCompleto = true; i.src = IMG("dron.webp"); } }; pone(".esc-dron", DRON()); ponCentro(); }, // si la ligera no está (otra liga), va la completa
+const poner1 = () => { const i = $(".esc-dron"); i.onerror = () => { if (/dron-1080/.test(i.src)) { dronCompleto = true; i.src = IMG("dron.webp"); } }; pone(".esc-dron", DRON()); if (i.complete && i.naturalWidth) ponCentro(); else i.addEventListener("load", ponCentro, { once: true }); }, // el escudo con más detalle, ya que llegó la cancha (no le quita señal) // si la ligera no está (otra liga), va la completa
   ponAlto = () => pone(".esc-alto img", ancho.matches && !ahorra() && caja.clientWidth * (devicePixelRatio || 1) > 1650 ? "aerea-ancha.webp" : "aerea.webp"); // la ancha: el tramo de en medio, con más puntos
 // El escudo y las letras del centro, con casi el doble de detalle: al deslizar en el inicio la cámara se acerca justo ahí. Va encima de la toma, en el mismo lugar,
 // y llega después de ella. Si no está (otra liga) o hay ahorro de datos, se ve la toma sola.
