@@ -17,3 +17,12 @@ Para medir solo una parte, el mensaje del cambio lleva `[solo:lh,captura]` (o `[
 Para comparar versiones en la misma corrida: `[comparar:<commit>,<commit>]`.
 
 El servidor de prueba (`servidor.cjs`) sirve el proyecto como Vercel: comprimido y con las cabeceras de `vercel.json`.
+
+## Lo que ya se comparó (Lighthouse móvil, página web, 3 corridas)
+
+| Versión | Rendimiento | Primera pintura | LCP | CLS |
+|---|---|---|---|---|
+| Antes de los encargos (7aede35) | 66 a 71 | 1.4 s | 14.2 s | 0.007 |
+| Cancha sin esperar los datos, sin la foto del pasto moviéndose, foto de 1080 puntos (0966427) | 68 | 2.7 s | 7.1 s | 0.006 |
+| Lo mismo sin la lista de 65 módulos (6862854) | 73 | 1.4 s | 6.5 s | 0.006 |
+| Lo mismo con la letra sin detener la pintura (839f90b) | 72 | 1.7 s | 7.1 s | 0.006 |
