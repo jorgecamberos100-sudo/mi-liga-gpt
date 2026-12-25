@@ -242,8 +242,8 @@ async function acta() {
     if (ocr) {
       const lee = await pg.$("#sheet [data-kj=read][data-v=browser]"); if (!lee) { R.fallas.push("no aparece «Leer con el celular»"); break; }
       const t0 = Date.now(); await lee.click(); c.toques++;
-      const ok = await pg.waitForFunction(() => /Listo|No se encontró/.test(document.querySelector(".toast.show")?.textContent || "") || document.querySelectorAll("#sheet #evs .ev").length > 0, null, { timeout: 120000 }).then(() => true, () => false);
-      c.lectura_ms = Date.now() - t0; c.ms += c.lectura_ms; c.leyo = ok ? await pg.evaluate(() => ({ hg: document.querySelector("#sheet [name=hg]").value, ag: document.querySelector("#sheet [name=ag]").value, eventos: document.querySelectorAll("#sheet #evs .ev").length, texto: (document.querySelector("#sheet [name=text]") || {}).value?.slice(0, 300) })) : null;
+      const ok = await pg.waitForFunction(() => /Listo|No se encontró/.test(document.querySelector(".toast.show")?.textContent || "") || document.querySelectorAll("#sheet #evs .ev").length > 0 || !/Leyendo/.test((document.getElementById("eng-note") || {}).textContent || ""), null, { timeout: 120000 }).then(() => true, () => false);
+      c.lectura_ms = Date.now() - t0; c.ms += c.lectura_ms; c.nota = await pg.evaluate(() => (document.getElementById("eng-note") || {}).textContent || ""); c.errores = pg.errores.splice(0).slice(0, 5); c.leyo = ok ? await pg.evaluate(() => ({ hg: document.querySelector("#sheet [name=hg]").value, ag: document.querySelector("#sheet [name=ag]").value, eventos: document.querySelectorAll("#sheet #evs .ev").length, texto: (document.querySelector("#sheet [name=text]") || {}).value?.slice(0, 300) })) : null;
       for (const v of await pg.$$("#sheet [name=visto]")) { await v.check(); c.toques++; }
       const hg = await pg.inputValue("#sheet [name=hg]"), ag = await pg.inputValue("#sheet [name=ag]"); if (hg !== "2") { await pg.fill("#sheet [name=hg]", "2"); c.toques++; c.letras++; } if (ag !== "1") { await pg.fill("#sheet [name=ag]", "1"); c.toques++; c.letras++; }
     } else {
@@ -254,7 +254,7 @@ async function acta() {
     const m = await pg.evaluate((id) => { const d = JSON.parse(localStorage.getItem("demo-db")), m = d.lmatches.find((x) => x.id === id); return { status: m.status, hg: m.home_goals, ag: m.away_goals, eventos: (d.mevents || []).filter((e) => e.match_id === id).length }; }, id);
     c.bien = m.status === "played" && m.hg === 2 && m.ag === 1 && m.eventos === 4; c.resultado = m;
     c.persona_s = +(c.toques * HUMANO.toque + c.letras * HUMANO.letra + c.ms / 1000).toFixed(1); R.partidos.push(c);
-    console.log(`acta ${i + 1} (${ocr ? "lectura en el celular" : "mirando la foto"}): ${c.bien ? "bien" : "MAL " + JSON.stringify(m)}, ${c.toques} toques, ${c.letras} letras, lectura ${c.lectura_ms} ms, persona ~${c.persona_s} s ${c.leyo ? JSON.stringify(c.leyo).slice(0, 200) : ""}`);
+    console.log(`acta ${i + 1} (${ocr ? "lectura en el celular" : "mirando la foto"}): ${c.bien ? "bien" : "MAL " + JSON.stringify(m)}, ${c.toques} toques, ${c.letras} letras, lectura ${c.lectura_ms} ms, persona ~${c.persona_s} s ${c.leyo ? JSON.stringify(c.leyo).slice(0, 200) : ""} ${c.nota || ""} ${(c.errores || []).join(" / ").slice(0, 400)}`);
   }
   guarda("acta", R); await ctx.close(); return R;
 }
