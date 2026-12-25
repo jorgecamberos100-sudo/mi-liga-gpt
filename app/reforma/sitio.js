@@ -267,7 +267,7 @@ function vEquipo(T, e, sub) {
 function vEntrar() {
   const d = mode === "demo", P = [["liga", "torneos", "Encargado de la liga", "Torneos, calendario, resultados, sanciones, credenciales y finanzas de la liga."], ["admin", "alineacion", "Administrador de equipo", "Arma la formación, lleva el plantel, los partidos y las cuentas de tu equipo."], ["jugador", "plantel", "Jugador", "Mira la formación, tu tarjeta, tus partidos y tu cuenta."]];
   return `${tarjeta("¿Quién eres?", `<div class="prs">${P.map(([k, ic, t, s]) => (d ? `<button type="button" class="pr" data-rol="${k}">` : `<a class="pr" href="#/cuenta">`) + `${icon[ic]}<span><b>${t}</b><small>${s}</small></span>` + (d ? "</button>" : "</a>")).join("")}</div>`, {})}
-    ${d ? `<p class="nota">Versión de presentación: se entra con un toque, sin contraseña. Lo que cambies se guarda solo en este aparato. El equipo y sus jugadores son de muestra.</p>` : ""}`;
+    ${d ? `<p class="nota">Versión de presentación: se entra con un toque, sin contraseña. Lo que cambies se guarda solo en este aparato.</p>` : ""}`;
 }
 
 // ---------- dibujo y eventos ----------
