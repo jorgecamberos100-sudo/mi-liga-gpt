@@ -29,6 +29,12 @@
 <meta name="twitter:card" content="summary_large_image">
 <script>if (!location.hash) history.replaceState(null, "", location.pathname + location.search + "#/w/t/primera/resumen");</script>
 <!-- /google -->
+<script>
+// La foto de la cancha desde arriba es lo más grande de la portada: se pide desde aquí, antes que el código, para que llegue cuanto antes
+// (app/reforma/escena.js la pone tal cual, con la misma dirección). La app instalada con alguien adentro abre en su panel: ahí no se pide.
+(function () { var h = location.hash; if (h && !/^#\/?(w\/?(inicio)?)?$/.test(h)) return; try { if (matchMedia("(display-mode: standalone)").matches && /"session":"/.test(localStorage.getItem("demo-db") || "")) return; } catch (e) { /* sin almacenamiento */ }
+  var l = document.createElement("link"); l.rel = "preload"; l.as = "image"; l.setAttribute("fetchpriority", "high"); l.href = "img/entrada/" + (document.documentElement.classList.contains("dia") ? "dia/" : "") + "dron.webp"; document.head.appendChild(l); })();
+</script>
 <link rel="icon" href="icons/favicon.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
