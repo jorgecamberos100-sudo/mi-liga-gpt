@@ -41,7 +41,7 @@ function montar() {
   if (!DEDO) addEventListener("scroll", () => { if (!pendiente) pendiente = requestAnimationFrame(alDedo); }, { passive: true }); // donde el navegador no lo hace solo
   addEventListener("scroll", () => { if (!pxPend) pxPend = requestAnimationFrame(parallax); }, { passive: true });
   alCambiar(cambiaTema);
-  (window.requestIdleCallback || ((f) => setTimeout(f, 1500)))(() => estiloCopia(), { timeout: 4000 }); // ver estiloCopia
+  alCargar(estiloCopia); // ver estiloCopia: es trabajo pesado y la portada no lo necesita para verse
   // Tocar durante el recorrido lo termina. Si el toque fue en un enlace o un botón, además hace lo suyo; en cualquier otra parte, solo adelanta la cámara.
   addEventListener("click", (e) => { if (!saltar) return; if (!(e.target.closest && e.target.closest("a[href], button, summary, label, input, select, textarea"))) { e.preventDefault(); e.stopPropagation(); } saltar(); }, true);
 }
@@ -237,6 +237,7 @@ function estiloCopia() {
   const st = document.createElement("style"); st.id = "ps-copia"; st.textContent = t; document.head.append(st);
 }
 function barrer(n) {
+  estiloCopia(); // ya está hecho casi siempre; si alguien toca antes de que cargue la página, se hace aquí
   const app = document.getElementById("app"), r = retrato; retrato = null;
   if (!r || !app || !app.firstElementChild || !app.animate) { poner(n); return () => {}; }
   const copia = app.cloneNode(true); copia.querySelectorAll("[name]").forEach((x) => x.removeAttribute("name")); copia.querySelectorAll("video, iframe, .cj, .vl").forEach((x) => x.remove());
