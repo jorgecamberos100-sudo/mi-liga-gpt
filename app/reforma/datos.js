@@ -22,7 +22,7 @@ const base = (t) => ({
   id: t.id, nombre: t.nombre, temporada: t.temporada || "", formato: t.formato || "league", fase: t.fase || "", fuente: t.fuente || "",
   equipos: (t.equipos || []).map((e) => (typeof e === "string" ? { id: slug(e), nombre: e } : { id: slug(e.nombre), ...e })),
   partidos: (t.partidos || []).map((p, i) => ({ id: t.id + "-" + i, ...p, gl: p.gl ?? null, gv: p.gv ?? null, estado: p.gl != null ? "played" : p.estado || "scheduled" })),
-  total: t.total || 0, tabla: t.tabla || null, goleo: t.goleo || [], sancionados: t.sancionados || [], raw: null,
+  total: t.total || 0, tabla: t.tabla || null, goleo: t.goleo || [], goleoArchivo: true, sancionados: t.sancionados || [], raw: null,
 });
 
 // Lista corta para menús: torneos del archivo y los que la liga haya creado y publicado en su panel.
@@ -56,7 +56,7 @@ export async function torneo(id) {
     return { id: m.id, local: l, visita: v, fecha: m.starts_at, sede: m.venue, jornada: m.round || (m.stage === "knockout" ? p.jornada || "Eliminatoria" : ""), llave: m.ko_slot, pierna: m.ko_leg, sl: m.home_seed, sv: m.away_seed, ko: m.stage === "knockout", estado: m.status, gl: m.status === "played" ? m.home_goals : null, gv: m.status === "played" ? m.away_goals : null, pl: m.home_pens, pv: m.away_pens, global: p.global || null, cuando: m.starts_at ? null : p.cuando || null, pub: p.pub || null }; }).concat(deArchivo.filter((p) => p.aparte));
   const regular = d.matches.filter((m) => m.stage !== "knockout"), capt = regular.some((m) => m.status === "played");
   if (capt && !hasGroups(d.tournament)) T.tabla = { completa: true, filas: standings(d.tournament, d.teams, regular, d.events, d.adjust || []).map((r) => ({ equipo: r.name, pj: r.pj, g: r.g, e: r.e, p: r.p, gf: r.gf, gc: r.gc, dg: r.dg, pts: r.pts })) };
-  if (d.scorers && d.events.some((e) => e.kind === "goal")) T.goleo = scorers(d.teams, d.matches, d.events).map((s) => ({ jugador: s.player, equipo: s.team, goles: s.goals }));
+  if (d.scorers && d.events.some((e) => e.kind === "goal")) { T.goleo = scorers(d.teams, d.matches, d.events).map((s) => ({ jugador: s.player, equipo: s.team, goles: s.goals })); T.goleoArchivo = false; }
   T.partidos.forEach((p) => { const a = (d.absent || {})[p.id]; if (a) p.ausente = nom.get(a) || ""; });
   if ((d.sanctioned || []).length) T.sancionados = d.sanctioned.map((s) => ({ jugador: s.player || "Todo el equipo", equipo: nom.get(s.team_id) || "", partidos: s.left, hasta: s.until, fuera: s.out }));
   return cerrar(T);

@@ -76,6 +76,9 @@ function goleo(T, max) {
   const g = max ? T.goleo.slice(0, max) : T.goleo; if (!g.length) return "";
   return `<div class="tb-w"><table class="tb"><thead><tr><th class="n">Jugador</th><th class="n">Equipo</th><th>Goles</th></tr></thead><tbody>${g.map((x, i) => `<tr><td class="n"><i>${i + 1}</i><span>${esc(x.jugador)}</span></td><td class="n eqc">${esc(x.equipo)}</td><td class="p">${esc(x.goles)}</td></tr>`).join("")}</tbody></table></div>`;
 }
+// Lo que la liga publicó del goleo es solo el principio de la lista (sus carteles traen los primeros lugares): se dice qué falta.
+// En cuanto el encargado captura los goles de los partidos, la lista sale completa de ahí y este aviso se quita solo.
+const faltaGoleo = (T) => (T.goleoArchivo && T.goleo.length ? `<p class="fte fl-g"><b>FALTA</b> el resto del goleo: la liga publicó solo ${T.goleo.length === 1 ? "al primer lugar" : `los ${T.goleo.length} primeros lugares`}. Se completa solo cuando se capturan los goles de cada partido.</p>` : "");
 // Los que no pueden jugar: quién, de qué equipo y cuánto le falta. Una bolita por cada partido pendiente.
 const falta = (x) => { const n = x.partidos; return n ? `<span class="sn-f"><b>${esc(n)}</b><small>${n === 1 ? "partido" : "partidos"}</small>${n <= 6 ? `<i aria-hidden="true">${"<u></u>".repeat(n)}</i>` : ""}</span>` : x.hasta ? `<span class="sn-f"><small>Hasta el</small><b class="f">${esc(dia(x.hasta))}</b></span>` : `<span class="sn-f"><b class="t">${x.fuera ? "Expulsado" : "Suspendido"}</b></span>`; };
 const sanc = (T, max) => { const s = max ? T.sancionados.slice(0, max) : T.sancionados; return s.length ? `<ul class="snc">${s.map((x) => `<li>${escudo(T, x.equipo)}<span class="sn-q"><b>${esc(x.jugador)}</b><small>${esc(x.equipo)}</small></span>${falta(x)}</li>`).join("")}</ul>` : ""; };
@@ -294,7 +297,7 @@ export async function renderSitio(app, partes) {
       const s = SEC[b] ? b : "resumen";
       const R = s === "reglamento" && (await import("./reglamento.js")), vReg = (t) => R.vTorneo(t, L.pag, !!L.pag.rulebook || (L.pag.docs || []).some((x) => !x.tournament_id));
       // cada pestaña
-      const v = { ...(R && { reglamento: vReg }), resumen: vResumen, liga: vLiga, resultados: vResultados, equipos: vEquipos, goleo: (t) => tarjeta("Goleadores", (goleo(t) || vacio("Todavía no está cargado el goleo de este torneo.")) + fbk("goleo", t.goleo.length)),
+      const v = { ...(R && { reglamento: vReg }), resumen: vResumen, liga: vLiga, resultados: vResultados, equipos: vEquipos, goleo: (t) => tarjeta("Goleadores", (goleo(t) || vacio("Todavía no está cargado el goleo de este torneo.")) + faltaGoleo(t) + fbk("goleo", t.goleo.length)),
         // sancionados
         sancionados: (t) => tarjeta("Jugadores sancionados", sanc(t) ? `<p class="sub">No pueden jugar. Se descuenta un partido cada vez que su equipo juega.</p>` + sanc(t) : vacio("Todavía no hay sanciones cargadas.")) }[s];
       // tablas de la app
