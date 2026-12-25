@@ -48,7 +48,7 @@ export async function montarFlotante() {
   fab = document.createElement("button"); fab.type = "button"; fab.className = "as-fab"; fab.setAttribute("aria-label", "Asistente de la liga: escribir o llamar"); fab.setAttribute("aria-expanded", "false"); fab.setAttribute("aria-haspopup", "menu");
   fab.innerHTML = `<span class="as-fab-i">${ICONO.chat}</span><span class="as-fab-t">¿Dudas?</span>`;
   menu = document.createElement("div"); menu.className = "as-menu"; menu.hidden = true; menu.setAttribute("role", "menu");
-  menu.innerHTML = `<p>Pregúntale a la liga</p><button type="button" role="menuitem" data-op="escribir">${ICONO.chat}<span><b>Escribir</b><small>Te contesta al momento</small></span></button><button type="button" role="menuitem" data-op="llamar">${ICONO.tel}<span><b>Llamar</b><small>Habla con el asistente, sin costo</small></span></button>`;
+  menu.innerHTML = `<p>Pregúntale a la liga</p><button type="button" role="menuitem" data-op="escribir">${ICONO.chat}<span><b>Escribir</b><small>Te contesta al momento</small></span></button><button type="button" role="menuitem" data-op="llamar">${ICONO.tel}<span><b>Llamar</b><small>Habla con el asistente</small></span></button>`;
   document.body.append(menu, fab);
   fab.onclick = () => (menu.hidden ? abrirMenu() : cerrarMenu());
   menu.onclick = (e) => { const b = e.target.closest("[data-op]"); if (b) (b.dataset.op === "llamar" ? llamar : escribir)(); };
