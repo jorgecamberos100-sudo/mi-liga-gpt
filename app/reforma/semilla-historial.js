@@ -7,16 +7,16 @@ import { jornada } from "./jornadas-muestra.js";
 const CARA = (n) => (typeof n === "string" ? new URL(`../../data/clubs/muestra/fotos/${n}.webp`, import.meta.url).href : new URL(`../../img/muestra/${n}.webp`, import.meta.url).href); // un nombre: retrato realista de data/clubs/muestra/fotos
 //     clave   nombre             nació         cara  identificación revisada con
 const GENTE = {
-  luis: ["Luis Muestra", "1992-02-18", "luis", "ine"], luis2: ["Luis Muestra", "2001-11-05", null, "ine"], beto: ["Beto Muestra", "1996-07-30", null], memo: ["Memo Muestra", "1989-05-21", null, "licencia"], kike: ["Kike Muestra", "1997-01-14", null, "ine"],
-  nico: ["Nico Muestra", "1995-10-09", null, "pasaporte"], iker: ["Iker Muestra", "2000-03-03", null], chava: ["Chava Muestra", "1993-12-12", null], dani: ["Dani Muestra", "1999-06-25"], edgar: ["Edgar Muestra", "1991-08-08"], fer: ["Fer Muestra", "1998-04-19"], hector: ["Héctor Muestra", "1990-09-27"],
-  omar: ["Omar Muestra", "1994-01-31"], paco: ["Paco Muestra", "1992-11-11"], quique: ["Quique Muestra", "1997-07-07"], raul: ["Raúl Muestra", "1988-02-02"], saul: ["Saúl Muestra", "2002-05-16"], tono: ["Toño Muestra", "1996-03-29"],
-  javi: ["Javi Muestra", "1995-05-05"], leo: ["Leo Muestra", "1999-10-20"], marco: ["Marco Muestra", "1993-06-01"], pepe: ["Pepe Muestra", "2000-12-24"], tito: ["Tito Muestra", "1987-04-03", null, "ine"],
+  luis: ["Luis Pineda", "1992-02-18", "luis", "ine"], luis2: ["Luis Pineda", "2001-11-05", null, "ine"], beto: ["Beto Serrano", "1996-07-30", null], memo: ["Memo Arellano", "1989-05-21", null, "licencia"], kike: ["Kike Acosta", "1997-01-14", null, "ine"],
+  nico: ["Nico Galindo", "1995-10-09", null, "pasaporte"], iker: ["Iker Ochoa", "2000-03-03", null], chava: ["Chava Aguilar", "1993-12-12", null], dani: ["Dani Cisneros", "1999-06-25"], edgar: ["Edgar Ledezma", "1991-08-08"], fer: ["Fer Valencia", "1998-04-19"], hector: ["Héctor Lozano", "1990-09-27"],
+  omar: ["Omar Villegas", "1994-01-31"], paco: ["Paco Ibarra", "1992-11-11"], quique: ["Quique Robles", "1997-07-07"], raul: ["Raúl Quintero", "1988-02-02"], saul: ["Saúl Cervantes", "2002-05-16"], tono: ["Toño Esquivel", "1996-03-29"],
+  javi: ["Javi Bautista", "1995-05-05"], leo: ["Leo Carrillo", "1999-10-20"], marco: ["Marco Navarro", "1993-06-01"], pepe: ["Pepe Medina", "2000-12-24"], tito: ["Tito Cardoso", "1987-04-03", null, "ine"],
   // Los que entraron este torneo al equipo de muestra: con ellos, el plantel del equipo (data/clubs/muestra/players.json) y los inscritos en la liga son los mismos 18.
-  ivan: ["Iván Muestra", "1997-08-15"], emilio: ["Emilio Muestra", "2001-02-27"], hugo: ["Hugo Muestra", "1994-09-09"], oscar: ["Óscar Muestra", "1996-12-03"], diego: ["Diego Muestra", "1999-03-18"], rafa: ["Rafa Muestra", "2002-07-22"], santi: ["Santi Muestra", "2003-01-08"],
+  ivan: ["Iván Rangel", "1997-08-15"], emilio: ["Emilio Figueroa", "2001-02-27"], hugo: ["Hugo Barajas", "1994-09-09"], oscar: ["Óscar Bravo", "1996-12-03"], diego: ["Diego Orozco", "1999-03-18"], rafa: ["Rafa Zamora", "2002-07-22"], santi: ["Santi Montoya", "2003-01-08"],
 };
 // Los dos accesos del equipo de muestra: ya existen (semilla.js), aquí se les pone su pasado.
-const PROPIOS = { andres: [1, "Andrés Muestra"], gabo: [7, "Gabo Muestra"] };
-const EQ = { eq: "Equipo de muestra", riv: "Rival de muestra", vis: "Club Centro" }; // el rival del J5 es el mismo que trae el calendario del equipo (data/clubs/muestra/teams/principal.json)
+const PROPIOS = { andres: [1, "Andrés Salinas"], gabo: [7, "Gabo Duarte"] };
+const EQ = { eq: "Atlético Laureles", riv: "Deportivo Cumbres", vis: "Club Centro" }; // el rival del J5 es el mismo que trae el calendario del equipo (data/clubs/muestra/teams/principal.json)
 const LISTA = {
   2024: { eq: "memo 2, luis 10, beto 5, edgar 3, hector 11, andres 1", riv: "omar 1, paco 4, raul 6, nico 9, tito 8", vis: "javi 1, leo 8, kike 7" },
   2025: { eq: "luis 10, beto 5, edgar 3, hector 11, iker 4, dani 7, andres 1, gabo 9", riv: "luis2 14, omar 1, paco 4, raul 6, nico 9, quique 5, tito 8", vis: "javi 1, leo 8, kike 7, marco 6" },
@@ -29,7 +29,7 @@ export function sembrarHistorial(d, { liga, TM, temporada, encargado }) {
   const no = (k, f) => { d[k] = (d[k] || []).filter((x) => !f(x)); }, mio = new Set([...Object.keys(GENTE).map((_, i) => uid(101 + i)), uid(199)]), P = Object.fromEntries([...Object.keys(GENTE).map((k, i) => [k, uid(101 + i)]), ...Object.entries(PROPIOS).map(([k, [n]]) => [k, uid(n)])]), NOM = (k) => (GENTE[k] || PROPIOS[k].slice(1))[0];
   no("lplayers", (x) => mio.has(x.id)); no("lregs", (x) => mio.has(x.player_id)); no("sanc", (x) => mio.has(x.player_id)); no("mplay", (x) => String(x.match_id).startsWith(TM)); no("pdis", (x) => x.split("|").some((y) => mio.has(y))); no("pmer", (m) => mio.has(m.keep_id));
   const hoy = Date.now(), iso = (t) => new Date(t).toISOString(), hace = (n) => iso(hoy - n * D), base = { league_id: liga, schedule: null };
-  const T = { 2024: [TM + "-24", "Torneo de muestra 2024", "2024", "2024-01-10T18:00:00.000Z"], 2025: [TM + "-25", "Torneo de muestra 2025", "2025", "2025-01-12T18:00:00.000Z"], hoy: [TM, null, temporada, iso(new Date(jornada(1)).getTime() - 12 * D)] }; // las jornadas de hoy: jornadas-muestra.js
+  const T = { 2024: [TM + "-24", "Copa Laureles 2024", "2024", "2024-01-10T18:00:00.000Z"], 2025: [TM + "-25", "Copa Laureles 2025", "2025", "2025-01-12T18:00:00.000Z"], hoy: [TM, null, temporada, iso(new Date(jornada(1)).getTime() - 12 * D)] }; // las jornadas de hoy: jornadas-muestra.js
   Object.values(T).reverse().forEach(([id, name, season, at]) => name && d.tourn.unshift({ id, league_id: liga, status: "draft", created_at: at, updated_at: at, name, season, category: null, modality: 11, day: null, shift: null, fee: null, fee_note: null, rules: null, pts_win: 3, pts_draw: 1, pts_loss: 0, tiebreakers: ["dg", "gf", "h2h", "fairplay"], format: "league", groups: 0, advance: 2 }));   // los pasados van antes, para que las listas abran en el de hoy
   d.tourn.find((x) => x.id === TM).created_at = T.hoy[3];
   const eid = (t, e) => T[t][0] + "-" + e;
@@ -44,7 +44,7 @@ export function sembrarHistorial(d, { liga, TM, temporada, encargado }) {
   Object.values(PROPIOS).forEach(([k]) => { d.lregs.filter((r) => r.player_id === uid(k) && r.tournament_id === TM).forEach((r) => Object.assign(r, { created_at: T.hoy[3], decided_at: T.hoy[3], token: cod(900 + k) })); d.lplayers.find((x) => x.id === uid(k)).created_at = T[k === 1 ? 2024 : 2025][3]; });
   // Los dos que se llaman igual: la liga ya dijo que son personas distintas. Tito, que jugó dos temporadas, vuelve por un enlace con su mismo nombre y fecha: falta decidir.
   (d.pdis = d.pdis || []).push([P.luis, P.luis2].sort().join("|"));
-  d.lplayers.push({ id: uid(199), league_id: liga, name: "Tito Muestra", norm: "tito muestra", birth_date: GENTE.tito[1], doc_id: null, doc_norm: null, photo_path: null, photo_src: "league", photo_new: null, status: "pending", created_at: hace(1), updated_at: hace(1) });
+  d.lplayers.push({ id: uid(199), league_id: liga, name: "Tito Cardoso", norm: "tito cardoso", birth_date: GENTE.tito[1], doc_id: null, doc_norm: null, photo_path: null, photo_src: "league", photo_new: null, status: "pending", created_at: hace(1), updated_at: hace(1) });
   alta("hoy", "vis", uid(199), 12, "pending", { via: "link", requested_by: null, decided_by: null, decided_at: null, created_at: hace(1), consent: { version: 1, by: "self", guardian_name: null, minor: false, via: "link", at: hace(1), attested_by: null } });
 
   let m = 0, ev = Math.max(0, ...(d.mevents || []).map((x) => +x.id || 0)); d.mplay = d.mplay || []; d.mevents = d.mevents || [];

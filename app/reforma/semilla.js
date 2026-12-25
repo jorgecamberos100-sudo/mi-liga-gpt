@@ -41,11 +41,11 @@ export async function sembrar() {
   // para recorrer el camino de la foto: el jugador la sube en su perfil y la liga la ve en su credencial.
   const TM = SEMBRADO + "muestra", pid = (n) => `00000000-0000-4000-8000-00000000000${n}`;
   no("lteams", (x) => sr(x.id)); no("lregs", (x) => sr(x.tournament_id)); no("rlk", (x) => x.club_id === EQ.club_id); no("lplayers", (x) => [pid(1), pid(7)].includes(x.id));
-  d.lteams.push({ id: SEMBRADO + "lt", league_id: L.id, ...EQ, team_name: "Equipo de muestra", status: "approved", pro: false, requested_at: ya });
+  d.lteams.push({ id: SEMBRADO + "lt", league_id: L.id, ...EQ, team_name: "Atlético Laureles", status: "approved", pro: false, requested_at: ya });
   d.tourn.push({ id: TM, league_id: L.id, status: "published", conf: { private: true, reg_close: new Date(Date.now() + 21 * 864e5).toLocaleDateString("en-CA", { timeZone: "America/Tijuana" }) },   // fecha límite de credenciales: en 3 semanas, para ver «Juega con INE» en la mesa
-     created_at: ya, updated_at: ya, name: "Torneo de muestra", season: L.temporada, category: null, modality: 11, day: null, shift: null, fee: null, fee_note: null, rules: null, pts_win: 3, pts_draw: 1, pts_loss: 0, tiebreakers: ["dg", "gf", "h2h", "fairplay"], format: "league", groups: 0, advance: 2 });
-  d.ttems.push({ base: null, id: TM + "-eq", tournament_id: TM, league_id: L.id, name: "Equipo de muestra", link_id: SEMBRADO + "lt", contact: null, status: "active", created_at: ya });
-  [[1, "p1", "Andrés Muestra", "andres muestra", 1, "1994-04-12"], [7, "p7", "Gabo Muestra", "gabo muestra", 9, "1998-09-03"]].forEach(([n, mp, name, norm, number, birth_date]) => {
+     created_at: ya, updated_at: ya, name: "Copa Laureles", season: L.temporada, category: null, modality: 11, day: null, shift: null, fee: null, fee_note: null, rules: null, pts_win: 3, pts_draw: 1, pts_loss: 0, tiebreakers: ["dg", "gf", "h2h", "fairplay"], format: "league", groups: 0, advance: 2 });
+  d.ttems.push({ base: null, id: TM + "-eq", tournament_id: TM, league_id: L.id, name: "Atlético Laureles", link_id: SEMBRADO + "lt", contact: null, status: "active", created_at: ya });
+  [[1, "p1", "Andrés Salinas", "andres salinas", 1, "1994-04-12"], [7, "p7", "Gabo Duarte", "gabo duarte", 9, "1998-09-03"]].forEach(([n, mp, name, norm, number, birth_date]) => {
     // La foto que cada uno subió en su perfil del equipo (data/clubs/muestra/fotos): la misma sale en su credencial de la liga.
     d.lplayers.push({ id: pid(n), league_id: L.id, name, norm, birth_date, doc_id: null, doc_norm: null, photo_path: `${L.id}/${pid(n)}/muestra.webp#${FOTO(mp)}`, photo_src: "player", photo_new: null, status: "active", created_at: ya, updated_at: ya });
     d.lregs.push({ id: `a${n}000000-0000-4000-8000-00000000000${n}`, league_id: L.id, player_id: pid(n), tournament_id: TM, team_id: TM + "-eq", number, status: "active", via: "office", requested_by: ACCESOS.liga.id, decided_by: ACCESOS.liga.id, decided_at: ya, note: null, consent: null, created_at: ya });
@@ -54,14 +54,14 @@ export async function sembrar() {
   sembrarHistorial(d, { liga: L.id, TM, temporada: L.temporada, encargado: ACCESOS.liga.id });
   // Lo que el equipo de muestra ve de la liga: un suspendido y su cuenta. Todo dice que es de muestra.
   no("sanc", (x) => sr(x.id)); no("chg", (x) => sr(x.id)); no("mov", (x) => sr(x.id)); const deEq = { league_id: L.id, tournament_id: TM, team_id: TM + "-eq", status: "active", created_by: ACCESOS.liga.id, created_at: ya };
-  d.sanc.push({ ...deEq, id: SEMBRADO + "sm1", player_id: (d.lplayers.find((x) => x.name === "Iker Muestra") || {}).id || null, player: "Iker Muestra", kind: "suspension", reason: "Sanción de muestra", evidence: null, matches: 2, points: null, amount: null, starts_on: null, ends_on: null, updated_at: ya });
+  d.sanc.push({ ...deEq, id: SEMBRADO + "sm1", player_id: (d.lplayers.find((x) => x.name === "Iker Ochoa") || {}).id || null, player: "Iker Ochoa", kind: "suspension", reason: "Tarjeta roja directa", evidence: null, matches: 2, points: null, amount: null, starts_on: null, ends_on: null, updated_at: ya });
   // La cuenta con la liga es la misma que el equipo lleva en data/clubs/muestra/teams/principal.json (finance.liga): debe $1,700 (credenciales para sus 18 jugadores).
   [["cm1", "Inscripción", 2500, 2500], ["cm2", "Credenciales", 1800, 600], ["cm3", "Depósito", 500, 0]].forEach(([k, concept, amount, pagado], i) => {
     d.chg.push({ ...deEq, id: SEMBRADO + k, concept, amount, due_on: null, sanction_id: null, void_reason: null });
     if (pagado) d.mov.push({ ...deEq, id: SEMBRADO + "pm" + (i + 1), charge_id: SEMBRADO + k, kind: "payment", concept: "Pago de " + concept.toLowerCase(), amount: pagado, method: "efectivo", paid_on: ya.slice(0, 10), note: null, void_reason: null });
   });
   // Una solicitud de inscripción de muestra.
-  no("treq", (x) => sr(x.id)); d.treq.push({ id: SEMBRADO + "sq1", league_id: L.id, team_name: "Equipo solicitante de muestra", wants: L.torneos[0].nombre, contact_name: "Contacto de muestra", phone: "6640000000", note: "Solicitud de muestra.", status: "new", team_id: null, consent: null, decided_by: null, decided_at: null, created_at: ya });
+  no("treq", (x) => sr(x.id)); d.treq.push({ id: SEMBRADO + "sq1", league_id: L.id, team_name: "Real Mirador", wants: L.torneos[0].nombre, contact_name: "Ramón Esparza", phone: "6640000000", note: "Solicitud de muestra.", status: "new", team_id: null, consent: null, decided_by: null, decided_at: null, created_at: ya });
   // En la base el último creado sale primero: se cargan al revés para conservar el orden de la liga.
   L.torneos.slice().reverse().forEach((t) => {
     const tid = SEMBRADO + t.id, eid = (n) => tid + "-" + slug(n), ko = (p) => t.formato === "knockout" || p.ronda != null;
