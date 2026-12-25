@@ -23,7 +23,7 @@ sale["app/liga.js"] = `// Lo escribe herramientas/poner-liga.mjs a partir de ${C
 let x = lee("index.html");
 const pon = (re, v) => { if (!re.test(x)) falla("en index.html: " + re); x = x.replace(re, (_, a, b) => a + v + b); };
 pon(/(<meta name="apple-mobile-web-app-title" content=")[^"]*(">)/, h(L.corto)); pon(/(<title>)[^<]*(<\/title>)/, h(L.nombre));
-pon(/(<link rel="icon" href=")[^"]*(">)/, C + "icons/favicon.png"); pon(/(<link rel="apple-touch-icon" href=")[^"]*(">)/, C + "icons/apple-touch-icon.png");
+pon(/(<link rel="icon" href=")[^"]*(">)/, C + "icons/favicon.png"); pon(/(var C = ")[^"]*(", h = location\.hash)/, L.recorrido === "propio" ? C + "img/" : "img/entrada/"); /* la foto que se pide antes que el código */ pon(/(<link rel="apple-touch-icon" href=")[^"]*(">)/, C + "icons/apple-touch-icon.png");
 if (!/^https:\/\/[a-z0-9.-]+\/?$/i.test(L.dominio || "")) falla('"dominio" en liga.json: la dirección pública de la página (https://…)');
 const imagen = existsSync(new URL(C + "img/compartir.jpg", R)) ? C + "img/compartir.jpg" : C + "icons/icon-512.png"; // sin imagen propia se comparte el icono
 Object.assign(sale, armar(x, L, { escudo: C + "img/escudo.png", imagen }));

@@ -29,6 +29,13 @@
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","name":"Liga Reforma Tijuana","url":"https://liga-reforma-tijuana.vercel.app/","inLanguage":"es-MX"},{"@type":"SportsOrganization","name":"Liga Reforma Tijuana","sport":"Fútbol","url":"https://liga-reforma-tijuana.vercel.app/","logo":"https://liga-reforma-tijuana.vercel.app/ligas/liga-reforma-tijuana/img/escudo.png","sameAs":["https://www.facebook.com/people/Tijuana-Liga-Reforma/100092198312758/"],"location":{"@type":"Place","name":"Campo Reforma","address":{"@type":"PostalAddress","addressLocality":"Tijuana","addressRegion":"Baja California","addressCountry":"MX"},"hasMap":"https://maps.app.goo.gl/EGWLb3m3EqYhN1Qs7"}}]}</script>
 <!-- /google -->
+<script>
+// La foto de la cancha desde arriba es lo más grande de la portada: se pide desde aquí, antes que el código, para que llegue cuanto antes
+// (app/reforma/escena.js la pone tal cual, con la misma dirección). La app instalada con alguien adentro abre en su panel: ahí no se pide.
+// La carpeta la escribe herramientas/poner-liga.mjs (la de la liga si trae su propio recorrido).
+(function () { var C = "ligas/liga-reforma-tijuana/img/", h = location.hash; if (h && !/^#\/?(w\/?(inicio)?)?$/.test(h)) return; try { if (matchMedia("(display-mode: standalone)").matches && /"session":"/.test(localStorage.getItem("demo-db") || "")) return; } catch (e) { /* sin almacenamiento */ }
+  var l = document.createElement("link"); l.rel = "preload"; l.as = "image"; l.setAttribute("fetchpriority", "high"); l.href = C + (document.documentElement.classList.contains("dia") ? "dia/" : "") + "dron.webp"; document.head.appendChild(l); })();
+</script>
 <link rel="icon" href="ligas/liga-reforma-tijuana/icons/favicon.png">
 <link rel="apple-touch-icon" href="ligas/liga-reforma-tijuana/icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
