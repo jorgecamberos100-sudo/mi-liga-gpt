@@ -27,7 +27,7 @@ jobs:
       - name: Armar el código (si esta versión lo trae)
         run: if [ -f herramientas/armar.mjs ]; then ln -sfn /tmp/h/node_modules node_modules && node herramientas/armar.mjs; fi
       - name: Servidor como Vercel
-        run: node tests/encargos/servidor.cjs . 8080 & sleep 1
+        run: node tests/encargos/servidor.cjs "$([ -d publicar ] && echo publicar || echo .)" 8080 & sleep 1
       - name: Comparar versiones
         if: ${{ contains(github.event.head_commit.message, '[comparar:') }}
         run: |

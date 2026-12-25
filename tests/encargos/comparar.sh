@@ -5,7 +5,8 @@ O=${1:-salida}; shift; N=${N:-3}; MODOS=${MODOS:-web}; p=8090
 for c in "$@"; do
   d=/tmp/v-$c; [ -d "$d" ] || git worktree add -q "$d" "$c" || continue
   [ -f "$d/herramientas/armar.mjs" ] && (cd "$d" && ln -sfn /tmp/h/node_modules node_modules && node herramientas/armar.mjs) # la versión que se arma para publicar
-  node tests/encargos/servidor.cjs "$d" $p > /dev/null & s=$!; sleep 1
+  w="$d"; [ -d "$d/publicar" ] && w="$d/publicar" # lo armado para publicar, si esa versión se arma
+  node tests/encargos/servidor.cjs "$w" $p > /dev/null & s=$!; sleep 1
   mkdir -p "$O/v-$c"
   for m in $MODOS; do i=1; while [ $i -le $N ]; do
     lighthouse "http://localhost:$p/?modo=$m" --quiet --chrome-flags="--headless=new --no-sandbox" --form-factor=mobile --screenEmulation.mobile=true \
