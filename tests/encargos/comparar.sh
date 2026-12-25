@@ -13,4 +13,5 @@ for c in "$@"; do
     i=$((i+1)); done; done
   kill $s; p=$((p+1))
   printf 'versión %s: ' "$c"; node tests/encargos/resumen-lh.mjs "$O/v-$c" | tr '\n' ' '; echo
+  node -e "const r=require(process.argv[1]); for (const [m,v] of Object.entries(r)) console.log(\"  \"+m+\" se mueve: \"+v.movidas.join(\" | \")+\" · LCP: \"+v.lcp_elemento.join(\" \"))" "$PWD/$O/v-$c/lighthouse.json"
 done
