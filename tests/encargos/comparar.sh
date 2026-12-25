@@ -1,0 +1,16 @@
+#!/bin/sh
+# Compara la velocidad de varias versiones con Lighthouse móvil, en las mismas condiciones y una tras otra.
+# Uso: sh tests/encargos/comparar.sh salida <commit> <commit> ...   (N=3 corridas por versión y modo; MODOS="web app")
+O=${1:-salida}; shift; N=${N:-3}; MODOS=${MODOS:-web}; p=8090
+for c in "$@"; do
+  d=/tmp/v-$c; [ -d "$d" ] || git worktree add -q "$d" "$c" || continue
+  node tests/encargos/servidor.cjs "$d" $p > /dev/null & s=$!; sleep 1
+  mkdir -p "$O/v-$c"
+  for m in $MODOS; do i=1; while [ $i -le $N ]; do
+    lighthouse "http://localhost:$p/?modo=$m" --quiet --chrome-flags="--headless=new --no-sandbox" --form-factor=mobile --screenEmulation.mobile=true \
+      --screenEmulation.width=360 --screenEmulation.height=800 --screenEmulation.deviceScaleFactor=2 --only-categories=performance \
+      --output=json --output-path="$O/v-$c/lh-$m-$i.json" > /dev/null 2>&1 || echo "falló $c $m $i"
+    i=$((i+1)); done; done
+  kill $s; p=$((p+1))
+  printf 'versión %s: ' "$c"; node tests/encargos/resumen-lh.mjs "$O/v-$c" | tr '\n' ' '; echo
+done

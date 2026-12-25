@@ -16,6 +16,7 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - name: Herramientas de medición
@@ -25,8 +26,14 @@ jobs:
           echo "/tmp/h/node_modules/.bin" >> $GITHUB_PATH
       - name: Servidor como Vercel
         run: node tests/encargos/servidor.cjs . 8080 & sleep 1
+      - name: Comparar versiones
+        if: ${{ contains(github.event.head_commit.message, '[comparar:') }}
+        run: |
+          V=$(printf '%s' "$MSG" | grep -o '\[comparar:[^]]*\]' | sed 's/\[comparar:\(.*\)\]/\1/' | tr ',' ' ')
+          CHROME_PATH=$(which google-chrome) sh tests/encargos/comparar.sh salida $V
+        env: { MSG: "${{ github.event.head_commit.message }}" }
       - name: Encargo 1, Lighthouse móvil
-        if: ${{ !contains(github.event.head_commit.message, '[sin-lh]') && (!contains(github.event.head_commit.message, '[solo:') || contains(github.event.head_commit.message, 'lh')) }}
+        if: ${{ !contains(github.event.head_commit.message, '[sin-lh]') && (!contains(github.event.head_commit.message, '[solo:') && !contains(github.event.head_commit.message, '[comparar:') || contains(github.event.head_commit.message, 'lh')) }}
         run: CHROME_PATH=$(which google-chrome) sh tests/encargos/lighthouse.sh http://localhost:8080/ salida
       - name: Encargos 2 a 7 en navegador real
         run: |
