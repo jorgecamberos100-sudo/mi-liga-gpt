@@ -103,12 +103,14 @@ const pone = (sel, f) => { const i = $(sel), s = IMG(f); if (i.getAttribute("src
 // así la portada aparece antes. Ya cargada la página, se cambia sola por la completa (más detalle al acercarse con el dedo o en pantallas
 // de muchos puntos). En computadora, y donde el navegador no la sabe abrir, va la completa desde el principio. index.html pide la misma.
 const AVIF = "fetchPriority" in HTMLImageElement.prototype; let dronCompleto = false;
-const DRON = () => (dronCompleto || !AVIF || ancho.matches ? "dron.webp" : "dron-1080.avif");
+// La medida que pide esta pantalla (la foto llena el alto: ancho de la foto = alto de la pantalla x 1619/2870), en puntos reales: la más chica que alcanza.
+const MEDIDA = () => { const n = Math.max(innerWidth, innerHeight * 0.5641) * (devicePixelRatio || 1); return n <= 900 ? "dron-900.avif" : n <= 1080 ? "dron-1080.avif" : n <= 1350 ? "dron-1350.avif" : "dron.webp"; };
+const DRON = () => (dronCompleto || !AVIF || ancho.matches ? "dron.webp" : MEDIDA());
 function completarDron() {
   if (dronCompleto) return; dronCompleto = true; const i = $(".esc-dron"), s = IMG("dron.webp"); if (!i || i.getAttribute("src") === s) return;
-  const n = new Image(); n.src = s; n.decode().then(() => { if (!/dron-1080/.test(i.getAttribute("src") || "")) return; i.src = s; const c = $(".esc-centro"); if (c) c.dataset.de = i.src; }).catch(() => {});
+  const n = new Image(); n.src = s; n.decode().then(() => { if (!/dron-\d+\.avif/.test(i.getAttribute("src") || "")) return; i.src = s; const c = $(".esc-centro"); if (c) c.dataset.de = i.src; }).catch(() => {});
 }
-const poner1 = () => { const i = $(".esc-dron"); i.onerror = () => { if (/dron-1080/.test(i.src)) { dronCompleto = true; i.src = IMG("dron.webp"); } }; pone(".esc-dron", DRON()); ponCentro(); }, // si la ligera no está (otra liga), va la completa
+const poner1 = () => { const i = $(".esc-dron"); i.onerror = () => { if (/dron-\d+\.avif/.test(i.src)) { dronCompleto = true; i.src = IMG("dron.webp"); } }; pone(".esc-dron", DRON()); ponCentro(); }, // si la ligera no está (otra liga), va la completa
   ponAlto = () => pone(".esc-alto img", ancho.matches && !ahorra() && caja.clientWidth * (devicePixelRatio || 1) > 1650 ? "aerea-ancha.webp" : "aerea.webp"); // la ancha: el tramo de en medio, con más puntos
 // El escudo y las letras del centro, con casi el doble de detalle: al deslizar en el inicio la cámara se acerca justo ahí. Va encima de la toma, en el mismo lugar,
 // y llega después de ella. Si no está (otra liga) o hay ahorro de datos, se ve la toma sola.
