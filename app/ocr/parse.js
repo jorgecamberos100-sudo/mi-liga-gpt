@@ -20,6 +20,11 @@ export function parseActa(text, home, away) {
   const nh = norm(hTeam.name), na = norm(aTeam.name);
   const teamIn = (n) => (nh && n.includes(nh) ? hTeam : na && n.includes(na) ? aTeam : null);
   let section = null;
+  // home.players / away.players (opcional): nombres del plantel de cada equipo. Un nombre que coincide con un solo equipo decide el equipo.
+  const P = (t) => (t.players || []).map(norm).filter(Boolean);
+  const ph = P(hTeam), pa = P(aTeam);
+  const esta = (lista, n) => lista.some((x) => x === n || (n.length > 3 && (x.startsWith(n + " ") || x.endsWith(" " + n))));
+  const porPlantel = (nombre) => { const n = norm(nombre); if (!n) return null; const h = esta(ph, n), a = esta(pa, n); return h && !a ? hTeam : a && !h ? aTeam : null; };
 
   for (const raw of lines) {
     const n = norm(raw);
@@ -56,6 +61,7 @@ export function parseActa(text, home, away) {
     }
     const player = rest.replace(/^[#\s\d.]+(?=[A-Za-zÁÉÍÓÚÑáéíóúñ])/, "").replace(/[()\-–—:;,]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 60);
     if (player.length < 2) { out.warnings.push(`Línea sin nombre de jugador: «${raw.slice(0, 40)}»`); continue; }
+    if (!team) team = porPlantel(player); // la hoja no dice el equipo: si el nombre está en el plantel de uno solo, es de ese
     if (!team) {
       team = section;
       if (!team) { team = hTeam; out.warnings.push(`No se supo de qué equipo es ${player}; se puso ${hTeam.name}. Revísalo.`); }

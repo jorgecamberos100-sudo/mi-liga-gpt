@@ -75,7 +75,7 @@ sheet.wireNs("k", (k, el) => {
     if (k === "view") { const u = await api.actaUrl(M.list.find((a) => a.id === el.dataset.id).path); if (u) window.open(u, "_blank", "noopener"); return; }
     if (k === "evadd") { document.querySelector("#sheet #evs").insertAdjacentHTML("beforeend", (() => { const a = M.auto; M.auto = false; const h = evRow(); M.auto = a; return h; })()); return; }   // lo que se escribe a mano ya lo vio quien lo escribe
     if (k === "parse") {
-      const t = document.querySelector("#sheet [name=text]").value, r = parseActa(t, M.home, M.away), f = form();
+      const t = document.querySelector("#sheet [name=text]").value, conPlantel = (x) => ({ ...x, players: jugo.delEquipo(x.id).map((j) => j.name) }), r = parseActa(t, conPlantel(M.home), conPlantel(M.away)), f = form(); // con el plantel, un gol sin equipo escrito va al equipo del jugador
       M.auto = r.hg !== null || r.events.length > 0;
       if (r.hg !== null) { f.hg.value = r.hg; f.ag.value = r.ag; }
       document.getElementById("vmar").innerHTML = visto("El marcador es el de la foto");
