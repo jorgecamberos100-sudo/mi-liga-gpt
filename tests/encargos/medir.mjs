@@ -319,6 +319,22 @@ async function recorrido() {
   guarda("recorrido", { tomas }); return tomas;
 }
 
-const F = { errores, roles, clics, datos, captura, acta, perfil, recorrido };
+// ---------- Sin internet: lo que guardó la copia del celular abre la portada y una tabla ----------
+async function sinred() {
+  const R = [];
+  for (const modo of ["web", "app"]) {
+    const { ctx, pg } = await abrir({ modo });
+    await pg.evaluate(() => navigator.serviceWorker && navigator.serviceWorker.ready); await esp(20000); // que termine de guardar
+    const guardados = await pg.evaluate(async () => { let n = 0; for (const k of await caches.keys()) n += (await (await caches.open(k)).keys()).length; return n; });
+    await ctx.setOffline(true); await pg.reload({ waitUntil: "load" }).catch(() => {});
+    const portada = await esperaQue(pg, () => !!document.querySelector("#app .web, #app .ap, #app .top"), null, { timeout: 20000 }).then(() => true, () => false);
+    await irA(pg, "w/t/primera/liga"); const tabla = await pg.evaluate(() => document.querySelectorAll("table tr, .tabla tr, [class*=tab] tr").length);
+    const r = { modo, guardados, portada, filas_tabla: tabla, errores: pg.errores.splice(0).slice(0, 5) }; R.push(r); await ctx.close();
+    console.log(`sinred ${modo}: ${guardados} archivos guardados; sin internet abre la portada ${portada ? "sí" : "NO"}, tabla con ${tabla} filas ${r.errores.join(" / ").slice(0, 300)}`);
+  }
+  guarda("sinred", R); return R;
+}
+
+const F = { errores, roles, clics, datos, captura, acta, perfil, recorrido, sinred };
 for (const q of QUE) { if (!F[q]) continue; try { await F[q](); } catch (e) { console.log(`${q}: FALLÓ ${e.message}`); guarda(q + "-fallo", { error: String(e.stack || e) }); } }
 await br.close();
