@@ -157,6 +157,9 @@ async function dibujar() {
       location.replace(`#/${c.id}/${team || c.teams[0]}/${view}`);
       return;
     }
+    // Cada quien ve lo suyo: en la versión de presentación el panel de un equipo solo lo abre quien entró como su administrador o su jugador.
+    // Quien no ha entrado (o ya salió) va a Entrar; el encargado de la liga, a su panel.
+    if (mode === "demo" && MUESTRA) { const mio = miPanel(); if (!mio.startsWith(`#/${club}/${team}/`)) { location.replace(mio || "#/w/entrar"); return; } }
     const ctx = await getCtx(club, team);
     if (ctx.live && ctx.live.approved) store("mi-panel", `#/${club}/${team}/inicio`);
     applyTheme(ctx.club, ctx.crest);
