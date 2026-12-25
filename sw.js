@@ -12,7 +12,7 @@ const BASE = [
   "data/clubs/muestra/club.json", "data/clubs/muestra/players.json", "data/clubs/muestra/escudo.svg", "data/clubs/muestra/teams/principal.json",
   "img/muestra/1.webp", "img/muestra/2.webp", "img/muestra/3.webp", "img/muestra/4.webp", "img/muestra/5.webp", "img/muestra/6.webp", "img/muestra/7.webp", "img/muestra/8.webp", "img/muestra/9.webp",
   LIGA + "img/escudo.webp", LIGA + "img/escudo-borde.webp",
-  (PROPIO ? LIGA + "img/" : "img/entrada/") + "dron.webp", "img/entrada/pasto.webp", "img/entrada/aerea.webp", "img/entrada/circulo.webp",
+  (PROPIO ? LIGA + "img/" : "img/entrada/") + "dron.webp", (PROPIO ? LIGA + "img/" : "img/entrada/") + "dron-1080.avif", "img/entrada/pasto.webp", "img/entrada/aerea.webp", "img/entrada/circulo.webp",
   "app/camara.js", "app/league/identificacion.js",
   "app/chatbot.js", "app/cloud.js", "app/cloudui.js", "app/color.js", "app/compartir.js", "app/config.js", "app/consent.js", "app/data.js", "app/entrenamiento.js",
   "app/finance.js", "app/foto.js", "app/hora.js", "app/imagen.js", "app/liga.js", "app/league/actas.js", "app/league/ajustes.js", "app/league/audit.js", "app/league/bracket.js",
