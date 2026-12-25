@@ -18,7 +18,7 @@ import { mountChat } from "./chatbot.js";
 import { renderSitio } from "./reforma/sitio.js";
 import { sembrar, miPanel } from "./reforma/semilla.js";
 import { esApp } from "./reforma/modo.js";
-import { ir, quitar, retratar } from "./reforma/escena.js";
+import { ir, quitar, retratar, previa } from "./reforma/escena.js";
 
 // Orden de la barra inferior. Finanzas va al final: lo primero es el juego.
 const VIEWS = {
@@ -109,6 +109,9 @@ async function dibujar() {
   document.body.classList.remove("sitio", "fijo", "aerea");
   document.body.classList.toggle("modo-app", esApp()); document.body.classList.toggle("modo-web", !esApp());
   try {
+    // La portada pública no espera a nada: la cancha se pone ya.
+    const publica = !club || club === "w";
+    if (publica && /^#?\/?(w\/?(inicio)?)?$/.test(location.hash)) previa();
     await sembrar();
     // Página de la liga: es lo primero que ve la gente. Los equipos y paneles siguen en sus rutas de siempre.
     if (!club || club === "w") {
