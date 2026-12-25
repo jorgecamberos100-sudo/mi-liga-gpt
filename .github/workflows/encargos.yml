@@ -21,9 +21,11 @@ jobs:
         with: { node-version: 22 }
       - name: Herramientas de medición
         run: |
-          mkdir -p /tmp/h && cd /tmp/h && npm init -y >/dev/null && npm i --no-audit --no-fund lighthouse@12 playwright@1.49.1 >/dev/null
+          mkdir -p /tmp/h && cd /tmp/h && npm init -y >/dev/null && npm i --no-audit --no-fund lighthouse@12 playwright@1.49.1 esbuild@0.24.2 >/dev/null
           npx playwright install --with-deps chromium >/dev/null
           echo "/tmp/h/node_modules/.bin" >> $GITHUB_PATH
+      - name: Armar el código (si esta versión lo trae)
+        run: if [ -f herramientas/armar.mjs ]; then ln -sfn /tmp/h/node_modules node_modules && node herramientas/armar.mjs; fi
       - name: Servidor como Vercel
         run: node tests/encargos/servidor.cjs . 8080 & sleep 1
       - name: Comparar versiones
