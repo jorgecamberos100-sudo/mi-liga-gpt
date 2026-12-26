@@ -32,6 +32,8 @@ export function cabeza(base, L, p, { escudo, imagen }) {
     p.r ? `<script>if (!location.hash) history.replaceState(null, "", location.pathname + location.search + ${JSON.stringify(p.r)});</script>` : `<script type="application/ld+json">${JSON.stringify(ficha(L, dom, escudo)).replace(/</g, "\\u003c")}</script>`];
   let x = base.replace(/\n<!-- google[\s\S]*?<!-- \/google -->/, "").replace(/(<title>)[^<]*(<\/title>)/, (_, a, b) => a + h(p.t) + b).replace(/(<meta name="description" content=")[^"]*(">)/, (_, a, b) => a + h(p.d) + b);
   x = x.replace(/(<meta name="description"[^>]*>)/, `$1\n<!-- google: lo escribe herramientas/google.mjs -->\n${B.join("\n")}\n<!-- /google -->`);
+  // Título, descripción y etiquetas para compartir van al principio, justo después de charset y viewport: WhatsApp lee solo el comienzo de la página.
+  const m = /<title>[\s\S]*?<!-- \/google -->\n/.exec(x); if (m) x = x.replace(m[0], "").replace(/(<meta name="viewport"[^>]*>\n)/, (v) => v + m[0]);
   return x;
 }
 export function armar(base, L, marca) {
