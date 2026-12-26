@@ -3,15 +3,6 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#050506">
-<link rel="manifest" href="manifest.webmanifest">
-<script>
-// Versión clara u oscura según el aparato, desde antes de pintar. La clara se prende sola con data-dia="si" en <html> (ver app/reforma/tema.js).
-(function (r) { var t = /[?&]tema=(clara|oscura)/.exec(location.search); if (r.dataset.dia === "si" && (t ? t[1] === "clara" : matchMedia("(prefers-color-scheme: light)").matches)) { r.classList.add("dia"); document.querySelector('meta[name="theme-color"]').content = "#ffffff"; document.querySelector('link[rel="manifest"]').href = "manifest-dia.webmanifest"; } })(document.documentElement);
-</script>
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Liga Reforma">
 <title>Intermedia | Liga Reforma Tijuana</title>
 <meta name="description" content="Tabla general, resultados, goleo y equipos de Intermedia de la Liga Reforma Tijuana, Clausura 2026.">
 <!-- google: lo escribe herramientas/google.mjs -->
@@ -33,6 +24,15 @@
 <meta name="twitter:image:alt" content="Escudo de la Liga Reforma Tijuana sobre la cancha">
 <script>if (!location.hash) history.replaceState(null, "", location.pathname + location.search + "#/w/t/intermedia/resumen");</script>
 <!-- /google -->
+<meta name="theme-color" content="#050506">
+<link rel="manifest" href="manifest.webmanifest">
+<script>
+// Versión clara u oscura según el aparato, desde antes de pintar. La clara se prende sola con data-dia="si" en <html> (ver app/reforma/tema.js).
+(function (r) { var t = /[?&]tema=(clara|oscura)/.exec(location.search); if (r.dataset.dia === "si" && (t ? t[1] === "clara" : matchMedia("(prefers-color-scheme: light)").matches)) { r.classList.add("dia"); document.querySelector('meta[name="theme-color"]').content = "#ffffff"; document.querySelector('link[rel="manifest"]').href = "manifest-dia.webmanifest"; } })(document.documentElement);
+</script>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Liga Reforma">
 <script>
 // La foto de la cancha desde arriba es lo más grande de la portada: se pide desde aquí, antes que el código, para que llegue cuanto antes
 // (app/reforma/escena.js la pone tal cual, con la misma dirección). La app instalada con alguien adentro abre en su panel: ahí no se pide.
