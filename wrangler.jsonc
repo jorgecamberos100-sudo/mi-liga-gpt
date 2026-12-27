@@ -14,5 +14,8 @@
     "html_handling": "none",
     "not_found_handling": "none"
   },
+  "build": {
+    "command": "npm i --no-save --no-package-lock --no-audit --no-fund esbuild@0.24.2 && node herramientas/armar.mjs && cp cloudflare/_headers publicar/_headers && rm -rf publicar/cloudflare publicar/node_modules publicar/package.json publicar/wrangler.jsonc"
+  },
   "observability": { "enabled": false }
 }
