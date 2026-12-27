@@ -23,7 +23,7 @@ jobs:
         run: |
           npm i --no-save --no-package-lock --no-audit --no-fund esbuild@0.24.2
           node herramientas/armar.mjs
-          rm -rf publicar/cloudflare publicar/node_modules publicar/package.json
+          cp cloudflare/_headers publicar/_headers && rm -rf publicar/cloudflare publicar/node_modules publicar/package.json publicar/wrangler.jsonc
       - name: Guardar lo armado en publicar/<rama>
         env: { RAMA: "${{ github.ref_name }}", SHA: "${{ github.sha }}" }
         run: |
