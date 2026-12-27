@@ -1,0 +1,18 @@
+// Mi Liga en Cloudflare (plan gratis, permite uso comercial). Cloudflare arma la página igual que Vercel
+// (comando de armado: npm i --no-save esbuild@0.24.2 && node herramientas/armar.mjs) y sirve la carpeta publicar/.
+// cloudflare/proteger.js pone las cabeceras de seguridad y, mientras exista el secreto CLAVE, solo deja entrar con el enlace con clave.
+{
+  "name": "liga-reforma",
+  "main": "cloudflare/proteger.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./publicar",
+    "binding": "ASSETS",
+    "run_worker_first": true,
+    "html_handling": "none",
+    "not_found_handling": "none"
+  },
+  "observability": { "enabled": false }
+}
