@@ -32,7 +32,11 @@ export default {
         return conCabeceras(new Response(PRIVADA, { status: 401, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex" } }));
       }
     }
-    const r = await env.ASSETS.fetch(request);
+    // Como en Vercel: una dirección que termina en "/" abre su index.html (sin cambiar la dirección).
+    let pedido = request;
+    const u = new URL(request.url);
+    if (u.pathname.endsWith("/")) { u.pathname += "index.html"; pedido = new Request(u, request); }
+    const r = await env.ASSETS.fetch(pedido);
     const s = conCabeceras(r);
     if (clave) s.headers.set("x-robots-tag", "noindex");
     return s;
