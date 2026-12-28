@@ -26,6 +26,7 @@ jobs:
         env: { MSG: "${{ github.event.head_commit.message }}" }
         run: echo "LIGA=prueba-nube-$(printf '%s' "$MSG" | grep -o '\[nube:[0-9]*' | grep -o '[0-9]*$')" >> "$GITHUB_ENV"
       - name: Armar la página con la liga de prueba
+        env: { SIN_PIEZAS: "1" }
         run: node tests/nube/poner.mjs && node herramientas/armar.mjs
       - name: Probar
         run: |
