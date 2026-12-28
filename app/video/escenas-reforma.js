@@ -146,7 +146,7 @@ export async function preparar(R, E, { ancho = 1080, alto = 1920 } = {}) {
       x.restore();
       x.fillStyle = NAR; x.textAlign = "center"; x.font = F(900, 250, true, 118); x.fillText(cuenta(g.goles, p3(tramo(lt, .5, 1.3))), W / 2 + 170, cy - 30);
       x.fillStyle = "#fff"; x.font = F(800, 46); const gl = "GOLES"; let gx = W / 2 + 170 - (mide(gl, x.font) + 8 * 4) / 2; x.textAlign = "left"; [...gl].forEach((ch) => { x.fillText(ch, gx, cy + 110); gx += mide(ch, x.font) + 8; });
-      sube(lt, 1.2, () => { x.fillStyle = "#fff"; texto(g.jugador.toUpperCase(), W / 2, y0 + 56 + 92 + 26 + 300 + 26 + 45, PW - 70, 86, 900, "center", 2); });
+      sube(lt, 1.2, () => { x.fillStyle = "#fff"; const nom = g.jugador.toUpperCase(); texto(nom, W / 2, y0 + 56 + 92 + 26 + 300 + 26 + 45, PW - 70, 86, 900, "center", mide(nom, F(900, 60)) <= PW - 70 ? 1 : 2); });
       sube(lt, 1.32, () => chip(g.equipo, y0 + h - 56 - 38, 40));
       fin();
     },
