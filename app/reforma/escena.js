@@ -135,7 +135,7 @@ function completarDron() {
 }
 let planaCompleta = false; const PLANA = () => (AVIF && !planaCompleta && caja.clientWidth * (devicePixelRatio || 1) <= 2000 ? "acostada-1920.avif" : "acostada.webp");
 const ponPlana = () => { const i = $(".esc-acostada"); caja.classList.toggle("ancha", acostada()); if (!acostada()) return; i.onerror = () => { if (/avif/.test(i.src)) { i.src = IMG("acostada.webp"); return; } sinAcostada = true; ponPlana(); acomodar(); }; pone(".esc-acostada", PLANA()); }; // si no está (otra liga), va la toma de siempre
-const poner1 = (ya) => { ponPlana(); const i = $(".esc-dron"); i.onerror = () => { if (/dron-\d+\.avif/.test(i.src)) { dronCompleto = true; i.src = IMG("dron.webp"); } }; const va = () => { pone(".esc-dron", DRON()); ponCentro(); }; if (ya || !acostada() || i.getAttribute("src")) va(); else llega($(".esc-acostada"), 5000).then(va); }, // acostada: primero la que se ve; si la ligera no está (otra liga), va la completa
+const poner1 = (ya) => { ponPlana(); const i = $(".esc-dron"); i.onerror = () => { if (/dron-\d+\.avif/.test(i.src)) { dronCompleto = true; i.src = IMG("dron.webp"); } }; const va = () => { pone(".esc-dron", DRON()); ponCentro(); }; if (ya || !acostada() || i.getAttribute("src")) va(); }, // acostada: la parada no se ve, así que ni se baja; si la ligera no está (otra liga), va la completa
   ponAlto = () => pone(".esc-alto img", ancho.matches && !ahorra() && caja.clientWidth * (devicePixelRatio || 1) > 1650 ? "aerea-ancha.webp" : "aerea.webp"); // la ancha: el tramo de en medio, con más puntos
 // El escudo y las letras del centro, con casi el doble de detalle: al deslizar en el inicio la cámara se acerca justo ahí. Va encima de la toma, en el mismo lugar,
 // y llega después de ella. Si no está (otra liga) o hay ahorro de datos, se ve la toma sola.
@@ -322,7 +322,7 @@ let giro = null; const quitaGiro = () => { if (giro) { giro.quita(); giro = null
 function rodar(v, n) {
   const desde0 = punto, x = $(`[data-v="${v}"]`), lienzo = $("canvas"), toma = $(".esc-toma"), yo = ++turno, body = document.body.classList, sube = n !== "balon", cerca = punto === "dron" ? tomaCerca(ultima) : "", antes = cerca || ultima, L = lugares();
   const sigo = () => yo === turno, de = sube ? L.balon : L[punto === "aerea" ? "aerea" : "dron"], relojes = [], ac = $(".esc-acostada"), ft = $(".esc-foto"), fi = $(".esc-foto img"), vuela = acostada() && n !== "aerea" && desde0 !== "aerea" && !!ft.animate && ac.complete && !!ac.naturalWidth && fi.complete && !!fi.naturalWidth, LARGO = vuela ? VUELO : DURA; let anima = null, inicio = 0, con = "";
-  const desde = punto; quitaGiro(); ponFoto(); poner1(true); if (n === "aerea") ponAlto(); acomodar(); toma.style.transform = (desde === "dron" && acostada() ? L.dron : antes) || de;
+  const desde = punto; quitaGiro(); ponFoto(); poner1(!vuela); if (n === "aerea") ponAlto(); acomodar(); toma.style.transform = (desde === "dron" && acostada() ? L.dron : antes) || de;
   caja.classList.add("rueda", v); body.add("viajando");
   // De día no hay negro que esconda la orilla de la foto: en celular la toma empieza a llenar la pantalla desde el toque, sin esperar al video.
   const claro = document.documentElement.classList.contains("dia") && !ancho.matches;

@@ -23,3 +23,9 @@ Texto de la licencia: https://www.apache.org/licenses/LICENSE-2.0
 - Qué hace: pasa a texto lo que se dice en la llamada, dentro del aparato, cuando no hay internet. El audio no sale ni se guarda.
 - De dónde: Transformers.js 2.17.2 (cdn.jsdelivr.net, @xenova/transformers) y los modelos Xenova/whisper-tiny (celular) y Xenova/whisper-base (computadora) de huggingface.co.
 - Licencia: Transformers.js, Apache 2.0; Whisper de OpenAI, MIT en su repositorio y Apache 2.0 en su página de modelos. Todas permiten uso comercial.
+
+## Movimiento de la portada en computadora
+- Para qué: que la rueda del ratón corra pareja y la cámara se acerque al escudo (app/reforma/suave.js). Solo en la página, en pantalla ancha y con ratón; con «menos movimiento» no se usa.
+- GSAP 3.15.1 (GreenSock): licencia estándar sin costo, también comercial. No permite usarlo para hacer una herramienta de animar páginas sin código; aquí no aplica.
+- Lenis 1.3.32 (darkroom.engineering): MIT.
+- De dónde: van dentro de la página, en piezas/movimiento.js, armado con esbuild a partir de los paquetes oficiales de npm. Licencias en piezas/LICENCIAS.txt.
