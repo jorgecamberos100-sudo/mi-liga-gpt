@@ -82,7 +82,7 @@ const caja = () => { let c = document.getElementById("va"); if (!c) { c = docume
 function estilo() {
   if (document.getElementById("va-css")) return; const s = document.createElement("style"); s.id = "va-css";
   s.textContent = `#va{position:fixed;left:12px;right:12px;bottom:calc(150px + env(safe-area-inset-bottom));z-index:60;max-width:440px;margin:0 auto;font-family:Archivo,system-ui,sans-serif;color:#fff}
-#va:empty{display:none}.va-c{display:flex;gap:12px;align-items:center;background:rgba(7,10,30,.96);border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:12px;box-shadow:0 14px 40px rgba(0,0,0,.5)}
+#va:empty,body:has(#sheet:not([hidden])) #va{display:none}.va-c{display:flex;gap:12px;align-items:center;background:rgba(7,10,30,.96);border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:12px;box-shadow:0 14px 40px rgba(0,0,0,.5)}
 .va-c img{width:58px;height:103px;object-fit:cover;border-radius:10px;flex:none}.va-t{flex:1;min-width:0}.va-t b{display:block;font:italic 800 16px/1.2 Archivo,sans-serif}.va-t small{display:block;opacity:.8;font-size:13px;margin-top:2px}
 .va-bar{height:6px;border-radius:3px;background:rgba(255,255,255,.15);margin-top:8px;overflow:hidden}.va-bar i{display:block;height:100%;width:0;background:var(--naranja,var(--primary));transition:width .4s}
 .va-a{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}.va-a .btn{min-height:40px}.va-x{background:none;border:0;color:#fff;opacity:.7;font-size:22px;line-height:1;padding:6px;align-self:flex-start;cursor:pointer}
