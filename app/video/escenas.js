@@ -1,7 +1,7 @@
 // El dibujo del video, cuadro por cuadro, en un lienzo vertical. Estilo de resumen de televisión con los colores del escudo de la liga.
 // Todo se dibuja con los datos del resumen (datos.js) y las frases del guion (guion.js). Medidas pensadas en 1080 x 1920; se escala solo.
 import { escudoDe } from "../reforma/escudos.js";
-import { ZONA, MARCA } from "../config.js";
+import { ZONA, MARCA, LIGA } from "../config.js";
 
 const U = (f) => new URL(f, import.meta.url).href;
 const imagen = (src) => new Promise((ok) => { if (!src) return ok(null); const i = new Image(); i.crossOrigin = "anonymous"; i.decoding = "async"; i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
@@ -16,7 +16,7 @@ export async function preparar(R, E, { ancho = 1080, alto = 1920 } = {}) {
   const equipos = new Map();
   const quien = (T, n) => { const k = T.id + "|" + n; if (!equipos.has(k)) equipos.set(k, { ...escudoDe(T, n), img: null }); return equipos.get(k); };
   E.forEach((e) => { const d = e.datos; (d.bloque ? d.bloque.partidos : []).forEach((p) => { quien(d.bloque.T, p.local); quien(d.bloque.T, p.visita); }); (d.goleo || []).forEach((x) => quien(x.T, x.equipo)); (d.lideres || []).forEach((x) => quien(x.T, x.equipo)); if (d.ultimo) quien(d.ultimo.T, d.ultimo.equipo); (d.proximos || []).forEach((p) => { quien(p.T, p.local); quien(p.T, p.visita); }); });
-  const [fondo, escudo] = await Promise.all([imagen(U("../../img/entrada/aerea.webp")), imagen(U("../../img/marca/escudo.png")), ...[...equipos.values()].map(async (q) => { q.img = await imagen(q.foto); })]);
+  const [fondo, escudo] = await Promise.all([imagen(U("../../img/entrada/aerea.webp")), imagen(LIGA.carpeta + "img/escudo.png"), ...[...equipos.values()].map(async (q) => { q.img = await imagen(q.foto); })]);
   if (document.fonts && document.fonts.load) await Promise.all([F(900, 80, 125, true), F(800, 40), F(700, 40), F(600, 30)].map((f) => document.fonts.load(f, "ÁÑ09ab").catch(() => 0)));
 
   const c = document.createElement("canvas"); c.width = ancho; c.height = alto;

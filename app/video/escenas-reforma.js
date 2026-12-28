@@ -3,6 +3,7 @@
 // y su marcador cuenta, tabla general, líder de goleo con su cifra que sube y cierre que invita a seguir el Facebook.
 // Misma forma que escenas.js (preparar → { lienzo, dibujar }), que se queda como estaba por si se quiere volver.
 import { escudoDe } from "../reforma/escudos.js";
+import { ZONA, LIGA, MARCA } from "../config.js";
 
 const U = (f) => new URL(f, import.meta.url).href;
 const imagen = (src) => new Promise((ok) => { if (!src) return ok(null); const i = new Image(); i.crossOrigin = "anonymous"; i.decoding = "async"; i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
@@ -15,13 +16,13 @@ const tramo = (lt, desde, dura) => cl((lt - desde) / dura);
 
 export async function preparar(R, E, { ancho = 1080, alto = 1920 } = {}) {
   const css = getComputedStyle(document.documentElement), v = (n, d) => (css.getPropertyValue(n) || d).trim() || d;
-  const AZ = v("--azul", "#0018d6"), NAR = v("--naranja", "#ff7800"), NAR2 = "#ffa04d", NEG = "#05081a", PANEL = "rgba(7,10,30,.96)";
+  const AZ = v("--azul", MARCA.colores.principal), NAR = v("--naranja", MARCA.colores.acento), NAR2 = "#ffa04d", NEG = "#05081a", PANEL = "rgba(7,10,30,.96)";
   const equipos = new Map();
   const quien = (T, n) => { const k = (T ? T.id : "") + "|" + n; if (!equipos.has(k)) equipos.set(k, { ...escudoDe(T, n), img: null }); return equipos.get(k); };
   const tablaDe = (T) => (T && T.tabla && T.tabla.filas ? T.tabla.filas.slice(0, 5) : []);
   E.forEach((e) => { const d = e.datos; (d.bloque ? d.bloque.partidos : []).forEach((p) => { quien(d.bloque.T, p.local); quien(d.bloque.T, p.visita); }); (d.goleo || []).forEach((g) => quien(g.T, g.equipo)); (d.lideres || []).forEach((l) => { quien(l.T, l.equipo); tablaDe(l.T).forEach((f) => quien(l.T, f.equipo)); }); if (d.ultimo) quien(d.ultimo.T, d.ultimo.equipo); (d.proximos || []).forEach((p) => { quien(p.T, p.local); quien(p.T, p.visita); }); });
   const fotos = new Map(); E.forEach((e) => (e.datos.goleo || []).forEach((g) => g.foto && fotos.set(g.foto, null)));
-  const [fondo, escudo] = await Promise.all([imagen(U("../../img/entrada/dron.webp")), imagen(U("../../img/marca/escudo.png")),
+  const [fondo, escudo] = await Promise.all([imagen(MARCA.recorrido === "propio" ? LIGA.carpeta + "img/dron.webp" : U("../../img/entrada/dron.webp")), imagen(LIGA.carpeta + "img/escudo.png"),
     ...[...equipos.values()].map(async (q) => { q.img = await imagen(q.foto); }), ...[...fotos.keys()].map(async (f) => fotos.set(f, await imagen(f)))]);
   if (document.fonts && document.fonts.load) await Promise.all([F(900, 80), F(800, 40), F(700, 30)].map((f) => document.fonts.load(f, "ÁÑ09ab").catch(() => 0)));
 
@@ -190,7 +191,7 @@ export async function preparar(R, E, { ancho = 1080, alto = 1920 } = {}) {
         const cy = y + ah / 2 - 14, d = 70, L = quien(p.T, p.local), V = quien(p.T, p.visita); insignia(L, PX + 26 + d / 2, cy, d); insignia(V, W - PX - 26 - d / 2, cy, d);
         const nw = (PW - 52 - 2 * (d + 12) - 80) / 2; x.fillStyle = "#fff"; texto(p.local, PX + 26 + d + 12, cy, nw, 30, 800, "left"); texto(p.visita, W - PX - 26 - d - 12, cy, nw, 30, 800, "right");
         x.fillStyle = "rgba(255,255,255,.7)"; x.font = F(800, 30); x.textAlign = "center"; x.fillText("VS", W / 2, cy);
-        const dt = new Date(p.fecha), dia = dt.toLocaleDateString("es-MX", { weekday: "short", day: "numeric", month: "short", timeZone: "America/Tijuana" }), hr = dt.toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit", timeZone: "America/Tijuana" });
+        const dt = new Date(p.fecha), dia = dt.toLocaleDateString("es-MX", { weekday: "short", day: "numeric", month: "short", timeZone: ZONA }), hr = dt.toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit", timeZone: ZONA });
         x.fillStyle = NAR2; x.font = F(800, 24); x.fillText(`${dia} · ${hr}`.toUpperCase(), W / 2, y + ah - 16);
       } });
     },

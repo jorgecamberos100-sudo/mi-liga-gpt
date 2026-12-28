@@ -3,6 +3,7 @@
 // Si no entiende, pide repetir; a la segunda, deja en pantalla las preguntas comunes. Donde el navegador no puede escuchar, se escribe.
 // No graba ni guarda nada. El navegador, para entender la voz, puede mandar el audio a Google o a Apple: se avisa en pantalla.
 // Sin internet el navegador no entiende la voz: ahí contesta con el oído y la voz guardados en el aparato (oido.js y ../video/voz.js).
+import { LIGA } from "../config.js";
 import { esc } from "../util.js";
 import { motor, preguntar } from "./datos.js";
 import { SUGERENCIAS, plano } from "./motor.js";
@@ -11,7 +12,7 @@ import { haySenal, sinSenal } from "../red.js";
 import * as oido from "./oido.js";
 import * as piper from "../video/voz.js";
 
-const ESCUDO = new URL("../../img/marca/escudo.webp", import.meta.url).href;
+const ESCUDO = LIGA.carpeta + "img/escudo.webp";
 const SR = typeof window !== "undefined" && (window.SpeechRecognition || window.webkitSpeechRecognition);
 const IOS = typeof navigator !== "undefined" && /iphone|ipad|ipod/i.test(navigator.userAgent);
 const I = {
