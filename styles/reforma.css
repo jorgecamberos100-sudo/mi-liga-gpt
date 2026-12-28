@@ -232,10 +232,9 @@ body { --tx: #fff; --tx2: #d6d6de; --muted: #bdbdc7; --velo: 5, 5, 6; --barra: #
   #escena[data-punto="dron"] :is(.esc-alto, .esc-toma) { transition: opacity .45s; } .leyendo #escena[data-punto="dron"]:not(.rueda) .esc-alto { opacity: 1; } .leyendo #escena[data-punto="dron"]:not(.rueda) .esc-toma { opacity: 0; }
   .modo-app [data-punto="dron"] .esc-luz { background: linear-gradient(180deg, rgba(var(--velo), .3), transparent 20%, transparent 62%, rgba(var(--velo), .86)); }
 }
-/* ventana baja (laptop): el nombre de la liga ya va arriba y pintado en la cancha; el panel queda para las opciones, con aire, y no se amontona */
-@media (min-width: 1024px) and (max-height: 919px) { .ini .por { min-height: 400px; } .ban-e { display: none; } .ban .ops b { font-size: clamp(20px, min(2.2vw, 3.8vh), 38px); } .ban .ops a { padding-block: 1vh; } }
+/* el renglón chico de cada opción sale cuando la ventana es alta: en una laptop el panel se amontonaba contra la barra azul */
+@media (min-width: 1024px) and (max-height: 919px) { .ban .ops small { display: none; } .ban .ops a { padding-block: 1vh; } }
 @media (min-width: 1024px) and (min-height: 920px) { .ban { padding-block: 3vh 2vh; } }
-@media (min-width: 1024px) and (max-height: 620px) { .ban .ops small { display: none; } }
 @media (prefers-reduced-motion: reduce) { .cj, .bn::before{ transition: none !important; } }
 
 /* ==== la app instalada: barra abajo, sin encabezado ni pie de página web ==== */
