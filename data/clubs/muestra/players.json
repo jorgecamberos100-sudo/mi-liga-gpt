@@ -1,0 +1,175 @@
+{
+ "players": [
+  {
+   "id": "p1",
+   "name": "Andrés",
+   "positions": [
+    "POR"
+   ],
+   "photo": "fotos/andres.webp",
+   "attrs": null
+  },
+  {
+   "id": "p2",
+   "name": "Héctor",
+   "positions": [
+    "DFC"
+   ],
+   "photo": null,
+   "attrs": null
+  },
+  {
+   "id": "p3",
+   "name": "Edgar",
+   "positions": [
+    "LAT",
+    "DFC"
+   ],
+   "photo": null,
+   "attrs": null
+  },
+  {
+   "id": "p4",
+   "name": "Memo",
+   "positions": [
+    "MCD",
+    "MCO"
+   ],
+   "photo": null,
+   "attrs": null
+  },
+  {
+   "id": "p5",
+   "name": "Chava",
+   "positions": [
+    "MCO",
+    "EXT"
+   ],
+   "photo": null,
+   "attrs": null
+  },
+  {
+   "id": "p6",
+   "name": "Beto",
+   "positions": [
+    "EXT",
+    "DC"
+   ],
+   "photo": null,
+   "attrs": null
+  },
+  {
+   "id": "p7",
+   "name": "Gabo",
+   "positions": [
+    "DC"
+   ],
+   "photo": "fotos/gabo.webp",
+   "attrs": null
+  },
+  {
+   "id": "p8",
+   "name": "Iker",
+   "positions": [
+    "DFC",
+    "MCD"
+   ],
+   "photo": null,
+   "attrs": null
+  },
+  {
+   "id": "p9",
+   "name": "Iván",
+   "positions": [
+    "EXT"
+   ],
+   "photo": null,
+   "attrs": null
+  },
+  {
+   "id": "p10",
+   "name": "Dani",
+   "positions": [
+    "LAT"
+   ],
+   "photo": null,
+   "attrs": null
+  },
+  {
+   "id": "p11",
+   "name": "Luis",
+   "positions": [
+    "MCO"
+   ],
+   "photo": "fotos/luis.webp",
+   "attrs": null
+  },
+  {
+   "id": "p12",
+   "name": "Fer",
+   "positions": [
+    "POR",
+    "DFC"
+   ],
+   "photo": null,
+   "attrs": null
+  },
+  {
+   "id": "p13",
+   "name": "Emilio",
+   "positions": [
+    "DFC"
+   ],
+   "photo": null,
+   "attrs": null
+  },
+  {
+   "id": "p14",
+   "name": "Hugo",
+   "positions": [
+    "MCD"
+   ],
+   "photo": null,
+   "attrs": null
+  },
+  {
+   "id": "p15",
+   "name": "Óscar",
+   "positions": [
+    "LAT"
+   ],
+   "photo": null,
+   "attrs": null
+  },
+  {
+   "id": "p16",
+   "name": "Diego",
+   "positions": [
+    "MCO",
+    "MCD"
+   ],
+   "photo": null,
+   "attrs": null
+  },
+  {
+   "id": "p17",
+   "name": "Rafa",
+   "positions": [
+    "DC",
+    "EXT"
+   ],
+   "photo": null,
+   "attrs": null
+  },
+  {
+   "id": "p18",
+   "name": "Santi",
+   "positions": [
+    "DFC",
+    "LAT"
+   ],
+   "photo": null,
+   "attrs": null
+  }
+ ]
+}

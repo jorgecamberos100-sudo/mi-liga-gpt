@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Revisión: reglas de seguridad del navegador</title>
+<style>body{font:15px/1.4 system-ui,sans-serif;margin:16px;background:#111;color:#eee}li{margin:6px 0}.ok{color:#6c6}.mal{color:#f66}button{font-size:15px;padding:8px 12px}</style>
+</head>
+<body>
+<h1>Reglas de seguridad del navegador (CSP)</h1>
+<p>Esta página está bajo las mismas reglas que la app (vercel.json). Prueba cada librería que la app baja de internet y lista lo que el navegador bloquee.</p>
+<button id="ir">Probar todo</button> <button id="voz">Probar también la voz completa (77 MB)</button>
+<ol id="pasos"></ol>
+<h2>Bloqueos del navegador</h2>
+<pre id="bloqueos">(ninguno todavía)</pre>
+<p id="fin"></p>
+<script type="module">
+const bloqueos = [];
+document.addEventListener("securitypolicyviolation", (e) => { bloqueos.push(`${e.violatedDirective} → ${e.blockedURI || "(en línea)"}`); document.getElementById("bloqueos").textContent = bloqueos.join("\n"); });
+const lista = document.getElementById("pasos");
+async function paso(nombre, f) {
+  const li = document.createElement("li"); li.textContent = nombre + ": probando…"; lista.append(li);
+  const t = performance.now();
+  try { const r = await f(); li.className = "ok"; li.textContent = `${nombre}: bien${r ? " (" + r + ")" : ""} · ${Math.round(performance.now() - t)} ms`; return true; }
+  catch (e) { li.className = "mal"; li.textContent = `${nombre}: FALLÓ: ${e && e.message || e}`; return false; }
+}
+function lienzoConTexto(txt) { const c = document.createElement("canvas"); c.width = 600; c.height = 160; const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, 600, 160); x.fillStyle = "#000"; x.font = "bold 72px sans-serif"; x.fillText(txt, 20, 110); return c; }
+async function todo(conVoz) {
+  lista.textContent = ""; bloqueos.length = 0; document.getElementById("fin").textContent = "";
+  let bien = 0, n = 0; const p = async (a, b) => { n++; if (await paso(a, b)) bien++; };
+  await p("Letra de Google (Archivo)", async () => { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "https://fonts.googleapis.com/css2?family=Archivo:wght@400;700&display=swap"; document.head.append(l); await new Promise((ok, no) => { l.onload = ok; l.onerror = () => no(new Error("no cargó")); }); await document.fonts.load("700 20px Archivo"); return document.fonts.check("700 20px Archivo") ? "cargada" : "sin letra"; });
+  await p("Cuentas (supabase-js)", async () => { const m = await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.50.0/+esm"); const sb = m.createClient("https://abcdefghijklmnopqrst.supabase.co", "sb_publishable_prueba"); return typeof sb.auth.mfa.enroll === "function" ? "con dos pasos" : "sin dos pasos"; });
+  await p("Lector de códigos (jsQR)", async () => { const m = await import("https://cdn.jsdelivr.net/npm/jsqr@1.4.0/+esm"); return typeof (m.default || m) === "function" ? "listo" : "raro"; });
+  await p("Lectura de actas en el celular (Tesseract)", async () => { const { readBrowser } = await import("../../app/ocr/engines.js"); const c = lienzoConTexto("HOLA 123"); const b = await new Promise((r) => c.toBlob(r)); const t = await readBrowser(b); if (!/123/.test(t)) throw new Error("leyó: " + t); return t.trim(); });
+  await p("Quitar el fondo de la foto (MediaPipe)", async () => { const { prepara } = await import("../../app/fondo.js"); const s = await prepara(); return s ? "modelo cargado" : "sin modelo"; });
+  await p("Hacer el video (Mediabunny)", async () => { await import("https://esm.sh/mediabunny@1.66.8"); await import("https://esm.sh/@mediabunny/aac-encoder@1.66.8?deps=mediabunny@1.66.8"); return "cargado"; });
+  await p("Voz del video: librería y ficha de la voz", async () => { await import("https://esm.sh/@mintplex-labs/piper-tts-web@1.0.5?deps=onnxruntime-web@1.18.0"); const r = await fetch("https://huggingface.co/diffusionstudio/piper-voices/resolve/main/es/es_MX/ald/medium/es_MX-ald-medium.onnx.json"); if (!r.ok) throw new Error("ficha " + r.status); return "ficha " + (await r.text()).length + " letras"; });
+  if (conVoz) await p("Voz completa: bajar y decir «hola»", async () => { const v = await import("../../app/video/voz.js"); await v.preparar(); const w = await v.decir("Hola, bienvenidos a la liga."); return "audio de " + Math.round(w.size / 1024) + " KB"; });
+  await p("Cuentas: llamada a la base (bloqueo, no red)", async () => { await fetch("https://abcdefghijklmnopqrst.supabase.co/rest/v1/").catch(() => null); return "permitida por las reglas"; });
+  await p("Regla que SÍ debe bloquear: script de otro sitio", async () => { const s = document.createElement("script"); s.src = "https://example.com/x.js"; document.head.append(s); await new Promise((r) => setTimeout(r, 800)); if (!bloqueos.some((b) => b.includes("example.com"))) throw new Error("no lo bloqueó"); bloqueos.splice(bloqueos.findIndex((b) => b.includes("example.com")), 1); document.getElementById("bloqueos").textContent = bloqueos.join("\n") || "(ninguno)"; return "bloqueado, como debe"; });
+  document.getElementById("fin").textContent = `RESULTADO: ${bien} de ${n} bien · bloqueos inesperados: ${bloqueos.length}`;
+}
+document.getElementById("ir").onclick = () => todo(false);
+document.getElementById("voz").onclick = () => todo(true);
+if (location.hash === "#auto") todo(false);
+</script>
+</body>
+</html>

@@ -1,0 +1,1 @@
+import{c as n,d as e}from"./chunk-7P3DGUXQ.js";var a={5:"18:00",6:"18:00"},c=(t=Date.now())=>{let o=e(t);return o-((o+4)%7||7)};function s(t,o=Date.now()){let r=new Date((c(o)+(t-4)*7)*864e5).toISOString().slice(0,10);return n(`${r}T${a[t]||"20:00"}`).toISOString()}export{c as a,s as b};

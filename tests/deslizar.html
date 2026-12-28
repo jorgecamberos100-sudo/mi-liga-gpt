@@ -1,0 +1,32 @@
+<!doctype html><meta charset="utf-8"><title>midiendo</title>
+<!-- El acercamiento del inicio con el dedo: baja y sube sin parar con el procesador ocupado y mide qué tan parejo va (tiempo más largo entre cuadros),
+     cuánto se acerca la cancha en cada punto, si regresa a su lugar y si el recorrido de un botón sale desde donde estaba la cámara, sin brinco.
+     deslizar.html?carga=2&dirs=antes/,../   (dirs: copias a comparar, alternadas; carga: cuántas veces los núcleos) -->
+<style>body{margin:6px;font:14px monospace;background:#fff;display:flex;gap:12px}iframe{border:0;flex:none}pre{margin:0}</style>
+<body><pre id="r">midiendo…</pre><script type="module">
+const Q = new URLSearchParams(location.search), espera = (ms) => new Promise((ok) => setTimeout(ok, ms)), carga = +(Q.get("carga") ?? 2), veces = +(Q.get("veces") || 1), r = document.getElementById("r");
+const N = Math.round(navigator.hardwareConcurrency * carga), W = [], quema = URL.createObjectURL(new Blob(["let on=0;onmessage=e=>{on=e.data;v()};function v(){const t=performance.now();while(on&&performance.now()-t<40);if(on)setTimeout(v,0)}"]));
+for (let i = 0; i < N; i++) W.push(new Worker(quema));
+let ocupa = 0; const hilo = () => { if (!ocupa) return; const t = performance.now(); while (performance.now() - t < 5); setTimeout(hilo, 5); };
+const frena = (x) => { W.forEach((w) => w.postMessage(x)); ocupa = x && carga ? 1 : 0; hilo(); };
+const filas = ["núcleos " + navigator.hardwareConcurrency + "  carga " + N, "caso                 | cuadros  max  >34ms  tareas largas | ancho de la cancha a 0, 150, 300, 600, 900 y de vuelta a 0 | brinco al tocar"], pinta = () => { r.textContent = filas.join("\n"); };
+const dirs = (Q.get("dirs") || "../").split(","), casos = (Q.get("casos") || "clara:web,oscura:web,clara:app,oscura:app").split(","), sinCss = Q.has("respaldo");
+for (let k = 0; k < veces; k++) for (const c of casos) for (const dir of dirs) {
+  const [tema, modo, medida] = c.split(":"), [w, h] = (medida || "390x844").split("x"), f = document.createElement("iframe"); f.width = w; f.height = h; f.src = `${dir}index.html?modo=${modo}&tema=${tema}&k=${k}${Math.random()}#/w/inicio`; document.body.append(f);
+  if (sinCss) { const i = setInterval(() => { const v = f.contentWindow; if (/index/.test(v.location.pathname)) { clearInterval(i); const o = v.CSS.supports.bind(v.CSS); v.CSS.supports = (...a) => /timeline/.test(a[0]) ? false : o(...a); } }, 1); }
+  await espera(6000); const v = f.contentWindow, d = f.contentDocument, img = d.querySelector(".esc-dron"), L = [];
+  if (sinCss) { const s = d.createElement("style"); s.textContent = "#escena .esc-cerca,#escena .esc-luz::after{animation:none!important}"; d.head.append(s); }
+  const ancho = () => Math.round(img.getBoundingClientRect().width), W1 = [];
+  for (const y of [0, 150, 300, 600, 900, 0]) { v.scrollTo(0, y); await espera(350); W1.push(ancho()); }
+  try { new v.PerformanceObserver((l) => l.getEntries().forEach((e) => L.push(Math.round(e.duration)))).observe({ type: "longtask" }); } catch (e) { /* no hay */ }
+  frena(1); await espera(300); const T = []; let sigue = true; const t0 = v.performance.now();
+  const g = (t) => { T.push(t); const p = ((t - t0) % 1600) / 1600; v.scrollTo(0, 900 * (.5 - .5 * Math.cos(p * 2 * Math.PI))); if (sigue) v.requestAnimationFrame(g); }; v.requestAnimationFrame(g);
+  await espera(4800); sigue = false; frena(0); await espera(600);
+  const D = T.map((t, i) => i ? t - T[i - 1] : 0).slice(1);
+  v.scrollTo(0, 260); await espera(500); const a = [...d.querySelectorAll(modo === "app" ? '.ap-n a[href*="resultados"]' : '.ops a[href*="torneos"]')].filter((x) => x.offsetParent)[0];
+  const caja = () => { const q = img.getBoundingClientRect(); return [q.left, q.top, q.width].map((z) => Math.round(z * 10) / 10); };
+  const B = [caja()]; a.click(); B.push(caja()); await new Promise((ok) => v.requestAnimationFrame(ok)); B.push(caja()); await new Promise((ok) => v.requestAnimationFrame(ok)); B.push(caja()); await espera(1800);
+  filas.push(`${(dir === "../" ? "ahora " : "antes ") + c.padEnd(14)} | ${String(D.length).padStart(5)} ${String(Math.round(Math.max(...D))).padStart(6)} ${String(D.filter((x) => x > 34).length).padStart(5)}   ${L.length ? L.length + " (" + Math.max(...L) + ")" : "0"} | ${W1.join(" ")} | ${B.map((x) => x.join("/")).join("  ")} | llega a ${d.getElementById("escena").dataset.punto}, y=${Math.round(v.scrollY)}`); pinta(); f.remove(); await espera(500);
+}
+filas.push("FIN"); pinta(); document.title = "FIN";
+</script></body>

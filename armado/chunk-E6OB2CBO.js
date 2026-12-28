@@ -1,0 +1,1 @@
+var a="modo-vista",t=new URLSearchParams(location.search).get("modo");try{window===top&&(t==="app"||t==="web")&&sessionStorage.setItem(a,t)}catch{}function s(){let e=t;try{e=e||sessionStorage.getItem(a)}catch{}return e==="app"?!0:e==="web"?!1:matchMedia("(display-mode: standalone)").matches||navigator.standalone===!0}export{s as a};

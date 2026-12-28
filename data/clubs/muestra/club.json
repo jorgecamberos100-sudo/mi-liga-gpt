@@ -1,0 +1,36 @@
+{
+ "id": "muestra",
+ "name": "Atlético Laureles",
+ "shortName": "Laureles",
+ "crest": "escudo.svg",
+ "watermark": "escudo.svg",
+ "contact": "el administrador",
+ "teams": [
+  {
+   "id": "principal",
+   "name": "Primer equipo"
+  }
+ ],
+ "theme": {
+  "colors": {
+   "bg": "#050506",
+   "panel": "#0e0e11",
+   "raise": "#18181d",
+   "line": "#2c2c34",
+   "text": "#ffffff",
+   "muted": "#b6b6c0",
+   "primary": "#ff7800",
+   "primarySoft": "#ff9a45",
+   "onPrimary": "#0a0a0a"
+  },
+  "card": "escudo",
+  "pattern": "franjas"
+ },
+ "rating": {
+  "weights": {
+   "atributos": 0.5,
+   "forma": 0.4,
+   "compromiso": 0.1
+  }
+ }
+}
