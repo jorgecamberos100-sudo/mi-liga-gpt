@@ -1,6 +1,6 @@
 // Guarda la página en el celular desde la primera visita, para que abra sin internet.
 // Con señal siempre pide la versión más nueva; la copia guardada solo se usa si no hay red o si tarda demasiado.
-const CACHE = "reforma-v76", LETRA = "letra-v1", HERR = "herramientas-v1";
+const CACHE = "reforma-v77", LETRA = "letra-v1", HERR = "herramientas-v1";
 // Lo que hace falta para abrir la página y la app. tests/unit/test_sinred.mjs comprueba que la lista esté completa.
 const BASE = [
   "./", "manifest.webmanifest", "manifest-dia.webmanifest", "styles/app.css", "styles/reforma.css",
@@ -57,18 +57,31 @@ const BASE = [
 const DESPUES = ["video/cuadros-a.bin", "video/cuadros-b.bin", "img/marca/escudo.png" /* de día */, "img/entrada/dia/dron.webp", "img/entrada/dia/dron-940.avif", "img/entrada/dia/dron-1080.avif", "img/entrada/dia/dron-1350.avif", "img/entrada/dia/aerea.webp", "img/entrada/dia/pasto.webp", "img/entrada/dia/circulo.webp", "img/entrada/dia/arboles.webp", "video/dia/cuadros-a.bin", "video/dia/cuadros-b.bin"];
 DESPUES.push("img/entrada/centro.webp", "img/entrada/dia/centro.webp"); // el escudo del centro, de cerca
 const FUENTE = /^https:\/\/fonts\.(googleapis|gstatic)\.com\//;
-// Las herramientas libres que trabajan en el celular (quitar el fondo de la foto, leer el código): se guardan la primera vez que se usan.
-const HERRAMIENTA = /^https:\/\/(cdn\.jsdelivr\.net\/npm\/(@mediapipe\/tasks-vision@|jsqr@)|storage\.googleapis\.com\/mediapipe-models\/)/;
+// Todo lo demás que usa la página en alguna pantalla: con esto y lo de arriba, el aparato la tiene completa (app/sinred.js lo pide cuando ya se ve la página).
+const COMPLETO = [
+  "1ra-fuerza.html", "2da-fuerza.html", "intermedia.html", "informacion.html", "inscripciones.html", "icons/icon-512.png",
+  "data/clubs/ejemplo/club.json", "data/clubs/ejemplo/escudo.svg", "data/clubs/ejemplo/players.json", "data/clubs/ejemplo/teams/primera.json",
+  "data/clubs/muestra/fotos/andres.webp", "data/clubs/muestra/fotos/andres-hd.webp", "data/clubs/muestra/fotos/gabo.webp", "data/clubs/muestra/fotos/gabo-hd.webp", "data/clubs/muestra/fotos/luis.webp", "data/clubs/muestra/fotos/luis-hd.webp",
+  "img/entrada/aerea-ancha.webp", "img/entrada/pasto-ancho.webp", "img/entrada/luces.webp", "img/entrada/luces-ancho.webp", "img/entrada/dia/aerea-ancha.webp", "img/entrada/dia/pasto-ancho.webp",
+  "video/dron-balon.mp4", "video/balon-dron.mp4", "video/dron-balon-ancho.mp4", "video/balon-dron-ancho.mp4", "video/dia/dron-balon.mp4", "video/dia/balon-dron.mp4", "video/dia/dron-balon-ancho.mp4", "video/dia/balon-dron-ancho.mp4",
+];
+// Las herramientas libres que trabajan en el aparato (leer la hoja y la INE, quitar el fondo de la foto, leer el código, armar el video, la voz y el oído
+// de la llamada): se guardan la primera vez que se bajan. Todas van con su versión fija, así que lo guardado siempre sirve.
+const HERRAMIENTA = /^https:\/\/(cdn\.jsdelivr\.net\/npm\/|esm\.sh\/|cdnjs\.cloudflare\.com\/ajax\/libs\/onnxruntime-web\/|storage\.googleapis\.com\/mediapipe-models\/)/;
 const HOJA = "https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,400..900;1,62..125,400..900&display=swap";
 
+// Prueba sin internet (tests/revision/sin-internet.html): con el corte puesto nada sale a la red, como si el aparato no tuviera señal.
+let cortada = false; const corte = Promise.resolve(caches.has ? caches.has("corte") : false).then((v) => (cortada = !!v)).catch(() => false);
+const salir = async (q, o) => { await corte; if (cortada) throw new TypeError("sin internet (prueba)"); return fetch(q, o); };
+
 const dir = (u) => new URL(u, self.registration.scope).href;
-const traer = async (c, u) => { const r = await fetch(u, { cache: "no-cache" }); if (!r.ok) throw new Error(u + " " + r.status); await c.put(u, r); };
+const traer = async (c, u) => { const r = await salir(u, { cache: "no-cache" }); if (!r.ok) throw new Error(u + " " + r.status); await c.put(u, r); };
 async function letra() {
-  const c = await caches.open(LETRA), r = await fetch(HOJA); if (!r.ok) return;
+  const c = await caches.open(LETRA), r = await salir(HOJA); if (!r.ok) return;
   const t = await r.clone().text(); await c.put(HOJA, r);
   // Solo el alfabeto latino (los bloques traen su alcance); los demás no se usan.
   const urls = t.split("@font-face").filter((b) => /unicode-range:\s*U\+0000-00FF/i.test(b)).map((b) => (/url\((https:[^)]+)\)/.exec(b) || [])[1]).filter(Boolean);
-  await Promise.all([...new Set(urls)].map(async (u) => { if (!(await c.match(u))) { const x = await fetch(u); if (x.ok) await c.put(u, x); } }));
+  await Promise.all([...new Set(urls)].map(async (u) => { if (!(await c.match(u))) { const x = await salir(u); if (x.ok) await c.put(u, x); } }));
 }
 
 async function guardarTodo() {
@@ -88,8 +101,8 @@ async function responder(req) {
   u.search = ""; u.hash = "";
   const k = pagina && (u.href === raiz || u.href === dir("index.html")) ? raiz : u.href;
   const copia = (await guardado(k)) || (pagina && /^[^/]+\.html$/.test(u.href.slice(raiz.length)) && u.href.startsWith(raiz) ? await guardado(raiz) : undefined); // sin red, las páginas de cada torneo (solo las de la raíz) abren con la principal
-  if (copia && Date.now() < sinRed) return copia;
-  const red = fetch(req, pagina ? {} : { cache: "no-cache" }).then(async (r) => { if (r.ok && !r.redirected) await (await caches.open(CACHE)).put(k, r.clone()); return r; });
+  if (copia && (Date.now() < sinRed || /\.mp4$/.test(u.pathname))) return copia; // los videos guardados no se vuelven a pedir: son de esta misma versión
+  const red = salir(req, pagina ? {} : { cache: "no-cache" }).then(async (r) => { if (r.ok && !r.redirected) await (await caches.open(CACHE)).put(k, r.clone()); return r; });
   if (!copia) return red;
   red.catch(() => {});
   try {
@@ -101,16 +114,30 @@ async function responder(req) {
 }
 async function tipo(req, n = LETRA) {
   const c = await caches.open(n), v = await c.match(req.url); if (v) return v;
-  const r = await fetch(req.url); if (r.ok) await c.put(req.url, r.clone()); return r;
+  const r = await salir(req.url); if (r.ok) await c.put(req.url, r.clone()); return r;
 }
 
 self.addEventListener("fetch", (e) => {
   const req = e.request; if (req.method !== "GET") return;
-  if (FUENTE.test(req.url)) return e.respondWith(tipo(req).catch(() => fetch(req)));
-  if (HERRAMIENTA.test(req.url)) return e.respondWith(tipo(req, HERR).catch(() => fetch(req)));
-  const u = new URL(req.url);
-  if (u.origin !== location.origin || /\.mp4$/.test(u.pathname)) return; // los videos los maneja el navegador por partes
+  if (FUENTE.test(req.url)) return e.respondWith(tipo(req).catch(() => salir(req)));
+  if (HERRAMIENTA.test(req.url)) return e.respondWith(tipo(req, HERR).catch(() => salir(req)));
+  const u = new URL(req.url), partes = !!(req.headers && req.headers.has("range"));
+  if (cortada && (u.origin !== location.origin || partes || u.searchParams.has("viva"))) return e.respondWith(Response.error());
+  if (u.origin !== location.origin || u.searchParams.has("viva") || (partes && /\.mp4$/.test(u.pathname))) return; // «viva»: app/red.js pregunta si de verdad hay internet; un video pedido por partes lo maneja el navegador
   // Si el celular borró lo guardado (poco espacio), al abrir la página se vuelve a guardar.
   if (req.mode === "navigate") e.waitUntil(guardado(dir("styles/reforma.css")).then((r) => r || guardarTodo()).catch(() => {}));
   e.respondWith(responder(req));
+});
+
+// La página pregunta qué falta por guardar (app/sinred.js) y la prueba pone o quita el corte.
+self.addEventListener("message", (e) => {
+  const d = e.data || {}, di = (x) => e.ports && e.ports[0] && e.ports[0].postMessage(x);
+  if (d.que === "faltan") e.waitUntil((async () => {
+    const c = await caches.open(CACHE), faltan = [];
+    for (const u of [...BASE, ...DESPUES, ...COMPLETO]) if (!(await c.match(dir(u), { ignoreSearch: true }))) faltan.push(dir(u));
+    const l = await caches.open(LETRA), hoja = await l.match(HOJA), letras = (await l.keys()).length;
+    di({ version: CACHE, faltan, letra: !!hoja && letras > 1 });
+  })());
+  if (d.que === "letra") e.waitUntil(letra().then(() => di({ ok: true }), () => di({ ok: false })));
+  if (d.que === "corte") e.waitUntil((async () => { cortada = !!d.si; if (d.si) await caches.open("corte"); else await caches.delete("corte"); di({ ok: true, cortada }); })());
 });
