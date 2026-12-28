@@ -2,6 +2,8 @@
 
 Estado de cada punto. «Hecho» = ya funciona en la página. «Listo para encender» = el código está y probado, falta que exista la base real (Supabase).
 
+**28-dic-2026: la base real ya existe** (`supabase/LEEME.md`). Lo que abajo dice «listo para encender» ya está encendido en ella y se probó atacándola desde fuera: `tests/nube/`, sección 8, 9 y 12. Las revisiones de `verificar.sql` salen 10 de 10. Sigue apagado lo que pide un plan de pago de Supabase (revisar contraseñas filtradas).
+
 | # | Punto | Estado | Dónde |
 |---|---|---|---|
 | 1 | Claves secretas fuera del código | **Hecho.** Revisado todo el repositorio y su historial (619 cambios): no hay ninguna clave secreta, ni de Supabase ni de otro servicio. La única clave que va en la página es la pública de Supabase, que está hecha para eso. `tests/check_secrets.sh` lo revisa en cada prueba. | `tests/check_secrets.sh` |
