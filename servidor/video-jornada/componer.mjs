@@ -102,7 +102,7 @@ h2 span{display:inline-block;background:var(--nar);color:${SOBRE_AC};padding:10p
 .kick{font:italic 800 40px/1.1 "Archivo";font-stretch:110%;color:var(--nar2);text-transform:uppercase;letter-spacing:2px}
 .chip{font:italic 800 44px/1 "Archivo";background:var(--azul);padding:16px 32px;border-radius:14px;text-transform:uppercase}
 .lista{width:100%;display:flex;flex-direction:column;gap:20px}
-.fila{display:flex;align-items:center;gap:12px;width:100%;background:linear-gradient(90deg,rgba(255,255,255,.1),rgba(255,255,255,.04));border-radius:22px;padding:20px 18px;border-left:10px solid var(--nar)}
+.fila{display:flex;align-items:center;gap:12px;width:100%;padding:20px 18px;border-bottom:2px solid rgba(255,255,255,.12)}.fila:last-child{border-bottom:0}
 .lado{flex:1;display:flex;align-items:center;gap:12px;min-width:0;text-align:left}.lado.der{justify-content:flex-end;text-align:right}
 .lado b,.fila>b{font:italic 800 31px/1.1 "Archivo";font-stretch:96%;overflow-wrap:normal;word-break:normal;hyphens:none}
 .marc{display:flex;align-items:center;gap:10px;background:var(--azul);border-radius:16px;padding:12px 20px;font:italic 900 58px/1 "Archivo";min-width:156px;flex:none;justify-content:center}
@@ -113,11 +113,11 @@ h2 span{display:inline-block;background:var(--nar);color:${SOBRE_AC};padding:10p
 .es.enorme{width:300px;height:300px}.es.enorme i{font-size:120px}
 .fila>b{flex:1;text-align:left}.lugar{font:italic 900 58px/1 "Archivo";color:var(--nar);width:62px}
 .pts{font:italic 900 60px/1 "Archivo";background:var(--azul);border-radius:14px;padding:10px 18px;display:flex;align-items:baseline;gap:6px}.pts small{font-size:24px;opacity:.8}
-.lider{background:linear-gradient(90deg,rgba(255,120,0,.32),rgba(255,120,0,.08))}
+.lider{background:linear-gradient(90deg,rgba(255,120,0,.32),rgba(255,120,0,.08));border-radius:18px;border-bottom-color:transparent}
 .gol{display:flex;align-items:center;justify-content:center;gap:34px}.foto{width:300px;height:300px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 8px var(--nar)}
 .cifra{display:flex;flex-direction:column;align-items:center}.cifra .n{font:italic 900 250px/.9 "Archivo";font-stretch:118%;color:var(--nar)}.cifra small{font:italic 800 46px/1 "Archivo";text-transform:uppercase;letter-spacing:8px}
 .nombre{font:italic 900 86px/1 "Archivo";font-stretch:115%;text-transform:uppercase}
-.fb{display:flex;align-items:center;gap:26px;background:#1877f2;border-radius:26px;padding:26px 38px;text-align:left;box-shadow:0 18px 50px rgba(24,119,242,.45)}
+.fb{display:flex;align-items:center;gap:26px;background:#1877f2;border-radius:26px;padding:26px 38px;text-align:left;box-shadow:0 18px 50px rgba(0,0,0,.5)}
 .fb .f{display:grid;place-items:center;width:96px;height:96px;border-radius:50%;background:#fff;color:#1877f2;font:900 76px/1 "Archivo";font-style:normal}
 .fb small{display:block;font:italic 700 34px/1.1 "Archivo";opacity:.9}.fb b{display:block;font:italic 900 52px/1.05 "Archivo";font-stretch:110%}
 #franjas{position:absolute;top:-20%;left:0;width:100%;height:140%;display:flex;gap:0;z-index:50;pointer-events:none;opacity:0}
