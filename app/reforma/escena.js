@@ -38,7 +38,7 @@ const LLENA = () => (esDia() ? { largo: 440, alto: 270, pasto: 268 } : { largo: 
 const PASA = () => (esDia() ? [[.34, .47], [.5, .34], [.64, .5], [.82, .66]] : [[.34, .53], [.48, .32], [.64, .38], [.82, .62]]);
 // Y donde aparece la portería, en pantalla ancha el video se quedaba corto de puntos y se veía borroso: a media bajada, con la cámara corriendo sobre el pasto,
 // sigue la foto grande. La cámara llega viendo el pasto y se levanta hasta el balón y la portería. De regreso, al revés. CAMBIO: en qué momento pasa de una a otra.
-const CAMBIO = [.42, .53];
+const CAMBIO = [.38, .48];
 function levanta() {
   const W = caja.clientWidth, H = caja.clientHeight, L = lugares().foto, f = L.w / PASTO.w, i = $(".esc-foto img"), tope = i.dataset.h ? (+i.dataset.y + +i.dataset.h - 4) * f : L.h, ox = L.w * .5, oy = L.h * .45;
   const cerca = (u) => 1 + .34 * (1 - u) ** 1.8, alto = (z) => H * .5 - (H * .5 - L.y) * z, baja = Math.max(0, Math.min(1.3 * H, alto(1.34) - H + tope * 1.34)); // baja: cuánto pasto hay por debajo de lo que se ve al final
