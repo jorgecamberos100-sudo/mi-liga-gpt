@@ -40,6 +40,7 @@ red = true; await (await pide("?modo=app", "navigate")); almacen.delete(self.__c
 check("si el celular borró lo guardado, se vuelve a guardar al abrir", await pide("app/main.js").then((r) => r.ok, () => false));
 red = true; codigo = 503; check("si el servidor está caído usa la copia", (await pide("?modo=web", "navigate")).ok);
 codigo = 200;
+{ const u = "https://abc.supabase.co/storage/v1/object/public/photos/x/crest-1.png"; await pide(u); red = false; check("sin red sale el escudo de un equipo con cuenta", await pide(u).then((r) => r.ok, () => false)); check("las fotos privadas no se guardan aquí", (await pide("https://abc.supabase.co/storage/v1/object/sign/player-photos/x.jpg?token=1")) === undefined); red = true; }
 // ---- todo lo que hay en la página queda guardado: videos, fotos grandes y las páginas de cada torneo
 { const todo = new Set(base.concat(self.__despues)), hay = []; const ve = (d) => fs.readdirSync(path.join(R, d), { withFileTypes: true }).forEach((f) => { const q = d ? d + "/" + f.name : f.name; f.isDirectory() ? ve(q) : hay.push(q); });
   const P = /PROPIO = true/.test(src); ["img", "data", "icons", L.slice(0, -1), "styles", ...(P ? [] : ["video"])].forEach(ve); // con recorrido propio no se usan los de relleno fs.readdirSync(R).filter((f) => /\.html$/.test(f) && f !== "index.html").forEach((f) => hay.push(f));

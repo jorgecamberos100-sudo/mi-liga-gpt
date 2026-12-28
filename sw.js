@@ -137,9 +137,17 @@ async function tipo(req, n = LETRA) {
   const r = (await deAqui(req.url)) || await salir(req.url); if (r.ok) await c.put(req.url, r.clone()); return r;
 }
 
+// Escudos y fotos públicas de los equipos con cuenta (la base): cada versión trae su propia dirección, así que lo guardado siempre sirve. Las privadas no pasan por aquí.
+const FOTO = /^https:\/\/[a-z0-9]+\.supabase\.co\/storage\/v1\/object\/public\/photos\//, FOTOS = "fotos-v1";
+async function fotoPublica(url) {
+  const c = await caches.open(FOTOS), v = await c.match(url); if (v) return v;
+  const r = await salir(url, { mode: "cors", credentials: "omit" }); if (r.ok) { await c.put(url, r.clone()); const k = await c.keys(); for (const x of k.slice(0, Math.max(0, k.length - 400))) await c.delete(x); } return r;
+}
+
 self.addEventListener("fetch", (e) => {
   const req = e.request; if (req.method !== "GET") return;
   if (FUENTE.test(req.url)) return e.respondWith(tipo(req).catch(() => salir(req)));
+  if (FOTO.test(req.url)) return e.respondWith(fotoPublica(req.url).catch(() => salir(req)));
   if (HERRAMIENTA.test(req.url)) return e.respondWith(tipo(req, HERR).catch(() => salir(req)));
   if (COPIA[req.url]) return e.respondWith(deAqui(req.url).then((r) => r || salir(req))); // la voz y el oído: la app los guarda por su lado, aquí solo se entregan
   const u = new URL(req.url), partes = !!(req.headers && req.headers.has("range"));
