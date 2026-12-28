@@ -4,10 +4,13 @@
 // Si una respuesta todavía no está grabada, la voz dice una frase grabada que lo explica: nunca dice algo distinto a lo escrito.
 
 const LETRA = { A: "a", B: "be", C: "ce", D: "de", E: "e", F: "efe", G: "ge", H: "hache", I: "i", J: "jota", K: "ka", L: "ele", M: "eme", N: "ene", O: "o", P: "pe", Q: "cu", R: "erre", S: "ese", T: "te", U: "u", V: "ve", W: "doble ve", X: "equis", Y: "ye", Z: "zeta" };
+// Cómo se dicen los nombres que la voz lee mal (solo para la voz; en pantalla se ven como la liga los escribe).
+const FONETICA = { Barcel: "Barsél", Sinpot: "Sinpót" };
 const ORD = { "1ra": "Primera", "2da": "Segunda", "3ra": "Tercera", "4ta": "Cuarta" };
 // Lo que se manda a la voz, para que se entienda: sin «F.C.», siglas deletreadas, ordinales dichos y pausas donde hay punto y coma.
 export function paraClon(t) {
   return String(t || "")
+    .replace(new RegExp("\\b(" + Object.keys(FONETICA).join("|") + ")\\b", "g"), (m) => FONETICA[m])
     .replace(/\s+F\.?\s?C\.?(?=[\s,.;:)]|$)/g, "") // «Barcel F.C.» se dice «Barcel»
     .replace(/\b(\d)(ra|da|ta)\b/gi, (m) => ORD[m.toLowerCase()] || m)
     .replace(/\b(?:[A-Z]\.\s?){2,}/g, (m) => m.replace(/[.\s]/g, "").split("").map((c) => LETRA[c] || c).join(", ") + " ")
@@ -17,7 +20,7 @@ export function paraClon(t) {
 }
 // Huella corta del texto (FNV-1a): el nombre del archivo de audio.
 export function clave(t) { let h = 0x811c9dc5; for (const c of paraClon(t)) { h ^= c.codePointAt(0); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(36); }
-export const SIN_GRABAR = "Esta respuesta todavía no la tengo grabada en voz. La tienes escrita en la pantalla.";
+export const SIN_GRABAR = "Perdón, esa todavía no la tengo en voz. Te la dejé escrita.";
 
 // ---------- en la página ----------
 const BASE = typeof location !== "undefined" ? new URL("../../data/voz/", import.meta.url).href : "", CAJA = "voz-asistente-v1";
