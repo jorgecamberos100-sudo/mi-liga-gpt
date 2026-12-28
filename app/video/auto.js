@@ -86,7 +86,8 @@ function estilo() {
 .va-c img{width:58px;height:103px;object-fit:cover;border-radius:10px;flex:none}.va-t{flex:1;min-width:0}.va-t b{display:block;font:italic 800 16px/1.2 Archivo,sans-serif}.va-t small{display:block;opacity:.8;font-size:13px;margin-top:2px}
 .va-bar{height:6px;border-radius:3px;background:rgba(255,255,255,.15);margin-top:8px;overflow:hidden}.va-bar i{display:block;height:100%;width:0;background:var(--naranja,var(--primary));transition:width .4s}
 .va-a{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}.va-a .btn{min-height:40px}.va-x{background:none;border:0;color:#fff;opacity:.7;font-size:22px;line-height:1;padding:6px;align-self:flex-start;cursor:pointer}
-body.modo-web #va{bottom:16px;left:16px;right:auto;width:420px;margin:0}`;
+body.modo-web #va{bottom:16px;left:16px;right:auto;width:420px;margin:0}
+@media (max-width:640px){body.modo-web #va{left:12px;right:12px;width:auto;bottom:calc(88px + env(safe-area-inset-bottom))}}`;
   document.head.append(s);
 }
 const enPortada = () => !location.hash || location.hash.startsWith("#/w/inicio"); // la portada queda limpia: ahí el video se sigue armando, pero sin aviso encima
