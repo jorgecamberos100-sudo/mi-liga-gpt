@@ -70,7 +70,7 @@ begin
   if q is not null and not exists (select 1 from league_matches where id = q and e in (home_id, away_id)) then raise exception 'Partido no encontrado'; end if;
   insert into video_pases (id, league_id, team_id, match_id, paquete, incluye, precio, pagado, desde, hasta, nota, created_by)
     values (coalesce(nullif(p->>'id', '')::uuid, gen_random_uuid()), l, e, q, trim(p->>'paquete'), array(select jsonb_array_elements_text(p->'incluye')), (p->>'precio')::numeric, coalesce((p->>'pagado')::boolean, false), coalesce((p->>'desde')::date, league_today(l)), (p->>'hasta')::date, nullif(trim(p->>'nota'), ''), auth.uid())
-    on conflict (id) do update set paquete = excluded.paquete, incluye = excluded.incluye, precio = excluded.precio, pagado = excluded.pagado, desde = excluded.desde, hasta = excluded.hasta, nota = excluded.nota where video_pases.league_id = l returning * into r;
+    on conflict (id) do update set team_id = excluded.team_id, match_id = excluded.match_id, paquete = excluded.paquete, incluye = excluded.incluye, precio = excluded.precio, pagado = excluded.pagado, desde = excluded.desde, hasta = excluded.hasta, nota = excluded.nota where video_pases.league_id = l returning * into r;
   if r.id is null then raise exception 'Sin permiso'; end if; perform log_action(l, 'video.pass', jsonb_build_object('team', e, 'package', r.paquete, 'paid', r.pagado)); return jsonb_build_object('id', r.id);
 end $$;
 create or replace function public.video_quita_pase(l text, pid uuid) returns void language plpgsql security definer set search_path = public as $$
