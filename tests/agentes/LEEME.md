@@ -9,3 +9,10 @@
 - **No puede salir de la página:** `encierra.py` bloquea todo sitio que no sea la página de prueba, su base y sus piezas. Se agregó porque, en la vuelta del 28-dic, el agente encargado tocó el enlace de Facebook de la liga y escribió su correo inventado en la entrada de Facebook; se paró antes de enviarlo.
 - Se corre con `[agentes:NN todos]` en el mensaje del cambio (o `encargado`, `equipo`, `jugador`); usa las ligas NN, NN+1 y NN+2, sin estrenar. Capturas y reporte quedan en las ramas `prueba/agente-*`.
 - Son celulares simulados (tamaño, toque y navegador de Android y iPhone), no aparatos reales. Un agente puede equivocarse: cada hallazgo se revisa en su captura antes de cambiar algo.
+
+## Qué encontraron (28-dic-2026) y qué se corrigió
+- Al salir de la portada: «No se pudo abrir» (se había perdido una pieza al juntar ramas). Corregido.
+- Ese aviso quedaba pegado a la orilla, encima de la foto. Corregido.
+- Sin cuenta, tocar «Ya tengo cuenta» solo decía «Correo o contraseña incorrectos». Ahora dice qué tocar si es la primera vez.
+- Dos jugadores con el mismo número: no avisaba. Ahora avisa quién ya lo trae.
+- «1 jugadores activos» y el renglón de «Lista sin internet» apretado en celular. Corregidos.
