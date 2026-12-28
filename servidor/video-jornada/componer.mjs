@@ -44,32 +44,32 @@ G.escenas.forEach((e, i) => {
   partes.push(`<section id="${id}" class="clip escena ${e.id}" data-start="${s}" data-duration="${d}"><div class="panel">${cuerpo}</div></section>`);
 
   // movimiento de cada escena
-  anim.push(`tl.fromTo("#${id} .panel", { opacity: 0, y: 60 }, { opacity: 1, y: 0, duration: .55, ease: "power3.out", immediateRender: false }, ${s + .05});`);
-  anim.push(`tl.to("#${id} .panel", { opacity: 0, y: -40, duration: .3, ease: "power2.in" }, ${(s + d - .32).toFixed(2)});`);
+  // El panel entra y sale tapado por las franjas, sin quedarse a medio transparentar sobre la cancha.
+  anim.push(`tl.fromTo("#${id} .panel", { y: 40, scale: .96 }, { y: 0, scale: 1, duration: .55, ease: "power3.out", immediateRender: true }, ${s + .05});`);
   if (e.id === "portada") {
-    anim.push(`tl.fromTo("#${id} .escudo", { scale: .3, rotate: -12, opacity: 0 }, { scale: 1, rotate: 0, opacity: 1, duration: .9, ease: "back.out(1.6)", immediateRender: false }, ${s + .1});`);
-    anim.push(`tl.fromTo("#${id} h1, #${id} .kick, #${id} .chip", { y: 50, opacity: 0 }, { y: 0, opacity: 1, duration: .5, stagger: .12, ease: "power3.out", immediateRender: false }, ${s + .5});`);
+    anim.push(`tl.fromTo("#${id} .escudo", { scale: .3, rotate: -12, opacity: 0 }, { scale: 1, rotate: 0, opacity: 1, duration: .9, ease: "back.out(1.6)", immediateRender: true }, ${s + .1});`);
+    anim.push(`tl.fromTo("#${id} h1, #${id} .kick, #${id} .chip", { y: 50, opacity: 0 }, { y: 0, opacity: 1, duration: .5, stagger: .12, ease: "power3.out", immediateRender: true }, ${s + .5});`);
     audios.push(`<audio id="silbato" src="assets/silbato.wav" data-start="0.1" data-duration="1.4" data-volume="0.55"></audio>`);
   }
   if (e.id === "resultados") e.partidos.forEach((p, j) => {
     const a = s + .6 + j * 1.05;
-    anim.push(`tl.fromTo("#${id} .p${j}", { x: ${j % 2 ? 700 : -700}, opacity: 0 }, { x: 0, opacity: 1, duration: .5, ease: "power4.out", immediateRender: false }, ${a.toFixed(2)});`);
-    anim.push(`tl.fromTo("#${id} .p${j} .n", { textContent: 0 }, { textContent: (k, el) => +el.dataset.v, duration: .55, snap: { textContent: 1 }, ease: "power1.out", immediateRender: false }, ${(a + .25).toFixed(2)});`);
-    anim.push(`tl.fromTo("#${id} .p${j} .marc", { scale: 1.35 }, { scale: 1, duration: .35, ease: "back.out(2)", immediateRender: false }, ${(a + .8).toFixed(2)});`);
+    anim.push(`tl.fromTo("#${id} .p${j}", { x: ${j % 2 ? 700 : -700}, opacity: 0 }, { x: 0, opacity: 1, duration: .5, ease: "power4.out", immediateRender: true }, ${a.toFixed(2)});`);
+    anim.push(`tl.fromTo("#${id} .p${j} .n", { textContent: 0 }, { textContent: (k, el) => +el.dataset.v, duration: .55, snap: { textContent: 1 }, ease: "power1.out", immediateRender: true }, ${(a + .25).toFixed(2)});`);
+    anim.push(`tl.fromTo("#${id} .p${j} .marc", { scale: 1.35 }, { scale: 1, duration: .35, ease: "back.out(2)", immediateRender: true }, ${(a + .8).toFixed(2)});`);
     audios.push(`<audio id="g-${id}-${j}" src="assets/golpe.wav" data-start="${(a + .8).toFixed(2)}" data-duration="1" data-volume="0.35"></audio>`);
   });
-  if (e.id === "tabla") e.filas.forEach((f, j) => anim.push(`tl.fromTo("#${id} .t${j}", { x: -500, opacity: 0 }, { x: 0, opacity: 1, duration: .45, ease: "power3.out", immediateRender: false }, ${(s + .5 + j * .22).toFixed(2)});`));
-  if (e.id === "tabla") anim.push(`tl.fromTo("#${id} .lider", { boxShadow: "0 0 0 0 rgba(255,120,0,0)" }, { boxShadow: "0 0 0 6px ${NAR}", duration: .4, yoyo: true, repeat: 1, immediateRender: false }, ${(s + 2).toFixed(2)});`);
+  if (e.id === "tabla") e.filas.forEach((f, j) => anim.push(`tl.fromTo("#${id} .t${j}", { x: -500, opacity: 0 }, { x: 0, opacity: 1, duration: .45, ease: "power3.out", immediateRender: true }, ${(s + .5 + j * .22).toFixed(2)});`));
+  if (e.id === "tabla") anim.push(`tl.fromTo("#${id} .lider", { boxShadow: "0 0 0 0 rgba(255,120,0,0)" }, { boxShadow: "0 0 0 6px ${NAR}", duration: .4, yoyo: true, repeat: 1, immediateRender: true }, ${(s + 2).toFixed(2)});`);
   if (e.id === "goleo") {
-    anim.push(`tl.fromTo("#${id} .gol .es, #${id} .gol .foto", { scale: .5, opacity: 0 }, { scale: 1, opacity: 1, duration: .7, ease: "back.out(1.7)", immediateRender: false }, ${s + .3});`);
-    anim.push(`tl.fromTo("#${id} .cifra .n", { textContent: 0 }, { textContent: ${e.goles}, duration: 1.3, snap: { textContent: 1 }, ease: "power2.out", immediateRender: false }, ${s + .5});`);
-    anim.push(`tl.fromTo("#${id} .nombre, #${id} .chip", { y: 40, opacity: 0 }, { y: 0, opacity: 1, duration: .5, stagger: .12, ease: "power3.out", immediateRender: false }, ${s + 1.2});`);
+    anim.push(`tl.fromTo("#${id} .gol .es, #${id} .gol .foto", { scale: .5, opacity: 0 }, { scale: 1, opacity: 1, duration: .7, ease: "back.out(1.7)", immediateRender: true }, ${s + .3});`);
+    anim.push(`tl.fromTo("#${id} .cifra .n", { textContent: 0 }, { textContent: ${e.goles}, duration: 1.3, snap: { textContent: 1 }, ease: "power2.out", immediateRender: true }, ${s + .5});`);
+    anim.push(`tl.fromTo("#${id} .nombre, #${id} .chip", { y: 40, opacity: 0 }, { y: 0, opacity: 1, duration: .5, stagger: .12, ease: "power3.out", immediateRender: true }, ${s + 1.2});`);
     audios.push(`<audio id="exito" src="assets/exito.wav" data-start="${(s + 1.8).toFixed(2)}" data-duration="1.5" data-volume="0.45"></audio>`);
   }
   if (e.id === "cierre") {
-    anim.push(`tl.fromTo("#${id} .escudo", { scale: .6, opacity: 0 }, { scale: 1, opacity: 1, duration: .7, ease: "back.out(1.6)", immediateRender: false }, ${s + .15});`);
-    anim.push(`tl.fromTo("#${id} .fb", { y: 60, opacity: 0 }, { y: 0, opacity: 1, duration: .55, ease: "power3.out", immediateRender: false }, ${s + .7});`);
-    anim.push(`tl.fromTo("#${id} .fb", { scale: 1 }, { scale: 1.06, duration: .45, yoyo: true, repeat: 3, ease: "sine.inOut", immediateRender: false }, ${s + 1.5});`);
+    anim.push(`tl.fromTo("#${id} .escudo", { scale: .6, opacity: 0 }, { scale: 1, opacity: 1, duration: .7, ease: "back.out(1.6)", immediateRender: true }, ${s + .15});`);
+    anim.push(`tl.fromTo("#${id} .fb", { y: 60, opacity: 0 }, { y: 0, opacity: 1, duration: .55, ease: "power3.out", immediateRender: true }, ${s + .7});`);
+    anim.push(`tl.fromTo("#${id} .fb", { scale: 1 }, { scale: 1.06, duration: .45, yoyo: true, repeat: 3, ease: "sine.inOut", immediateRender: true }, ${s + 1.5});`);
     audios.push(`<audio id="estadio" src="assets/estadio.wav" data-start="${s}" data-duration="${Math.min(d, 2.8)}" data-volume="0.3" data-fade-out="0.8"></audio>`);
   }
   t += d;
@@ -78,7 +78,7 @@ const total = +t.toFixed(2);
 // Cambio de escena: las tres franjas en diagonal del escudo cruzan la pantalla (azul, naranja, blanca), con un whoosh.
 cortes.forEach((c, k) => {
   anim.push(`tl.set("#franjas", { opacity: 1, xPercent: -160 }, ${(c - .36).toFixed(2)});`);
-  anim.push(`tl.fromTo("#franjas", { xPercent: -160 }, { xPercent: 160, duration: .7, ease: "power2.inOut", immediateRender: false }, ${(c - .35).toFixed(2)});`);
+  anim.push(`tl.fromTo("#franjas", { xPercent: -160 }, { xPercent: 160, duration: .7, ease: "power2.inOut", immediateRender: true }, ${(c - .35).toFixed(2)});`);
   anim.push(`tl.set("#franjas", { opacity: 0 }, ${(c + .36).toFixed(2)});`);
   audios.push(`<audio id="w${k}" src="assets/whoosh.wav" data-start="${(c - .35).toFixed(2)}" data-duration="0.9" data-volume="0.45"></audio>`);
 });
@@ -92,8 +92,8 @@ const html = `<!doctype html><html lang="es"><head><meta charset="UTF-8"><meta n
 .fondo{position:absolute;inset:-4%;width:108%;height:108%;object-fit:cover;filter:brightness(.82) contrast(1.06) saturate(1.08)}
 .vin{position:absolute;inset:0;background:radial-gradient(ellipse 90% 70% at 50% 45%,rgba(5,8,26,0) 40%,rgba(5,8,26,.7) 100%),linear-gradient(180deg,rgba(5,8,26,.55),rgba(5,8,26,0) 18%,rgba(5,8,26,0) 80%,rgba(5,8,26,.7))}
 .escena{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:220px 96px 300px}
-.panel{width:100%;display:flex;flex-direction:column;align-items:center;gap:26px;text-align:center;padding:56px 44px;border-radius:36px;background:rgba(5,8,26,.9);backdrop-filter:blur(14px);box-shadow:0 30px 90px rgba(0,0,0,.55),inset 0 0 0 2px rgba(255,255,255,.08)}
-.portada .panel,.cierre .panel{background:radial-gradient(ellipse at 50% 40%,rgba(5,8,26,.8),rgba(5,8,26,.93))}
+.panel{width:100%;display:flex;flex-direction:column;align-items:center;gap:26px;text-align:center;padding:56px 44px;border-radius:36px;background:rgba(7,10,30,.96);box-shadow:0 30px 90px rgba(0,0,0,.55),inset 0 0 0 2px rgba(255,255,255,.08)}
+.portada .panel,.cierre .panel{background:radial-gradient(ellipse at 50% 40%,rgba(7,10,30,.95),rgba(7,10,30,.97))}
 .resultados .panel,.tabla .panel{padding:48px 26px}
 .escudo{width:300px;height:300px;object-fit:contain;filter:drop-shadow(0 16px 40px rgba(0,0,0,.6))}.escudo.grande{width:380px;height:380px}
 h1{font:italic 900 118px/.95 "Archivo";font-stretch:118%;text-transform:uppercase;letter-spacing:-1px}
