@@ -9,19 +9,20 @@ export default {
     if (st.fin || st.error) return;
     try {
       if (!st.mapaListo) {
-        const t = await fetch(`https://api.github.com/repos/${REPO}/git/trees/${env.SHA}?recursive=1`, { headers: { "user-agent": "mi-liga-subida", accept: "application/vnd.github+json" } });
-        const j = await t.json();
-        if (!t.ok || j.truncated) throw new Error("arbol " + t.status);
+        // PARTES: [[commit, carpeta], …]. Lo normal es [[SHA, ""]]; con otra parte se sube una versión aparte dentro de una carpeta, para probarla antes de cambiar la buena.
         const mapa = {}, manifest = {};
-        for (const f of j.tree) {
-          if (f.type !== "blob") continue;
-          const rel = "/" + f.path;
-          if (rel === "/_headers") { const r = await raw(env.SHA, rel); await env.KV.put("headers", await r.text()); continue; }
-          const ext = f.path.includes(".") ? f.path.split(".").pop() : "";
-          const h = f.sha.slice(0, 32);
-          if (mapa[h]) throw new Error("repetido " + rel);
-          mapa[h] = [rel, TIPOS[ext] || "application/octet-stream", f.size];
-          manifest[rel] = { hash: h, size: f.size };
+        for (const [sha, carpeta] of JSON.parse(env.PARTES || JSON.stringify([[env.SHA, ""]]))) {
+          const t = await fetch(`https://api.github.com/repos/${REPO}/git/trees/${sha}?recursive=1`, { headers: { "user-agent": "mi-liga-subida", accept: "application/vnd.github+json" } });
+          const j = await t.json();
+          if (!t.ok || j.truncated) throw new Error("arbol " + t.status);
+          for (const f of j.tree) {
+            if (f.type !== "blob") continue;
+            const rel = "/" + f.path;
+            if (rel === "/_headers") { if (!carpeta) { const r = await raw(sha, rel); await env.KV.put("headers", await r.text()); } continue; }
+            const ext = f.path.includes(".") ? f.path.split(".").pop() : "", h = f.sha.slice(0, 32);
+            mapa[h] = [rel, TIPOS[ext] || "application/octet-stream", f.size, sha];
+            manifest[carpeta + rel] = { hash: h, size: f.size };
+          }
         }
         await env.KV.put("mapa", JSON.stringify(mapa));
         await env.KV.put("manifest", JSON.stringify(manifest));
@@ -32,8 +33,8 @@ export default {
         const mapa = await env.KV.get("mapa", "json");
         const form = new FormData();
         for (const h of cola[st.i]) {
-          const [rel, tipo, tam] = mapa[h];
-          const r = await raw(env.SHA, rel);
+          const [rel, tipo, tam, sha] = mapa[h];
+          const r = await raw(sha, rel);
           if (!r.ok) throw new Error("GitHub " + r.status + " " + rel);
           const b = await r.arrayBuffer();
           if (b.byteLength !== tam) throw new Error("tamano distinto " + rel);
