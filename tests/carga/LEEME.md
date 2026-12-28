@@ -11,3 +11,4 @@ Cada conexión tiene un tope propio de 3,000 consultas públicas cada 10 minutos
 ## Resultados (28-dic-2026, plan gratis de Supabase)
 
 - 600 visitantes, 92 equipos y 8 encargados capturando, todos a la vez: 14,650 consultas, **ninguna falló**; la mitad contestó en 0.13 s o menos y 95 de cada 100 en menos de 0.4 s.
+- 600 visitantes entrando **de golpe, en 8 segundos**, con lo público armándose para cada quien: se atoraba (esperas de 10 a 20 segundos). De ahí salió `public_cache`: lo público se arma una vez y se reparte.
