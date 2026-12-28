@@ -19,7 +19,7 @@
 //
 // Una liga puede traer su propio recorrido, con su escudo pintado en la cancha ("recorrido": "propio"), o usar el común:
 // la misma cancha sin escudo, y el suyo se pone encima del círculo.
-import { esDia, alCambiar } from "./tema.js";
+import { esDia, alCambiar } from "./tema.js"; import { enciende, apaga } from "./suave.js";
 import { LIGA, MARCA } from "../config.js";
 const PROPIO = MARCA.recorrido === "propio", URLDE = (f) => new URL("../../" + f, import.meta.url).href, dia = () => (esDia() ? "dia/" : "");
 const IMG = (f) => ((/^(dron|acostada)(-\d+\.avif|\.webp)$/.test(f) || f === "centro.webp") && PROPIO ? LIGA.carpeta + "img/" : URLDE("img/entrada/")) + dia() + f, VID = (f) => (PROPIO ? LIGA.carpeta + "video/" : URLDE("video/")) + dia() + f;
