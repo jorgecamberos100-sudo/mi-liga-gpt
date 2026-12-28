@@ -16,7 +16,7 @@ const rs = await p.evaluate(async () => {
   const vistos = new Set(), out = [];
   for (const [prioridad, alcance, jornada] of pedidos) {
     const R = armar({ L, Ts, alcance, jornada }); if (!R.hay) continue;
-    for (const e of escribir(R, 0)) { if (!e.texto) continue; const k = clave(e.texto); if (vistos.has(k)) continue; vistos.add(k); out.push({ q: `${alcance} ${jornada} ${e.tipo}`, dice: paraClon(paraVoz(e.texto)), clave: k, prioridad }); }
+    for (const e of escribir(R, 0)) { if (!e.texto) continue; const k = clave(e.texto); if (vistos.has(k)) continue; vistos.add(k); out.push({ q: `${alcance} ${jornada} ${e.tipo}`, dice: paraVoz(paraClon(e.texto)), clave: k, prioridad }); }
   }
   return out;
 });
