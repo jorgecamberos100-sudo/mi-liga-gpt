@@ -1,6 +1,6 @@
 // Guarda la página en el celular desde la primera visita, para que abra sin internet.
 // Con señal siempre pide la versión más nueva; la copia guardada solo se usa si no hay red o si tarda demasiado.
-const CACHE = "reforma-v80", LETRA = "letra-v1", HERR = "herramientas-v1";
+const CACHE = "reforma-v82", LETRA = "letra-v1", HERR = "herramientas-v1";
 // La liga puesta y si trae su propio recorrido (lo escribe herramientas/poner-liga.mjs).
 const LIGA = "ligas/liga-reforma-tijuana/", PROPIO = true, COMUN = PROPIO ? LIGA : "";
 // Lo que hace falta para abrir la página y la app. tests/unit/test_sinred.mjs comprueba que la lista esté completa.
@@ -132,9 +132,14 @@ async function deAqui(url) {
   let i = 0, l; try { l = await pide(0); } catch (e) { return null; }
   return new Response(new ReadableStream({ async pull(c) { for (;;) { const { done, value } = await l.read(); if (!done) return c.enqueue(value); if (++i >= partes) return c.close(); l = await pide(i); } }, cancel() { return l.cancel(); } }), { headers: { "Content-Type": tipo, "Content-Length": String(tam) } });
 }
+const noCupo = {}; // lo que este aparato no dejó guardar, y por qué
 async function tipo(req, n = LETRA) {
   const c = await caches.open(n), v = await c.match(req.url); if (v) return v;
-  let r = (await deAqui(req.url)) || await salir(req.url); if (r.ok) { try { await c.put(req.url, r.clone()); } catch (e) { r = (await deAqui(req.url)) || await salir(req.url); } } return r; // sin espacio en el aparato no se guarda, pero se entrega
+  const r = (await deAqui(req.url)) || await salir(req.url); if (!r.ok) return r;
+  // Primero llega completa y luego se guarda: una bajada a medias no cuenta. Si el aparato no la deja guardar (falta de espacio), se entrega igual y se anota para decirlo.
+  const b = await r.blob(), x = COPIA[req.url], h = { "Content-Type": (x && x[0]) || r.headers.get("Content-Type") || "application/octet-stream" }; if (x && b.size !== x[1]) throw new Error("llegó incompleta");
+  const hacer = () => new Response(b, { headers: h }); for (let v = 0; v < 2; v++) try { await c.put(req.url, hacer()); delete noCupo[req.url]; break; } catch (e) { noCupo[req.url] = String((e && e.name) || e) + ": " + String((e && e.message) || ""); await new Promise((ok) => setTimeout(ok, 400)); }
+  return hacer();
 }
 
 // Escudos y fotos públicas de los equipos con cuenta (la base): cada versión trae su propia dirección, así que lo guardado siempre sirve. Las privadas no pasan por aquí.
@@ -165,7 +170,7 @@ self.addEventListener("message", (e) => {
     const c = await caches.open(CACHE), faltan = [];
     for (const u of [...BASE, ...DESPUES, ...COMPLETO]) if (!(await c.match(dir(u), { ignoreSearch: true }))) faltan.push(dir(u));
     const l = await caches.open(LETRA), hoja = await l.match(HOJA), letras = (await l.keys()).length;
-    di({ version: CACHE, faltan, letra: !!hoja && letras > 1 });
+    di({ version: CACHE, faltan, noCupo, letra: !!hoja && letras > 1 });
   })());
   if (d.que === "letra") e.waitUntil(letra().then(() => di({ ok: true }), () => di({ ok: false })));
   if (d.que === "corte") e.waitUntil((async () => { cortada = !!d.si; if (d.si) await caches.open("corte"); else await caches.delete("corte"); di({ ok: true, cortada }); })());
