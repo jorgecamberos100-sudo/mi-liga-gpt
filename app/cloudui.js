@@ -139,7 +139,7 @@ function act(ctx, a, el) {
   if (a === "close") return close();
   if (a === "auth-in" || a === "auth-up") return authSheet(a === "auth-up");
   if (a === "google") return guard(async () => { await api.signInGoogle(); });
-  if (a === "recupera") { const f = el.closest("form"), x = f && f.elements.email; return recuperaSheet(x ? x.value.trim() : ""); }
+  if (a === "recupera") { const f = el.closest("form"), x = f && f.elements.email; return recuperaSheet(x ? x.value.trim() : (f && f.dataset.m) || ""); }
   if (a === "submit-recupera") return guard(async () => { const m = new FormData(el).get("email").trim().toLowerCase(); await api.recupera(m); codigoSheet(m); });
   if (a === "submit-codigo") return guard(async () => {
     const f = new FormData(el), m = el.dataset.m, pw = f.get("pw"); await api.recupera(m, f.get("code").replace(/\D/g, ""), pw);
