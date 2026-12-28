@@ -1,6 +1,6 @@
 // Guarda la página en el celular desde la primera visita, para que abra sin internet.
 // Con señal siempre pide la versión más nueva; la copia guardada solo se usa si no hay red o si tarda demasiado.
-const CACHE = "reforma-v90", LETRA = "letra-v1", HERR = "herramientas-v1";
+const CACHE = "reforma-v91", LETRA = "letra-v1", HERR = "herramientas-v1";
 // La liga puesta y si trae su propio recorrido (lo escribe herramientas/poner-liga.mjs).
 const LIGA = "ligas/liga-reforma-tijuana/", PROPIO = true, COMUN = PROPIO ? LIGA : "";
 // Lo que hace falta para abrir la página y la app. tests/unit/test_sinred.mjs comprueba que la lista esté completa.
@@ -25,7 +25,7 @@ const BASE = [
   "app/league/respaldo.js",
   "app/league/views.js", "app/live.js", "app/main.js", "app/matches.js", "app/ocr/engines.js", "app/ocr/foto.js", "app/ocr/parse.js", "app/plans.js", "app/platform.js",
   "app/qr.js", "app/verificar.js",
-  "app/public.js", "app/rating.js", "app/reforma/datos.js", "app/reforma/escena.js", "app/reforma/escudos.js", "app/reforma/modo.js", "app/reforma/pasto.js",
+  "app/public.js", "app/rating.js", "app/reparto.js", "app/reforma/datos.js", "app/reforma/escena.js", "app/reforma/escudos.js", "app/reforma/modo.js", "app/reforma/pasto.js",
   "app/registro-datos.js",
   "app/reforma/semilla.js", "app/reforma/sitio.js", "app/reforma/suave.js", "app/reforma/tema.js", "app/seguridad.js", "app/sheet.js", "app/teamadmin.js", "app/theme.js", "app/ui.js", "app/util.js",
   "app/reforma/semilla-historial.js", "app/reforma/jornadas-muestra.js",

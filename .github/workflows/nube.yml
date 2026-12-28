@@ -30,7 +30,7 @@ jobs:
         run: node tests/nube/poner.mjs && node herramientas/armar.mjs
       - name: Probar
         run: |
-          (node tests/encargos/servidor.cjs publicar 8080 &) ; sleep 1
+          (BASE="$(node -e 'const c=JSON.parse(require("fs").readFileSync("ligas/"+process.env.LIGA+"/liga.json")).conexion;console.log(JSON.stringify({url:c.url,key:c.key,liga:process.env.LIGA}))')" node tests/encargos/servidor.cjs publicar 8080 &) ; sleep 1
           CORRIDA=${{ github.run_number }} node tests/nube/prueba.mjs
       - name: Guardar capturas en la rama prueba/nube-capturas
         if: always()

@@ -30,7 +30,7 @@ import * as fCred from "./funciones/credencial.js";
 import * as fMesa from "./funciones/mesa.js";
 import * as seg from "./seguridad.js";
 // ver y capturar sin señal con cuentas reales
-import * as sinsenal from "./sinsenal.js";
+import * as sinsenal from "./sinsenal.js"; import { reparte } from "./reparto.js";
 
 const DEMO = CLOUD.url === "demo" || /[?&]demo\b/.test(globalThis.location?.search || "");
 export const mode = DEMO ? "demo" : CLOUD.url && CLOUD.key ? "supabase" : "off";
@@ -194,7 +194,7 @@ async function supa() {
   const { createClient } = await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.50.0/+esm");
   const pubPhoto = (path) => (path ? sb.storage.from("photos").getPublicUrl(path).data.publicUrl : null);
   // sin señal: lo leído se contesta con lo guardado en el aparato y la sesión se conserva (app/sinsenal.js)
-  await sinsenal.prepara0({ url: CLOUD.url, key: CLOUD.key, dice: friendly });
+  await sinsenal.prepara0({ url: CLOUD.url, key: CLOUD.key, dice: friendly, pide: reparte(CLOUD, sinsenal.quien) });
   const sb = createClient(CLOUD.url, CLOUD.key, { global: { fetch: sinsenal.red }, auth: { storage: sinsenal.bodega, persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: "pkce" } });
   // Si la sesión se cierra desde otro lado (cambió su contraseña, activó los dos pasos en otro aparato, o venció), la pantalla lleva a Entrar en lugar de quedarse sin abrir.
   let saliendo = false;

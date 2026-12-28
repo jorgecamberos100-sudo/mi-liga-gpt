@@ -21,12 +21,14 @@ const etapa = () => Math.min(N - 1, Math.floor(exec.instance.currentTestRunDurat
 const cab = (tk) => ({ headers: { apikey: S.key, "content-type": "application/json", "accept-encoding": "gzip", ...(tk ? { authorization: "Bearer " + tk } : {}) }, timeout: "20s" });
 const mide = (k, rs) => { const e = etapa(); let peor = 0; for (const r of rs) { Q[e].add(1); const tope = r.status === 200 && r.body && r.body.length < 60 && r.body.includes('"rate"'); if (tope) topes.add(1); if (!check(r, { "contesta bien": (x) => x.status >= 200 && x.status < 300 }) && !tope) { F[e].add(1); fallas.add(1); } peor = Math.max(peor, r.timings.duration); } T[k + e].add(peor); };
 const rpc = (n, b, tk) => ["POST", `${S.url}/rest/v1/rpc/${n}`, JSON.stringify(b), cab(tk)], lee = (q, tk) => ["GET", `${S.url}/rest/v1/${q}`, null, cab(tk)];
+// PAGINA: los visitantes lo piden a la página, que lo reparte (cloudflare/proteger.js), igual que app/reparto.js
+const pub = (n, b) => (__ENV.PAGINA ? ["GET", `${__ENV.PAGINA}/_d?viva=1&f=${n}&l=${b.l}` + (b.tid ? `&tid=${b.tid}` : ""), null, { timeout: "20s" }] : rpc(n, b));
 const piensa = () => sleep(PAUSA * (0.6 + Math.random() * 0.8));
 const uno = (l) => l[Math.floor(Math.random() * l.length)];
 // Alguien abre la página, mira un torneo (tabla, resultados y goleo salen de ahí mismo) y luego otro.
 export function visita() {
-  const r1 = http.batch([rpc("public_league", { l: S.liga })]), t = uno(S.torneos), r2 = http.batch([rpc("public_tournament", { l: S.liga, tid: t })]); mide("visita", [...r1, ...r2]); piensa();
-  mide("visita", http.batch([rpc("public_tournament", { l: S.liga, tid: uno(S.torneos) })])); piensa();
+  const r1 = http.batch([pub("public_league", { l: S.liga })]), t = uno(S.torneos), r2 = http.batch([pub("public_tournament", { l: S.liga, tid: t })]); mide("visita", [...r1, ...r2]); piensa();
+  mide("visita", http.batch([pub("public_tournament", { l: S.liga, tid: uno(S.torneos) })])); piensa();
 }
 // Un equipo o jugador con su cuenta abre la app: su equipo, su plantel, disponibilidad, resultados y pagos.
 export function equipo() {

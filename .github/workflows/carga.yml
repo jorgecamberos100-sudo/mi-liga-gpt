@@ -34,6 +34,7 @@ jobs:
         run: |
           E=$(printf '%s' "$MSG" | grep -o 'etapas=[0-9,]*' | cut -d= -f2); P=$(printf '%s' "$MSG" | grep -o 'pausa=[0-9.]*' | cut -d= -f2); G=$(printf '%s' "$MSG" | grep -o 'seg=[0-9]*' | cut -d= -f2)
           Q=$(printf '%s' "$MSG" | grep -o 'equipos=[0-9.]*' | cut -d= -f2); X=$(printf '%s' "$MSG" | grep -o 'freno=[0-9]*s' | cut -d= -f2)
+          PG=""; case "$MSG" in *reparto=1*) PG=http://localhost:8080; (BASE="$(node -e 'const s=JSON.parse(require("fs").readFileSync("tests/carga/sesion.json"));console.log(JSON.stringify({url:s.url,key:s.key,liga:s.liga}))')" node tests/encargos/servidor.cjs . 8080 >/dev/null 2>&1 &) ;; esac
           F=$(( $(date -d "$T0" +%s) + 240 - $(date +%s) )); [ $F -gt 0 ] && sleep $F; date -u
-          docker run --rm --network host -u "$(id -u)" -v "$PWD/tests/carga:/c" -w /c -e ETAPAS="${E:-25,50,100,150}" -e PAUSA="${P:-10}" -e SEG="${G:-45}" -e EQUIPOS="${Q:-0.15}" -e FRENO="${X:-20s}" grafana/k6:latest run --quiet --no-color --no-usage-report carga.js 2>&1 | tail -30
+          docker run --rm --network host -u "$(id -u)" -v "$PWD/tests/carga:/c" -w /c -e ETAPAS="${E:-25,50,100,150}" -e PAUSA="${P:-10}" -e SEG="${G:-45}" -e EQUIPOS="${Q:-0.15}" -e PAGINA="$PG" -e FRENO="${X:-20s}" grafana/k6:latest run --quiet --no-color --no-usage-report carga.js 2>&1 | tail -30
           date -u; rm -f tests/carga/sesion.json

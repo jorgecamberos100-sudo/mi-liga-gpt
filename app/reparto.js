@@ -1,0 +1,17 @@
+// Lo que ve cualquiera (la liga y sus torneos publicados) lo reparte la misma página (cloudflare/proteger.js) en vez de que cada celular se lo pida a la base:
+// así, aunque entre muchísima gente de golpe, la base contesta una vez cada pocos segundos. Quien entró con su cuenta siempre pregunta directo, y si la página
+// no reparte (otro servidor, sin señal, una falla) también se pregunta directo: nunca es un paso obligado.
+const PUBLICAS = new Set(["public_league", "public_tournament"]); let apagado = false;
+export const reparte = (cfg, conCuenta, pide = (...a) => fetch(...a)) => async (entrada, init = {}) => {
+  const f = /\/rest\/v1\/rpc\/(\w+)$/.exec(String((entrada && entrada.url) || entrada).split("?")[0]);
+  if (!apagado && f && PUBLICAS.has(f[1]) && typeof init.body === "string" && typeof location !== "undefined" && /^http/.test(location.protocol) && !conCuenta()) {
+    try {
+      const d = JSON.parse(init.body), u = new URL("_d", location.origin + "/"); u.searchParams.set("viva", "1"); u.searchParams.set("f", f[1]); u.searchParams.set("l", d.l); if (d.tid) u.searchParams.set("tid", d.tid);
+      const r = await pide(u.href, { cache: "no-store", credentials: "same-origin", signal: init.signal });
+      if (r.ok && r.headers.get("x-reparto") === "1") return new Response(await r.text(), { status: 200, headers: { "content-type": "application/json" } });
+      if (r.status !== 503) apagado = true;   // aquí nadie reparte: no volver a preguntar
+    } catch (e) { if (init.signal && init.signal.aborted) throw e; /* se pregunta directo */ }
+  }
+  return pide(entrada, init);
+};
+export const reinicia = () => { apagado = false; };

@@ -1,0 +1,30 @@
+// La página reparte lo público (cloudflare/proteger.js) y el celular lo pide ahí primero (app/reparto.js). Sin red: la base es de mentira.
+import { readFileSync } from "node:fs";
+const P = (await import("data:text/javascript;base64," + readFileSync(new URL("../../cloudflare/proteger.js", import.meta.url)).toString("base64"))).default;
+let bien = 0, mal = 0; const di = (n, ok, i) => { ok ? bien++ : mal++; console.log(ok ? "  ok  " : "  FALLA", n, ok ? "" : i); };
+const BASE = JSON.stringify({ url: "https://base.test", key: "publicable", liga: "mi-liga" }), TID = "11111111-2222-3333-4444-555555555555", env = { BASE, ASSETS: { fetch: async () => new Response("pagina") } };
+let veces = 0, contesta = () => new Response('{"liga":"con todo lo que ve cualquiera, y bastante más largo que un aviso de tope"}'), pendientes = [], ultimo = null; const ctx = { waitUntil: (p) => pendientes.push(p) };
+globalThis.fetch = async (u, i) => { veces++; ultimo = { u, i }; return contesta(); };
+const ahora = Date.now; let mas = 0; Date.now = () => ahora() + mas;
+const pide = (q, e = env, o = {}) => P.fetch(new Request("https://x.test/_d?viva=1&" + q, o), e, ctx);
+let r = await pide("f=public_league&l=mi-liga"); di("la primera vez pregunta a la base", r.status === 200 && r.headers.get("x-reparto") === "1" && veces === 1 && (await r.text()).includes("liga"));
+di("con la clave publicable y nada más", ultimo.i.headers.apikey === "publicable" && !ultimo.i.headers.authorization && ultimo.i.body === '{"l":"mi-liga"}', ultimo);
+for (let i = 0; i < 500; i++) await pide("f=public_league&l=mi-liga"); di("500 más en el mismo momento: ni una pregunta más", veces === 1, veces);
+mas = 4000; for (let i = 0; i < 50; i++) await pide("f=public_league&l=mi-liga"); await Promise.all(pendientes); di("a los 4 segundos la renueva una sola vez", veces === 2, veces);
+mas = 60000; await pide("f=public_league&l=mi-liga"); di("si nadie entró en un minuto, pregunta en el momento", veces === 3, veces);
+await pide("f=public_tournament&l=mi-liga&tid=" + TID); di("cada torneo aparte", veces === 4 && ultimo.i.body.includes(TID));
+veces = 0; const no = []; for (const q of ["f=public_league&l=otra-liga", "f=install_league&l=mi-liga", "f=public_tournament&l=mi-liga&tid=x", "f=public_tournament&l=mi-liga", "", "f=my_teams&l=mi-liga"]) no.push((await pide(q)).status);
+no.push((await pide("f=public_league&l=mi-liga", env, { method: "POST" })).status, (await pide("f=public_league&l=mi-liga", { ASSETS: env.ASSETS })).status); di("otra liga, otra función o sin base: no", no.every((x) => x === 404) && veces === 0, no);
+di("con la página privada, tampoco esto se abre sin la clave", (await pide("f=public_league&l=mi-liga", { ...env, CLAVE: "secreta" })).status === 401);
+mas = 200000; contesta = () => new Response('{"error": "rate"}'); r = await pide("f=public_league&l=mi-liga"); di("si la base corta, lo dice y no lo guarda", r.status === 503); contesta = () => { throw new Error("red"); }; di("si la base no contesta, lo dice", (await pide("f=public_league&l=mi-liga")).status === 503);
+di("lleva las cabeceras de seguridad", !!r.headers.get("content-security-policy") && r.headers.get("cache-control") === "no-store"); di("lo demás sigue siendo la página", await (await P.fetch(new Request("https://x.test/"), env, ctx)).text() === "pagina");
+// el celular
+globalThis.location = { protocol: "https:", origin: "https://x.test" }; const { reparte, reinicia } = await import("../../app/reparto.js"); let quien = "", plan = [], idas = [];
+const f = reparte({}, () => quien, async (u) => { idas.push(String(u)); return plan.shift()(); }), ll = (n = "public_league", b = { l: "mi-liga" }) => f("https://base.test/rest/v1/rpc/" + n, { method: "POST", body: JSON.stringify(b) }), si = () => new Response("{\"a\":1}", { headers: { "x-reparto": "1" } });
+plan = [si]; r = await ll(); di("visitante: lo pide a la página", idas.length === 1 && idas[0].startsWith("https://x.test/_d?viva=1&f=public_league") && (await r.json()).a === 1, idas);
+idas = []; quien = "yo"; plan = [() => new Response("directo")]; await ll(); di("con cuenta: directo a la base", idas[0].startsWith("https://base.test")); quien = "";
+idas = []; plan = [() => new Response("directo")]; await ll("my_teams"); di("lo demás: directo", idas.length === 1 && idas[0].includes("my_teams"));
+idas = []; plan = [() => new Response("x", { status: 503 }), () => new Response("directo"), si]; const a = await (await ll()).text(); await ll(); di("si la página no pudo, directo, y luego vuelve a intentar", a === "directo" && idas.length === 3 && idas[2].includes("/_d"), idas);
+idas = []; plan = [() => { throw new TypeError("red"); }, () => new Response("directo")]; di("si falla la red, directo", await (await ll()).text() === "directo");
+idas = []; plan = [() => new Response("<html>", { status: 200 }), () => new Response("directo"), () => new Response("directo2")]; await ll(); await ll(); di("en otro servidor lo nota una vez y ya no insiste", idas.length === 3 && idas[2].startsWith("https://base.test"), idas); reinicia();
+console.log(`\n${bien} pruebas pasaron, ${mal} fallaron`); process.exit(mal ? 1 : 0);
