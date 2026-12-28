@@ -6,7 +6,7 @@
 .per b { font-size: 17px; line-height: 1.2; overflow-wrap: anywhere; } .per small { color: var(--muted); font-size: 14px; line-height: 1.35; } .per .acts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
 
 /* == duplicados == */
-#sheet .dos { display: grid; gap: 14px; } #sheet .dos .per, .quien .per { padding: 14px; background: var(--raise); border-radius: 12px; } .quien { display: grid; gap: 12px; } .qn { margin: 0; font-size: 16px; line-height: 1.4; } .dec { display: grid; gap: 8px; } .dec .btn { padding-block: 15px; font-size: 16px; }
+@media (max-width: 559px) { .dos { gap: 14px; } } #sheet .dos { display: grid; gap: 14px; } #sheet .dos .per, .quien .per { padding: 14px; background: var(--raise); border-radius: 12px; } .quien { display: grid; gap: 12px; } .qn { margin: 0; font-size: 16px; line-height: 1.4; } .dec { display: grid; gap: 8px; } .dec .btn { padding-block: 15px; font-size: 16px; }
 @media (min-width: 560px) { #sheet .dos { grid-template-columns: 1fr 1fr; } #sheet .dos .per { grid-template-columns: minmax(0, 1fr); } #sheet .dos .cara { width: 100%; } .dec { grid-template-columns: 1fr 1fr; } }
 .mas > summary { cursor: pointer; padding: 10px 0; font-weight: 700; }
 
