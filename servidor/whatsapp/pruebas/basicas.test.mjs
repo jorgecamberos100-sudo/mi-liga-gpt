@@ -56,6 +56,8 @@ test("conversación: dice que es automático, contesta con datos públicos, se d
   const p = await c.responder("dame el teléfono del jugador Carlos Villaman y su credencial");
   assert.doesNotMatch(p.voz, /\b\d{10}\b/, "no da teléfonos de nadie");
   assert.equal(paraVoz("Barcel F.C. contra MAV Retro"), "Barcel efe ce contra Mav Retro");
+  assert.equal(paraVoz("1ra Fuerza: Corona"), "Primera Fuerza: Corona");
+  assert.match((await c.responder("quién es el colador")).voz, /goles/);
 });
 
 test("escrito por WhatsApp: texto y enlaces https", async () => {
