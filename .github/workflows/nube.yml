@@ -1,0 +1,36 @@
+# Prueba de punta a punta contra la base real de Supabase, en un navegador real (gratis en GitHub). Ver tests/nube/LEEME.md.
+# Usa una liga de prueba aparte; solo corre con [nube] en el mensaje del cambio. Aquí no hay ninguna clave secreta.
+name: Cuentas reales, de punta a punta
+on:
+  push:
+    branches: ["claude/cuentas-encendidas", "claude/cuentas-encendidas-*"]
+permissions:
+  contents: write
+concurrency:
+  group: nube
+  cancel-in-progress: false
+jobs:
+  probar:
+    if: ${{ contains(github.event.head_commit.message, '[nube') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Herramientas
+        run: |
+          npm i --no-save --no-package-lock --no-audit --no-fund esbuild@0.24.2 playwright@1.49.1 @supabase/supabase-js@2.50.0 >/dev/null
+          npx playwright install --with-deps chromium >/dev/null
+      - name: Armar la página con la liga de prueba
+        run: node tests/nube/poner.mjs && node herramientas/armar.mjs
+      - name: Probar
+        env: { MSG: "${{ github.event.head_commit.message }}" }
+        run: |
+          (node tests/encargos/servidor.cjs publicar 8080 &) ; sleep 1
+          CORRIDA=${{ github.run_number }} node tests/nube/prueba.mjs
+      - name: Guardar capturas en la rama prueba/nube-capturas
+        if: always()
+        run: |
+          mkdir -p salida && cd salida && git init -q -b c && git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -qm "Capturas de la prueba ${{ github.sha }}" && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" c:refs/heads/prueba/nube-capturas
