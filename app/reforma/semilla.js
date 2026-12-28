@@ -22,7 +22,7 @@ let sembrado = false; // ya se revisó en esta visita: no volver a leer toda la 
 export async function sembrar() {
   if (mode !== "demo" || !MUESTRA || sembrado) return;
   const L = await archivo(), d = leer();
-  const VERSION = L.version + "+foto+historial+oficial+j5+cuenta+plantel+cred18+fotos+ine+" + semana(); if (d.semilla === VERSION) { sembrado = true; return; } // cada semana se vuelve a sembrar, con las jornadas al día
+  const VERSION = L.version + "+foto+historial+oficial+j5+cuenta+plantel+cred18+fotos+ine+goleo+" + semana(); if (d.semilla === VERSION) { sembrado = true; return; } // cada semana se vuelve a sembrar, con las jornadas al día
   const no = (k, f) => { d[k] = (d[k] || []).filter((x) => !f(x)); }, sr = (v) => String(v || "").startsWith(SEMBRADO), ya = new Date().toISOString();
   no("users", (x) => sr(x.id)); no("accounts", (x) => sr(x.user_id)); no("members", (x) => sr(x.user_id)); no("ladmins", (x) => x.league_id === L.id && sr(x.user_id));
   no("subs", (x) => x.subject_id === L.id); no("tourn", (x) => sr(x.id)); no("ttems", (x) => sr(x.tournament_id));
@@ -67,7 +67,7 @@ export async function sembrar() {
   L.torneos.slice().reverse().forEach((t) => {
     const tid = SEMBRADO + t.id, eid = (n) => tid + "-" + slug(n), ko = (p) => t.formato === "knockout" || p.ronda != null;
     d.tourn.push({ id: tid, ref: t.id, league_id: L.id, status: "published", created_at: ya, updated_at: ya, name: t.nombre, season: L.temporada, category: null, modality: t.modalidad || 11, day: null, shift: null, fee: null, fee_note: null, rules: null, pts_win: 3, pts_draw: 1, pts_loss: 0, tiebreakers: ["dg", "gf", "h2h", "fairplay"], format: t.formato || "league", groups: 0, advance: 2 });
-    (t.equipos || []).forEach((e) => { const n = e.nombre || e, b = ((t.tabla || {}).filas || []).find((f) => f.equipo === n && f.pj != null); d.ttems.push({ base: b ? { pj: b.pj, g: b.g, e: b.e, p: b.p, gf: b.gf, gc: b.gc, pts: b.pts } : null, id: eid(n), tournament_id: tid, league_id: L.id, name: n, link_id: null, contact: null, status: "active", created_at: ya }); });
+    (t.equipos || []).forEach((e) => { const n = e.nombre || e, b = ((t.tabla || {}).filas || []).find((f) => f.equipo === n && f.pj != null), gl = (t.goleo || []).filter((g) => g.equipo === n).map((g) => ({ player: g.jugador, goals: g.goles })); d.ttems.push({ base: b || gl.length ? { ...(b ? { pj: b.pj, g: b.g, e: b.e, p: b.p, gf: b.gf, gc: b.gc, pts: b.pts } : {}), ...(gl.length ? { goleo: gl } : {}) } : null, id: eid(n), tournament_id: tid, league_id: L.id, name: n, link_id: null, contact: null, status: "active", created_at: ya }); });
     (t.partidos || []).forEach((p, i) => { if (p.aparte) return; const f = p.gl != null, k = ko(p); d.lmatches.push({ id: tid + "-m" + i, tournament_id: tid, league_id: L.id, round: p.jornada || null, starts_at: p.fecha || null, venue: p.sede || null, home_id: eid(p.local), away_id: eid(p.visita), status: f ? "played" : p.estado || "scheduled", home_goals: f ? p.gl : null, away_goals: f ? p.gv : null, home_pens: p.pl ?? null, away_pens: p.pv ?? null, notes: [p.fecha ? "" : p.cuando, p.global ? "Global de la ida: " + p.global : ""].filter(Boolean).join(" · ") || null, stage: k ? "knockout" : "league", group_label: null, ko_round: k ? p.ronda || 1 : null, ko_slot: k ? p.llave ?? null : null, updated_at: ya }); });
   });
   // Una alineación ya puesta, para que el jugador vea la formación desde la primera vez.

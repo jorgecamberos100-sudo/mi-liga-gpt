@@ -57,6 +57,9 @@ t("dos con el mismo nombre en el mismo equipo no se mezclan", ho.length === 3 &&
 const un = scorers(teams, M1, [G("x", "Juan Pérez", 2), G(null, "juan pérez")]);
 t("los goles viejos con solo el nombre se suman al único que se llama así", un.length === 1 && un[0].goals === 3, JSON.stringify(un));
 
+const pv = scorers([{ ...T("a"), base: { pj: 1, goleo: [{ player: "Juan Pérez", goals: 21 }, { player: "Otro", goals: 5 }] } }, T("b")], M1, [G("x", "Juan Pérez", 2), G("y", "Nuevo")]);
+t("lo capturado se suma al goleo que la liga ya había publicado, y los demás se conservan", pv.map((s) => s.player + s.goals).join() === "Juan Pérez23,Otro5,Nuevo1", JSON.stringify(pv));
+
 // calendario todos contra todos
 const rr = roundRobin(["a", "b", "c", "d"]);
 t("4 equipos: 6 partidos en 3 jornadas", rr.length === 6 && new Set(rr.map((m) => m.round)).size === 3);

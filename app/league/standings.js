@@ -81,6 +81,8 @@ export function scorers(teams, matches, events) {
   const played = new Set(matches.filter((m) => m.status === "played").map((m) => m.id));
   const name = new Map(teams.map((t) => [t.id, t.name]));
   const S = new Map();
+  // Goles que la liga ya había publicado antes de usar la app (base.goleo): lo que se captura se suma encima, igual que en la tabla.
+  for (const t of teams) for (const g of (t.base && t.base.goleo) || []) S.set(t.id + "|" + g.player.toLowerCase(), { player: g.player, team_id: t.id, team: t.name, goals: g.goals });
   for (const e of events || []) {
     if (e.kind !== "goal" || !played.has(e.match_id)) continue;
     const pName = String(e.player || "").trim();

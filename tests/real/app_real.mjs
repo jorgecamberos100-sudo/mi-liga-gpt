@@ -32,6 +32,7 @@ check("ve su panel", (await api.league(L.id)).me.role === "owner" && (await api.
 const tor = (await api.tournaments(L.id)).find((t) => t.ref === f0.id), td = await api.tournamentData(L.id, tor.id), prox = td.matches.find((m) => m.status === "scheduled"), casa = td.teams.find((x) => x.id === prox.home_id);
 await api.recordResult(L.id, prox.id, 3, 1, [{ team: casa.id, player: "Goleador Prueba", kind: "goal", n: 3 }], null, null, null);
 const t1 = await D.torneo(f0.id), pj = t1.partidos.find((p) => p.id === prox.id); check("el resultado que captura sale en la página", pj && pj.gl === 3 && pj.gv === 1, pj);
+check("el goleo publicado se conserva y lo nuevo se suma", f0.goleo.every((g) => t1.goleo.some((x) => x.jugador === g.jugador && x.goles === g.goles)) && t1.goleo.some((x) => x.jugador === "Goleador Prueba" && x.goles === 3), t1.goleo);
 const cInv = await api.createInvite(L.id, { label: "Equipos" }); await api.setPrivacy(L.id, { notice: "x".repeat(100), contact: "liga@x.com", minors: false });
 
 console.log("Administrador de equipo");

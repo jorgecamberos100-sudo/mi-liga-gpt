@@ -2273,7 +2273,7 @@ begin
   nm := ps->>'names'; dt := (ps->>'details')::boolean;
   return jsonb_build_object(
     'tournament', jsonb_build_object('id', t.id, 'name', t.name, 'season', t.season, 'category', t.category, 'modality', t.modality, 'status', t.status, 'pts_win', t.pts_win, 'pts_draw', t.pts_draw, 'pts_loss', t.pts_loss, 'tiebreakers', t.tiebreakers, 'format', t.format, 'groups', t.groups, 'advance', t.advance, 'conf', public_conf(t), 'rules', t.rules),
-    'teams', coalesce((select jsonb_agg(jsonb_build_object('id', x.id, 'name', x.name, 'status', x.status, 'group_label', x.group_label, 'base', x.base) order by x.name) from tournament_teams x where x.tournament_id = tid), '[]'),
+    'teams', coalesce((select jsonb_agg(jsonb_build_object('id', x.id, 'name', x.name, 'status', x.status, 'group_label', x.group_label, 'base', case when nm = 'full' or x.base->'goleo' is null then x.base when nm = 'initials' then x.base || jsonb_build_object('goleo', (select jsonb_agg(g || jsonb_build_object('player', short_name(g->>'player'))) from jsonb_array_elements(x.base->'goleo') g)) else x.base - 'goleo' end) order by x.name) from tournament_teams x where x.tournament_id = tid), '[]'),
     'matches', coalesce((select jsonb_agg(jsonb_build_object('id', m.id, 'round', m.round, 'starts_at', case when dt then to_jsonb(m.starts_at) else to_jsonb(to_char((m.starts_at at time zone (ps->>'tz'))::date, 'YYYY-MM-DD')) end, 'venue', case when dt then m.venue end,
         'home_id', m.home_id, 'away_id', m.away_id, 'status', m.status, 'home_goals', m.home_goals, 'away_goals', m.away_goals,
         'stage', m.stage, 'group_label', m.group_label, 'ko_round', m.ko_round, 'ko_slot', m.ko_slot, 'ko_leg', m.ko_leg, 'home_seed', m.home_seed, 'away_seed', m.away_seed, 'home_pens', m.home_pens, 'away_pens', m.away_pens) order by m.starts_at nulls last, m.round)
@@ -3380,7 +3380,9 @@ begin
       nm := case when jsonb_typeof(e) = 'string' then e #>> '{}' else e->>'nombre' end;
       select x into b from jsonb_array_elements(coalesce(t->'tabla'->'filas', '[]')) x where x->>'equipo' = nm and x->>'pj' is not null limit 1;
       insert into tournament_teams (tournament_id, league_id, name, base) values (tid, l, left(nm, 60),
-        case when b is null then null else jsonb_build_object('pj', b->'pj', 'g', b->'g', 'e', b->'e', 'p', b->'p', 'gf', b->'gf', 'gc', b->'gc', 'pts', b->'pts') end);
+        nullif(case when b is null then '{}' else jsonb_build_object('pj', b->'pj', 'g', b->'g', 'e', b->'e', 'p', b->'p', 'gf', b->'gf', 'gc', b->'gc', 'pts', b->'pts') end
+          -- los goles que la liga ya había publicado: lo que se capture se suma encima, igual que en la tabla
+          || coalesce((select jsonb_build_object('goleo', jsonb_agg(jsonb_build_object('player', left(z->>'jugador', 80), 'goals', (z->>'goles')::int))) from jsonb_array_elements(coalesce(t->'goleo', '[]')) z where z->>'equipo' = nm having count(*) > 0), '{}'), '{}'));
     end loop;
     for m in select x from jsonb_array_elements(coalesce(t->'partidos', '[]')) x where coalesce((x->>'aparte')::boolean, false) = false loop
       select id into h from tournament_teams where tournament_id = tid and name = m->>'local'; select id into a from tournament_teams where tournament_id = tid and name = m->>'visita';
