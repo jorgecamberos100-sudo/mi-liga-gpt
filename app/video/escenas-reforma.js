@@ -178,7 +178,14 @@ export async function preparar(R, E, { ancho = 1080, alto = 1920 } = {}) {
     },
     proximos(e, lt) {
       const ps = e.datos.proximos.slice(0, 5);
-      if (!ps.length) { const h = 56 + 92 + 40 + 300 + 56, y0 = (H - h) / 2 - 20, fin = panel(y0, h, tramo(lt, .05, .55)); titulo("Lo que viene", y0 + 56 + 46); sube(lt, .5, () => { x.fillStyle = "#fff"; String(e.datos.calendario || "").split(/(?<=\.)\s+/).filter(Boolean).slice(0, 4).forEach((s2, i) => texto(s2, W / 2, y0 + 56 + 92 + 70 + i * 74, PW - 80, 36, 700, "center", 1, false)); }); return fin(); }
+      if (!ps.length) {
+        // El calendario escrito por la liga, en letra grande (como los renglones de resultados): cada frase en sus renglones, sin partir palabras.
+        const PXL = 46, AL = 58, frases = String(e.datos.calendario || "").split(/(?<=\.)\s+/).filter(Boolean).slice(0, 3).map((f) => { const r = []; let l = ""; f.split(/\s+/).forEach((w) => { const t2 = (l + " " + w).trim(); if (mide(t2, F(800, PXL)) > PW - 90 && l) { r.push(l); l = w; } else l = t2; }); if (l) r.push(l); return r; });
+        const alto2 = frases.reduce((a, r) => a + r.length * AL, 0) + (frases.length - 1) * 34, h = 56 + 92 + 40 + alto2 + 56, y0 = (H - h) / 2 - 20, fin = panel(y0, h, tramo(lt, .05, .55)); titulo("Lo que viene", y0 + 56 + 46);
+        let y = y0 + 56 + 92 + 40 + AL / 2;
+        frases.forEach((r, i) => { sube(lt, .5 + i * .25, () => { x.fillStyle = i % 2 ? NAR2 : "#fff"; x.textAlign = "center"; x.font = F(800, PXL); r.forEach((l, j) => x.fillText(l, W / 2, y + j * AL)); }); y += r.length * AL + 34; if (i < frases.length - 1) { x.fillStyle = "rgba(255,255,255,.12)"; x.fillRect(PX + 60, y - 34 / 2 - AL / 2 - 1, PW - 120, 2); } });
+        return fin();
+      }
       lista("Lo que viene", ps, lt, { alto: 132, sep: 18, desde: .5, paso: .22, dibuja(p, j, y, ah) {
         const cy = y + ah / 2 - 14, d = 70, L = quien(p.T, p.local), V = quien(p.T, p.visita); insignia(L, PX + 26 + d / 2, cy, d); insignia(V, W - PX - 26 - d / 2, cy, d);
         const nw = (PW - 52 - 2 * (d + 12) - 80) / 2; x.fillStyle = "#fff"; texto(p.local, PX + 26 + d + 12, cy, nw, 30, 800, "left"); texto(p.visita, W - PX - 26 - d - 12, cy, nw, 30, 800, "right");
