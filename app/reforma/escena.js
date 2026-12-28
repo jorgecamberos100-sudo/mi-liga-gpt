@@ -90,7 +90,7 @@ function lugares() {
   else d = { s: Math.max(b * 1.02, W / 2 / N.pasto), x: W * .5, y: cy }; // tableta parada: el pasto va de orilla a orilla
   const f = Math.max(W / P.w, ((H - oy0) * PX) / (P.h - P.g)), ox = Math.min(0, Math.max(W - P.w * f, W / 2 - P.medio * f)), oy = oy0 - P.g * f; // la foto llena la pantalla, con el travesaño donde dice el diseño
   const lleno = Math.max(W / TOMA.w, b);
-  return { centro: [d.x, d.y], plana, foto: { w: P.w * f, h: P.h * f, x: ox, y: oy }, dron: T({ s: d.s, x: d.x - TOMA.cx * d.s, y: d.y - TOMA.cy * d.s }), aerea: enCancha(W), balon: T({ s: RECORTE.w * f / TOMA.w, x: ox + RECORTE.x * f, y: oy + RECORTE.y * f }), pasa: PASA().map(([t, c]) => { const s = W / TOMA.w * 1.05; return [t, T({ s, x: -W * .025, y: Math.min(0, Math.max(H - TOMA.h * s, cy - c * TOMA.h * s)) })]; }), medio: ancho.matches ? T({ s: W / TOMA.w * 1.12, x: -W * .06, y: 0 }) : T({ s: lleno, x: (W - TOMA.w * lleno) / 2, y: 0 }) };
+  return { centro: [d.x, d.y], plana, foto: { w: P.w * f, h: P.h * f, x: ox, y: oy }, dron: T({ s: d.s, x: d.x - TOMA.cx * d.s, y: d.y - TOMA.cy * d.s }), aerea: enCancha(W), balon: T({ s: RECORTE.w * f / TOMA.w, x: ox + RECORTE.x * f, y: oy + RECORTE.y * f }), pasa: PASA().map(([t, c]) => { const s = W / TOMA.w * 1.14; return [t, T({ s, x: -W * .07, y: Math.min(0, Math.max(H - TOMA.h * s, cy - c * TOMA.h * s)) })]; }), medio: ancho.matches ? T({ s: W / TOMA.w * 1.12, x: -W * .06, y: 0 }) : T({ s: lleno, x: (W - TOMA.w * lleno) / 2, y: 0 }) };
 }
 // La toma aérea, encimada en la cancha donde se acomodan los jugadores (o donde va a quedar, si todavía no se dibuja).
 function enCancha(W) {
