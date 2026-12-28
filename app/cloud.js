@@ -191,6 +191,9 @@ async function supa() {
   const { createClient } = await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.50.0/+esm");
   const pubPhoto = (path) => (path ? sb.storage.from("photos").getPublicUrl(path).data.publicUrl : null);
   const sb = createClient(CLOUD.url, CLOUD.key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: "pkce" } });
+  // Si la sesión se cierra desde otro lado (cambió su contraseña, activó los dos pasos en otro aparato, o venció), la pantalla lleva a Entrar en lugar de quedarse sin abrir.
+  let saliendo = false;
+  sb.auth.onAuthStateChange((que) => { if (que !== "SIGNED_OUT" || saliendo || typeof window === "undefined") return; setTimeout(async () => { try { localStorage.removeItem("mi-panel"); (await import("./ui.js")).toast("Tu sesión se cerró. Entra otra vez."); } catch (e) { /* sin aviso */ } if (window.__reload) window.__reload(); }, 0); });
   const back = restoreRoute();
   if (back) { await sb.auth.getSession(); if (back.back && (!location.hash || location.hash === "#")) { location.hash = back.back; } back.clean(); }
   const ok = ({ data, error }) => { if (error) throw error; return data; };
@@ -258,7 +261,7 @@ async function supa() {
     async mfaConfirmar(id, codigo) { ok(await sb.auth.mfa.challengeAndVerify({ factorId: id, code: codigo })); },
     async mfaEntrar(codigo) { const f = ok(await sb.auth.mfa.listFactors()), v = (f.totp || []).find((x) => x.status === "verified"); if (!v) return; ok(await sb.auth.mfa.challengeAndVerify({ factorId: v.id, code: codigo })); },
     async mfaQuitar(id) { ok(await sb.auth.mfa.unenroll({ factorId: id })); await sb.auth.refreshSession().catch(() => null); },
-    async signOut() { try { localStorage.removeItem("mi-panel"); } catch (e) { /* sin almacenamiento */ } await sb.auth.signOut(); },
+    async signOut() { try { localStorage.removeItem("mi-panel"); } catch (e) { /* sin almacenamiento */ } saliendo = true; try { await sb.auth.signOut(); } finally { saliendo = false; } },
     // Los equipos donde está esta cuenta, como administrador o como jugador (también si espera aprobación).
     async misEquipos() { const u = await uid(); return u ? ok(await sb.from("members").select("club_id, team_id, role, status, display_name").eq("user_id", u).order("created_at")) : []; },
     async setLineup(c, t, lu) { ok(await sb.rpc("set_lineup", { c, t, lu })); },
