@@ -5,7 +5,7 @@ let ok = 0, mal = 0; const check = (n, c, i = "") => { c ? ok++ : mal++; if (!c)
 
 // ---- un navegador de mentiras
 const B = "https://liga.prueba/"; let red = true, codigo = 200, pedidos = 0;
-class Resp { constructor(b, o = {}) { this.b = b; this.status = o.status || 200; this.ok = this.status < 400; this.redirected = false; } clone() { return new Resp(this.b, { status: this.status }); } async text() { return String(this.b); } }
+class Resp { constructor(b, o = {}) { this.b = b; this.status = o.status || 200; this.ok = this.status < 400; this.redirected = false; this.headers = new Headers(); } async blob() { return new Blob([String(this.b)]); } clone() { return new Resp(this.b, { status: this.status }); } async text() { return String(this.b); } }
 const almacen = new Map();
 const cache = () => { const m = new Map(); return { m, async put(k, r) { m.set(k.url || k, r); }, async match(k) { const r = m.get(k.url || k); return r && r.clone(); }, async keys() { return [...m.keys()]; } }; };
 const caches = { async open(n) { if (!almacen.has(n)) almacen.set(n, cache()); return almacen.get(n); }, async keys() { return [...almacen.keys()]; }, async delete(n) { return almacen.delete(n); } };
@@ -15,7 +15,7 @@ const fetchM = async (q) => {
   const f = R + "/" + (u.pathname.slice(1) || "index.html"); return fs.existsSync(f) ? new Resp(fs.readFileSync(f)) : new Resp("no", { status: 404 });
 };
 const oy = {}, self = { registration: { scope: B }, addEventListener: (k, f) => { oy[k] = f; }, skipWaiting() {}, clients: { claim: async () => {} } };
-const ctx = vm.createContext({ self, caches, fetch: fetchM, URL, location: { origin: B.slice(0, -1) }, setTimeout, Promise, Date, console, BASE_: null });
+const ctx = vm.createContext({ self, caches, fetch: fetchM, URL, Response: Resp, location: { origin: B.slice(0, -1) }, setTimeout, Promise, Date, console, BASE_: null });
 vm.runInContext(src + "\nself.__base = BASE; self.__despues = DESPUES.concat(COMPLETO); self.__cache = CACHE;", ctx);
 
 // ---- la lista
