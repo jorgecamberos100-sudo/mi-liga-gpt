@@ -1,0 +1,66 @@
+# Regraba solo las respuestas del asistente con la voz de la liga (servidor/voz-respuestas), gratis en GitHub.
+# Cada 6 horas y a mano: saca las respuestas de hoy de la página, graba solo las nuevas y, si hubo cambios, las sube y vuelve a armar la página.
+# Si falta el secreto VOZ_CLAVE o el audio cifrado (servidor/voz-respuestas/referencia.tar.gpg), no hace nada y deja las grabaciones de antes.
+name: Regrabar la voz del asistente
+on:
+  schedule: [{ cron: "17 */6 * * *" }]
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: voz-respuestas
+  cancel-in-progress: false
+jobs:
+  grabar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 340
+    env:
+      VOZ_CLAVE: ${{ secrets.VOZ_CLAVE }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: claude/cloudflare }
+      - name: ¿Está todo para grabar?
+        id: listo
+        run: |
+          if [ -z "$VOZ_CLAVE" ] || [ ! -f servidor/voz-respuestas/referencia.tar.gpg ]; then
+            echo "Falta el secreto VOZ_CLAVE o el audio cifrado: no se regraba y se quedan las grabaciones de antes."; echo "si=no" >> "$GITHUB_OUTPUT"
+          else echo "si=si" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.listo.outputs.si == 'si'
+        uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - if: steps.listo.outputs.si == 'si'
+        uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - if: steps.listo.outputs.si == 'si'
+        uses: actions/cache@v4
+        with: { path: ~/.cache/huggingface, key: voxcpm2-v1 }
+      - name: Respuestas de hoy
+        if: steps.listo.outputs.si == 'si'
+        run: |
+          npm i --no-save --no-package-lock --no-audit --no-fund playwright@1.49.1 && npx playwright install --with-deps chromium
+          (node tests/servidor.cjs . 4000 > /tmp/servidor.log 2>&1 &) ; sleep 2
+          node servidor/voz-respuestas/preguntas.mjs http://localhost:4000/ /tmp/respuestas.json
+      - name: Grabar lo nuevo
+        if: steps.listo.outputs.si == 'si'
+        run: |
+          pip install --quiet torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+          pip install --quiet voxcpm==2.0.3 soundfile==0.14.0 "setuptools<81"
+          mkdir -p /tmp/ref && gpg --batch --quiet --pinentry-mode loopback --passphrase "$VOZ_CLAVE" -d servidor/voz-respuestas/referencia.tar.gpg | tar -C /tmp/ref -xf -
+          VOZ_REF=/tmp/ref/referencia.wav VOZ_REF_TEXTO="$(cat /tmp/ref/referencia.txt)" python servidor/voz-respuestas/grabar.py /tmp/respuestas.json data/voz
+          rm -rf /tmp/ref
+          python - <<'P'
+          import json, os
+          ix = json.load(open("data/voz/indice.json")); vivos = set(ix["archivos"].values()) | {"indice.json"}
+          for f in os.listdir("data/voz"):
+              if f not in vivos: os.remove(os.path.join("data/voz", f))
+          P
+      - name: Subir y volver a armar la página
+        if: steps.listo.outputs.si == 'si'
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          git add -A data/voz
+          if git diff --cached --quiet; then echo "Sin cambios: nada que subir."; exit 0; fi
+          git -c user.name="voz-asistente" -c user.email="voz-asistente@users.noreply.github.com" commit -m "Voz del asistente: regrabadas las respuestas que cambiaron"
+          git push origin HEAD:claude/cloudflare
+          gh workflow run cloudflare.yml --ref claude/cloudflare

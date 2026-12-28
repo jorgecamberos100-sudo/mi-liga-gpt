@@ -14,8 +14,19 @@ El audio de referencia NO va en el repositorio (es público).
 ## Medidas (28-dic, servidor de 4 núcleos, sin tarjeta de video)
 Unas 150 respuestas distintas con los datos de hoy; ~1 s de voz tarda ~8 s en grabarse. Todo de cero: ~2 h. Al cambiar una jornada cambian unas 20-40 respuestas: ~15-30 min. Cada respuesta pesa ~40-80 KB.
 
-## Lo que falta para que se regrabe solo
-Hace falta una máquina que corra los pasos 1-3 cuando cambian los datos. Gratis y sin tarjeta: GitHub Actions (el repositorio ya usa) — gratis sin límite mientras el repositorio sea público; si se vuelve privado, 2,000 minutos al mes gratis (alcanza para ~60 jornadas). Para eso el audio de referencia tendría que guardarse como secreto de GitHub (cifrado), un paso de una sola vez. No está hecho.
+## Que se regrabe solo (GitHub, gratis)
+`.github/workflows/voz-respuestas.yml` corre cada 6 horas (y a mano): saca las respuestas de hoy, graba solo las nuevas, borra las que ya nadie dice, sube los cambios a `claude/cloudflare` y vuelve a armar la página. Gratis mientras el repositorio sea público; si se vuelve privado, 2,000 minutos al mes gratis.
+Necesita dos cosas. Mientras falte cualquiera, se salta sin error y se quedan las grabaciones de antes:
+1. El audio de referencia **cifrado** (AES-256) en `servidor/voz-respuestas/referencia.tar.gpg`. Sin la clave no se puede abrir.
+2. El secreto `VOZ_CLAVE` con la clave.
+
+### Crear el secreto desde el celular (una sola vez)
+1. En el navegador del celular (Chrome), entra a github.com con tu cuenta.
+2. Abre esta dirección: github.com/jorgecamberos100-sudo/mi-liga-gpt/settings/secrets/actions
+3. Toca el botón verde **New repository secret**.
+4. En **Name** escribe: VOZ_CLAVE
+5. En **Secret** pega la clave (la tiene Claude guardada aparte; no está en el repositorio).
+6. Toca **Add secret**. Listo: la siguiente vuelta ya regraba sola.
 
 ## Respuestas que no están grabadas (preguntas libres)
 No encontré forma gratis y razonable de decirlas al momento con esta voz: en el celular no corre, y un servidor gratis sin tarjeta (por ejemplo un Space gratuito de Hugging Face, 2 núcleos) tardaría alrededor de un minuto por respuesta, y habría que subir la voz a ese servicio. Por eso, si una respuesta no está grabada, la voz dice: "Perdón, esa todavía no la tengo en voz. Te la dejé escrita." Nunca dice una respuesta distinta a la que está escrita.
