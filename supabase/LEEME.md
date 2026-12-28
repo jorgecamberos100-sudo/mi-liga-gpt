@@ -1,6 +1,6 @@
 # Activar Mi Liga GPT con Supabase real (guía de activación)
 
-**Estado honesto:** el código y el SQL se probaron contra PostgreSQL 16 local con un simulador de Supabase (que imita sus permisos por omisión) y contra el modo demo del navegador. **Nunca se ha activado contra un proyecto real de Supabase.** No declares la app lista para producción hasta completar el punto 6.
+**Estado (28-dic-2026):** activada contra un proyecto real de Supabase (`mi-liga-reforma`, plan gratis), con la Liga Reforma cargada y probada de punta a punta en un navegador real: encargado, ayudante, administrador de equipo, jugador, visitante y extraño (`tests/nube/`). Lo que no se ha probado: aparatos reales (cámara, impresión, instalada como app) y muchas personas a la vez.
 
 Mientras `app/config.js` esté vacío, la app funciona como siempre (el club de ejemplo desde sus archivos, sin cuentas). Para probar cuentas, ligas y torneos sin servidor: agrega `?demo` antes del `#` del enlace (por ejemplo `.../mi-liga-gpt/?demo#/cuenta`). En demo todo se guarda solo en ese navegador.
 
@@ -39,8 +39,10 @@ Si el repositorio ya es privado, `http_get` no lo alcanza: pega el contenido de 
 **Planes:** la base no usa planes (función `planes_activos` en `false`): la liga y todos sus equipos, también el recién creado, tienen todas las funciones, sin límites y sin precios en ninguna pantalla. Los puntos sobre planes y Pro de la guía completa solo aplican si algún día se pone en `true`, junto con `planes` en la configuración.
 
 **Lo que falta y hay que saber**
-- Sin un servicio de correo propio no hay «olvidé mi contraseña». Con Google activado (punto 3 de abajo) deja de hacer falta.
-- En el plan gratis, Supabase pausa un proyecto que pasa varios días sin uso. La página sigue mostrando lo publicado, pero nadie puede entrar hasta reactivarlo.
+- Sin un servicio de correo propio no hay «olvidé mi contraseña»: el correo incluido en Supabase solo llega a la gente del proyecto. Opciones gratis: un Gmail de la liga con «contraseña de aplicación» como correo de salida (Authentication > Emails > SMTP), o entrar con Google (punto 3 de abajo).
+- En el plan gratis, Supabase pausa un proyecto que pasa una semana casi sin uso. Para que no pase, la página en Cloudflare visita la base dos veces al día (`cloudflare/proteger.js`, `scheduled`). Si aun así se pausa, se reactiva desde Supabase y no se pierde nada; mientras, la página sigue mostrando lo publicado.
+- El plan gratis permite dos proyectos activos por cuenta. Varias ligas caben en el mismo proyecto.
+- Sin señal: `app/sinsenal.js` (ver y capturar en la cancha con cuentas reales; se sube solo al volver).
 
 ## Otra liga
 1. Copia `ligas/liga-reforma-tijuana` con otro nombre (`ligas/<liga>`) y cambia su `liga.json`, `img/` e `icons/`. Con `"recorrido": "comun"` no hace falta video propio: su escudo se pone sobre la misma cancha.
