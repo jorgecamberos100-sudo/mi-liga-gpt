@@ -962,11 +962,14 @@ language plpgsql stable security definer set search_path = public as $$
 declare h json; ip text;
 begin
   begin h := nullif(current_setting('request.headers', true), '')::json; exception when others then h := null; end;
-  ip := nullif(trim(split_part(coalesce(h->>'x-forwarded-for', ''), ',', 1)), '');   -- como indica la guía de Supabase (Securing your API)
+  -- cf-connecting-ip la pone Cloudflare (delante de Supabase) y nadie la puede inventar. X-Forwarded-For sí: comprobado en la base real el 28-dic-2026,
+  -- quien manda su propia cabecera se salta el tope. Por eso solo se usa si no viene la otra, y de ella la última, que es la que agrega el servidor.
+  ip := coalesce(nullif(trim(h->>'cf-connecting-ip'), ''), nullif(trim(reverse(split_part(reverse(coalesce(h->>'x-forwarded-for', '')), ',', 1))), ''));
   if ip is null then return coalesce(auth.uid()::text, 'sin-ip'); end if;
   return encode(sha256(convert_to((select salt from app_secret where id = 1) || ip, 'UTF8')), 'hex');
 end $$;
 
+-- Los topes por conexión son holgados a propósito: en la cancha, muchos celulares de la misma compañía o del mismo wifi salen con la misma IP.
 -- Cuenta un intento y dice si todavía está dentro del límite (p_max intentos por ventana de p_secs segundos).
 create or replace function public.rate_ok(p_bucket text, p_key text, p_max int, p_secs int) returns boolean
 language plpgsql security definer set search_path = public as $$
@@ -2035,7 +2038,7 @@ create or replace function public.reg_link_info(p_code text) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare cid text := upper(regexp_replace(left(coalesce(p_code, ''), 40), '[^A-Za-z0-9]', '', 'g')); x record; pv jsonb;
 begin
-  if not rate_ok('reglink-info', client_key(), 60, 600) then return jsonb_build_object('error', 'rate'); end if;
+  if not rate_ok('reglink-info', client_key(), 240, 600) then return jsonb_build_object('error', 'rate'); end if;
   select rl.*, lg.name as lname, lg.settings as lset, tn.name as tname, tt.name as team into x from registration_links rl join leagues lg on lg.id = rl.league_id join tournament_teams tt on tt.id = rl.team_id join tournaments tn on tn.id = tt.tournament_id
    where rl.code = substr(cid, 1, 4) || '-' || substr(cid, 5, 4) || '-' || substr(cid, 9, 4) and rl.active and rl.expires_at > now() and rl.uses < rl.max_uses and tt.status = 'active' and tn.status <> 'finished';
   if x.code is null then return jsonb_build_object('error', 'invalid'); end if;
@@ -2050,7 +2053,7 @@ declare cid text := upper(regexp_replace(left(coalesce(p_code, ''), 40), '[^A-Za
 begin
   -- Los topes se cuentan ANTES de cualquier error (los errores se devuelven, no se lanzan, para que el conteo no se deshaga).
   -- Topes pensados para equipos que se registran juntos desde la misma red (misma IP): 30 intentos cada 10 minutos.
-  if not rate_ok('reglink-ip', client_key(), 30, 600) then return jsonb_build_object('error', 'rate'); end if;
+  if not rate_ok('reglink-ip', client_key(), 120, 600) then return jsonb_build_object('error', 'rate'); end if;
   if p is null or jsonb_typeof(p) <> 'object' or length(p::text) > 3000 then return jsonb_build_object('error', 'data', 'message', 'Datos no válidos'); end if;
   select * into rl from registration_links where code = substr(cid, 1, 4) || '-' || substr(cid, 5, 4) || '-' || substr(cid, 9, 4) and active and expires_at > now() and uses < max_uses for update;
   if rl.code is null then return jsonb_build_object('error', 'invalid'); end if;
@@ -2245,7 +2248,7 @@ create or replace function public.public_league(l text) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare ps jsonb; lg leagues;
 begin
-  if not rate_ok('public-ip', client_key(), 600, 600) then return jsonb_build_object('error', 'rate'); end if;
+  if not rate_ok('public-ip', client_key(), 3000, 600) then return jsonb_build_object('error', 'rate'); end if;
   ps := public_settings(l);
   select * into lg from leagues where id = l;
   if lg.id is null or not (ps->>'enabled')::boolean or not league_feature(l, 'public_page') then return jsonb_build_object('error', 'not_found'); end if;
@@ -2262,7 +2265,7 @@ create or replace function public.public_tournament(l text, tid uuid) returns js
 language plpgsql security definer set search_path = public as $$
 declare ps jsonb; t tournaments; nm text; dt boolean;
 begin
-  if not rate_ok('public-ip', client_key(), 600, 600) then return jsonb_build_object('error', 'rate'); end if;
+  if not rate_ok('public-ip', client_key(), 3000, 600) then return jsonb_build_object('error', 'rate'); end if;
   ps := public_settings(l);
   select * into t from tournaments where id = tid and league_id = l;
   if not tournament_public(t) and not is_league_admin(l) then t := null; end if;      -- la liga sí puede ver cómo queda antes de publicarlo
@@ -3477,7 +3480,8 @@ language sql stable security definer set search_path = public as $$
 
 -- Altas de cuentas desde la app (función "alta"): tope por conexión para que nadie cree cuentas en masa.
 create or replace function public.signup_take(ip text) returns boolean
-language sql security definer set search_path = public as $$ select rate_ok('alta', coalesce(nullif(ip, ''), 'sin-ip'), 20, 3600) $$;
+language sql security definer set search_path = public as $$
+  select rate_ok('alta', encode(sha256(convert_to((select salt from app_secret where id = 1) || coalesce(nullif(ip, ''), 'sin-ip'), 'UTF8')), 'hex'), 100, 3600) $$;   -- la IP tampoco se guarda aquí, solo su huella
 revoke all on function public.signup_take(text) from public, anon, authenticated;
 do $$ begin if exists (select 1 from pg_roles where rolname = 'service_role') then grant execute on function public.signup_take(text) to service_role; end if; end $$;
 

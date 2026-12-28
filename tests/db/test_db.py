@@ -593,7 +593,7 @@ try:
     check("quitar un equipo con cobros lo retira y conserva su historial (sin error de llave foránea)", val("ana", f"select remove_tournament_team('{L}','{ttc}')") == "" and val("srv", f"select status from tournament_teams where id='{ttc}'") == "withdrawn" and val("srv", f"select count(*) from league_charges where team_id='{ttc}'") == "1")
     print("Seguridad y privacidad para producción (etapa 9)")
     import harness as H
-    IP = lambda ip, sql: val("anon", f"""set request.headers = '{{"x-forwarded-for": "{ip}, 10.0.0.1"}}'; {sql}""")
+    IP = lambda ip, sql: val("anon", f"""set request.headers = '{{"x-forwarded-for": "8.8.{len(sql) % 250}.8, 10.0.0.1", "cf-connecting-ip": "{ip}"}}'; {sql}""")
     # --- registro por enlace: sin sondeo
     val("gus", f"""select set_registration_rules('{L}','{P(photo="optional", doc="optional", delegate_approval=True)}')""")
     lk3 = val("gus", f"select create_reg_link('{L}','{Ag}', 20, 7)")
@@ -610,15 +610,16 @@ try:
     check("delegado: si la persona ya está en otro equipo no se entera (ni de que está)", dd.get("status") == "pending" and set(dd) == {"ok", "registration", "status"}, dd)
     check("oficina (la liga) sí ve el equipo", fails("gus", f"""select office_register('{L}','{Ag}','{P(name="Juan Pérez", birth_date="2000-05-01", same=jp)}')""", "ya está inscrito en Lobos"))
     # --- topes de frecuencia que no se deshacen con errores
-    nr = IP("9.9.9.9", "select count(*) from generate_series(1,31) g where register_by_link('AAAA-BBBB-CCCC','{}')->>'error' = 'rate'")
-    check("enlace: tope por persona (IP), 30 cada 10 minutos, aunque cada intento falle", nr == "1", nr)
+    nr = IP("9.9.9.9", "select count(*) from generate_series(1,121) g where register_by_link('AAAA-BBBB-CCCC','{}')->>'error' = 'rate'")
+    check("enlace: tope por conexión, 120 cada 10 minutos, aunque cada intento falle", nr == "1", nr)
+    check("tope: inventar la cabecera X-Forwarded-For no lo esquiva", val("anon", """set request.headers = '{"x-forwarded-for": "123.4.5.6", "cf-connecting-ip": "9.9.9.9"}'; select register_by_link('AAAA-BBBB-CCCC','{}')->>'error'""") == "rate")
     check("enlace: otra persona no queda bloqueada", json.loads(IP("9.9.9.8", "select register_by_link('AAAA-BBBB-CCCC','{}')")) == {"error": "invalid"})
     lk4 = val("gus", f"select create_reg_link('{L}','{Ag}', 5, 7)")
     rr = [json.loads(IP(f"10.1.{i}.1", f"""select register_by_link('{lk4}','{P(name="Z")}')""")) for i in range(61)]
     check("enlace: tope por enlace aunque cambien de IP (3 intentos por cupo, mínimo 60 por hora)", rr[59].get("error") == "data" and rr[60] == {"error": "rate"}, rr[-2:])
     check("enlace: datos enormes se rechazan", json.loads(IP("7.7.7.7", f"""select register_by_link('{lk3}','{P(name="X" * 4000, birth_date="1990-01-01")}')""")).get("error") == "data")
-    check("info del enlace: tope por persona", IP("6.6.6.6", "select count(*) from generate_series(1,61) g where reg_link_info('AAAA-BBBB-CCCC')->>'error' = 'rate'") == "1")
-    check("página pública: tope por persona", IP("5.5.5.5", f"select count(*) from generate_series(1,601) g where public_league('{L}')->>'error' = 'rate'") == "1")
+    check("info del enlace: tope por persona", IP("6.6.6.6", "select count(*) from generate_series(1,241) g where reg_link_info('AAAA-BBBB-CCCC')->>'error' = 'rate'") == "1")
+    check("página pública: tope por persona", IP("5.5.5.5", f"select count(*) from generate_series(1,3001) g where public_league('{L}')->>'error' = 'rate'") == "1")
     check("las IPs no se guardan: solo una huella", val("srv", "select count(*) from rate_limits where k like '%9.9.9.9%' or k like '%10.1.%'") == "0" and val("srv", "select count(*) from rate_limits where bucket='reglink-ip' and length(k)=64") != "0")
     check("nadie lee los contadores ni el secreto", val("gus", "select count(*) from rate_limits").startswith("ERR") or val("gus", "select count(*) from rate_limits") == "0")
     check("el secreto no es legible", val("gus", "select count(*) from app_secret").startswith("ERR") or val("gus", "select count(*) from app_secret") == "0")

@@ -112,7 +112,7 @@ try:
 
     print("Altas de cuentas")
     check("el tope de altas no lo llama nadie desde fuera", all(fails(w, "select signup_take('1.1.1.1')", "permission denied") for w in ("anon", "otro")))
-    check("tope por conexión", [val("srv", "select signup_take('1.1.1.1')") for _ in range(21)][-2:] == ["t", "f"] and val("srv", "select signup_take('2.2.2.2')") == "t")
+    check("tope por conexión", [val("srv", "select signup_take('1.1.1.1')") for _ in range(101)][-2:] == ["t", "f"] and val("srv", "select signup_take('2.2.2.2')") == "t" and val("srv", "select count(*) from rate_limits where k like '%.%.%.%'") == "0")
 
     print("La app y la base hablan igual")
     src = open(os.path.join(RAIZ, "app/cloud.js"), encoding="utf-8").read(); src = src[src.index("async function supa"):src.index("function demo()")]; import glob; src += "".join(open(f, encoding="utf-8").read() for f in sorted(glob.glob(os.path.join(RAIZ, "app/funciones/*.js"))))
