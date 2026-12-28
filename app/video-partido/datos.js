@@ -38,8 +38,9 @@ let yo = null;
 export async function quien(fresco = false) {
   if (yo && !fresco) return yo; await init(); const u = await api.user().catch(() => null); if (!u) return (yo = { liga: null, equipos: [] });
   const [L, E] = await Promise.all([api.myLeagues().catch(() => []), api.misEquipos().catch(() => [])]), l = (L || []).find((x) => x.id === LIGA.id) || (L || [])[0], ok = E.filter((x) => x.status === "approved");
+  let perms = l && l.role === "owner" ? ["*"] : []; if (l && l.role !== "owner") { const x = await api.league(l.id).catch(() => null); perms = (x && x.me && x.me.perms) || []; }
   const of = (await Promise.all(ok.map((x) => api.teamOfficial(x.club_id, x.team_id).then((r) => r.map((o) => ({ ...o, club: x.club_id, equipo: x.team_id, rol: x.role }))).catch(() => [])))).flat();
-  return (yo = { id: u.id, liga: l ? l.id : null, permisos: l ? l.perms || (l.role === "owner" ? ["*"] : []) : [], dueno: !!l && (l.role === "owner" || (l.perms || []).includes("*")), equipos: of });
+  return (yo = { id: u.id, liga: l ? l.id : null, permisos: perms, dueno: perms.includes("*"), equipos: of });
 }
 export const olvida = () => { yo = null; };
 export const puede = (y, p) => !!y.liga && (y.dueno || (y.permisos || []).includes(p));
