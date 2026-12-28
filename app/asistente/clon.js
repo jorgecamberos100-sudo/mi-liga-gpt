@@ -1,4 +1,4 @@
-// La voz del asistente (la que eligió Metra, muestra 15): respuestas GRABADAS de antemano con esa voz.
+// La voz del asistente (la que eligió Metra, muestra 15, que se llama Alex): respuestas GRABADAS de antemano con esa voz.
 // Las graba servidor/voz-respuestas (VoxCPM2, en un servidor, gratis); la página solo las reproduce, también sin internet.
 // Cada grabación se busca por el texto exacto que dice el asistente: si los datos cambian, cambia el texto y se vuelve a grabar.
 // Si una respuesta todavía no está grabada, la voz dice una frase grabada que lo explica: nunca dice algo distinto a lo escrito.

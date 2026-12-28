@@ -1,14 +1,14 @@
 // Las voces de los videos de la liga (28-dic, Metra): tres voces de amigos suyos, con su permiso, clonadas con VoxCPM2.
-// Se turnan solas, una por video (Estadio, luego Cabina, luego Cancha…), o el encargado elige una por su nombre.
+// Se turnan solas, una por video (Rodrigo, luego Mauricio, luego Emiliano…; sus carpetas siguen con los nombres de antes: estadio, cabina, cancha), o el encargado elige una por su nombre.
 // Las frases del guion se GRABAN de antemano en un servidor (servidor/voz-video, gratis en GitHub); aquí solo se reproducen,
 // también sin internet. Cada grabación se busca por el texto exacto de la escena: si el encargado cambia una frase,
 // esa frase sale sin voz (con su letrero), nunca con algo distinto a lo escrito.
 import { clave } from "../asistente/clon.js";
 
 export const LOCUTORES = [
-  { id: "estadio", nombre: "Estadio" },
-  { id: "cabina", nombre: "Cabina" },
-  { id: "cancha", nombre: "Cancha" },
+  { id: "estadio", nombre: "Rodrigo" },
+  { id: "cabina", nombre: "Mauricio" },
+  { id: "cancha", nombre: "Emiliano" },
 ];
 export const nombre = (id) => (LOCUTORES.find((l) => l.id === id) || {}).nombre || id;
 
