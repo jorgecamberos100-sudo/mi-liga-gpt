@@ -18,23 +18,28 @@ const PRIVADA = `<!doctype html><html lang="es"><meta charset="utf-8"><meta name
 
 // Lo público de la liga (lo mismo que cualquiera puede pedirle a la base) se guarda aquí unos segundos y se reparte a todos: si entra mucha gente de golpe,
 // a la base le llega una sola pregunta. Solo la liga de esta página, solo estas dos preguntas; nada de cuentas. app/reparto.js es quien lo pide.
-const FRESCO = 3000, PASABLE = 5000, MEM = new Map(), YENDO = new Map();
+// Si la base se tarda más de PACIENCIA, se entrega la última copia (hasta de una hora); en cuanto la base contesta, vuelve lo nuevo.
+const FRESCO = 3000, PASABLE = 5000, VIEJA = 3600e3, PACIENCIA = 2500, MEM = new Map(), YENDO = new Map();
 const json = (t, estado = 200) => new Response(t, { status: estado, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-reparto": "1" } });
+const pausa = (ms) => new Promise((si) => setTimeout(si, ms)), yendo = (k) => Date.now() - (YENDO.get(k) || 0) < 12000;
 async function trae(b, k, f, d) {
-  YENDO.set(k, Date.now());
+  const mio = Date.now(); YENDO.set(k, mio);
   try {
     const r = await fetch(b.url + "/rest/v1/rpc/" + f, { method: "POST", headers: { "content-type": "application/json", apikey: b.key }, body: JSON.stringify(d) }), t = await r.text();
     if (!r.ok || t.length < 80 && t.includes('"rate"')) return null;
     if (MEM.size > 200) MEM.clear(); MEM.set(k, { t, at: Date.now() }); return t;
-  } catch (e) { return null; } finally { YENDO.delete(k); }
+  } catch (e) { return null; } finally { if (YENDO.get(k) === mio) YENDO.delete(k); }
 }
 async function reparte(request, env, ctx) {
   const b = JSON.parse(env.BASE || "null"), q = new URL(request.url).searchParams, f = q.get("f"), l = q.get("l"), tid = q.get("tid");
   if (!b || request.method !== "GET" || l !== b.liga || !(f === "public_league" || (f === "public_tournament" && /^[0-9a-f-]{36}$/.test(tid || "")))) return json('{"error":"no"}', 404);
-  const d = f === "public_league" ? { l } : { l, tid }, k = f + "|" + (tid || ""), g = MEM.get(k), edad = g ? Date.now() - g.at : Infinity;
-  if (edad < FRESCO) return json(g.t);
-  if (edad < PASABLE) { if (Date.now() - (YENDO.get(k) || 0) > 5000) ctx.waitUntil(trae(b, k, f, d)); return json(g.t); }   // uno lo renueva; los demás no esperan
-  const t = await trae(b, k, f, d); return t ? json(t) : json('{"error":"base"}', 503);   // 503: que pregunte directo
+  const d = f === "public_league" ? { l } : { l, tid }, k = f + "|" + (tid || ""), edad = () => { const g = MEM.get(k); return g ? Date.now() - g.at : Infinity; };
+  if (edad() < FRESCO) return json(MEM.get(k).t);
+  if (edad() < PASABLE) { if (!yendo(k)) ctx.waitUntil(trae(b, k, f, d)); return json(MEM.get(k).t); }   // uno lo renueva; los demás no esperan
+  // Copia vieja o ninguna: pregunta uno solo y los demás esperan esa misma respuesta.
+  if (!yendo(k)) { const va = trae(b, k, f, d); ctx.waitUntil(va); await Promise.race([va, pausa(PACIENCIA)]); }
+  else for (let i = 0; i < PACIENCIA / 100 && yendo(k) && edad() >= PASABLE; i++) await pausa(100);
+  return edad() < VIEJA ? json(MEM.get(k).t) : json('{"error":"base"}', 503);   // 503: que vuelva a preguntar en un momento
 }
 
 export default {
