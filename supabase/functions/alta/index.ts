@@ -14,7 +14,8 @@ Deno.serve(async (req) => {
   if (email.length > 200 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return di(400, { error: "Unable to validate email" });
   if (password.length < 8 || password.length > 72) return di(400, { error: "Password should be at least 8" });
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false, autoRefreshToken: false } });
-  const ip = (req.headers.get("cf-connecting-ip") ?? (req.headers.get("x-forwarded-for") ?? "").split(",").pop() ?? "").trim();
+  // Aquí sí sirve X-Forwarded-For: a la función le llega puesta por Supabase, y una inventada no pasa (comprobado en la base real el 28-dic-2026).
+  const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim();
   const paso = await db.rpc("signup_take", { ip });
   if (paso.error) return di(500, { error: "alta" });
   if (!paso.data) return di(429, { error: "Demasiados intentos" });
