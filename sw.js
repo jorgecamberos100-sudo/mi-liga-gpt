@@ -27,7 +27,7 @@ const BASE = [
   "app/qr.js", "app/verificar.js",
   "app/public.js", "app/rating.js", "app/reforma/datos.js", "app/reforma/escena.js", "app/reforma/escudos.js", "app/reforma/modo.js", "app/reforma/pasto.js",
   "app/registro-datos.js",
-  "app/reforma/semilla.js", "app/reforma/sitio.js", "app/reforma/tema.js", "app/seguridad.js", "app/sheet.js", "app/teamadmin.js", "app/theme.js", "app/ui.js", "app/util.js",
+  "app/reforma/semilla.js", "app/reforma/sitio.js", "app/reforma/suave.js", "app/reforma/tema.js", "app/seguridad.js", "app/sheet.js", "app/teamadmin.js", "app/theme.js", "app/ui.js", "app/util.js",
   "app/reforma/semilla-historial.js", "app/reforma/jornadas-muestra.js",
   // credenciales nuevas (fondos y credenciales)
   "app/credencial.js", "app/encuadre.js", "app/fondo.js", "app/ine.js", "app/league/mesa.js", "app/funciones/mesa.js", "app/funciones/credencial.js", "app/league/credenciales.js", "app/miscredenciales.js", "app/vitrina.js",
@@ -57,7 +57,7 @@ const BASE = [
   // usarla completa sin internet: si hay señal de verdad
   "app/red.js",
   // el oído de la llamada
-  "app/asistente/oido.js", "piezas/oido.js",
+  "app/asistente/oido.js", "piezas/oido.js", "piezas/movimiento.js",
   // qué falta por guardar en el aparato
   "app/sinred.js",
   // cuentas reales sin señal

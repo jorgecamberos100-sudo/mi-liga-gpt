@@ -74,8 +74,9 @@ function montar() {
 const DEDO = !!(window.CSS && CSS.supports && CSS.supports("animation-timeline: scroll()")), CERCA = 1.7; let pendiente = 0;
 function alDedo() { pendiente = 0; if (saltar || punto !== "dron" || ancho.matches) return; $(".esc-cerca").style.transform = `scale(${(1 + (CERCA - 1) * Math.min(1, Math.max(0, scrollY / innerHeight))).toFixed(4)})`; }
 // La toma tal como se ve en este momento, ya con lo que se haya acercado.
+let zoom = 1;
 function tomaCerca(t) {
-  const c = $(".esc-cerca"), z = new DOMMatrixReadOnly(getComputedStyle(c).transform).a; c.style.transform = "";
+  apaga(); const c = $(".esc-cerca"), z = new DOMMatrixReadOnly(getComputedStyle(c).transform).a; c.style.transform = ""; zoom = z > 1.001 ? z : 1;
   const m = /translate\((-?[\d.]+)px, (-?[\d.]+)px\) scale\(([\d.]+)\)/.exec(t || ""); if (!(z > 1.001) || !m) return "";
   const [ox, oy] = centro; return T({ x: ox + z * (m[1] - ox), y: oy + z * (m[2] - oy), s: m[3] * z });
 }
@@ -132,7 +133,7 @@ function completarDron() {
   if (dronCompleto) return; dronCompleto = true; const i = $(".esc-dron"), s = IMG("dron.webp"); if (!i || i.getAttribute("src") === s) return;
   const n = new Image(); n.src = s; n.decode().then(() => { if (!/dron-\d+\.avif/.test(i.getAttribute("src") || "")) return; i.src = s; const c = $(".esc-centro"); if (c) c.dataset.de = i.src; }).catch(() => {});
 }
-const PLANA = () => (AVIF && caja.clientWidth * (devicePixelRatio || 1) <= 2000 ? "acostada-1920.avif" : "acostada.webp");
+let planaCompleta = false; const PLANA = () => (AVIF && !planaCompleta && caja.clientWidth * (devicePixelRatio || 1) <= 2000 ? "acostada-1920.avif" : "acostada.webp");
 const ponPlana = () => { const i = $(".esc-acostada"); caja.classList.toggle("ancha", acostada()); if (!acostada()) return; i.onerror = () => { if (/avif/.test(i.src)) { i.src = IMG("acostada.webp"); return; } sinAcostada = true; ponPlana(); acomodar(); }; pone(".esc-acostada", PLANA()); }; // si no está (otra liga), va la toma de siempre
 const poner1 = (ya) => { ponPlana(); const i = $(".esc-dron"); i.onerror = () => { if (/dron-\d+\.avif/.test(i.src)) { dronCompleto = true; i.src = IMG("dron.webp"); } }; const va = () => { pone(".esc-dron", DRON()); ponCentro(); }; if (ya || !acostada() || i.getAttribute("src")) va(); else llega($(".esc-acostada"), 5000).then(va); }, // acostada: primero la que se ve; si la ligera no está (otra liga), va la completa
   ponAlto = () => pone(".esc-alto img", ancho.matches && !ahorra() && caja.clientWidth * (devicePixelRatio || 1) > 1650 ? "aerea-ancha.webp" : "aerea.webp"); // la ancha: el tramo de en medio, con más puntos
@@ -140,7 +141,7 @@ const poner1 = (ya) => { ponPlana(); const i = $(".esc-dron"); i.onerror = () =>
 // y llega después de ella. Si no está (otra liga) o hay ahorro de datos, se ve la toma sola.
 const ponCentro = () => { const i = $(".esc-dron"), s = i.src; let c = $(".esc-centro"); if (!PROPIO || ancho.matches || ahorra() || (c && c.dataset.de === s)) return; if (!c) { c = document.createElement("img"); c.className = "esc-centro"; c.alt = ""; c.decoding = "async"; i.after(c); } c.classList.remove("ve"); c.dataset.de = s; c.onload = () => c.classList.add("ve"); llega(i, 20000).then(() => { if (c.dataset.de === s) c.src = IMG("centro.webp"); }); };
 // Cuál de las dos fotos toca: la grande, si la pantalla pide más puntos de los que trae la otra y su tramo alcanza a cubrirla.
-const cual = () => { const L = lugares().foto, k = PASTO.h / L.h, a = -L.y * k; return !sinAncha && !ahorra() && L.w * (devicePixelRatio || 1) > 1900 && a >= ANCHA.y + 20 && a + caja.clientHeight * k <= ANCHA.y + ANCHA.h - 20 ? ANCHA : { f: PASTO.f, y: 0, h: PASTO.h }; };
+const cual = () => { const L = lugares().foto, k = PASTO.h / L.h, a = -L.y * k; return !sinAncha && !ahorra() && L.w * (devicePixelRatio || 1) > (ancho.matches ? 1380 : 1900) && a >= ANCHA.y + 20 && a + caja.clientHeight * k <= ANCHA.y + ANCHA.h - 20 ? ANCHA : { f: PASTO.f, y: 0, h: PASTO.h }; };
 const ponFoto = () => {
   const i = $(".esc-foto img"), c = cual(), s = IMG(c.f); if (i.dataset.de !== s) { i.dataset.de = s; const n = new Image(), va = () => { if (i.dataset.de !== s) return; i.style.top = c.y / PASTO.h * 100 + "%"; i.style.height = c.h / PASTO.h * 100 + "%"; i.dataset.y = c.y; i.dataset.h = c.h; i.src = s; }; if (!i.getAttribute("src")) va(); else { n.onload = () => { va(); ponSuelo(); retrataFondo(); }; n.src = s; } }
   if (c === ANCHA) i.onerror = () => { sinAncha = true; ponFoto(); }; ponSuelo();
@@ -194,6 +195,10 @@ function dibuja(p) {
   if (F[a] && F[z] && !junto) { x.globalAlpha = (q - a) / (z - a); x.drawImage(F[z], 0, 0, c.width, c.height); }
   return true;
 }
+// El movimiento suave de la portada en computadora (suave.js): cuando ya se ve y está quieta.
+// Y como de cerca se piden más puntos, la foto acostada se cambia por la completa, ya abierta, sin que se note.
+const completarPlana = () => { if (planaCompleta || ahorra() || !acostada() || caja.clientWidth * (devicePixelRatio || 1) * 1.3 < 1880) return; const n = new Image(); n.src = IMG("acostada.webp"); n.decode().then(() => { planaCompleta = true; if (!saltar && punto === "dron") pone(".esc-acostada", PLANA()); }).catch(() => {}); };
+const suaviza = () => { completarPlana(); if (punto === "dron" && lugar === "inicio") enciende($(".esc-cerca"), () => punto === "dron" && lugar === "inicio" && !saltar).catch(() => {}); };
 async function preparar() {
   addEventListener("scroll", completarDron, { once: true, passive: true }); setTimeout(completarDron, 6000);
   await cuadros("a");
@@ -295,7 +300,8 @@ function girar(entra) {
   const N = LLENA(), ox = P.x + N.largo * P.k, oy = P.y + N.alto * P.k, [cx, cy] = L.centro, s = +/scale\(([\d.]+)\)/.exec(L.dron)[1];
   const A = (x, y, z) => `translate(${x - ox}px, ${y - oy}px) scale(${z / P.k})`, B = (x, y, z) => `translate(${x}px, ${y}px) scale(${z}) translate(${-TOMA.cx}px, ${-TOMA.cy}px)`;
   const o = { duration: GIRO, easing: entra ? "cubic-bezier(.4,0,.7,.7)" : "cubic-bezier(.3,.3,.6,1)", fill: "both" }, va = (l) => (entra ? l : l.reverse());
-  const an = [a.animate(va([{ transform: A(ox, oy, P.k) }, { transform: A(cx, cy, s) }]), o), t.animate(va([{ transform: B(ox, oy, P.k) }, { transform: B(cx, cy, s) }]), o),
+  const z = entra ? zoom : 1, x0 = cx + (ox - cx) * z, y0 = cy + (oy - cy) * z; // si ya se había acercado al bajar por la portada, sale desde ahí
+  const an = [a.animate(va([{ transform: A(x0, y0, P.k * z) }, { transform: A(cx, cy, s) }]), o), t.animate(va([{ transform: B(x0, y0, P.k * z) }, { transform: B(cx, cy, s) }]), o),
     a.animate(entra ? [{ opacity: 1 }, { opacity: 1, offset: .82 }, { opacity: 0 }] : [{ opacity: 0 }, { opacity: 1, offset: .18 }, { opacity: 1 }], { duration: GIRO, fill: "both" })];
   return { an, fin: Promise.race([Promise.all(an.map((x) => x.finished)).catch(() => {}), espera(GIRO + 250)]), quita: () => an.forEach((x) => x.cancel()) };
 }
@@ -322,7 +328,7 @@ function rodar(v, n) {
     if (anima) anima.cancel(); capas.forEach((a) => a.cancel());
     const limpia = () => { if (mio !== turno) return; caja.classList.remove("aguarda", v); lienzo.classList.remove("ve"); x.classList.remove("ve"); x.pause(); try { x.currentTime = 0; } catch (e) { /* sin cambio */ } };
     if (lista) limpia(); else llega(foto2, 20000).then(limpia);
-    setTimeout(() => { if (mio !== turno) return; caja.classList.remove("quieta"); body.remove("llegando"); preparar(); }, 300); // lo pesado, ya con todo quieto
+    setTimeout(() => { if (mio !== turno) return; caja.classList.remove("quieta"); body.remove("llegando"); preparar(); suaviza(); }, 300); // lo pesado, ya con todo quieto
   };
   let corta = false; saltar = () => { corta = true; fin(); }; saltar.v = v; caja.classList.remove("quieta"); body.add("llegando");
   let junto = false;
@@ -394,7 +400,7 @@ export async function ir(clave) {
   const app = enApp(), n = clave === "inicio" ? "dron" : clave === "aerea" ? "aerea" : "balon", primera = !punto, igual = lugar === clave; lugar = clave;
   if (primera) {
     if (app && n === "balon") { poner("dron"); rodar("baja", n); return () => {}; }
-    poner(n); llega($(n === "dron" ? acostada() ? ".esc-acostada" : ".esc-dron" : n === "balon" ? ".esc-foto img" : ".esc-alto img"), 4000).then(() => alCargar(preparar)); return acomodar;
+    poner(n); llega($(n === "dron" ? acostada() ? ".esc-acostada" : ".esc-dron" : n === "balon" ? ".esc-foto img" : ".esc-alto img"), 4000).then(() => alCargar(() => { preparar(); suaviza(); })); return acomodar;
   }
   if (n === punto) { // de una sección a otra
     if (igual || n !== "balon" || app || clave === "panel") { if (n === "balon") ponFoto(); acomodar(); }
@@ -402,7 +408,7 @@ export async function ir(clave) {
     if (app) return acercar();
     return barrer(n);
   }
-  if (n !== "balon" && punto !== "balon") { poner(n); return acomodar; } // de una toma de arriba a la otra
+  if (n !== "balon" && punto !== "balon") { apaga(); $(".esc-cerca").style.transform = ""; poner(n); return acomodar; } // de una toma de arriba a la otra
   rodar(n === "balon" ? "baja" : "sube", n); return () => {};
 }
 // Lo pesado del recorrido (cuadros, videos y la foto del pasto) se pide cuando la página ya terminó de cargar, para que no le quite señal
@@ -412,6 +418,6 @@ function alCargar(f) { const va = () => (window.requestIdleCallback || ((g) => s
 // y index.html ya la pidió antes que el código). Después ir("inicio") la encuentra en su lugar y no la mueve.
 export function previa() {
   montar(); if (punto) return; document.body.classList.add("con-escena");
-  poner("dron"); lugar = "inicio"; llega($(acostada() ? ".esc-acostada" : ".esc-dron"), 4000).then(() => alCargar(preparar));
+  poner("dron"); lugar = "inicio"; llega($(acostada() ? ".esc-acostada" : ".esc-dron"), 4000).then(() => alCargar(() => { preparar(); suaviza(); }));
 }
-export function quitar() { if (saltar) saltar(); quitaPaso(); document.body.classList.remove("con-escena", "viajando"); lugar = null; }
+export function quitar() { if (saltar) saltar(); apaga(); quitaPaso(); document.body.classList.remove("con-escena", "viajando"); lugar = null; }
