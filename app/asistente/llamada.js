@@ -2,10 +2,14 @@
 // Saluda, escucha, contesta hablando y sigue hasta que la persona cuelga. Se le puede interrumpir.
 // Si no entiende, pide repetir; a la segunda, deja en pantalla las preguntas comunes. Donde el navegador no puede escuchar, se escribe.
 // No graba ni guarda nada. El navegador, para entender la voz, puede mandar el audio a Google o a Apple: se avisa en pantalla.
+// Sin internet el navegador no entiende la voz: ahí contesta con el oído y la voz guardados en el aparato (oido.js y ../video/voz.js).
 import { esc } from "../util.js";
 import { motor, preguntar } from "./datos.js";
 import { SUGERENCIAS, plano } from "./motor.js";
 import { ICONO, botones } from "./chat.js";
+import { haySenal, sinSenal } from "../red.js";
+import * as oido from "./oido.js";
+import * as piper from "../video/voz.js";
 
 const ESCUDO = new URL("../../img/marca/escudo.webp", import.meta.url).href;
 const SR = typeof window !== "undefined" && (window.SpeechRecognition || window.webkitSpeechRecognition);
@@ -21,11 +25,11 @@ const I = {
 
 // ---------- la voz del aparato: la mejor que tenga en español de México ----------
 let VOZ = null, vozVista = false;
-async function vozDelAparato() {
+async function vozDelAparato(soloDeAqui = false) {
   if (!("speechSynthesis" in window)) return null;
   let v = speechSynthesis.getVoices();
   if (!v.length) await new Promise((ok) => { const t = setTimeout(ok, 1200); speechSynthesis.addEventListener("voiceschanged", () => { clearTimeout(t); ok(); }, { once: true }); });
-  v = speechSynthesis.getVoices().filter((x) => /^es/i.test(x.lang));
+  v = speechSynthesis.getVoices().filter((x) => /^es/i.test(x.lang) && (!soloDeAqui || x.localService)); // las que hablan por internet no sirven sin señal
   const nota = (x) => (/es[-_]MX/i.test(x.lang) ? 40 : /es[-_](US|419)/i.test(x.lang) ? 26 : /es[-_](CO|AR|CL|PE|VE)/i.test(x.lang) ? 18 : 8)
     + (/natural|neural|enhanced|premium|mejorad/i.test(x.name) ? 14 : 0) + (/google/i.test(x.name) ? 9 : 0) + (/paulina|m[oó]nica|sabina|dalia|jorge|juan/i.test(x.name) ? 7 : 0) + (x.localService ? 2 : 0) - (/compact|eloquence|espeak/i.test(x.name) ? 20 : 0);
   return v.sort((a, b) => nota(b) - nota(a))[0] || null;
@@ -34,6 +38,8 @@ async function vozDelAparato() {
 const oraciones = (t) => String(t).replace(/\s+/g, " ").match(/[^.!?;]+[.!?;]*/g) || [t];
 // Lo que se lee raro en voz alta.
 export const paraOir = (t) => String(t).replace(/\bF\.\s?C\.?/g, "F C").replace(/\bvs\.?\b/gi, "contra").replace(/(\d+)\s*-\s*(\d+)/g, "$1 a $2").replace(/\bpts\b/gi, "puntos").replace(/\b1ra\b/gi, "primera").replace(/\b2da\b/gi, "segunda").replace(/[()]/g, ", ");
+
+const AVISO = "No se graba ni se guarda nada. Para entender tu voz, tu navegador puede mandar el audio a Google o a Apple.", AVISO_AQUI = "Sin internet: tu voz se entiende aquí mismo, en tu aparato. No se graba ni se guarda nada.";
 
 let abierta = null;
 export async function llamar() {
@@ -48,7 +54,7 @@ export async function llamar() {
     <div class="lla-acc"></div>
     <div class="lla-ideas" hidden><p>Preguntas comunes</p><div>${SUGERENCIAS.map((s) => `<button type="button" data-q="${esc(s)}">${esc(s)}</button>`).join("")}</div></div>
     <form class="lla-f" hidden><input name="q" maxlength="300" placeholder="Escribe tu pregunta" aria-label="Escribe tu pregunta" autocomplete="off" enterkeyhint="send"><button type="submit" aria-label="Enviar">${ICONO.enviar}</button></form>
-    <p class="lla-aviso">No se graba ni se guarda nada. Para entender tu voz, tu navegador puede mandar el audio a Google o a Apple.</p>
+    <p class="lla-aviso">${AVISO}</p>
     <nav class="lla-b" aria-label="Controles de la llamada">
       <button type="button" data-ll="mic" aria-pressed="false"${SR ? "" : " hidden"}>${I.mic}<span>Silenciar</span></button>
       <button type="button" class="lla-x" data-ll="colgar">${I.colgar}<span>Colgar</span></button>
@@ -59,7 +65,15 @@ export async function llamar() {
   const antes = document.activeElement; const inicio = Date.now();
   const reloj = setInterval(() => { const s = Math.floor((Date.now() - inicio) / 1000); $(".lla-t").textContent = String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0"); }, 1000);
 
-  let fin = false, estado = "conectando", hablando = "", fallas = 0, silencios = 0, micOn = !!SR, mudo = !("speechSynthesis" in window), rec = null, recVivo = false, oido = "";
+  let fin = false, estado = "conectando", hablando = "", fallas = 0, silencios = 0, micOn = !!SR, mudo = !("speechSynthesis" in window), rec = null, recVivo = false, dicho = "";
+  // aqui: sin internet (o sin oído del navegador) se usa lo guardado en el aparato. vozAqui: hablar con la voz guardada, si el aparato no trae una propia en español.
+  let aqui = false, vozAqui = false, sonando = null, oye = null;
+  const oidoListo = oido.disponible() ? oido.lista() : Promise.resolve(false), piperListo = piper.disponible() ? piper.lista().catch(() => false) : Promise.resolve(false);
+  const sinRed = haySenal(1500).then(async (hay) => { if (!hay || !SR) await pasaAqui(!hay); });
+  async function pasaAqui(sinInternet) {
+    if (!(await oidoListo) || fin) return false;
+    aqui = true; micOn = true; oido.preparar().catch(() => {}); /* se va abriendo mientras saluda */ $('[data-ll="mic"]').hidden = false; marcaMic(); if (sinInternet) $(".lla-aviso").textContent = AVISO_AQUI; if (!form.q.value) escribir(false); return true;
+  }
   const pon = (e, txt) => { estado = e; ring.dataset.e = e; est.textContent = txt; interr.hidden = e !== "hablando"; };
   const dice = (quien, t) => { log.insertAdjacentHTML("beforeend", `<p class="${quien}">${esc(t)}</p>`); log.scrollTop = log.scrollHeight; };
   const escribir = (si) => { form.hidden = !si; $('[data-ll="teclado"]').setAttribute("aria-pressed", si); if (si) setTimeout(() => form.q.focus({ preventScroll: true }), 30); };
@@ -71,9 +85,11 @@ export async function llamar() {
   async function habla(txt) {
     if (fin) return;
     if (mudo) { pon("listo", micOn ? "Te escucho" : "Escribe tu pregunta"); return; }
-    hablando = plano(txt); pon("hablando", "Hablando…");
+    hablando = plano(txt); pon("hablando", "Hablando…"); await sinRed;
+    if (sinSenal()) { const v = await vozDelAparato(true); if (v) { VOZ = v; vozVista = false; vozAqui = false; } else vozAqui = await piperListo; } else if (vozAqui) vozAqui = false;
+    if (vozAqui) { await hablaAqui(paraOir(txt)); hablando = ""; if (!fin && estado === "hablando") escuchar(); return; }
     if (!VOZ && !vozVista) { VOZ = await vozDelAparato(); vozVista = true; } // se busca una vez: si el aparato no tiene voz en español, no se espera en cada respuesta
-    if (SR && micOn && !IOS) oir(); // para poder interrumpirlo con la voz
+    if (SR && micOn && !IOS && !aqui) oir(); // para poder interrumpirlo con la voz
     const partes = oraciones(paraOir(txt));
     await new Promise((ok) => {
       speechSynthesis.cancel(); let i = 0;
@@ -91,17 +107,36 @@ export async function llamar() {
     hablando = "";
     if (!fin && estado === "hablando") escuchar();
   }
-  const callar = () => { if ("speechSynthesis" in window) speechSynthesis.cancel(); hablando = ""; };
+  // La voz guardada: cada oración se prepara mientras suena la anterior.
+  async function hablaAqui(txt) {
+    const partes = oraciones(txt).map((t) => t.trim()).filter(Boolean); let sigue = partes.length ? piper.decir(partes[0]).catch(() => null) : null;
+    for (let i = 0; i < partes.length; i++) {
+      const wav = await sigue; if (fin || estado !== "hablando" || !wav) return; sigue = partes[i + 1] ? piper.decir(partes[i + 1]).catch(() => null) : null;
+      await new Promise((ok) => { const u = URL.createObjectURL(wav), a = new Audio(u), ya = () => { URL.revokeObjectURL(u); if (sonando === a) sonando = null; ok(); }; sonando = a; a.onended = ya; a.onerror = ya; a.onpause = ya; a.play().catch(ya); });
+    }
+  }
+  const callar = () => { if ("speechSynthesis" in window) speechSynthesis.cancel(); if (sonando) sonando.pause(); hablando = ""; };
 
   // ---- escuchar ----
   function escuchar() {
     if (fin) return;
-    if (!SR || !micOn) return pon("listo", SR ? "Micrófono apagado: escribe o enciéndelo" : "Escribe tu pregunta");
+    if (aqui && micOn) return escuchaAqui();
+    if (!SR || !micOn) return pon("listo", SR || aqui ? "Micrófono apagado: escribe o enciéndelo" : "Escribe tu pregunta");
     pon("escuchando", "Te escucho…"); oir();
   }
+  function escuchaAqui() {
+    if (oye) oye.parar(); pon("escuchando", "Te escucho…");
+    oye = oido.escuchar({
+      empieza() { if (estado === "escuchando") est.textContent = "Te oigo…"; }, piensa() { if (estado === "escuchando") pon("pensando", "Entendiendo…"); },
+      texto(t) { oye = null; silencios = 0; est.textContent = "«" + t + "»"; atiende(t); },
+      nada() { oye = null; if (fin || !micOn) return; silencios++; if (silencios === 2) return habla("¿Sigues ahí? Pregúntame lo que quieras de la liga."); if (silencios >= 4) return descansa(); escuchaAqui(); },
+      error(e) { oye = null; if (fin) return; console.warn("oído", e); aqui = false; micOn = false; $('[data-ll="mic"]').hidden = true; escribir(true); dice("sis", e && e.name === "NotAllowedError" ? "No hay permiso para usar el micrófono. Escribe tu pregunta y te contesto hablando." : "No pude escuchar en este aparato. Escribe tu pregunta."); pon("listo", "Escribe tu pregunta"); },
+    });
+  }
+  const descansa = () => { pon("listo", "Toca el micrófono para hablar"); micOn = false; marcaMic(); dice("sis", "Dejé de escuchar para cuidar tu batería. Toca el micrófono o escribe para seguir."); };
   function oir() {
-    if (recVivo || fin) return;
-    rec = new SR(); rec.lang = "es-MX"; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1; oido = "";
+    if (recVivo || fin || aqui) return;
+    rec = new SR(); rec.lang = "es-MX"; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1; dicho = "";
     rec.onresult = (e) => {
       let t = "", final = false; for (let k = e.resultIndex; k < e.results.length; k++) { t += e.results[k][0].transcript; if (e.results[k].isFinal) final = true; }
       t = t.trim(); if (!t) return;
@@ -110,22 +145,22 @@ export async function llamar() {
         if (w.length < 2 || suyo / w.length > .6) return;
         callar(); pon("escuchando", "Te escucho…");
       }
-      oido = t; est.textContent = "«" + t + "»";
-      if (final) { silencios = 0; const q = t; oido = ""; try { rec.abort(); } catch (x) { /* ya paró */ } recVivo = false; atiende(q); }
+      dicho = t; est.textContent = "«" + t + "»";
+      if (final) { silencios = 0; const q = t; dicho = ""; try { rec.abort(); } catch (x) { /* ya paró */ } recVivo = false; atiende(q); }
     };
     rec.onerror = (e) => {
       recVivo = false;
       if (e.error === "not-allowed" || e.error === "service-not-allowed") { micOn = false; $('[data-ll="mic"]').hidden = true; escribir(true); dice("sis", "No hay permiso para usar el micrófono. Escribe tu pregunta y te contesto hablando."); if (estado !== "hablando") pon("listo", "Escribe tu pregunta"); }
-      else if (e.error === "network" || e.error === "language-not-supported") { micOn = false; $('[data-ll="mic"]').hidden = true; escribir(true); dice("sis", "Tu navegador no puede entender la voz ahora. Escribe tu pregunta."); if (estado !== "hablando") pon("listo", "Escribe tu pregunta"); }
+      else if (e.error === "network" || e.error === "language-not-supported") haySenal(1200).then((hay) => pasaAqui(!hay)).then((si) => { if (si) { if (estado !== "hablando") escuchar(); return; } micOn = false; $('[data-ll="mic"]').hidden = true; escribir(true); dice("sis", "Tu navegador no puede entender la voz ahora. Escribe tu pregunta."); if (estado !== "hablando") pon("listo", "Escribe tu pregunta"); });
     };
     rec.onend = () => {
-      recVivo = false; if (fin) return;
-      if (oido && estado === "escuchando") { const q = oido; oido = ""; return atiende(q); } // terminó sin marcar como final
+      recVivo = false; if (fin || aqui) return;
+      if (dicho && estado === "escuchando") { const q = dicho; dicho = ""; return atiende(q); } // terminó sin marcar como final
       if (estado === "hablando") { if (micOn && !IOS) setTimeout(oir, 120); return; }
       if (estado !== "escuchando" || !micOn) return;
       silencios++;
       if (silencios === 2) return habla("¿Sigues ahí? Pregúntame lo que quieras de la liga.");
-      if (silencios >= 4) { pon("listo", "Toca el micrófono para hablar"); micOn = false; marcaMic(); dice("sis", "Dejé de escuchar para cuidar tu batería. Toca el micrófono o escribe para seguir."); return; }
+      if (silencios >= 4) return descansa();
       setTimeout(oir, 150);
     };
     try { rec.start(); recVivo = true; } catch (e) { recVivo = false; }
@@ -136,7 +171,7 @@ export async function llamar() {
   const ADIOS = /^(adios|eso es todo|es todo|ya es todo|colgar|cuelga|hasta luego|bye|nada mas|gracias adios|ya no)( gracias)?$/;
   async function atiende(q) {
     if (fin || !q.trim()) return;
-    callar(); dice("yo", q); acc.innerHTML = "";
+    if (oye) { oye.parar(); oye = null; } callar(); dice("yo", q); acc.innerHTML = "";
     if (ADIOS.test(plano(q))) { dice("bot", "Gracias por llamar. ¡Que tengas buen día!"); await habla("Gracias por llamar. ¡Que tengas buen día!"); return colgar(); }
     pon("pensando", "Buscando…");
     const r = await preguntar(q).catch(() => null);
@@ -152,7 +187,7 @@ export async function llamar() {
 
   // ---- colgar ----
   function colgar() {
-    if (fin) return; fin = true; callar(); try { rec && rec.abort(); } catch (e) { /* ya paró */ }
+    if (fin) return; fin = true; callar(); try { rec && rec.abort(); } catch (e) { /* ya paró */ } if (oye) oye.parar(); setTimeout(oido.soltar, 400);
     clearInterval(reloj); document.removeEventListener("keydown", tecla); caja.classList.add("sale");
     setTimeout(() => { caja.remove(); document.body.classList.remove("en-llamada"); }, 260); abierta = null;
     if (antes && antes.focus) antes.focus({ preventScroll: true });
@@ -168,7 +203,7 @@ export async function llamar() {
     if (k === "interrumpir") { callar(); return escuchar(); }
     if (k === "teclado") return escribir(form.hidden);
     if (k === "voz") { mudo = !mudo; if (mudo) callar(); b.setAttribute("aria-pressed", mudo); b.innerHTML = (mudo ? I.vozx : I.voz) + `<span>${mudo ? "Con voz" : "Sin voz"}</span>`; if (mudo && estado === "hablando") escuchar(); return; }
-    if (k === "mic") { micOn = !micOn; marcaMic(); if (!micOn) { try { rec && rec.abort(); } catch (x) { /* ya paró */ } recVivo = false; if (estado === "escuchando") pon("listo", "Micrófono apagado: escribe o enciéndelo"); } else { silencios = 0; if (estado !== "hablando") escuchar(); } }
+    if (k === "mic") { micOn = !micOn; marcaMic(); if (!micOn) { try { rec && rec.abort(); } catch (x) { /* ya paró */ } recVivo = false; if (oye) { oye.parar(); oye = null; } if (estado === "escuchando") pon("listo", "Micrófono apagado: escribe o enciéndelo"); } else { silencios = 0; if (estado !== "hablando") escuchar(); } }
   });
   form.onsubmit = (e) => { e.preventDefault(); const q = form.q.value; form.q.value = ""; atiende(q); };
 
