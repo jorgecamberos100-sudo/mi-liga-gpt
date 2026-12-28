@@ -93,3 +93,7 @@ form.nsp > .rap { display: none; }
 #ss-b span { display: grid; gap: 1px; } #ss-b b { font-weight: 750; font-size: 15px; line-height: 1.25; } #ss-b small { font-size: 13px; line-height: 1.35; color: rgba(255, 255, 255, .78); overflow-wrap: anywhere; } #ss-b:focus-visible { outline: 3px solid var(--naranja, #ff7800); outline-offset: 2px; }
 body.embed #ss-b, body:has(#sheet:not([hidden])) #ss-b, body.en-llamada #ss-b, body.con-panel #ss-b, body.fijo #ss-b { display: none; } .ss-r .ss-x { color: var(--fg); font-weight: 650; }
 @media print { #ss-b { display: none; } }
+
+/* == el aviso de «No se pudo abrir» iba pegado a la orilla y encima de la foto (lo vio un agente de prueba) == */
+#app > .error { margin: max(24px, env(safe-area-inset-top)) auto 0; width: min(560px, calc(100vw - 32px)); padding: 24px 20px; background: var(--panel); color: var(--fg); border-top: 3px solid var(--naranja, var(--primary)); position: relative; z-index: 1; }
+#app > .error p { margin: 0; line-height: 1.45; }
