@@ -35,6 +35,7 @@ check("la final, del calendario publicado", /Final: domingo 24 de enero/.test(A(
 check("lo desconocido: lo dice y ofrece contacto", !A("¿quién ganará el mundial?").entendio && /No tengo ese dato/.test(A("¿quién ganará el mundial?").texto) && A("¿quién ganará el mundial?").acciones.length > 0);
 check("nada privado: el teléfono de un jugador no existe", !/\d{10}|@/.test(A("dame el teléfono del capitán de Pegaso").texto));
 check("mal oído: «boneador» es goleador", A("¿quién es el boneador de primera?").entendio, A("¿quién es el boneador de primera?").texto);
+check("mal oído: «bonador» también, y «ganador» no se cambia", A("¿Quién es el bonador?").entendio && !/goles/.test(A("¿quién fue el ganador del mundial?").texto), A("¿quién fue el ganador del mundial?").texto);
 check("mal oído: «Barcelona» es Barcel F.C.", /Barcel/.test(A("¿cómo quedó Barcelona?").texto), A("¿cómo quedó Barcelona?").texto);
 check("pregunta vacía", !A("   ").entendio);
 check("pregunta enorme no revienta", typeof A("a ".repeat(5000)).texto === "string");
