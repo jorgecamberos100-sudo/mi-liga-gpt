@@ -8,7 +8,7 @@ Todas se pueden usar en un producto que se vende. Ninguna manda las fotos a otro
 | El modelo que reconoce a la persona en la foto | Selfie Segmenter de MediaPipe | Apache 2.0 | storage.googleapis.com/mediapipe-models |
 | Leer el código de la credencial donde el celular no trae lector propio | jsQR | Apache 2.0 | cdn.jsdelivr.net/npm/jsqr |
 
-Se bajan una vez y el aparato las guarda (sw.js, caché «herramientas»; ver docs/SIN-INTERNET.md). Si no hay internet y nunca se bajaron,
+Al armar la página se copian junto con ella (herramientas/piezas.mjs, carpeta `local/`, con sus licencias en `local/LICENCIAS.txt`), así que el aparato las recibe de la misma dirección y no de esos sitios. Se bajan una vez y el aparato las guarda (sw.js, caché «herramientas»; ver docs/SIN-INTERNET.md). Si no hay internet y nunca se bajaron,
 la foto se guarda tal como se tomó y el código se puede escribir a mano.
 
 Apache 2.0 pide conservar el aviso de licencia y de autor de cada una; como se cargan desde su propio sitio, sin cambios, el aviso va con ellas.
