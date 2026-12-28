@@ -70,6 +70,7 @@ async function recorre() {
 const pone = (i, archivo) => { const t = new (W().DataTransfer)(); t.items.add(archivo); i.files = t.files; i.dispatchEvent(new (W().Event)("change", { bubbles: true })); };
 const boton = (t, s = "#sheet button, #sheet .btn, #app button") => [...D().querySelectorAll(s)].find((b) => b.textContent.trim().startsWith(t) && b.offsetParent);
 async function funciones() {
+  if (Q.has("nuevo")) localStorage.removeItem("demo-db"); // empieza con los datos de muestra completos (borra lo capturado en este navegador)
   await abre(+lista("ancho", "390")[0], lista("modo", "web")[0], lista("tema", "oscura")[0]);
   await prueba("entrar como encargado", () => como("liga").then(() => q(".top h1").textContent));
   await prueba("hoja del árbitro: foto, lectura, revisión y resultado", async () => {
