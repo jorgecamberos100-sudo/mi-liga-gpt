@@ -87,6 +87,7 @@ export async function renderPlatform(app, [kind, id, sec, parte]) {
     await league(app, user, id, SECTIONS[sec] ? sec : "inicio", parte);
     if (sec === "ajustes" && parte) setTimeout(() => ajustes.irA(parte), 450);
   } else {
+    const ya = sec === "ir" ? await suPanel(id).catch(() => "") : ""; if (ya) { location.replace(ya); return; }
     await hub(app, user, id);
   }
   wire(app);
@@ -107,6 +108,11 @@ async function jugadorCard(mios) {
 }
 const codigoCard = () => card(FUNCIONES.planes ? "¿Te invitaron a administrar una liga?" : "¿Te invitaron a administrar la liga?", `<form data-pf="adminjoin" class="fld"><label>Código de administrador<input name="code" placeholder="XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" required></label>
     <button class="btn ghost" type="submit">Entrar a la liga</button><p class="msg" role="alert" hidden></p><p class="hint">La liga te da el código y define qué puedes hacer. Cada código sirve una sola vez.</p></form>`);
+// Quien ya tiene su liga o su equipo y vuelve a tocar quién es en «Entrar» (#/cuenta/liga/ir) pasa directo a su panel, sin ver otra vez dónde va el código.
+async function suPanel(quien) {
+  if (quien === "liga") { const l = await api.myLeagues(); return l.length === 1 ? `#/liga/${l[0].id}/inicio` : ""; }
+  const m = (await api.misEquipos()).filter((x) => (quien === "equipo" ? x.role === "admin" : x.role !== "admin") && x.status === "approved"); return m.length === 1 ? `#/${m[0].club_id}/${m[0].team_id}/inicio` : "";
+}
 async function hub(app, user, quien) {
   const [acc0, mios] = await Promise.all([api.account(), api.misEquipos().catch(() => [])]), acc = acc0 || { roles: [] };
   let roles = acc.roles || [];
