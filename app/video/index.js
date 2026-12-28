@@ -81,6 +81,7 @@ async function crear() {
     ojo(); avance("Preparando los cuadros", .55);
     const [ancho, alto] = sencillo() ? [720, 1280] : [1080, 1920];
     const { preparar } = await import("./escenas-reforma.js"), dib = await preparar(S.R, E, { ancho, alto });
+    try { dib.dibujar(Math.min(2.2, dura / 2)); S.poster = dib.lienzo.toDataURL("image/jpeg", .82); } catch (e) { S.poster = ""; } // la vista previa muestra la portada ya armada, no el primer cuadro vacío
     const r = await S.cod.crear({ lienzo: dib.lienzo, dibujar: dib.dibujar, dura, audio, senal: sig, avance: (p) => avance(`Armando el video: ${Math.round(p * 100)}%`, .55 + p * .45) });
     S.res = { ...r, dura, ancho, alto, seg: (performance.now() - t0) / 1000, voz: voces.length > 0 };
     listo(notas);
@@ -96,7 +97,7 @@ function listo(notas) {
   const mb = (S.res.blob.size / 1048576).toFixed(1), file = new File([S.res.blob], `resumen-${(S.R.jornada || "jornada").toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}.${S.res.ext}`, { type: S.res.blob.type });
   let menu = false; try { menu = !!navigator.canShare && navigator.canShare({ files: [file] }); } catch (e) { /* sin menú */ }
   S.file = file; S.menu = menu;
-  pinta(`<div class="vr-paso vr-ok"><div class="vr-v"><video src="${S.url}" controls playsinline preload="metadata"></video></div>
+  pinta(`<div class="vr-paso vr-ok"><div class="vr-v"><video src="${S.url}"${S.poster ? ` poster="${S.poster}"` : ""} controls playsinline preload="metadata"></video></div>
     <p class="vr-dat">${Math.round(S.res.dura)} segundos · ${mb} MB · ${S.res.ancho} × ${S.res.alto}${S.res.voz ? " · con voz" : " · con música y letreros"}</p>
     ${notas.map((n) => `<p class="hint">${esc(n)}</p>`).join("")}
     <label class="vr-pub"><span>Texto de la publicación</span><textarea name="vrtexto" rows="5" maxlength="1500">${esc(publicacion(S.R, S.E))}</textarea></label>
