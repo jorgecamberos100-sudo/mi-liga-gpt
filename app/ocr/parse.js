@@ -79,6 +79,7 @@ export function parseActa(text, home, away, { foto = false } = {}) {
     const g = { [hTeam.id]: 0, [aTeam.id]: 0 };
     out.events.forEach((e) => { if (e.kind === "goal") g[e.team]++; else if (e.kind === "own_goal") g[e.team === hTeam.id ? aTeam.id : hTeam.id]++; });
     if (g[hTeam.id] > out.hg || g[aTeam.id] > out.ag) out.warnings.push("Los goles de los jugadores superan el marcador. Corrige uno de los dos.");
+    else if (foto && out.events.length && g[hTeam.id] + g[aTeam.id] < out.hg + out.ag) out.warnings.push(`El marcador leído suma ${out.hg + out.ag} goles y en la hoja se leyeron ${g[hTeam.id] + g[aTeam.id]}. Compáralo con la foto.`);
   }
   return out;
 }
