@@ -12,17 +12,14 @@ export default {
         // PARTES: [[commit, carpeta], …]. Lo normal es [[SHA, ""]]; con otra parte se sube una versión aparte dentro de una carpeta, para probarla antes de cambiar la buena.
         const mapa = {}, manifest = {};
         for (const [sha, carpeta] of JSON.parse(env.PARTES || JSON.stringify([[env.SHA, ""]]))) {
-          const t = await fetch(`https://api.github.com/repos/${REPO}/git/trees/${sha}?recursive=1`, { headers: { "user-agent": "mi-liga-subida", accept: "application/vnd.github+json" } });
-          const j = await t.json();
-          if (!t.ok || j.truncated) throw new Error("arbol " + t.status);
-          for (const f of j.tree) {
-            if (f.type !== "blob") continue;
-            const rel = "/" + f.path;
-            if (rel === "/_headers") { if (!carpeta) { const r = await raw(sha, rel); await env.KV.put("headers", await r.text()); } continue; }
-            const ext = f.path.includes(".") ? f.path.split(".").pop() : "", h = f.sha.slice(0, 32);
-            mapa[h] = [rel, TIPOS[ext] || "application/octet-stream", f.size, sha];
-            manifest[carpeta + rel] = { hash: h, size: f.size };
+          const t = await raw(sha, "/arbol.json"); // lo escribe herramientas/armar.mjs
+          if (!t.ok) throw new Error("arbol " + t.status);
+          for (const [f, h, tam] of await t.json()) {
+            const ext = f.includes(".") ? f.split(".").pop() : "";
+            mapa[h] = ["/" + f, TIPOS[ext] || "application/octet-stream", tam, sha];
+            manifest[carpeta + "/" + f] = { hash: h, size: tam };
           }
+          if (!carpeta) { const r = await raw(sha, "/_headers"); await env.KV.put("headers", await r.text()); }
         }
         await env.KV.put("mapa", JSON.stringify(mapa));
         await env.KV.put("manifest", JSON.stringify(manifest));
