@@ -22,4 +22,4 @@ Texto de la licencia: https://www.apache.org/licenses/LICENSE-2.0
 ## Whisper (el oído de la llamada sin internet)
 - Qué hace: pasa a texto lo que se dice en la llamada, dentro del aparato, cuando no hay internet. El audio no sale ni se guarda.
 - De dónde: Transformers.js 2.17.2 (cdn.jsdelivr.net, @xenova/transformers) y los modelos Xenova/whisper-tiny (celular) y Xenova/whisper-base (computadora) de huggingface.co.
-- Licencia: Transformers.js, Apache 2.0; Whisper de OpenAI, código y modelos con licencia MIT. Las dos permiten uso comercial.
+- Licencia: Transformers.js, Apache 2.0; Whisper de OpenAI, MIT en su repositorio y Apache 2.0 en su página de modelos. Todas permiten uso comercial.
