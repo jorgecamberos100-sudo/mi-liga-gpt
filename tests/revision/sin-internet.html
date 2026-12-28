@@ -1,7 +1,7 @@
 <!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Prueba sin internet</title>
 <!-- Corta la red a propósito (sw.js deja de salir a internet) y usa la página completa en este navegador, como si no hubiera señal.
      Antes hay que abrir la página una vez y esperar «Listo para usarse sin internet». Al terminar vuelve a poner la red.
-     ?haz=estado | piezas | recorre | funciones | corta | conecta     (recorre: &ancho=390,1440 &tema=oscura,clara &modo=web,app) -->
+     ?haz=estado | pasos (&fondo &voz &oido) | piezas | recorre | funciones | corta | conecta     (recorre: &ancho=390,1440 &tema=oscura,clara &modo=web,app) -->
 <style>body{margin:0;font:14px/1.45 system-ui;background:#fff;color:#111}pre{margin:0;padding:12px;white-space:pre-wrap}iframe{border:0;display:block;border-top:2px solid #999}</style>
 <div id="sheet" hidden></div><pre id="sale" role="log">Cargando…</pre><iframe id="f" width="390" height="844"></iframe>
 <script>onerror = (m) => { sale.textContent += "\nFALLÓ " + m; };</script>
@@ -29,6 +29,15 @@ async function piezas() {
   const F = ["¿Quién va primero en la primera fuerza?", "¿Quién es el goleador?", "¿Cuándo juega Barcelona?", "¿Dónde está la cancha?", "¿Cómo me inscribo?", "¿Cómo quedaron los últimos partidos?"], A = [];
   for (const t of F) await prueba(`la voz dice «${t}»`, async () => { const w = await voz.decir(t), ac = new OfflineAudioContext(1, 1, 16000), b = await ac.decodeAudioData(await w.arrayBuffer()); A.push([t, b.getChannelData(0)]); return `${b.duration.toFixed(1)} s de voz`; });
   for (const [t, a] of A) await prueba(`el oído entiende «${t}»`, async () => { const x = new Float32Array(a.length + 9600); x.set(a, 4800); const s = await oido.entender(x), r = await preguntar(s); if (!r.entendio) throw Error(`oyó «${s}» y no supo contestar`); return `oyó «${s}» → ${r.texto.slice(0, 90)}`; });
+}
+
+// Con internet: por dónde va cada herramienta al guardarse la primera vez (para saber cuál se atora y en qué paso)
+async function pasos() {
+  const con = (p, ms = 50000) => Promise.race([p, esp(ms).then(() => { throw Error("se quedó esperando"); })]);
+  const U = Q.get("u"); if (U) for (const u of U.split("|")) await prueba("baja " + u.slice(-60), async () => { const r = await con(fetch(u)), b = await con(r.arrayBuffer()); return `${r.status}, ${b.byteLength} bytes`; });
+  if (Q.has("fondo")) await prueba("fondo", async () => { const s = await con(fondo.prepara()), r = s.segment(foto(256, 256, () => {})); return `${(r.confidenceMasks || []).length} recortes, ${r.categoryMask ? "con" : "sin"} categorías`; });
+  if (Q.has("voz")) { await prueba("voz: archivos", () => con(voz.preparar())); await prueba("voz: hablar", async () => (await con(voz.decir("Hola, soy el asistente de la liga."), 90000)).size + " bytes"); }
+  if (Q.has("oido")) { await prueba("oído: archivos", () => con(oido.preparar(() => {}), 120000)); await prueba("oído: entender", () => con(oido.entender(new Float32Array(16000)), 90000)); }
 }
 
 // ---------- usar la página completa ----------
@@ -80,7 +89,7 @@ async function funciones() {
 try {
   const haz = Q.get("haz") || "estado";
   if (haz === "corta") await cortada(); else if (haz === "conecta") { await sw({ que: "corte", si: false }); pon("red puesta"); }
-  else if (haz === "estado") await estado();
+  else if (haz === "estado") await estado(); else if (haz === "pasos") await pasos();
   else { await cortada(); await { piezas, recorre, funciones }[haz](); if (Q.get("deja") !== "si") await sw({ que: "corte", si: false }); }
   pon("FIN");
 } catch (e) { pon("FALLÓ " + (e.stack || e)); try { await sw({ que: "corte", si: false }); } catch (x) { /* sin red puesta */ } }

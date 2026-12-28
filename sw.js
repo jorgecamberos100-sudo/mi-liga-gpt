@@ -115,7 +115,7 @@ async function responder(req) {
   red.catch(() => {});
   try {
     const r = await Promise.race([red, new Promise((ok) => setTimeout(ok, pagina ? 6000 : 9000, null))]);
-    if (r && r.status < 500) return r;
+    if (r && r.status < 400) return r; // si el sitio contesta con error (se está publicando una versión nueva), sirve lo guardado
   } catch (err) { /* sin señal */ }
   sinRed = Date.now() + 15000;
   return copia;
