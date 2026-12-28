@@ -5,6 +5,8 @@
 //   #/  y  #/w/inicio   #/w/torneos   #/w/info   #/w/ayuda   #/w/entrar
 //   #/w/t/<torneo>/<resumen|liga|resultados|goleo|equipos|sancionados>
 //   #/w/t/<torneo>/equipo/<equipo>/<resumen|plantilla|calendario>
+import { sinSenal } from "../red.js";
+import { toast } from "../ui.js";
 import { esc, icon, norm, store } from "../util.js";
 import { applyTheme } from "../theme.js";
 import { mode } from "../cloud.js";
@@ -344,7 +346,7 @@ function eventos(app, L, T) {
     const vd = e.target.closest("[data-video]"); if (vd) return (await import("../video/index.js")).abrir({ alcance: vd.dataset.video });
     const as = e.target.closest("[data-as-op]"); if (as) return as.dataset.asOp === "llamar" ? llamarAsistente() : (await import("../asistente/flotante.js")).escribir();
     const w = e.target.closest("[data-w]"), r = e.target.closest("[data-rol]"), tb = e.target.closest("[data-tb]"), jn = e.target.closest("[data-jn]");
-    if (w) { const k = w.dataset.w; if (k === "cerrar") return cerrar(); if (k === "compartir") { try { if (navigator.share) await navigator.share({ title: L.nombre, url: location.href }); else open("https://wa.me/?text=" + encodeURIComponent(L.nombre + " " + location.href), "_blank", "noopener"); } catch (err) { /* canceló */ } return; } return abrir(k, w); }
+    if (w) { const k = w.dataset.w; if (k === "cerrar") return cerrar(); if (k === "compartir") { try { if (navigator.share) await navigator.share({ title: L.nombre, url: location.href }); else if (sinSenal()) toast("WhatsApp necesita internet.", true); else open("https://wa.me/?text=" + encodeURIComponent(L.nombre + " " + location.href), "_blank", "noopener"); } catch (err) { /* canceló */ } return; } return abrir(k, w); }
     if (r) { r.disabled = true; await entrarComo(r.dataset.rol); return; }
     if (tb) { W.querySelectorAll("[data-tb]").forEach((x) => x.setAttribute("aria-selected", x === tb)); W.querySelectorAll("[data-pn]").forEach((x) => { x.hidden = x.dataset.pn !== tb.dataset.tb; }); }
     if (jn) { W.querySelectorAll("[data-jn]").forEach((x) => x.setAttribute("aria-pressed", x === jn)); W.querySelector("[data-jr]").innerHTML = jornada(T, jn.dataset.jn); }

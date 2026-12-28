@@ -5,6 +5,7 @@ import { esc } from "../util.js";
 import { archivo, pagina, torneos, torneo } from "../reforma/datos.js";
 import { toast, copyText } from "../ui.js";
 import * as sheet from "../sheet.js";
+import { sinSenal, haySenal } from "../red.js";
 import { alcances, jornadas, armar, ULTIMA } from "./datos.js";
 import { escribir, paraVoz, publicacion } from "./guion.js";
 
@@ -120,7 +121,7 @@ sheet.wireNs("v", async (k, el) => {
   if (k === "otravez") return elegir();
   if (k === "copiar") return toast((await copyText(texto())) ? "Texto copiado" : "No se pudo copiar; selecciónalo y cópialo a mano.");
   if (k === "guardar") { const a = document.createElement("a"); a.href = S.url; a.download = S.file.name; document.body.append(a); a.click(); a.remove(); return toast("Video guardado"); }
-  if (k === "compartir") { const c = copyText(texto()); try { await navigator.share({ files: [S.file], text: texto() }); } catch (e) { if (e && e.name !== "AbortError") toast("Tu aparato no abrió el menú. Guarda el video y súbelo desde la aplicación.", true); } await c; return; }
+  if (k === "compartir") { if (sinSenal()) { haySenal(); return toast("Sin internet no se puede publicar. Toca «Guardar video» y publícalo cuando tengas señal.", true); } const c = copyText(texto()); try { await navigator.share({ files: [S.file], text: texto() }); } catch (e) { if (e && e.name !== "AbortError") toast("Tu aparato no abrió el menú. Guarda el video y súbelo desde la aplicación.", true); } await c; return; }
   if (k === "imagen") { const T = S.Ts.find((t) => t.id === S.alcance) || S.Ts[0]; return (await import("../compartir.js")).abrir(el.dataset.v, T); }
 }, () => {});
 // La jornada y el volumen cambian sin tocar botones.
