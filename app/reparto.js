@@ -1,7 +1,7 @@
 // Lo que ve cualquiera (la liga y sus torneos publicados) lo reparte la misma página (cloudflare/proteger.js) en vez de que cada celular se lo pida a la base:
 // así, aunque entre muchísima gente de golpe, la base contesta una vez cada pocos segundos. Quien entró con su cuenta siempre pregunta directo, y si la página
 // no reparte (otro servidor, sin señal, una falla) también se pregunta directo: nunca es un paso obligado.
-const PUBLICAS = new Set(["public_league", "public_tournament"]); LECTURAS = new Set(["public_league", "public_tournament", "my_teams", "team_doc", "team_availability", "team_links"]); let apagado = false;
+const PUBLICAS = new Set(["public_league", "public_tournament"]), LECTURAS = new Set(["public_league", "public_tournament", "my_teams", "team_doc", "team_availability", "team_links"]); let apagado = false;
 export const reparte = (cfg, conCuenta, pide = (...a) => fetch(...a), pausa = (ms) => new Promise((si) => setTimeout(si, ms))) => async (entrada, init = {}) => {
   const f = /\/rest\/v1\/rpc\/(\w+)$/.exec(String((entrada && entrada.url) || entrada).split("?")[0]);
   if (!apagado && f && PUBLICAS.has(f[1]) && typeof init.body === "string" && typeof location !== "undefined" && /^http/.test(location.protocol) && !conCuenta()) {
