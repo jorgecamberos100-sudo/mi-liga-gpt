@@ -1,6 +1,6 @@
 // Guarda la página en el celular desde la primera visita, para que abra sin internet.
 // Con señal siempre pide la versión más nueva; la copia guardada solo se usa si no hay red o si tarda demasiado.
-const CACHE = "reforma-v81", LETRA = "letra-v1", HERR = "herramientas-v1";
+const CACHE = "reforma-v82", LETRA = "letra-v1", HERR = "herramientas-v1";
 // Lo que hace falta para abrir la página y la app. tests/unit/test_sinred.mjs comprueba que la lista esté completa.
 const BASE = [
   "./", "manifest.webmanifest", "manifest-dia.webmanifest", "styles/app.css", "styles/reforma.css",
@@ -121,19 +121,20 @@ async function responder(req) {
   return copia;
 }
 // Junta las partes de una herramienta según van llegando, como si viniera de su sitio original. Si aquí no está, null.
-async function deAqui(url) {
-  const x = COPIA[url]; if (!x) return null; const [tipo, tam, donde, partes] = x, pide = (i) => salir(dir(`${donde}.${i}`)).then((r) => { if (!r.ok) throw new Error("parte " + r.status); return r.body.getReader(); });
-  let i = 0, l; try { l = await pide(0); } catch (e) { return null; }
-  return new Response(new ReadableStream({ async pull(c) { for (;;) { const { done, value } = await l.read(); if (!done) return c.enqueue(value); if (++i >= partes) return c.close(); l = await pide(i); } }, cancel() { return l.cancel(); } }), { headers: { "Content-Type": tipo, "Content-Length": String(tam) } });
-}
+// Con «c» (dónde guardar), cada parte se guarda sola en cuanto llega: son chicas, así que caben en cualquier aparato, y si se corta la bajada sigue desde la que faltaba.
 const noCupo = {}; // lo que este aparato no dejó guardar, y por qué
+async function deAqui(url, c) {
+  const x = COPIA[url]; if (!x) return null; const [tipo, tam, donde, partes] = x; let i = 0, l, mal = false;
+  const pide = async (n) => { const k = dir(`${donde}.${n}`), v = c && (await c.match(k)); if (v) return v.body.getReader(); const r = await salir(k); if (!r.ok) throw new Error("parte " + r.status); if (c) try { await c.put(k, r.clone()); } catch (e) { mal = true; noCupo[url] = `${(e && e.name) || ""}: ${(e && e.message) || e}`; } return r.body.getReader(); };
+  try { l = await pide(0); } catch (e) { return null; }
+  // al terminar queda un renglón con la dirección de siempre, que dice que ya están todas las partes
+  const fin = async (s) => { if (c && !mal) { delete noCupo[url]; try { await c.put(url, new Response("", { headers: { "X-Partes": String(partes) } })); } catch (e) { noCupo[url] = String(e); } } s.close(); };
+  return new Response(new ReadableStream({ async pull(s) { for (;;) { const { done, value } = await l.read(); if (!done) return s.enqueue(value); if (++i >= partes) return fin(s); l = await pide(i); } }, cancel() { return l.cancel(); } }), { headers: { "Content-Type": tipo, "Content-Length": String(tam) } });
+}
 async function tipo(req, n = LETRA) {
-  const c = await caches.open(n), v = await c.match(req.url); if (v) return v;
-  const r = (await deAqui(req.url)) || await salir(req.url); if (!r.ok) return r;
-  // Primero llega completa y luego se guarda: una bajada a medias no cuenta. Si el aparato no la deja guardar (falta de espacio), se entrega igual y se anota para decirlo.
-  const b = await r.blob(), x = COPIA[req.url], h = { "Content-Type": (x && x[0]) || r.headers.get("Content-Type") || "application/octet-stream" }; if (x && b.size !== x[1]) throw new Error("llegó incompleta");
-  h["Content-Length"] = String(b.size); const hacer = () => new Response(b, { headers: h }); for (let v = 0; v < 2; v++) try { await c.put(req.url, hacer()); delete noCupo[req.url]; break; } catch (e) { noCupo[req.url] = String((e && e.name) || e) + ": " + String((e && e.message) || ""); await new Promise((ok) => setTimeout(ok, 400)); }
-  return hacer();
+  const c = await caches.open(n), v = await c.match(req.url); if (v && !(v.headers && v.headers.get("X-Partes"))) return v;
+  const a = await deAqui(req.url, c); if (a) return a;
+  const r = await salir(req.url); if (r.ok) try { await c.put(req.url, r.clone()); } catch (e) { return salir(req.url); } return r; // sin espacio en el aparato no se guarda, pero se entrega
 }
 
 self.addEventListener("fetch", (e) => {
