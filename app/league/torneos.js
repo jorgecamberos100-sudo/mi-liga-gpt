@@ -352,12 +352,13 @@ export function wireSheets(getCtx) {
       } else if (k === "result") {
         const rows = [...f.querySelectorAll(".ev")].map((r) => ({ team: r.querySelector("[name=ev_team]").value, ...jugo.leer(r), kind: r.querySelector("[name=ev_kind]").value })).filter((x) => x.player);
         // no se presenta
-        if (fd.get("ausente")) { const p = (k) => (fd.get(k) ? +fd.get(k) : null); await api.recordNoShow(ctx.id, fd.get("id"), fd.get("ausente"), +fd.get("hg"), +fd.get("ag"), fd.get("notes").trim(), p("hp"), p("ap")); sheet.close(); toast("Guardado"); return ctx.reload(); }
+        if (fd.get("ausente")) { const p = (k) => (fd.get(k) ? +fd.get(k) : null); await api.recordNoShow(ctx.id, fd.get("id"), fd.get("ausente"), +fd.get("hg"), +fd.get("ag"), fd.get("notes").trim(), p("hp"), p("ap")); import("../video/auto.js").then((m) => m.revisar({ pronto: true })).catch(() => {}); sheet.close(); toast("Guardado"); return ctx.reload(); }
         // se jugó
         if (!jugo.completos(f)) return;
         const pen = (k) => (fd.get(k) === null || fd.get(k) === "" ? null : +fd.get(k));
         await api.recordResult(ctx.id, fd.get("id"), +fd.get("hg"), +fd.get("ag"), rows, fd.get("notes").trim(), pen("hp"), pen("ap"));
         await jugo.guardar(ctx.id, fd.get("id"), f);
+        import("../video/auto.js").then((m) => m.revisar({ pronto: true })).catch(() => {}); // si la jornada quedó completa, su video se arma solo
       } else if (k === "ko") {
         const start = fd.get("start") ? deCampo(fd.get("start")).toISOString() : null; let pairs;
         if (fd.get("next")) pairs = nextRound(S.matches);

@@ -205,5 +205,7 @@ if ("serviceWorker" in navigator) { if (document.readyState === "complete") guar
 const sinInternet = () => { import("./red.js").then((m) => m.vigila()).catch(() => {}); };
 if (document.readyState === "complete") setTimeout(sinInternet, 1500); else addEventListener("load", () => setTimeout(sinInternet, 1500), { once: true });
 // Todo guardado en el aparato, para que funcione completo sin internet (app/sinred.js).
+// El video de la jornada que se arma solo en el celular del encargado (app/video/auto.js).
+setTimeout(() => import("./video/auto.js").then((m) => m.iniciar()).catch((e) => console.error(e)), 2500);
 const guardarTodo = () => { import("./sinred.js").then((m) => m.montar()).catch(() => {}); };
 if (document.readyState === "complete") setTimeout(guardarTodo, 1500); else addEventListener("load", () => setTimeout(guardarTodo, 1500), { once: true });
