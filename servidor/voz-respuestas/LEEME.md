@@ -25,7 +25,7 @@ Necesita dos cosas. Mientras falte cualquiera, se salta sin error y se quedan la
 2. Abre esta dirección: github.com/jorgecamberos100-sudo/mi-liga-gpt/settings/secrets/actions
 3. Toca el botón verde **New repository secret**.
 4. En **Name** escribe: VOZ_CLAVE
-5. En **Secret** pega la clave (la tiene Claude guardada aparte; no está en el repositorio).
+5. En **Secret** pega la clave: está en el archivo CLAVE-SECRETO.txt de la carpeta mi-liga/voces/referencia de tu canal (no está en el repositorio).
 6. Toca **Add secret**. Listo: la siguiente vuelta ya regraba sola.
 
 ## Respuestas que no están grabadas (preguntas libres)
