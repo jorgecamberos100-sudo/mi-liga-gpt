@@ -31,9 +31,9 @@ export const MARCA = {
   "planes": false
  },
  "conexion": {
-  "url": "demo",
-  "key": "",
-  "alta": false,
-  "google": true
+  "url": "https://eaivmmefssnnesulbtcv.supabase.co",
+  "key": "sb_publishable_kDSGcJ2g0HZir8OHXFhTKQ_LFy-qsAR",
+  "alta": true,
+  "google": false
  }
 };

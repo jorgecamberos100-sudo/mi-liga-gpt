@@ -17,7 +17,7 @@
  "colores": { "principal": "#0018d6", "principalClaro": "#2038ff", "acento": "#ff7800", "acentoClaro": "#ff9a45", "sobreAcento": "#0a0a0a", "sobrePrincipal": "#ffffff" },
  "recorrido": "propio",
  "funciones": { "asistencia": false, "planes": false },
- "conexion": { "url": "demo", "key": "", "alta": false, "google": true },
+ "conexion": { "url": "https://eaivmmefssnnesulbtcv.supabase.co", "key": "sb_publishable_kDSGcJ2g0HZir8OHXFhTKQ_LFy-qsAR", "alta": true, "google": false },
  "torneos": [
   {
    "id": "primera",
