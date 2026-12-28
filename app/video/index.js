@@ -80,7 +80,7 @@ async function crear() {
     const audio = await mezclar({ dura, voces: E.filter((e) => e.buf).map((e) => ({ buffer: e.buf, desde: e.desde + e.voz.desde })), cortes: E.slice(1).map((e) => e.desde), volumen: S.musica / 100 });
     ojo(); avance("Preparando los cuadros", .55);
     const [ancho, alto] = sencillo() ? [720, 1280] : [1080, 1920];
-    const { preparar } = await import("./escenas.js"), dib = await preparar(S.R, E, { ancho, alto });
+    const { preparar } = await import("./escenas-reforma.js"), dib = await preparar(S.R, E, { ancho, alto });
     const r = await S.cod.crear({ lienzo: dib.lienzo, dibujar: dib.dibujar, dura, audio, senal: sig, avance: (p) => avance(`Armando el video: ${Math.round(p * 100)}%`, .55 + p * .45) });
     S.res = { ...r, dura, ancho, alto, seg: (performance.now() - t0) / 1000, voz: voces.length > 0 };
     listo(notas);
