@@ -22,7 +22,7 @@ export async function abrir({ alcance = "liga" } = {}) {
   sheet.open("Video resumen", "De la jornada, listo para compartir", `<div class="vr"><p class="hint">Cargando los datos de la liga…</p></div>`);
   const L = { ...(await archivo()), pag: await pagina().catch(() => ({})) }, Ts = (await Promise.all((await torneos()).map((t) => torneo(t.id).catch(() => null)))).filter(Boolean);
   const voz = await import("./voz.js"), cod = await import("./codificar.js");
-  S = { L, Ts, alcance: Ts.some((t) => t.id === alcance) ? alcance : "liga", jornada: null, otra: 0, E: null, R: null, voz, cod, conVoz: voz.disponible(), musica: 70, url: null, ctl: null };
+  S = { L, Ts, alcance: Ts.some((t) => t.id === alcance) ? alcance : "liga", jornada: null, otra: 0, E: null, R: null, voz, cod, conVoz: false /* la voz va apagada hasta que se escoja una que guste (28-dic); la casilla sigue para quien la quiera */, musica: 70, url: null, ctl: null };
   S.vozLista = S.conVoz && (await voz.lista());
   if (!cod.puede().alguno) return sinVideo("Este navegador no puede crear videos.");
   elegir();
