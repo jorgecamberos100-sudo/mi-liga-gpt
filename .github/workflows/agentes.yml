@@ -31,9 +31,8 @@ jobs:
       - name: Herramientas y modelo
         if: steps.va.outputs.si
         run: |
-          docker run -d --name modelo --network host -v "$HOME/modelo:/root/.cache" ghcr.io/ggml-org/llama.cpp:server -hf ggml-org/GLM-4.6V-Flash-GGUF:Q4_K_M --alias glm-4.6v-flash --host 127.0.0.1 --port 8090 -c 65536 -np 1 -t 4 --jinja --cache-ram 0 --reasoning-budget 0 --temp 0.2 >/dev/null
+          docker run -d --name modelo --network host -v "$HOME/modelo:/root/.cache" ghcr.io/ggml-org/llama.cpp:server -hf ggml-org/GLM-4.6V-Flash-GGUF:Q4_K_M --alias glm --host 127.0.0.1 --port 8090 -c 12288 -np 1 -t 4 --jinja --cache-ram 0 >/dev/null
           python3 -m pip install -q --break-system-packages playwright==1.58.0 pillow && python3 -m playwright install --with-deps webkit chromium >/dev/null
-          npm install -g --silent @anthropic-ai/claude-code
           npm i --no-save --no-package-lock --no-audit --no-fund esbuild@0.24.2 @supabase/supabase-js@2.50.0 >/dev/null
       - name: Página con la liga de prueba
         if: steps.va.outputs.si
@@ -41,7 +40,7 @@ jobs:
         run: |
           N=$(printf '%s' "$MSG" | grep -o '\[agentes:[0-9]*' | grep -o '[0-9]*$'); export LIGA=prueba-nube-$((N + ${{ matrix.mas }})) CORRIDA=${{ github.run_number }}
           node tests/nube/poner.mjs && node herramientas/armar.mjs && node tests/agentes/prepara.mjs
-          cp tests/agentes/personas.json .agentes/personas.json; cp tests/agentes/liga.md .agentes/briefs/liga.md
+          cp tests/agentes/personas.json tests/agentes/maneja.py .agentes/; cp cuenta-agente.txt .agentes/cuenta.txt
           for i in $(seq 1 120); do curl -sf http://127.0.0.1:8090/health >/dev/null && break; sleep 5; done; curl -s http://127.0.0.1:8090/health; free -m | head -2
       - name: Ir guardando el avance cada 4 minutos
         if: steps.va.outputs.si
@@ -54,14 +53,14 @@ jobs:
           nohup bash "$RUNNER_TEMP/avance.sh" >/dev/null 2>&1 & echo $! > "$RUNNER_TEMP/avance.pid"
       - name: El agente usa la página
         if: steps.va.outputs.si
-        env: { LLM_BASE_URL: "http://127.0.0.1:8090", LLM_API_KEY: local, MODEL: glm-4.6v-flash, BRIEF: briefs/liga.md, WEB_DEVICE: "${{ matrix.aparato }}", DEVICE: "${{ matrix.nombre }}", THEME: "${{ matrix.tema }}", LOCALE: es-MX, GEO: "32.51,-117.01", CLAUDE_CODE_ATTRIBUTION_HEADER: "0", API_TIMEOUT_MS: "2400000", CLAUDE_CODE_MAX_OUTPUT_TOKENS: "3000", CLAUDE_CODE_AUTO_COMPACT_WINDOW: "60000" }
+        env: { WEB_DEVICE: "${{ matrix.aparato }}", THEME: "${{ matrix.tema }}", LOCALE: es-MX, GEO: "32.51,-117.01" }
         run: |
-          (node tests/encargos/servidor.cjs publicar 8080 &) ; sleep 1; export TEST_ACCOUNT="$(cat cuenta-agente.txt)" WEB_URL="$(cat url-agente.txt)"
-          cd .agentes && timeout -k 60 170m bash scripts/web/run_agent.sh || true
-          docker logs modelo 2>&1 | grep -E "prompt eval time|       eval time|image.*processed|error" | tail -25; ls results/$PERSONA | wc -l
+          (node tests/encargos/servidor.cjs publicar 8080 &) ; sleep 1; export WEB_URL="$(cat url-agente.txt)" PROGRESS_LOG="$RUNNER_TEMP/progreso.jsonl"
+          export LOOP_LIMIT=0; cd .agentes && mkdir -p "results/$PERSONA"; (python3 scripts/web/browser.py serve > "$RUNNER_TEMP/navegador.log" 2>&1 &); for i in $(seq 1 60); do python3 scripts/web/browser.py ping >/dev/null 2>&1 && break; sleep 1; done
+          python3 maneja.py "$PERSONA" 45 150; python3 scripts/web/browser.py stop || true
       - name: Guardar lo que vio y escribió
         if: always() && steps.va.outputs.si
         run: |
-          kill "$(cat "$RUNNER_TEMP/avance.pid")" 2>/dev/null; mkdir -p s && cp -r ".agentes/results/$PERSONA/." s/ 2>/dev/null; cp .agentes/results/agent-output.json .agentes/results/agent-errors.txt s/ 2>/dev/null; docker logs modelo 2>&1 | tail -200 > s/modelo.txt
+          kill "$(cat "$RUNNER_TEMP/avance.pid")" 2>/dev/null; mkdir -p s && cp -r ".agentes/results/$PERSONA/." s/ 2>/dev/null; cp "$RUNNER_TEMP/navegador.log" s/ 2>/dev/null; docker logs modelo 2>&1 | tail -200 > s/modelo.txt
           cd s && git init -q -b c && git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A && git commit -qm "Agente $PERSONA" && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "c:refs/heads/prueba/agente-$PERSONA"

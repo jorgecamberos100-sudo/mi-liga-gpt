@@ -950,8 +950,10 @@ revoke all on public.app_secret from anon, authenticated;
 insert into public.app_secret (id, salt) values (1, replace(gen_random_uuid()::text, '-', '') || replace(gen_random_uuid()::text, '-', '')) on conflict (id) do nothing;
 
 -- Contadores para límites de frecuencia (ventanas fijas). Nadie los lee ni escribe directo.
-create table if not exists public.rate_limits (bucket text not null, k text not null, win timestamptz not null, n int not null default 0, primary key (bucket, k, win));
+create unlogged table if not exists public.rate_limits (bucket text not null, k text not null, win timestamptz not null, n int not null default 0, primary key (bucket, k, win));
 alter table public.rate_limits enable row level security;
+-- Son contadores de paso: no hace falta escribirlos en el disco en cada visita (medido con tests/carga: eso frenaba la base cuando llega mucha gente).
+do $$ begin if (select relpersistence from pg_class where oid = 'public.rate_limits'::regclass) = 'p' then alter table public.rate_limits set unlogged; end if; end $$;
 revoke all on public.rate_limits from anon, authenticated;
 
 -- Huella de quien llama: la IP que Supabase pasa en X-Forwarded-For, mezclada con el secreto (la IP nunca se guarda).

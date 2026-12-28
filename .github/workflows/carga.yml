@@ -7,7 +7,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: nube
+  group: carga
   cancel-in-progress: false
 jobs:
   carga:
