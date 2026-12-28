@@ -981,6 +981,18 @@ begin
   return c is not null;
 end $$;
 revoke all on function public.client_key(), public.rate_ok(text,text,int,int) from public, anon, authenticated;
+-- El tope de la página pública, sin hacer fila. rate_ok aparta su renglón hasta que termina la consulta: con muchos celulares en el mismo wifi, cada uno
+-- esperaba al anterior y a todos se les atoraba (medido con tests/carga el 28-dic-2026). Aquí, si alguien de esa misma conexión se está contando en
+-- este instante, los demás solo miran cuánto va: nadie espera a nadie y el tope sigue cortando a quien abusa.
+create or replace function public.rate_ok_publico(p_bucket text, p_key text, p_max int, p_secs int) returns boolean
+language plpgsql security definer set search_path = public as $$
+declare w timestamptz := to_timestamp(floor(extract(epoch from now()) / p_secs) * p_secs); c int; kk text := left(coalesce(p_key, '-'), 200);
+begin
+  if pg_try_advisory_xact_lock(hashtextextended(p_bucket || '|' || kk, 0)) then return rate_ok(p_bucket, p_key, p_max, p_secs); end if;
+  select n into c from rate_limits where bucket = p_bucket and k = kk and win = w;
+  return coalesce(c, 0) < p_max;
+end $$;
+revoke all on function public.rate_ok_publico(text,text,int,int) from public, anon, authenticated;
 
 create table if not exists public.tournaments (
   id uuid primary key default gen_random_uuid(),
@@ -2248,7 +2260,7 @@ create or replace function public.public_league(l text) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare ps jsonb; lg leagues;
 begin
-  if not rate_ok('public-ip', client_key(), 3000, 600) then return jsonb_build_object('error', 'rate'); end if;
+  if not rate_ok_publico('public-ip', client_key(), 3000, 600) then return jsonb_build_object('error', 'rate'); end if;
   ps := public_settings(l);
   select * into lg from leagues where id = l;
   if lg.id is null or not (ps->>'enabled')::boolean or not league_feature(l, 'public_page') then return jsonb_build_object('error', 'not_found'); end if;
@@ -2265,7 +2277,7 @@ create or replace function public.public_tournament(l text, tid uuid) returns js
 language plpgsql security definer set search_path = public as $$
 declare ps jsonb; t tournaments; nm text; dt boolean;
 begin
-  if not rate_ok('public-ip', client_key(), 3000, 600) then return jsonb_build_object('error', 'rate'); end if;
+  if not rate_ok_publico('public-ip', client_key(), 3000, 600) then return jsonb_build_object('error', 'rate'); end if;
   ps := public_settings(l);
   select * into t from tournaments where id = tid and league_id = l;
   if not tournament_public(t) and not is_league_admin(l) then t := null; end if;      -- la liga sí puede ver cómo queda antes de publicarlo
