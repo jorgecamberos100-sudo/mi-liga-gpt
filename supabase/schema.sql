@@ -2256,11 +2256,10 @@ end $$;
 revoke all on function public.set_league_page(text,jsonb), public.league_page(text) from public, anon;
 grant execute on function public.set_league_page(text,jsonb), public.league_page(text) to authenticated;
 
-create or replace function public.public_league(l text) returns jsonb
+create or replace function public.public_league_now(l text) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare ps jsonb; lg leagues;
 begin
-  if not rate_ok_publico('public-ip', client_key(), 3000, 600) then return jsonb_build_object('error', 'rate'); end if;
   ps := public_settings(l);
   select * into lg from leagues where id = l;
   if lg.id is null or not (ps->>'enabled')::boolean or not league_feature(l, 'public_page') then return jsonb_build_object('error', 'not_found'); end if;
@@ -2273,11 +2272,10 @@ begin
       from tournaments t where t.league_id = l and tournament_public(t)), '[]'));
 end $$;
 
-create or replace function public.public_tournament(l text, tid uuid) returns jsonb
+create or replace function public.public_tournament_now(l text, tid uuid) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare ps jsonb; t tournaments; nm text; dt boolean;
 begin
-  if not rate_ok_publico('public-ip', client_key(), 3000, 600) then return jsonb_build_object('error', 'rate'); end if;
   ps := public_settings(l);
   select * into t from tournaments where id = tid and league_id = l;
   if not tournament_public(t) and not is_league_admin(l) then t := null; end if;      -- la liga sí puede ver cómo queda antes de publicarlo
@@ -2299,6 +2297,60 @@ begin
     'absent', coalesce((select jsonb_object_agg(m.id, m.absent_id) from league_matches m where m.tournament_id = tid and m.absent_id is not null), '{}'),
     'scorers', nm <> 'off', 'names', nm, 'details', dt, 'preview', not tournament_public(t));
 end $$;
+-- Lo que ve cualquiera se arma una vez y se guarda 5 segundos: cuando llega mucha gente de golpe, a todos se les da lo ya armado en vez de armarlo para cada
+-- quien. Al guardar algo de la liga (un resultado, un equipo, un ajuste) lo guardado se tira, así que lo nuevo se ve al momento. Nadie de fuera puede leer
+-- ni tocar esta tabla. Lo que solo ve el encargado antes de publicar nunca se guarda aquí.
+create unlogged table if not exists public.public_cache (league_id text not null, k text not null, d jsonb not null, at timestamptz not null default clock_timestamp(), primary key (league_id, k));
+alter table public.public_cache enable row level security;
+revoke all on public.public_cache from public, anon, authenticated;
+create index if not exists tt_tournament on public.tournament_teams (tournament_id);
+
+create or replace function public.public_cached(l text, p_k text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare c public_cache;
+begin
+  select * into c from public_cache where league_id = l and k = p_k;
+  if c.at > clock_timestamp() - interval '5 seconds' then return c.d; end if;
+  -- ya pasó su tiempo: uno solo lo vuelve a armar; los demás se llevan lo de hace un momento
+  if c.at > clock_timestamp() - interval '30 seconds' and not pg_try_advisory_xact_lock(hashtextextended('pub|' || l || '|' || p_k, 0)) then return c.d; end if;
+  return null;
+end $$;
+create or replace function public.public_store(l text, p_k text, p_d jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $$
+begin
+  if pg_try_advisory_xact_lock(hashtextextended('pub|' || l || '|' || p_k, 0)) then
+    insert into public_cache (league_id, k, d, at) values (l, p_k, p_d, clock_timestamp()) on conflict (league_id, k) do update set d = excluded.d, at = excluded.at; end if;
+  return p_d;
+end $$;
+create or replace function public.public_cache_clear() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare a text := case when tg_op <> 'DELETE' then to_jsonb(new)->>tg_argv[0] end; b text := case when tg_op <> 'INSERT' then to_jsonb(old)->>tg_argv[0] end;
+begin delete from public_cache where league_id in (a, b); return null; end $$;
+do $$ declare t text; begin
+  foreach t in array array['leagues','tournaments','tournament_teams','league_matches','match_events','sanctions'] loop
+    execute format('drop trigger if exists public_cache_clear on public.%I', t);
+    execute format('create trigger public_cache_clear after insert or update or delete on public.%I for each row execute function public.public_cache_clear(%L)', t, case t when 'leagues' then 'id' else 'league_id' end);
+  end loop; end $$;
+
+create or replace function public.public_league(l text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare r jsonb;
+begin
+  if not rate_ok_publico('public-ip', client_key(), 3000, 600) then return jsonb_build_object('error', 'rate'); end if;
+  r := public_cached(l, 'liga'); if r is not null then return r; end if;
+  r := public_league_now(l);
+  return case when r ? 'error' then r else public_store(l, 'liga', r) end;
+end $$;
+create or replace function public.public_tournament(l text, tid uuid) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare r jsonb; kk text := 'torneo|' || tid;
+begin
+  if not rate_ok_publico('public-ip', client_key(), 3000, 600) then return jsonb_build_object('error', 'rate'); end if;
+  r := public_cached(l, kk); if r is not null then return r; end if;
+  r := public_tournament_now(l, tid);
+  return case when r ? 'error' or coalesce((r->>'preview')::boolean, true) then r else public_store(l, kk, r) end;
+end $$;
+revoke all on function public.public_cached(text,text), public.public_store(text,text,jsonb), public.public_cache_clear(), public.public_league_now(text), public.public_tournament_now(text,uuid) from public, anon, authenticated;
 grant execute on function public.set_public_page(text,jsonb), public.public_page_state(text) to authenticated;
 grant execute on function public.public_league(text), public.public_tournament(text,uuid) to anon, authenticated;
 
@@ -3635,6 +3687,8 @@ create table if not exists public.league_docs (
   size int not null check (size between 1 and 10485760),
   created_by uuid references auth.users(id) on delete set null,
   created_at timestamptz not null default now());
+drop trigger if exists public_cache_clear on public.league_docs;
+create trigger public_cache_clear after insert or update or delete on public.league_docs for each row execute function public.public_cache_clear('league_id');
 create index if not exists ldocs_liga on public.league_docs(league_id, created_at);
 alter table public.league_docs enable row level security;                     -- sin políticas: todo pasa por las funciones de abajo
 revoke all on public.league_docs from anon, authenticated;
