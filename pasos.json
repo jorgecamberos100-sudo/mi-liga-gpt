@@ -1,0 +1,90 @@
+[
+ {
+  "n": 1,
+  "veo": "Página principal de la liga con menú de navegación, botones como 'TORNEOS', 'RESULTADOS', etc., y un botón 'ENTRAR' en la parte inferior",
+  "problema": "No hay problema visible, la página carga correctamente",
+  "accion": "1. tocar (ese número no existe)",
+  "segundos": 108,
+  "cambio": true
+ },
+ {
+  "n": 2,
+  "veo": "Página de la liga con menú superior, logo, y menú inferior con opciones como TORNEOS, RESULTADOS, EQUIPOS, etc. El botón 'Entrar a mi panel'",
+  "problema": "",
+  "accion": "2. tocar \"Entrar a mi panel\"",
+  "segundos": 85,
+  "cambio": true
+ },
+ {
+  "n": 3,
+  "veo": "Página de inicio de la liga con opciones de 1RA FUERZA, INTERMEDIA, 2DA FUERZA, ENTRAR, y un menú de ¿QUIÉN ERES? con Encargado de la liga, ",
+  "problema": "",
+  "accion": "3. tocar \"Facebook de la liga\"",
+  "segundos": 85,
+  "cambio": true
+ },
+ {
+  "n": 4,
+  "veo": "Pantalla con opciones de '¿QUIÉN ERES?', con 'Encargado de la liga', 'Administrador de equipo' y 'Jugador'.",
+  "problema": "",
+  "accion": "4. tocar \"Facebook de la liga\"",
+  "segundos": 85,
+  "cambio": false
+ },
+ {
+  "n": 5,
+  "veo": "Página de la liga con menú, logo, 'LIGA REFORMA TIJUANA', botones de categorías (1RA FUERZA, INTERMEDIA, 2DA FUERZA), sección 'ENTRAR' con '",
+  "problema": "No hay problema, todo se ve claro.",
+  "accion": "5. tocar \"Entrar a mi panel\"",
+  "segundos": 86,
+  "cambio": true
+ },
+ {
+  "n": 6,
+  "veo": "Pantalla con opciones de '¿QUIÉN ERES?', 'Encargado de la liga', 'Administrador de equipo' y 'Jugador'.",
+  "problema": "",
+  "accion": "6. tocar \"Compartir esta página\"",
+  "segundos": 82,
+  "cambio": true
+ },
+ {
+  "n": 7,
+  "veo": "Pantalla de inicio de la liga con opciones: 1RA FUERZA, INTERMEDIA, 2DA FUERZA, ENTRAR, ¿QUIÉN ERES? con Encargado de la liga, Administrador",
+  "problema": "",
+  "accion": "7. tocar \"Facebook de la liga\"",
+  "segundos": 92,
+  "cambio": true
+ },
+ {
+  "n": 8,
+  "veo": "Pantalla de inicio de la liga con opciones: 1RA FUERZA, INTERMEDIA, 2DA FUERZA, ENTRAR, ¿QUIÉN ERES? con Encargado de la liga, Administrador",
+  "problema": "",
+  "accion": "8. tocar \"Facebook de la liga\"",
+  "segundos": 90,
+  "cambio": false
+ },
+ {
+  "n": 9,
+  "veo": "Página de la liga con menú, logo, 'LIGA REFORMA TIJUANA', botones de categorías, sección 'ENTRAR', '¿QUIÉN ERES?' con opciones 'Encargado de",
+  "problema": "No hay problema visible en la pantalla actual.",
+  "accion": "9. tocar \"Compartir esta página\"",
+  "segundos": 88,
+  "cambio": true
+ },
+ {
+  "n": 10,
+  "veo": "Pantalla de inicio de la liga con opciones: Encargado de la liga, Administrador de equipo, Jugador. Botón 'Entrar' en la parte superior.",
+  "problema": "",
+  "accion": "10. tocar \"Compartir esta página\"",
+  "segundos": 89,
+  "cambio": false
+ },
+ {
+  "n": 11,
+  "veo": "Página de inicio de la liga con botones de 1RA FUERZA, INTERMEDIA, 2DA FUERZA, ENTRAR, menú, etc. En el centro está 'ENTRAR' con descripción",
+  "problema": "",
+  "accion": "11. tocar \"Entrar a mi panel\"",
+  "segundos": 83,
+  "cambio": true
+ }
+]
