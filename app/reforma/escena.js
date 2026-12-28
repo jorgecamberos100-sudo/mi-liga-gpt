@@ -37,8 +37,10 @@ const CAMBIO = [.38, .48];
 function levanta(c0 = CAMBIO[0]) {
   const W = caja.clientWidth, H = caja.clientHeight, L = lugares().foto, f = L.w / PASTO.w, i = $(".esc-foto img"), tope = i.dataset.h ? (+i.dataset.y + +i.dataset.h - 4) * f : L.h, ox = L.w * .5, oy = L.h * .45;
   const cerca = (u) => 1 + .34 * (1 - u) ** 1.8, alto = (z) => H * .5 - (H * .5 - L.y) * z, baja = Math.max(0, Math.min(1.3 * H, alto(1.34) - H + tope * 1.34)); // baja: cuánto pasto hay por debajo de lo que se ve al final
-  return Array.from({ length: 11 }, (_, i) => { const u = i / 10, t = c0 + (1 - c0) * u, z = cerca(u); if (i === 10) return [1, "none"];
-    const x = W / 2 - (W / 2 - L.x) * z, y = Math.max(H - tope * z, Math.min(0, alto(z) - baja * (1 - u) ** 2.2));
+  // En la página, en computadora, la cámara se levanta en la primera mitad y con eso la portería entra de un solo golpe: el resto de la toma ya se ve completa, con su travesaño y cielo arriba, y solo se aleja un poco.
+  const pc = W >= 1024 && !enApp(), n = pc ? 25 : 10, falta = (u) => { const k = Math.min(1, u / .52); return pc ? 1 - k * k * (3 - 2 * k) : (1 - u) ** 2.2; };
+  return Array.from({ length: n + 1 }, (_, i) => { const u = i / n, t = c0 + (1 - c0) * u, z = cerca(u); if (i === n) return [1, "none"];
+    const x = W / 2 - (W / 2 - L.x) * z, y = Math.max(H - tope * z, Math.min(0, alto(z) - baja * falta(u)));
     return [t, `translate(${(x - L.x - ox * (1 - z)).toFixed(1)}px, ${(y - L.y - oy * (1 - z)).toFixed(1)}px) scale(${z.toFixed(4)})`]; });
 }
 const acostada = () => ancho.matches && !sinAcostada;
