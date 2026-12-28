@@ -29,6 +29,8 @@ import * as fAus from "./funciones/ausente.js";
 import * as fCred from "./funciones/credencial.js";
 import * as fMesa from "./funciones/mesa.js";
 import * as seg from "./seguridad.js";
+// ver y capturar sin señal con cuentas reales
+import * as sinsenal from "./sinsenal.js";
 
 const DEMO = CLOUD.url === "demo" || /[?&]demo\b/.test(globalThis.location?.search || "");
 export const mode = DEMO ? "demo" : CLOUD.url && CLOUD.key ? "supabase" : "off";
@@ -49,6 +51,7 @@ const ERR = {
   "Revisa el teléfono": "Revisa el teléfono: solo números, con lada.", "Ya no caben más fotos": "Ya no caben más fotos en este aparato. Quita alguna y vuelve a intentar.",
   "members_one_claim": "Ese nombre ya lo tiene otra cuenta. Si eres tú, pídele al administrador que lo libere.",
   "Solo se puede subir": "Solo se puede subir PDF o imagen (JPG, PNG o WebP).", "Ese archivo está dañado": "Ese archivo está dañado o no es lo que dice su nombre.", "Ponle un nombre": "Ponle un nombre al documento, de 2 a 80 letras.", "Ya están los 30": "Ya están los 30 documentos que caben. Quita alguno para subir otro.", "El reglamento es demasiado": "El reglamento es demasiado largo. Súbelo como PDF.", "Documento no encontrado": "Ese documento ya no está. Actualiza la página.",
+  "Failed to fetch": "No hay señal y esto necesita internet. Inténtalo en cuanto vuelva.", "sin-senal": "No hay señal y esto necesita internet. Inténtalo en cuanto vuelva.", "Load failed": "No hay señal y esto necesita internet. Inténtalo en cuanto vuelva.", "NetworkError": "No hay señal y esto necesita internet. Inténtalo en cuanto vuelva.",
   "Invalid login credentials": "Correo o contraseña incorrectos.",
   "confirmar_correo": "Te enviamos un correo para confirmar tu cuenta. Ábrelo, toca el enlace y vuelve a entrar con tu correo y contraseña.",
   "Hay un equipo repetido": "Hay un equipo repetido en los cruces. Revisa que cada uno salga una sola vez.", "La vuelta debe ser": "La vuelta debe ser después de la ida.", "Elige cuántos equipos": "Elige cuántos equipos pasan.",
@@ -190,10 +193,12 @@ export function checkImage(blob, max) {
 async function supa() {
   const { createClient } = await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.50.0/+esm");
   const pubPhoto = (path) => (path ? sb.storage.from("photos").getPublicUrl(path).data.publicUrl : null);
-  const sb = createClient(CLOUD.url, CLOUD.key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: "pkce" } });
+  // sin señal: lo leído se contesta con lo guardado en el aparato y la sesión se conserva (app/sinsenal.js)
+  await sinsenal.prepara0({ url: CLOUD.url, key: CLOUD.key, dice: friendly });
+  const sb = createClient(CLOUD.url, CLOUD.key, { global: { fetch: sinsenal.red }, auth: { storage: sinsenal.bodega, persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: "pkce" } });
   // Si la sesión se cierra desde otro lado (cambió su contraseña, activó los dos pasos en otro aparato, o venció), la pantalla lleva a Entrar en lugar de quedarse sin abrir.
   let saliendo = false;
-  sb.auth.onAuthStateChange((que) => { if (que !== "SIGNED_OUT" || saliendo || typeof window === "undefined") return; setTimeout(async () => { try { localStorage.removeItem("mi-panel"); (await import("./ui.js")).toast("Tu sesión se cerró. Entra otra vez."); } catch (e) { /* sin aviso */ } if (window.__reload) window.__reload(); }, 0); });
+  sb.auth.onAuthStateChange((que) => { if (que !== "SIGNED_OUT" || saliendo || typeof window === "undefined") return; setTimeout(async () => { sinsenal.salio(); try { localStorage.removeItem("mi-panel"); (await import("./ui.js")).toast("Tu sesión se cerró. Entra otra vez."); } catch (e) { /* sin aviso */ } if (window.__reload) window.__reload(); }, 0); });
   const back = restoreRoute();
   if (back) { await sb.auth.getSession(); if (back.back && (!location.hash || location.hash === "#")) { location.hash = back.back; } back.clean(); }
   const ok = ({ data, error }) => { if (error) throw error; return data; };
@@ -202,7 +207,7 @@ async function supa() {
     const u = await uid(); if (!u) return null;
     return ok(await sb.from("members").select("*").eq("club_id", c).eq("team_id", t).eq("user_id", u).maybeSingle());
   };
-  return {
+  return sinsenal.envuelve({
     ...real({ sb, ok }),
     // por funciones (app/funciones)
     ...fReglas.real({ sb, ok }),
@@ -520,7 +525,7 @@ async function supa() {
     async decidePayment(c, t, id, status) {
       ok(await sb.from("payments").update({ status, decided_at: new Date().toISOString() }).eq("club_id", c).eq("team_id", t).eq("id", id));
     },
-  };
+  }, sb);
 }
 
 // ---------- Demo (navegador) ----------

@@ -105,7 +105,7 @@ function calendario(t, d, may, closed) {
   marcas.push((m) => ausente.marca(m, tname));
   const mrow = (m) => row(`${m.stage === "group" ? m.group_label + " · " : ""}${tname(m.home_id)} ${score(m)} ${tname(m.away_id)}`,
     [m.starts_at ? dtime(m.starts_at) : "Sin fecha", m.venue, m.notes].filter(Boolean).join(" · "),
-    MS[m.status] + marcas.map((f) => f(m)).join("") + (S && S.ctx.can("sanctions") ? btn("Protesta", `data-la="dispute" data-id="${esc(m.id)}"`, "ghost") : "") + (!closed && may.r && m.status !== "canceled" ? btn(m.status === "played" ? "Corregir" : "Resultado", `data-la="result" data-id="${esc(m.id)}"`) : "")
+    MS[m.status] + (m.por_subir ? chip("Por subir", "due") : "") + marcas.map((f) => f(m)).join("") + (S && S.ctx.can("sanctions") ? btn("Protesta", `data-la="dispute" data-id="${esc(m.id)}"`, "ghost") : "") + (!closed && may.r && m.status !== "canceled" ? btn(m.status === "played" ? "Corregir" : "Resultado", `data-la="result" data-id="${esc(m.id)}"`) : "")
     + (!closed && may.r && m.status !== "played" && m.status !== "canceled" && S && hasFeature(S.ctx.ent, "actas") ? btn("Acta", `data-la="acta" data-id="${esc(m.id)}"`, "ghost") : "") + (!closed && may.s && m.status !== "played" ? btn("Editar", `data-la="match" data-id="${esc(m.id)}"`, "ghost") : ""));
   const act = d.teams.filter((x) => x.status === "active"), fmt = t.format || "league", b = [];
   if (!closed && may.s && act.length >= 2) {
