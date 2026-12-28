@@ -16,7 +16,7 @@ const fetchM = async (q) => {
 };
 const oy = {}, self = { registration: { scope: B }, addEventListener: (k, f) => { oy[k] = f; }, skipWaiting() {}, clients: { claim: async () => {} } };
 const ctx = vm.createContext({ self, caches, fetch: fetchM, URL, location: { origin: B.slice(0, -1) }, setTimeout, Promise, Date, console, BASE_: null });
-vm.runInContext(src + "\nself.__base = BASE; self.__despues = DESPUES; self.__cache = CACHE;", ctx);
+vm.runInContext(src + "\nself.__base = BASE; self.__despues = DESPUES.concat(COMPLETO); self.__cache = CACHE;", ctx);
 
 // ---- la lista
 const base = self.__base; base.concat(self.__despues).forEach((f) => check("existe " + f, fs.existsSync(path.join(R, f === "./" ? "index.html" : f)), f));
@@ -39,5 +39,15 @@ check("lo que nunca se guardó no se disfraza de página", await pide("img/no-ex
 red = true; await (await pide("?modo=app", "navigate")); almacen.delete(self.__cache); await (await pide("?modo=app", "navigate")); await p; red = false;
 check("si el celular borró lo guardado, se vuelve a guardar al abrir", await pide("app/main.js").then((r) => r.ok, () => false));
 red = true; codigo = 503; check("si el servidor está caído usa la copia", (await pide("?modo=web", "navigate")).ok);
-check("los videos no pasan por aquí", (await pide("video/dron-balon.mp4")) === undefined);
+codigo = 200;
+// ---- todo lo que hay en la página queda guardado: videos, fotos grandes y las páginas de cada torneo
+{ const todo = new Set(base.concat(self.__despues)), hay = []; const ve = (d) => fs.readdirSync(path.join(R, d), { withFileTypes: true }).forEach((f) => { const q = d ? d + "/" + f.name : f.name; f.isDirectory() ? ve(q) : hay.push(q); });
+  const P = /PROPIO = true/.test(src); ["img", "data", "icons", L.slice(0, -1), "styles", ...(P ? [] : ["video"])].forEach(ve); // con recorrido propio no se usan los de relleno fs.readdirSync(R).filter((f) => /\.html$/.test(f) && f !== "index.html").forEach((f) => hay.push(f));
+  hay.filter((f) => !/compartir\.jpg$/.test(f) /* solo la usan WhatsApp y Facebook */ && !(P && /^img\/entrada\/(dia\/)?dron/.test(f))).forEach((f) => check("queda guardado " + f, todo.has(f), f)); }
+{ await (await pide(L + "video/dron-balon-ancho.mp4")); red = false; check("sin red sale el video del recorrido", await pide(L + "video/dron-balon-ancho.mp4").then((r) => r.ok, () => false)); red = true; }
+{ let r; oy.fetch({ request: { url: B + "video/dron-balon.mp4", method: "GET", mode: "cors", headers: { has: (h) => h === "range" } }, waitUntil() {}, respondWith: (x) => { r = x; } }); check("un video pedido por partes lo maneja el navegador", r === undefined); }
+check("la pregunta de si hay internet no pasa por aquí", (await pide("robots.txt?viva=1")) === undefined);
+for (const u of ["https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js", "https://esm.sh/mediabunny@1.66.8", "https://cdnjs.cloudflare.com/ajax/libs/onnxruntime-web/1.18.0/ort-wasm-simd.wasm"]) { red = true; await pide(u); red = false; check("sin red sale la herramienta " + u, await pide(u).then((r) => r.ok, () => false)); red = true; }
+{ const habla = (d) => new Promise((ok) => oy.message({ data: d, ports: [{ postMessage: ok }], waitUntil() {} })); const a = await habla({ que: "faltan" }); check("dice qué falta por guardar", Array.isArray(a.faltan) && a.faltan.some((f) => f.endsWith("video/dron-balon.mp4")) && !a.faltan.some((f) => f.endsWith("app/main.js")), a.faltan.length);
+  await habla({ que: "corte", si: true }); check("con el corte de prueba contesta lo guardado", await pide("app/main.js").then((r) => r.ok, () => false)); check("con el corte de prueba nada sale a la red", await pide("img/nunca.webp").then(() => false, () => true)); await habla({ que: "corte", si: false }); }
 console.log(`${ok} de ${ok + mal} pruebas pasaron`); process.exit(mal ? 1 : 0);
