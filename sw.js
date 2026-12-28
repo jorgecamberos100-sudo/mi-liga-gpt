@@ -56,6 +56,8 @@ const BASE = [
   "app/video/codificar.js", "app/video/datos.js", "app/video/escenas.js", "app/video/guion.js", "app/video/index.js", "app/video/musica.js", "app/video/voz.js",
   // usarla completa sin internet: si hay señal de verdad
   "app/red.js",
+  // el oído de la llamada
+  "app/asistente/oido.js", "piezas/oido.js",
 ];
 // El recorrido de la cámara en cuadros: también sin señal. Si no alcanzan a bajar, la página abre igual.
 const DESPUES = [COMUN + "video/cuadros-a.bin", COMUN + "video/cuadros-b.bin", LIGA + "img/escudo.png" /* de día */, "ligas/liga-reforma-tijuana/img/dia/dron.webp", "img/entrada/dia/aerea.webp", "img/entrada/dia/pasto.webp", "img/entrada/dia/circulo.webp", "img/entrada/dia/arboles.webp", "ligas/liga-reforma-tijuana/video/dia/cuadros-a.bin", "ligas/liga-reforma-tijuana/video/dia/cuadros-b.bin"];
