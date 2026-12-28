@@ -4407,3 +4407,14 @@ begin
   end loop;
 end $$;
 alter default privileges in schema public revoke truncate, references, trigger on tables from anon, authenticated;
+
+-- Las funciones que no decían dónde buscar sus tablas quedan fijas en public (aviso «function_search_path_mutable» de Supabase). No cambia lo que hacen.
+do $$
+declare f record;
+begin
+  for f in select p.oid::regprocedure as sig from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+           where n.nspname = 'public' and p.prokind = 'f' and not exists (select 1 from unnest(coalesce(p.proconfig, '{}')) c where c like 'search_path=%')
+             and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e') loop
+    execute format('alter function %s set search_path = public', f.sig);
+  end loop;
+end $$;
