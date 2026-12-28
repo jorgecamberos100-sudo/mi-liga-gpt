@@ -22,11 +22,26 @@ const piezas = () => (listas = listas || Promise.all([TESS + "worker.min.js", NU
 })).then(([w, n]) => ({ workerPath: w, corePath: n + "#nucleo.js" })).catch((e) => { listas = null; throw e; }));   // si algo falla, el lector lo intenta a su manera
 const opciones = () => piezas().catch(() => ({}));
 
-export async function readBrowser(blob, load) {
+export async function readBrowser(blob, load, { derecha = false } = {}) {
   const m = await (load ? load() : import("https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.esm.min.js")), createWorker = m.createWorker || (m.default && m.default.createWorker);   // el archivo de jsdelivr lo trae dentro de «default»
   const w = load ? await createWorker("spa") : await createWorker("spa", 1, await opciones());
-  try { const r = await w.recognize(blob); return String(r.data.text || ""); } finally { await w.terminate(); }
+  try { const r = await (derecha ? w.recognize(blob, { rotateAuto: true }) : w.recognize(blob)); return String(r.data.text || ""); } finally { await w.terminate(); }
 }
+
+// La foto de la hoja antes de leerla: se le quita la sombra (cada punto se compara con el papel que lo rodea), se borran las rayas claras del formato y la tinta queda negra.
+// Solo cambia la copia que ve el lector; la foto que se guarda y se compara es la original.
+export async function limpiaHoja(blob, lado = 2000) {
+  const b = await createImageBitmap(blob), s = Math.min(1.6, lado / Math.max(b.width, b.height)), W = Math.round(b.width * s), H = Math.round(b.height * s), k = document.createElement("canvas"); k.width = W; k.height = H;
+  const x = k.getContext("2d", { willReadFrequently: true }); x.imageSmoothingQuality = "high"; x.drawImage(b, 0, 0, W, H); b.close && b.close();
+  const d = x.getImageData(0, 0, W, H), p = d.data, g = new Uint8Array(W * H); for (let i = 0, j = 0; j < g.length; i += 4, j++) g[j] = (p[i] * 77 + p[i + 1] * 150 + p[i + 2] * 29) >> 8;
+  // el papel: el tono claro de cada cuadrito (percentil 85), suavizado entre vecinos
+  const C = Math.max(16, Math.round(Math.max(W, H) / 48)), cx = Math.ceil(W / C), cy = Math.ceil(H / C), papel = new Float32Array(cx * cy), cuenta = new Uint32Array(256);
+  for (let v = 0; v < cy; v++) for (let u = 0; u < cx; u++) { cuenta.fill(0); let n = 0; for (let yy = v * C; yy < Math.min(H, (v + 1) * C); yy += 2) for (let xx = u * C; xx < Math.min(W, (u + 1) * C); xx += 2) { cuenta[g[yy * W + xx]]++; n++; } let q = 0, t = 0; while (t < 255 && (q += cuenta[t]) < n * .85) t++; papel[v * cx + u] = Math.max(30, t); }
+  const P = (u, v) => papel[Math.min(cy - 1, Math.max(0, v)) * cx + Math.min(cx - 1, Math.max(0, u))];
+  for (let yy = 0, j = 0; yy < H; yy++) { const fy = yy / C - .5, v = Math.floor(fy), ty = fy - v; for (let xx = 0; xx < W; xx++, j++) { const fx = xx / C - .5, u = Math.floor(fx), tx = fx - u, f = (P(u, v) * (1 - tx) + P(u + 1, v) * tx) * (1 - ty) + (P(u, v + 1) * (1 - tx) + P(u + 1, v + 1) * tx) * ty; const c = Math.max(0, Math.min(255, (g[j] / f - .42) / .33 * 255)); p[j * 4] = p[j * 4 + 1] = p[j * 4 + 2] = c; p[j * 4 + 3] = 255; } }
+  x.putImageData(d, 0, 0); return new Promise((ok) => k.toBlob((r) => { k.width = k.height = 0; ok(r); }, "image/png"));
+}
+export const leeHoja = async (blob) => readBrowser(await limpiaHoja(blob).catch(() => blob), undefined, { derecha: true });
 
 // Contrato del servicio: POST de la imagen con el token de la sesión; responde JSON {"text": "..."}.
 export async function readServer(url, blob, token, fetchFn = fetch) {
@@ -38,7 +53,7 @@ export async function readServer(url, blob, token, fetchFn = fetch) {
 }
 
 export async function read(engine, blob, token) {
-  if (engine === "browser") return readBrowser(blob);
+  if (engine === "browser") return leeHoja(blob);
   if (engine === "server") { if (!(OCR && OCR.server)) throw new Error("El servicio de lectura no está configurado."); return readServer(OCR.server, blob, token); }
   return "";
 }
