@@ -90,9 +90,9 @@ body.modo-web #va{bottom:16px;left:16px;right:auto;width:420px;margin:0}
 @media (max-width:640px){body.modo-web #va{left:12px;right:12px;width:auto;bottom:calc(88px + env(safe-area-inset-bottom))}}`;
   document.head.append(s);
 }
-const enPortada = () => !location.hash || location.hash.startsWith("#/w/inicio"); // la portada queda limpia: ahí el video se sigue armando, pero sin aviso encima
+const enPanel = () => location.hash.startsWith("#/liga/") && !/\/mesa(\/|$)/.test(location.hash); // solo en el panel: ni en la portada, ni encima de la foto al revisar credenciales. En lo demás el video se sigue armando sin aviso
 export async function pintar() {
-  if (!esEncargado() || enPortada()) { const c = document.getElementById("va"); if (c) c.innerHTML = ""; return; }
+  if (!enPanel()) { const c = document.getElementById("va"); if (c) c.innerHTML = ""; return; }
   const est = leer(), c = caja();
   if (est.armando) { c.innerHTML = `<div class="va-c"><div class="va-t"><b>Armando el video de la jornada</b><small>${esc(est.armando.categoria)} · ${esc(est.armando.jornada)}. Puedes seguir usando la app.</small><div class="va-bar"><i style="width:${Math.round(avance * 100)}%"></i></div></div></div>`; return; }
   const hs = await hechos(), nuevos = hs.filter((x) => !x.visto), v = nuevos[0]; // el más reciente sin cerrar; al cerrarlo sale el siguiente
