@@ -1,0 +1,154 @@
+[
+ {
+  "n": 1,
+  "veo": "Página principal de la liga Reforma Tijuana. Menú en la esquina superior izquierda, logo y nombre de la liga, menú de categorías (1RA FUERZA",
+  "problema": "No hay problema visible en la pantalla actual.",
+  "accion": "1. tocar \"Abrir menú\"",
+  "segundos": 96,
+  "cambio": true
+ },
+ {
+  "n": 2,
+  "veo": "Pantalla con el menú abierto, mostrando opciones como '1RA FUERZA', 'INTERMEDIA', '2DA FUERZA', 'Inicio', 'Todos los torneos', etc. Hay un í",
+  "problema": "No hay problema visible en la pantalla actual.",
+  "accion": "2. tocar \"Inscripciones\"",
+  "segundos": 76,
+  "cambio": true
+ },
+ {
+  "n": 3,
+  "veo": "Página de inscripciones de la liga Reforma Tijuana. Título 'Inscripciones', subtítulo 'Liga de Prueba'. Imagen de un campo de fútbol. Se mue",
+  "problema": "No hay problema visible en la pantalla actual.",
+  "accion": "3. tocar \"Entrar a mi panel\"",
+  "segundos": 75,
+  "cambio": true
+ },
+ {
+  "n": 4,
+  "veo": "Pantalla de '¿QUIÉN ERES?' con opciones: Encargado de la liga, Administrador de equipo, Jugador. El botón 'Administrador de equipo' está enf",
+  "problema": "Ninguno, todo claro.",
+  "accion": "4. elegir \"Administrador de equipo Arma la formación, lleva e\" con \"Administrador de equipo\"",
+  "segundos": 73,
+  "cambio": false
+ },
+ {
+  "n": 5,
+  "veo": "Página de la liga con menú superior, opciones de fuerza (1RA, INTERMEDIA, 2DA FUERZA), sección 'ENTRAR' con texto, y sección '¿QUIÉN ERES?'",
+  "problema": "",
+  "accion": "5. elegir \"Administrador de equipo Arma la formación, lleva e\" con \"Administrador de equipo\"",
+  "segundos": 74,
+  "cambio": false
+ },
+ {
+  "n": 6,
+  "veo": "Página de la liga con menú superior, opciones de fuerza, sección 'ENTRAR' con subsección '¿QUIÉN ERES?' con tres opciones: Encargado de la l",
+  "problema": "No hay problema visible en la pantalla actual.",
+  "accion": "6. elegir \"Administrador de equipo Arma la formación, lleva e\" con \"Administrador de equipo\"",
+  "segundos": 75,
+  "cambio": false
+ },
+ {
+  "n": 7,
+  "veo": "Página de la liga Reforma Tijuana con menú superior, opciones de fuerza (1RA, INTERMEDIA, 2DA FUERZA), sección 'ENTRAR' con texto y imagen, ",
+  "problema": "No hay problema visible en la pantalla actual.",
+  "accion": "7. elegir \"Administrador de equipo Arma la formación, lleva e\" con \"Administrador de equipo\"",
+  "segundos": 78,
+  "cambio": false
+ },
+ {
+  "n": 8,
+  "veo": "Página de la liga Reforma Tijuana con opciones de 1RA FUERZA, INTERMEDIA, 2DA FUERZA, y un menú de Entrar. Se muestra un banner de 'ENTRAR' ",
+  "problema": "No hay problema, todo está claro",
+  "accion": "8. elegir \"Administrador de equipo Arma la formación, lleva e\" con \"Administrador de equipo\"",
+  "segundos": 76,
+  "cambio": false
+ },
+ {
+  "n": 9,
+  "veo": "Página de la liga Reforma Tijuana con menú superior, opciones de fuerza (1RA, INTERMEDIA, 2DA FUERZA), sección 'ENTRAR' con texto, y sección",
+  "problema": "",
+  "accion": "9. elegir \"Administrador de equipo Arma la formación, lleva e\" con \"Administrador de equipo\"",
+  "segundos": 73,
+  "cambio": false
+ },
+ {
+  "n": 10,
+  "veo": "Página de la liga Reforma Tijuana con menú, logo, 1RA FUERZA, INTERMEDIA, 2DA FUERZA, sección ENTRAR con texto y foto de campo, y sección ¿Q",
+  "problema": "No hay problema visible en la pantalla actual.",
+  "accion": "10. elegir \"Administrador de equipo Arma la formación, lleva e\" con \"Administrador de equipo\"",
+  "segundos": 77,
+  "cambio": false
+ },
+ {
+  "n": 11,
+  "veo": "Página de la liga Reforma Tijuana con menú, logo, 1RA FUERZA, INTERMEDIA, 2DA FUERZA, sección ENTRAR, y tres opciones: Encargado de la liga,",
+  "problema": "No hay problema visible.",
+  "accion": "11. elegir \"Administrador de equipo Arma la formación, lleva e\" con \"Administrador de equipo\"",
+  "segundos": 78,
+  "cambio": false
+ },
+ {
+  "n": 12,
+  "veo": "Página de la liga Reforma Tijuana con opciones de 1RA FUERZA, INTERMEDIA, 2DA FUERZA, y un menú de 'ENTRAR'. Abajo, se muestra '¿QUIÉN ERES?",
+  "problema": "No hay problema visible en la pantalla.",
+  "accion": "12. elegir \"Administrador de equipo Arma la formación, lleva e\" con \"Administrador de equipo\"",
+  "segundos": 79,
+  "cambio": false
+ },
+ {
+  "n": 13,
+  "veo": "Página de la liga Reforma Tijuana con opciones de '1RA FUERZA', 'INTERMEDIA', '2DA FUERZA', 'ENTRAR', y un menú de roles: 'Encargado de la l",
+  "problema": "No hay problema visible en la pantalla actual.",
+  "accion": "13. elegir \"Administrador de equipo Arma la formación, lleva e\" con \"Administrador de equipo\"",
+  "segundos": 82,
+  "cambio": false
+ },
+ {
+  "n": 14,
+  "veo": "Página de la liga Reforma Tijuana con menú superior, opciones de fuerza, sección 'ENTRAR' con imagen de campo, y sección '¿QUIÉN ERES?' con ",
+  "problema": "No hay problema visible en la pantalla.",
+  "accion": "14. elegir \"Administrador de equipo Arma la formación, lleva e\" con \"Administrador de equipo\"",
+  "segundos": 88,
+  "cambio": false
+ },
+ {
+  "n": 15,
+  "veo": "Página de la liga Reforma Tijuana con menú superior, opciones de fuerza y un banner de 'ENTRAR'. Abajo, sección '¿QUIÉN ERES?' con tres pape",
+  "problema": "No hay problema visible en la pantalla.",
+  "accion": "15. elegir \"Administrador de equipo Arma la formación, lleva e\" con \"Administrador de equipo\"",
+  "segundos": 89,
+  "cambio": false
+ },
+ {
+  "n": 16,
+  "veo": "Página de la liga Reforma Tijuana con menú superior, opciones de ligas, sección 'ENTRAR' con imagen de campo, y sección '¿QUIÉN ERES?' con 3",
+  "problema": "",
+  "accion": "16. elegir \"Cómo llegar a la cancha\" con \"Jugador\"",
+  "segundos": 87,
+  "cambio": false
+ },
+ {
+  "n": 17,
+  "veo": "Página de inicio de la liga Reforma Tijuana. Se muestra un menú con opciones: 1RA FUERZA, INTERMEDIA, 2DA FUERZA. En el centro, una sección ",
+  "problema": "No hay problema visible en la pantalla actual.",
+  "accion": "17. elegir \"Administrador de equipo Arma la formación, lleva e\" con \"Administrador de equipo\"",
+  "segundos": 90,
+  "cambio": false
+ },
+ {
+  "n": 18,
+  "veo": "Página de la liga Reforma Tijuana con opciones de '1RA FUERZA', 'INTERMEDIA', '2DA FUERZA'. En el centro está 'ENTRAR' con una imagen de un场",
+  "problema": "No hay problema visible en la pantalla",
+  "accion": "18. elegir \"Administrador de equipo Arma la formación, lleva e\" con \"Administrador de equipo\"",
+  "segundos": 89,
+  "cambio": false
+ },
+ {
+  "n": 19,
+  "veo": "Página de inicio de la liga Reforma Tijuana. Selecciona '¿Quién eres?', con tres opciones: Encargado de la liga, Administrador de equipo y J",
+  "problema": "",
+  "accion": "19. elegir \"Compartir esta página\" con \"Administrador de equipo\"",
+  "segundos": 85,
+  "cambio": true
+ }
+]
