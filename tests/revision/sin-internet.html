@@ -59,7 +59,7 @@ async function recorre() {
   for (const tema of lista("tema", "oscura,clara")) for (const ancho of lista("ancho", "390,1440").map(Number)) for (const modo of lista("modo", "web,app")) {
     const d = `${tema} ${ancho} ${modo}`, n0 = n, m0 = malas.length; await abre(ancho, modo, tema); for (const r of PAG) await ver(r, d); await irA("w/inicio");
     // el recorrido de la cámara: tiene que ir en video o en cuadros, no quedarse en la foto
-    let medio = ""; W().location.hash = "#/w/torneos"; for (let i = 0; i < 22; i++) { await esp(60); const v = [...D().querySelectorAll("#escena video.ve")].some((x) => x.currentTime > .05), c = D().querySelector("#escena canvas.ve"); const o = D().querySelector(".rueda .esc-acostada"), n = o && o.getAnimations().length > 1; if (v) medio = "video"; else if (n) medio = "fotos (vuelo)"; else if (c && !medio) medio = "cuadros"; } await quieta();
+    let medio = ""; W().location.hash = "#/w/t/primera/liga"; for (let i = 0; i < 22; i++) { await esp(60); const v = [...D().querySelectorAll("#escena video.ve")].some((x) => x.currentTime > .05), c = D().querySelector("#escena canvas.ve"); const o = D().querySelector(".rueda .esc-acostada"), n = o && o.getAnimations().length > 1; if (v) medio = "video"; else if (n) medio = "fotos (vuelo)"; else if (c && !medio) medio = "cuadros"; } await quieta();
     for (const [rol, rs] of Object.entries(PAN)) { await como(rol); for (const r of rs) await ver(r, d + " " + rol); }
     pon(`${sello(malas.length === m0 && medio)}${d}: ${n - n0} pantallas, ${malas.length - m0} con problema, recorrido en ${medio || "NADA"}`);
   }
