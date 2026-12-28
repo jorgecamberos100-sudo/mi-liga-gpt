@@ -1,4 +1,4 @@
-# ¿La página se ve igual que la publicada? Corre con [igual] en el mensaje. Capturas de lo distinto en la rama prueba/igual.
+# ¿La página se ve igual que la publicada? Corre con [igual] en el mensaje. Capturas de lo distinto en la ramas prueba/igual-<aparato>.
 name: Se ve igual
 on:
   push:
@@ -9,7 +9,8 @@ jobs:
   comparar:
     if: ${{ contains(github.event.head_commit.message, '[igual]') }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 20
+    strategy: { fail-fast: false, matrix: { aparato: [celular-noche, celular-dia, app-noche, app-dia, compu-noche, compu-dia] } }
     steps:
       - uses: actions/checkout@v4
         with: { path: ahora }
@@ -22,8 +23,8 @@ jobs:
           for d in ahora antes; do (cd $d; npm i --no-save --no-package-lock --no-audit --no-fund esbuild@0.24.2 >/dev/null; node herramientas/armar.mjs >/dev/null); done
           cd ahora; npm i --no-save --no-package-lock --no-audit --no-fund playwright@1.49.1 >/dev/null; npx playwright install --with-deps chromium >/dev/null
           (node tests/encargos/servidor.cjs ../antes/publicar 8081 >/dev/null &); (node tests/encargos/servidor.cjs publicar 8082 >/dev/null &); sleep 2
-          ANTES=http://localhost:8081/ AHORA=http://localhost:8082/ node tests/nube/igual.mjs
+          ANTES=http://localhost:8081/ AHORA=http://localhost:8082/ APARATO=${{ matrix.aparato }} timeout 900 node tests/nube/igual.mjs
       - if: always()
         run: |
-          cd ahora/salida && git init -q -b c && git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A && git commit -qm "Lo que se ve distinto" --allow-empty && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" c:refs/heads/prueba/igual
+          mkdir -p ahora/salida && cd ahora/salida && git init -q -b c && git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -qm "Lo que se ve distinto" --allow-empty && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" c:refs/heads/prueba/igual-${{ matrix.aparato }}

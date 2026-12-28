@@ -41,6 +41,7 @@ jobs:
           N=$(printf '%s' "$MSG" | grep -o '\[agentes:[0-9]*' | grep -o '[0-9]*$'); export LIGA=prueba-nube-$((N + ${{ matrix.mas }})) CORRIDA=${{ github.run_number }}
           node tests/nube/poner.mjs && node herramientas/armar.mjs && node tests/agentes/prepara.mjs
           cp tests/agentes/personas.json tests/agentes/maneja.py .agentes/; cp cuenta-agente.txt .agentes/cuenta.txt
+          python3 tests/agentes/encierra.py .agentes/scripts/web/browser.py; printf '0.0.0.0 %s\n' facebook.com www.facebook.com m.facebook.com l.facebook.com web.facebook.com wa.me api.whatsapp.com maps.app.goo.gl www.google.com maps.google.com liga-reforma-tijuana.vercel.app | sudo tee -a /etc/hosts >/dev/null
           for i in $(seq 1 120); do curl -sf http://127.0.0.1:8090/health >/dev/null && break; sleep 5; done; curl -s http://127.0.0.1:8090/health; free -m | head -2
       - name: Ir guardando el avance cada 4 minutos
         if: steps.va.outputs.si
@@ -53,7 +54,7 @@ jobs:
           nohup bash "$RUNNER_TEMP/avance.sh" >/dev/null 2>&1 & echo $! > "$RUNNER_TEMP/avance.pid"
       - name: El agente usa la página
         if: steps.va.outputs.si
-        env: { WEB_DEVICE: "${{ matrix.aparato }}", THEME: "${{ matrix.tema }}", LOCALE: es-MX, GEO: "32.51,-117.01" }
+        env: { BLOCK_HOSTS: "todo-lo-demas", WEB_DEVICE: "${{ matrix.aparato }}", THEME: "${{ matrix.tema }}", LOCALE: es-MX, GEO: "32.51,-117.01" }
         run: |
           (node tests/encargos/servidor.cjs publicar 8080 &) ; sleep 1; export WEB_URL="$(cat url-agente.txt)" PROGRESS_LOG="$RUNNER_TEMP/progreso.jsonl"
           export LOOP_LIMIT=0; cd .agentes && mkdir -p "results/$PERSONA"; (python3 scripts/web/browser.py serve > "$RUNNER_TEMP/navegador.log" 2>&1 &); for i in $(seq 1 60); do python3 scripts/web/browser.py ping >/dev/null 2>&1 && break; sleep 1; done

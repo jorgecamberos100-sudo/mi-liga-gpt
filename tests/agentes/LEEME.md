@@ -6,5 +6,6 @@
 - `maneja.py` le enseña al modelo una pantalla a la vez y ejecuta la acción que contesta. El programa original le pide conversaciones largas y con este modelo, sin tarjeta gráfica, no avanzaba.
 - **Modelo gratis:** GLM-4.6V-Flash corre dentro de la misma máquina de GitHub. No hay llave ni cuenta, no cuesta y los datos no salen a otro servicio. A cambio es lento.
 - **Solo ligas de prueba** (`prueba-nube-N`): se niega a correr contra otra.
+- **No puede salir de la página:** `encierra.py` bloquea todo sitio que no sea la página de prueba, su base y sus piezas. Se agregó porque, en la vuelta del 28-dic, el agente encargado tocó el enlace de Facebook de la liga y escribió su correo inventado en la entrada de Facebook; se paró antes de enviarlo.
 - Se corre con `[agentes:NN todos]` en el mensaje del cambio (o `encargado`, `equipo`, `jugador`); usa las ligas NN, NN+1 y NN+2, sin estrenar. Capturas y reporte quedan en las ramas `prueba/agente-*`.
 - Son celulares simulados (tamaño, toque y navegador de Android y iPhone), no aparatos reales. Un agente puede equivocarse: cada hallazgo se revisa en su captura antes de cambiar algo.
