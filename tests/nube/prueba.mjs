@@ -16,7 +16,7 @@ async function aparato(n, celular = true, esquema = "dark") {
 }
 const cap = async (p, n) => { await p.waitForTimeout(700); await p.screenshot({ path: `${SAL}/${String(++foto).padStart(2, "0")}-${n}.jpg`, type: "jpeg", quality: 60 }).catch(() => {}); };
 const paso = async (n, p, f) => { const t = Date.now(); try { const r = await f(); di(`${n} (${((Date.now() - t) / 1000).toFixed(1)} s)`, r !== false, r); return r; } catch (e) { di(n, false, e.message); if (p) { await cap(p, "FALLA-" + n.slice(0, 30).replace(/[^a-z0-9]+/gi, "-")); console.log("     pantalla:", (await p.innerText("body").catch(() => "")).replace(/\s+/g, " ").slice(0, 500)); } return null; } };
-const ir = async (p, h) => { await p.goto(W + h, { waitUntil: "load" }); await p.waitForTimeout(400); };
+const ir = async (p, h) => { await p.goto("about:blank"); await p.goto(W + h, { waitUntil: "load" }); await p.waitForTimeout(400); };
 const abre = async (p, h) => { await p.evaluate((x) => { location.hash = x; }, h); await p.waitForTimeout(900); };
 const alta = async (p, k, ruta) => { await ir(p, ruta); await p.click("[data-cl=auth-up]"); await p.fill("#sheet input[name=email]", C[k].email); await p.fill("#sheet input[name=pw]", C[k].pw); await p.click("#sheet button[type=submit]"); await p.waitForSelector("#sheet", { state: "hidden" }); };
 const aviso = (p, t) => p.waitForSelector(`.toast.show:has-text("${t}")`);
