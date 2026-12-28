@@ -5,7 +5,7 @@
 
 const LETRA = { A: "a", B: "be", C: "ce", D: "de", E: "e", F: "efe", G: "ge", H: "hache", I: "i", J: "jota", K: "ka", L: "ele", M: "eme", N: "ene", O: "o", P: "pe", Q: "cu", R: "erre", S: "ese", T: "te", U: "u", V: "ve", W: "doble ve", X: "equis", Y: "ye", Z: "zeta" };
 // Cómo se dicen los nombres que la voz lee mal (solo para la voz; en pantalla se ven como la liga los escribe).
-const FONETICA = { Barcel: "Barsél", Sinpot: "Sinpót" };
+const FONETICA = { Barcel: "Barsél", Sinpot: "Sinpót", XI: "Once" };
 const ORD = { "1ra": "Primera", "2da": "Segunda", "3ra": "Tercera", "4ta": "Cuarta" };
 // Lo que se manda a la voz, para que se entienda: sin «F.C.», siglas deletreadas, ordinales dichos y pausas donde hay punto y coma.
 export function paraClon(t) {
