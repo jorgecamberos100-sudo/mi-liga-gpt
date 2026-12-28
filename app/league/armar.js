@@ -28,9 +28,9 @@ const dos = (f) => { const c = D.t.conf || {}; return f === 6 ? (c.ko_final_legs
 const selEq = (n, v) => `<select name="${n}" aria-label="Equipo">${E.eq.map((x) => `<option value="${esc(x.id)}"${x.id === v ? " selected" : ""}>${x.pos}. ${esc(x.name)}</option>`).join("")}</select>`;
 const cruce = (c, i, k = "x") => `<div class="kc"><b>${k === "3" ? "3er" : i + 1}</b>${selEq(k + "m" + i, c.mejor)}<i>vs</i>${selEq(k + "p" + i, c.peor)}</div>`;
 function pinta() {
-  const el = document.getElementById("kc-l"); if (!el) return; const n = +(document.querySelector("form[data-vform=arma] [name=n]") || {}).value;
+  const el = document.getElementById("kc-l"); if (!el) return; const n = +(document.querySelector("form[data-lvform=arma] [name=n]") || {}).value;
   if (!E.sigue) { E.r = null; if (n) E.r = arma(E.eq.slice(0, n).map((x) => x.id)); }
-  const r = E.r, d2 = document.querySelector("form[data-vform=arma] [name=dos]").value === "2";
+  const r = E.r, d2 = document.querySelector("form[data-lvform=arma] [name=dos]").value === "2";
   el.innerHTML = r ? `<h3>${TITULO[r.fase]}</h3>${r.cruces.map((c, i) => cruce(c, i)).join("")}<p class="hint">${d2 ? "El primero de cada cruce recibe la vuelta." : "El de la izquierda es el local."} Puedes cambiar cualquier equipo.</p>${r.tercero ? `<label class="opt iz"><input type="checkbox" name="tercero"><span>También el partido por el tercer lugar</span></label>${cruce(r.tercero, 0, "3")}` : ""}` : `<p class="hint">Elige cuántos pasan y aquí salen los cruces.</p>`;
   document.getElementById("kc-v").hidden = !d2; document.getElementById("kc-i").firstChild.textContent = d2 ? "Fecha y hora de la ida (opcional)" : "Fecha y hora (opcional)";
 }
@@ -38,7 +38,7 @@ export function abrir(ctx, data, modo) {
   D = data; C = ctx; const eq = tabla(D).map((r, i) => ({ id: r.id, name: r.name, pos: i + 1 })), c = D.t.conf || {}, r = modo === "sigue" ? sigue(D.matches, c) : null; E = { eq, r, sigue: !!r };
   if (modo === "sigue" && !r) return toast("Falta algún resultado para saber quién pasa.", true);
   const reg = regular(D.matches), faltan = reg.filter((m) => m.status !== "played").length, ops = [2, 4, 8, 16].filter((n) => n <= eq.length), f2 = r ? dos(r.fase) : c.ko_legs === 2;
-  sheet.open(r ? "Armar " + NOMBRE[r.fase].toLowerCase() : "Armar liguilla", D.t.name, `<form data-vform="arma" class="fld">
+  sheet.open(r ? "Armar " + NOMBRE[r.fase].toLowerCase() : "Armar liguilla", D.t.name, `<form data-lvform="arma" class="fld">
     ${!r && faltan ? `<p class="kc-o">${faltan === 1 ? "Falta 1 partido" : `Faltan ${faltan} partidos`} de la fase regular. La tabla todavía puede cambiar.</p>` : ""}
     <div class="two">${r ? "" : `<label>Cuántos pasan<select name="n"><option value="">Elige</option>${ops.map((n) => `<option value="${n}"${n === c.ko_teams ? " selected" : ""}>${n} equipos</option>`).join("")}</select></label>`}
       <label>Cada cruce<select name="dos"><option value="1">Un partido</option><option value="2"${f2 ? " selected" : ""}>Ida y vuelta</option></select></label></div>
@@ -46,9 +46,9 @@ export function abrir(ctx, data, modo) {
     <label id="kc-i">Fecha y hora (opcional)<input name="ida" type="datetime-local"></label><label id="kc-v">Fecha y hora de la vuelta (opcional)<input name="vuelta" type="datetime-local"></label>
     <p class="hint">Todos los partidos se crean con esa fecha y después la cambias uno por uno en el calendario. Los de liguilla no cuentan para la tabla ni para el mínimo de partidos.</p>
     <button class="btn" type="submit">Crear los partidos</button></form>`);
-  pinta(); document.querySelector("form[data-vform=arma]").onchange = (e) => { if (["n", "dos"].includes(e.target.name)) pinta(); };
+  pinta(); document.querySelector("form[data-lvform=arma]").onchange = (e) => { if (["n", "dos"].includes(e.target.name)) pinta(); };
 }
-sheet.wireNs("v", () => {}, (k, f, fd) => sheet.guard(async () => {
+sheet.wireNs("lv", () => {}, (k, f, fd) => sheet.guard(async () => {
   if (!E.r) throw new Error("Elige cuántos equipos pasan"); const d2 = fd.get("dos") === "2", at = (n) => (fd.get(n) ? deCampo(fd.get(n)).toISOString() : null), lugar = (id) => (E.eq.find((x) => x.id === id) || {}).pos;
   // Si el encargado no movió el equipo, conserva el lugar con el que entró; si lo cambió, el de la tabla.
   const lee = (c, i, p = "x") => { const m = fd.get(p + "m" + i), q = fd.get(p + "p" + i); return { slot: c.slot, mejor: m, peor: q, sm: m === c.mejor ? c.sm : lugar(m), sp: q === c.peor ? c.sp : lugar(q) }; };

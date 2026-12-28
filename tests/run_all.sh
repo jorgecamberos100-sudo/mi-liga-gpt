@@ -19,6 +19,7 @@ run "Seguridad de la base (dos pasos, tablas cerradas)" env PUERTO_PRUEBA=5436 p
 run "Copia de seguridad que se regresa completa" env PUERTO_PRUEBA=5437 python3 tests/db/test_respaldo.py
 run "Cuentas reales sin señal" node tests/unit/test_sinsenal.mjs
 run "Formaciones" node tests/unit/test_forms.mjs
+run "Botones de las hojas" node tests/unit/test_hojas.mjs
 run "Posiciones y goleo" node tests/unit/test_standings.mjs
 run "Reglas de la liga" node tests/unit/test_conf.mjs
 # sancionados
