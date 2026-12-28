@@ -48,6 +48,7 @@ run "Registro con INE: solo nombre y fecha" node tests/unit/test_ine.mjs
 run "Abrir sin internet" node tests/unit/test_sinred.mjs
 run "Asistente: escribir y llamar" node tests/unit/test_asistente.mjs
 run "Asistente: voz grabada (lo que dice y el nombre de cada grabación)" node tests/unit/test_clon.mjs
+run "Video: las tres voces se turnan solas" node tests/unit/test_locutores.mjs
 run "Oído propio de la llamada (sin internet)" node tests/unit/test_oido.mjs
 run "Video resumen de la jornada" node tests/unit/test_video.mjs
 (sh tests/e2e/serve.sh >/dev/null 2>&1 &) ; sleep 1
