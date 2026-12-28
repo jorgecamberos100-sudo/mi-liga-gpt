@@ -3,7 +3,8 @@
      Antes hay que abrir la página una vez y esperar «Listo para usarse sin internet». Al terminar vuelve a poner la red.
      ?haz=estado | piezas | recorre | funciones | corta | conecta     (recorre: &ancho=390,1440 &tema=oscura,clara &modo=web,app) -->
 <style>body{margin:0;font:14px/1.45 system-ui;background:#fff;color:#111}pre{margin:0;padding:12px;white-space:pre-wrap}iframe{border:0;display:block;border-top:2px solid #999}</style>
-<pre id="sale" role="log">Cargando…</pre><iframe id="f" width="390" height="844"></iframe>
+<div id="sheet" hidden></div><pre id="sale" role="log">Cargando…</pre><iframe id="f" width="390" height="844"></iframe>
+<script>onerror = (m) => { sale.textContent += "\nFALLÓ " + m; };</script>
 <script type="module">
 // Lo que esta página usa se carga antes del corte: ella no es parte de lo que se guarda.
 import * as ojo from "../../app/ocr/engines.js"; import { parseActa } from "../../app/ocr/parse.js"; import * as fondo from "../../app/fondo.js"; import * as cod from "../../app/video/codificar.js"; import * as voz from "../../app/video/voz.js"; import * as oido from "../../app/asistente/oido.js"; import { matriz } from "../../app/qr.js"; import { JSQR } from "../../app/league/mesa.js"; import { preguntar } from "../../app/asistente/datos.js";
