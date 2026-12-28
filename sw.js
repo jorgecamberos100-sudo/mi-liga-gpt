@@ -59,6 +59,9 @@ const BASE = [
   // qué falta por guardar en el aparato
   "app/sinred.js",
 ];
+// Video de los partidos (app/video-partido), preparado y apagado. Igual que FUNCIONES.videoPartidos en app/config.js: apagado, el aparato no guarda nada de esto.
+const VIDEO_PARTIDOS = false, DE_VIDEO = ["styles/video-partido.css", ...["index", "datos", "marcas", "pantallas", "analisis", "cancha", "camara", "seguir", "grabar", "guardado", "cortar", "vivo"].map((f) => `app/video-partido/${f}.js`)];
+if (VIDEO_PARTIDOS) BASE.push(...DE_VIDEO);
 // El recorrido de la cámara en cuadros: también sin señal. Si no alcanzan a bajar, la página abre igual.
 const DESPUES = ["video/cuadros-a.bin", "video/cuadros-b.bin", "img/marca/escudo.png" /* de día */, "img/entrada/dia/dron.webp", "img/entrada/dia/acostada-1920.avif", "img/entrada/dia/dron-940.avif", "img/entrada/dia/dron-1080.avif", "img/entrada/dia/dron-1350.avif", "img/entrada/dia/aerea.webp", "img/entrada/dia/pasto.webp", "img/entrada/dia/circulo.webp", "img/entrada/dia/arboles.webp", "video/dia/cuadros-a.bin", "video/dia/cuadros-b.bin"];
 DESPUES.push("img/entrada/centro.webp", "img/entrada/dia/centro.webp"); // el escudo del centro, de cerca

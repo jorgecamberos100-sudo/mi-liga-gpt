@@ -30,6 +30,8 @@ const r = await build({
   bundle: true, splitting: true, format: "esm", minify: true, target: "es2020", plugins: [lugar], metafile: true, logLevel: "warning", legalComments: "none",
 });
 const piezas = Object.keys(r.metafile.outputs).map((f) => rel(path.resolve(R, f)).replace(/^publicar\//, "")).sort();
+// Las piezas que son solo del video de los partidos: mientras esté apagado no se guardan en el celular (ni se bajan, porque nadie las pide).
+const DE_VIDEO = new Set(Object.entries(r.metafile.outputs).filter(([, o]) => { const e = Object.keys(o.inputs); return e.length && e.every((f) => f.includes("app/video-partido/")); }).map(([f]) => rel(path.resolve(R, f)).replace(/^publicar\//, "")));
 const huella = createHash("sha256"); for (const f of piezas) huella.update(readFileSync(path.join(P, f)));
 
 for (const f of readdirSync(path.join(P, "styles")).filter((x) => x.endsWith(".css"))) { const p = path.join(P, "styles", f); writeFileSync(p, (await transform(readFileSync(p, "utf8"), { loader: "css", minify: true })).code); }
@@ -43,10 +45,11 @@ for (const f of readdirSync(P).filter((x) => x.endsWith(".html"))) {
 // sw.js: la misma lista, con las piezas armadas en lugar de los módulos de app/, y otro nombre de copia para que el celular la renueve
 const sw = readFileSync(path.join(P, "sw.js"), "utf8"), self = { registration: { scope: "https://x/" }, addEventListener() {}, skipWaiting() {}, clients: { claim() {} } };
 const ctx = vm.createContext({ self, caches: {}, fetch() {}, URL, location: { origin: "https://x" }, setTimeout, Promise, console });
-vm.runInContext(sw + "\nself.__base = BASE; self.__cache = CACHE;", ctx);
-const base = self.__base.filter((f) => !/^app\/.*\.js$/.test(f)).concat(piezas), bloque = /const BASE = \[[\s\S]*?\];/;
+vm.runInContext(sw + "\nself.__base = BASE; self.__cache = CACHE; self.__video = VIDEO_PARTIDOS;", ctx);
+const base = self.__base.filter((f) => !/^app\/.*\.js$/.test(f)).concat(piezas.filter((f) => self.__video || !DE_VIDEO.has(f))), bloque = /const BASE = \[[\s\S]*?\];/;
 if (!bloque.test(sw)) throw new Error("no encontré la lista BASE en sw.js");
 let nuevo = sw.replace(bloque, `const BASE = ${JSON.stringify(base)};`);
+nuevo = nuevo.replace("const VIDEO_PARTIDOS = true", "const VIDEO_PARTIDOS = false"); // si está prendido, sus piezas armadas ya van en BASE
 nuevo = nuevo.replace(/const CACHE = "([^"]+)"/, (_, c) => `const CACHE = "${c}-a${huella.digest("hex").slice(0, 8)}"`);
 // Las herramientas de otros sitios van guardadas aquí mismo (ver piezas.mjs). SIN_PIEZAS=1 arma sin ellas, más rápido: ahí se piden a su sitio original.
 if (!process.env.SIN_PIEZAS) { if (!nuevo.includes("const COPIA = {};")) throw new Error("no encontré la lista COPIA en sw.js"); const copia = await traer(P); nuevo = nuevo.replace("const COPIA = {};", () => `const COPIA = ${JSON.stringify(copia)};`); }

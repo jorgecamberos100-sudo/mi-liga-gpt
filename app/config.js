@@ -15,7 +15,8 @@ export const ZONA = "America/Tijuana";
 
 // Funciones que esta liga no usa. El código se conserva; con false no se ve en ninguna pantalla.
 //   planes: contratación, precios y altas de otras ligas. Es asunto entre nosotros y la liga: el cliente no lo ve.
-export const FUNCIONES = { asistencia: false, planes: false };
+//   videoPartidos: transmisión en vivo, grabación, jugadas y estadísticas (app/video-partido). Al prenderla, poner también VIDEO_PARTIDOS = true en sw.js. Ver docs/VIDEO-PARTIDOS.md.
+export const FUNCIONES = { asistencia: false, planes: false, videoPartidos: false };
 
 // Lectura automática de actas (opcional). Déjalo vacío para capturar a mano o leer en el celular.
 //   server: dirección de tu servicio de lectura (ver docs/ACTAS.md). No es un secreto: la autenticación va con la sesión de cada usuario.

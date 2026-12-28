@@ -16,13 +16,15 @@ const fetchM = async (q) => {
 };
 const oy = {}, self = { registration: { scope: B }, addEventListener: (k, f) => { oy[k] = f; }, skipWaiting() {}, clients: { claim: async () => {} } };
 const ctx = vm.createContext({ self, caches, fetch: fetchM, URL, Response: Resp, location: { origin: B.slice(0, -1) }, setTimeout, Promise, Date, console, BASE_: null });
-vm.runInContext(src + "\nself.__base = BASE; self.__despues = DESPUES.concat(COMPLETO); self.__cache = CACHE;", ctx);
+vm.runInContext(src + "\nself.__base = BASE; self.__despues = DESPUES.concat(COMPLETO); self.__cache = CACHE; self.__video = VIDEO_PARTIDOS; self.__deVideo = DE_VIDEO;", ctx);
 
 // ---- la lista
-const base = self.__base; base.concat(self.__despues).forEach((f) => check("existe " + f, fs.existsSync(path.join(R, f === "./" ? "index.html" : f)), f));
+const base = self.__base, deVideo = new Set(self.__deVideo), apagado = (f) => !self.__video && deVideo.has(f); // el video de los partidos, mientras esté apagado, no se guarda
+{ const c = /videoPartidos: (true|false)/.exec(fs.readFileSync(R + "/app/config.js", "utf8")); check("el interruptor del video dice lo mismo en config.js y en sw.js", c && (c[1] === "true") === self.__video, c && c[1]); [...deVideo].forEach((f) => check("existe " + f, fs.existsSync(path.join(R, f)), f)); check("apagado, no se guarda nada del video", self.__video || !base.some((f) => /video-partido/.test(f))); }
+base.concat(self.__despues).forEach((f) => check("existe " + f, fs.existsSync(path.join(R, f === "./" ? "index.html" : f)), f));
 const DIA = /<html[^>]*data-dia="si"/.test(fs.readFileSync(R + "/index.html", "utf8")); // las tomas de día solo cuentan cuando la versión clara está prendida
 const vistos = new Set(), sigue = (f) => { if (vistos.has(f)) return; vistos.add(f); for (const m of fs.readFileSync(path.join(R, f), "utf8").matchAll(/(?:from\s*|import\s*\(?\s*)["'](\.[^"']+)["']/g)) sigue(path.posix.normalize(path.posix.join(path.posix.dirname(f), m[1]))); };
-sigue("app/main.js"); [...vistos].forEach((f) => check("la lista trae el módulo " + f, base.includes(f), f));
+sigue("app/main.js"); [...vistos].forEach((f) => check("la lista trae el módulo " + f, base.includes(f) || apagado(f), f));
 for (const css of ["styles/app.css", "styles/reforma.css"]) for (const m of fs.readFileSync(path.join(R, css), "utf8").matchAll(/url\(["']?(\.\.\/[^"')]+)/g)) if (DIA || !m[1].includes("/dia/")) check("la lista trae " + m[1], base.concat(self.__despues).includes(m[1].slice(3)), m[1]);
 
 // ---- instalar, cortar la red y volver a abrir
@@ -42,7 +44,7 @@ codigo = 200;
 // ---- todo lo que hay en la página queda guardado: videos, fotos grandes y las páginas de cada torneo
 { const todo = new Set(base.concat(self.__despues)), hay = []; const ve = (d) => fs.readdirSync(path.join(R, d), { withFileTypes: true }).forEach((f) => { const q = d ? d + "/" + f.name : f.name; f.isDirectory() ? ve(q) : hay.push(q); });
   ["img", "data", "icons", "video", "styles"].forEach(ve); fs.readdirSync(R).filter((f) => /\.html$/.test(f) && f !== "index.html").forEach((f) => hay.push(f));
-  hay.filter((f) => f !== "img/marca/compartir.jpg" /* solo la usan WhatsApp y Facebook */).forEach((f) => check("queda guardado " + f, todo.has(f), f)); }
+  hay.filter((f) => f !== "img/marca/compartir.jpg" /* solo la usan WhatsApp y Facebook */).forEach((f) => check("queda guardado " + f, todo.has(f) || apagado(f), f)); }
 { await (await pide("video/dron-balon-ancho.mp4")); red = false; check("sin red sale el video del recorrido", await pide("video/dron-balon-ancho.mp4").then((r) => r.ok, () => false)); red = true; }
 { let r; oy.fetch({ request: { url: B + "video/dron-balon.mp4", method: "GET", mode: "cors", headers: { has: (h) => h === "range" } }, waitUntil() {}, respondWith: (x) => { r = x; } }); check("un video pedido por partes lo maneja el navegador", r === undefined); }
 check("la pregunta de si hay internet no pasa por aquí", (await pide("robots.txt?viva=1")) === undefined);

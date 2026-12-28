@@ -11,6 +11,7 @@ const CABECERAS = {
   "X-Permitted-Cross-Domain-Policies": "none",
   "Content-Security-Policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net https://esm.sh https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://*.supabase.co; media-src 'self' data: blob:; connect-src 'self' data: blob: https://*.supabase.co wss://*.supabase.co https://cdn.jsdelivr.net https://esm.sh https://cdnjs.cloudflare.com https://storage.googleapis.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://fonts.googleapis.com https://fonts.gstatic.com; worker-src 'self' blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'; upgrade-insecure-requests",
 };
+import { vivo } from "./vivo.js"; // transmisión en vivo: contesta «apagado» mientras no existan VIVO_APP y VIVO_SECRETO
 const GALLETA = "mi_liga_clave";
 const igual = (a, b) => { if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; };
 const conCabeceras = (r) => { const h = new Headers(r.headers); for (const [k, v] of Object.entries(CABECERAS)) h.set(k, v); return new Response(r.body, { status: r.status, statusText: r.statusText, headers: h }); };
@@ -32,6 +33,7 @@ export default {
         return conCabeceras(new Response(PRIVADA, { status: 401, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex" } }));
       }
     }
+    if (new URL(request.url).pathname.startsWith("/api/vivo/")) return conCabeceras(await vivo(request, env));
     // Como en Vercel: una dirección que termina en "/" abre su index.html (sin cambiar la dirección).
     let pedido = request;
     const u = new URL(request.url);

@@ -1,0 +1,4 @@
+-- Quita todo lo del video de los partidos (supabase/video.sql). BORRA los pases, las jugadas y las estadísticas guardadas. Los archivos del espacio «partidos» se borran aparte, desde Storage.
+drop policy if exists partidos_lee on storage.objects; drop policy if exists partidos_sube on storage.objects; drop policy if exists partidos_cambia on storage.objects; drop policy if exists partidos_borra on storage.objects;
+do $$ declare f record; begin for f in select p.oid::regprocedure as s from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname like 'video\_%' loop execute format('drop function if exists %s cascade', f.s); end loop; end $$;
+drop table if exists public.video_clips, public.video_marcas, public.video_uso, public.video_viendo, public.video_vivos, public.video_pases, public.video_servicio;

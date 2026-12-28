@@ -11,9 +11,11 @@ import * as finanzas from "./views/cuentas.js";
 import { enrich } from "./live.js";
 import { mount, wireSheet } from "./cloudui.js";
 import { restoreRoute, on, mode } from "./cloud.js";
-import { MUESTRA } from "./config.js";
+import { MUESTRA, FUNCIONES } from "./config.js";
 // Lo que no usa quien solo visita la página baja después, cuando ya se ve; al entrar a un panel ya está listo.
 const PLATAFORMA = () => import("./platform.js"), PUBLICA = () => import("./public.js"), ENTRENA = () => import("./views/entrenamiento.js");
+// Video de los partidos: apagado mientras FUNCIONES.videoPartidos sea false; entonces ni se baja ni se nota.
+const VIDEO = () => import("./video-partido/index.js");
 import { mountChat } from "./chatbot.js";
 import { renderSitio } from "./reforma/sitio.js";
 import { sembrar, miPanel } from "./reforma/semilla.js";
@@ -102,7 +104,7 @@ const FILAS = ".tabbar, .sts, .tts, .tor ul, .seg-tabs, .mrc, nav.jump";
 const orilla = (n) => { n.classList.toggle("sigue", n.scrollWidth - n.clientWidth - n.scrollLeft > 6); n.classList.toggle("antes", n.scrollLeft > 6); };
 const flechas = () => document.querySelectorAll(FILAS).forEach((n) => { if (!n.dataset.fl) { n.dataset.fl = 1; n.addEventListener("scroll", () => orilla(n), { passive: true }); } orilla(n); });
 addEventListener("resize", flechas); if (document.fonts) document.fonts.ready.then(flechas);
-const route = () => dibujar().then(centrar).then(flechas).then(() => { try { sessionStorage.removeItem("reintento"); } catch (e) { /* sin almacenamiento */ } });
+const route = () => dibujar().then(() => { if (FUNCIONES.videoPartidos) VIDEO().then((m) => m.alPintar(location.hash.replace(/^#\/?/, "").split("/"))).catch((e) => console.error(e)); }).then(centrar).then(flechas).then(() => { try { sessionStorage.removeItem("reintento"); } catch (e) { /* sin almacenamiento */ } });
 // ¿Está metida dentro de una página de otro sitio? (Dentro de una página propia, como las de revisión, sí se deja.)
 const ajena = () => { if (window.top === window.self) return false; try { return window.top.location.origin !== location.origin; } catch (e) { return true; } };
 async function dibujar() {
@@ -150,6 +152,7 @@ async function dibujar() {
       window.scrollTo(0, 0);
       return;
     }
+    if (club === "video" && FUNCIONES.videoPartidos) { current = null; await (await VIDEO()).render(app, location.hash.replace(/^#\/?/, "").split("/")); wireSheet(() => current); window.scrollTo(0, 0); return; }
     if (!club || !team) {
       const clubs = await loadClubs();
       const c = clubs.find((x) => x.id === club) || clubs[0];

@@ -223,6 +223,7 @@ async function supa() {
     ...fCred.real({ sb, ok }),
     ...fMesa.real({ sb, ok }),
     // fin de lo agregado por funciones
+    clienteBase() { return sb; },   // para app/video-partido, que trae sus propias funciones
     async user() { const { data } = await sb.auth.getSession(); const u = data.session && data.session.user; return u ? { id: u.id, email: u.email } : null; },
     async signUp(email, pw) {
       // Con «Confirm email» encendido en Supabase (recomendado) no hay sesión todavía: se avisa que revise su correo.
@@ -694,6 +695,7 @@ function demo() {
     ...fCred.prueba({ db, save, ensure, isLeagueAdmin, log }),
     ...fMesa.prueba({ db, save, ensure, isLeagueAdmin, log, demoRate, estado: (...a) => SU.estado(...a), hoyDe: (d, l) => new Date().toLocaleDateString("en-CA", { timeZone: pubSettings(d, l).tz }) }),
     // fin de lo agregado por funciones
+    clienteBase() { return null; },
     async user() { const d = db(); const u = d.users.find((x) => x.id === d.session); return u ? { id: u.id, email: u.email } : null; },
     async signUp(email, pw) {
       const d = db(); ensure(/.+@.+\..+/.test(email), "Unable to validate email"); ensure(pw.length >= 8, "Password should be at least 8");
