@@ -8,7 +8,7 @@
 import { esc } from "./util.js";
 
 // Lo que solo lee (tests/unit/test_sinsenal.mjs comprueba contra supabase/schema.sql que ninguna escriba datos de la liga).
-export const LEE = new Set(("audit_view card_prefix claimed delegate_registrations delegate_targets entitlement gate_matches gate_roster league_admins_list league_brand league_contract league_page league_rulebook " +
+export const LEE = new Set(("audit_view card_prefix chat_usage_today claimed delegate_registrations delegate_targets entitlement gate_matches gate_roster league_admins_list league_brand league_contract league_page league_rulebook " +
   "match_checkins_list match_ready match_roster my_history my_leagues my_teams photo_rosters player_doubts player_history privacy_state public_league public_page_state public_tournament recent_merges registration_rules " +
   "result_checks_of sanctions_served standings_adjustments team_absent team_availability team_checks team_credentials team_doc team_links team_official team_paid team_players team_ready team_requests_list team_votes tournament_games unlinked_records").split(" "));
 const CORTA = 5000, LARGA = 12000, DESCANSO = 12000;   // cuánto se espera a la red antes de usar lo guardado, al capturar, y antes de volver a intentar
