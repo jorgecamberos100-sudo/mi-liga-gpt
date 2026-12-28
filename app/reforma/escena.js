@@ -281,8 +281,9 @@ function girar(entra) {
   const a = $(".esc-acostada"), t = $(".esc-toma"), L = lugares(), P = L.plana; if (!P || !a.animate || !(a.complete && a.naturalWidth)) return null;
   const N = LLENA(), ox = P.x + N.largo * P.k, oy = P.y + N.alto * P.k, [cx, cy] = L.centro, m = /scale\(([\d.]+)\)/.exec(L.dron), s = +m[1];
   const A = (x, y, r, z) => `translate(${x - ox}px, ${y - oy}px) rotate(${r}deg) scale(${z})`, B = (x, y, r, z) => `translate(${x}px, ${y}px) rotate(${r}deg) scale(${z}) translate(${-TOMA.cx}px, ${-TOMA.cy}px)`;
+  const mx = (ox + cx) / 2, my = (oy + cy) / 2, mz = (P.k + s) / 2 * 1.16; // a medio giro se acerca un poco más: así en las esquinas no se asoma lo que rodea la cancha
   const o = { duration: GIRO, easing: entra ? "cubic-bezier(.45,0,.75,.75)" : "cubic-bezier(.2,.35,.3,1)", fill: "both" }, va = (l) => (entra ? l : l.reverse());
-  const an = [a.animate(va([{ transform: A(ox, oy, 0, 1) }, { transform: A(cx, cy, -90, s / P.k) }]), o), t.animate(va([{ transform: B(ox, oy, 90, P.k) }, { transform: B(cx, cy, 0, s) }]), o),
+  const an = [a.animate(va([{ transform: A(ox, oy, 0, 1) }, { transform: A(mx, my, -45, mz / P.k) }, { transform: A(cx, cy, -90, s / P.k) }]), o), t.animate(va([{ transform: B(ox, oy, 90, P.k) }, { transform: B(mx, my, 45, mz) }, { transform: B(cx, cy, 0, s) }]), o),
     a.animate(entra ? [{ opacity: 1 }, { opacity: 1, offset: .3 }, { opacity: 0, offset: .9 }, { opacity: 0 }] : [{ opacity: 0 }, { opacity: 0, offset: .1 }, { opacity: 1, offset: .7 }, { opacity: 1 }], { duration: GIRO, fill: "both" })];
   return { an, fin: Promise.race([Promise.all(an.map((x) => x.finished)).catch(() => {}), espera(GIRO + 250)]), quita: () => an.forEach((x) => x.cancel()) };
 }
