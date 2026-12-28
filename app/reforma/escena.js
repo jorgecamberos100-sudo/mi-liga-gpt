@@ -36,6 +36,16 @@ const ancho = matchMedia("(min-aspect-ratio: 1/1)");
 const LLENA = () => (esDia() ? { largo: 440, alto: 270, pasto: 268 } : { largo: 402, alto: 264, pasto: 253 }), GIRO = 400; let sinAcostada = false;
 // En pantalla ancha solo cabe una franja de la toma: la cámara la va siguiendo para que siempre se vea por dónde pasa (escudo, pasto, portería, balón) y nunca el puro cielo. [momento, altura de la toma que va al centro]
 const PASA = () => (esDia() ? [[.34, .47], [.5, .34], [.64, .5], [.82, .66]] : [[.34, .53], [.48, .32], [.64, .38], [.82, .62]]);
+// Y donde aparece la portería, en pantalla ancha el video se quedaba corto de puntos y se veía borroso: a media bajada, con la cámara corriendo sobre el pasto,
+// sigue la foto grande. La cámara llega viendo el pasto y se levanta hasta el balón y la portería. De regreso, al revés. CAMBIO: en qué momento pasa de una a otra.
+const CAMBIO = [.42, .53];
+function levanta() {
+  const W = caja.clientWidth, H = caja.clientHeight, L = lugares().foto, f = L.w / PASTO.w, i = $(".esc-foto img"), tope = i.dataset.h ? (+i.dataset.y + +i.dataset.h - 4) * f : L.h, ox = L.w * .5, oy = L.h * .45;
+  const cerca = (u) => 1 + .34 * (1 - u) ** 1.8, alto = (z) => H * .5 - (H * .5 - L.y) * z, baja = Math.max(0, Math.min(1.3 * H, alto(1.34) - H + tope * 1.34)); // baja: cuánto pasto hay por debajo de lo que se ve al final
+  return Array.from({ length: 11 }, (_, i) => { const u = i / 10, t = CAMBIO[0] + (1 - CAMBIO[0]) * u, z = cerca(u); if (i === 10) return [1, "none"];
+    const x = W / 2 - (W / 2 - L.x) * z, y = Math.max(H - tope * z, Math.min(0, alto(z) - baja * (1 - u) ** 2.2));
+    return [t, `translate(${(x - L.x - ox * (1 - z)).toFixed(1)}px, ${(y - L.y - oy * (1 - z)).toFixed(1)}px) scale(${z.toFixed(4)})`]; });
+}
 const acostada = () => ancho.matches && !sinAcostada;
 const enApp = () => document.body.classList.contains("modo-app"), ahorra = () => !!(navigator.connection && navigator.connection.saveData);
 let vid = {}, F = [], pide = {};
@@ -338,11 +348,20 @@ function rodar(v, n) {
     const suave = (L) => pasos(L).map(([transform, offset], i, todos) => ({ transform, offset, easing: !ancho.matches || con === "fija" ? "cubic-bezier(.45,.05,.45,1)" : i === 0 ? "cubic-bezier(.4,0,.8,.7)" : i === todos.length - 2 ? "cubic-bezier(.2,.4,.4,1)" : "linear" }));
     if (toma.animate) anima = toma.animate(suave(L), { duration: DURA, fill: "both" });
     if (con !== "fija" && foto2.complete && foto2.naturalWidth) {
+      const ft = $(".esc-foto"), nitida = ancho.matches && (n === "balon" || desde === "balon") && !!ft.animate && !!($(".esc-foto img").complete && $(".esc-foto img").naturalWidth);
       const N = .001, a = DURA * .5, b = a + 30, S = $(".esc-suelo"); // .001 y no 0: así el celular la tiene lista antes de que se vea
-      capa($(".esc-foto"), sube ? [[1, 0], [1, a], [N, b], [N, TODO]] : [[N, 0], [N, a], [1, b], [1, TODO]]);
+      if (nitida) { // el video tapa a la foto hasta el cambio
+        const [c0, c1] = CAMBIO.map((t) => DURA * t), P = levanta(), Q = sube ? P.map(([t, m]) => [1 - t, m]).reverse() : P;
+        capa(ft, sube ? [[1, 0], [1, DURA - c0], [N, DURA - c0 + 20], [N, TODO]] : [[N, 0], [N, c0 - 20], [1, c0], [1, TODO]]);
+        capa(toma, sube ? [[N, 0], [N, DURA - c1], [1, DURA - c0], ...(n === "dron" ? [] : [[1, DURA]]), [n === "dron" ? 1 : N, TODO]] : [[1, 0], [1, c0], [N, c1], [N, TODO]]);
+        const k = Q.map(([t, transform]) => ({ transform, offset: t * DURA / TODO, easing: "linear" })); if (sube) k.push({ transform: k[k.length - 1].transform, offset: 1 }); else { k.unshift({ transform: k[0].transform, offset: 0 }); k.push({ transform: "none", offset: 1 }); }
+        capas.push(ft.animate(k, { duration: TODO, fill: "both" }));
+      } else {
+      capa(ft, sube ? [[1, 0], [1, a], [N, b], [N, TODO]] : [[N, 0], [N, a], [1, b], [1, TODO]]);
       capa(S, sube ? [[1, 0], [1, DURA * .34], [N, DURA * .36], [N, TODO]] : [[N, 0], [N, DURA * .62], [1, DURA * .64], [1, TODO]]);
       if (n === "aerea") capa($(".esc-alto"), [[N, 0], [N, a], [1, b], [1, TODO]]);
-      capa(n === "dron" ? (con === "video" ? x : lienzo) : toma, [[1, 0], [1, DURA], [N, TODO]]);
+      }
+      if (!nitida || n === "dron") capa(n === "dron" ? (con === "video" ? x : lienzo) : toma, [[1, 0], [1, DURA], [N, TODO]]);
       capa($(".esc-luz"), [[1, 0], [0, DURA * .28], [0, DURA * .76], [1, DURA], [1, TODO]]);
     }
     inicio = performance.now(); requestAnimationFrame(cuadro);
