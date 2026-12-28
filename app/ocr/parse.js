@@ -8,15 +8,19 @@
 //   Amarilla: Tito - Lobos
 //   Roja: Beto
 //   Rayos:                           (una línea con solo el nombre de un equipo fija el equipo de las líneas siguientes)
+//
+// Con { foto: true } (texto que salió de una foto) además tolera letras mal leídas: «6ol: Andres Sa1inas» se acomoda como «Gol: Andrés Salinas» si ese nombre está en el plantel
+// y no hay otro parecido. Cada nombre acomodado se avisa. Sin esa opción todo es igual que siempre.
+import { arregla } from "./foto.js";
 
 const norm = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
 const KINDS = [[/\bautogol(es)?\b/, "own_goal"], [/\b(amarilla|amonestacion|amonestado)\b/, "yellow"], [/\b(roja|expulsion|expulsado)\b/, "red"], [/\bgol(es)?\b/, "goal"]];
 
-export function parseActa(text, home, away) {
+export function parseActa(text, home, away, { foto = false } = {}) {
   const hTeam = home || { id: "home", name: "Local" };
   const aTeam = away || { id: "away", name: "Visitante" };
   const out = { hg: null, ag: null, events: [], note: "", warnings: [] };
-  const lines = String(text || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean).slice(0, 200);
+  const lines = (foto ? arregla(text, hTeam, aTeam, out.warnings) : String(text || "")).split(/\r?\n/).map((l) => l.trim()).filter(Boolean).slice(0, 200);
   const nh = norm(hTeam.name), na = norm(aTeam.name);
   const teamIn = (n) => (nh && n.includes(nh) ? hTeam : na && n.includes(na) ? aTeam : null);
   let section = null;

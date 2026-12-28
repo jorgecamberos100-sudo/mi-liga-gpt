@@ -61,4 +61,19 @@ check("navegador: libera el motor aun si falla", err === "boom" && terminated);
   check("plantel: nombre en los dos o en ninguno sigue con aviso", r2.events.every((e) => e.team === "h") && r2.warnings.length === 2, JSON.stringify(r2));
   const r3 = parseActa("Marcador: 1-0\nGol: Kike Acosta (Rayos)", H, A);
   check("plantel: lo escrito en la hoja manda", r3.events[0].team === "h", JSON.stringify(r3)); }
+// Texto que salió de una foto, con letras mal leídas
+{ const H = { id: "h", name: "Rayos", players: ["Andrés Salinas", "Memo Torres", "Luis Ángel Peña", "Óscar Medina", "Iván Robles"] }, A = { id: "a", name: "Lobos", players: ["Kike Acosta", "Beto Ruiz", "Luis Ángel Pérez", "Marco Salas"] }, F = (t) => parseActa(t, H, A, { foto: true });
+  let r = F("Rayos vs Lobos\nMarcad0r: 2 — l\n6ol: Andres Sa1inas\nGo1: Mem0 Tortes\nGol. Kike Acosta\nAmanilla: Beto Ruiz\n");
+  check("foto: marcador con letras cambiadas", r.hg === 2 && r.ag === 1, r);
+  check("foto: nombres acomodados con el plantel", r.events.map((e) => e.kind + e.team + e.player).join() === "goalhAndrés Salinas,goalhMemo Torres,goalaKike Acosta,yellowaBeto Ruiz", JSON.stringify(r.events));
+  check("foto: avisa lo que acomodó", r.warnings.some((w) => w.includes("Memo Torres")) && !r.warnings.some((w) => w.includes("Kike")), r.warnings);
+  r = F("Marcador: 1 - 0\nGol: Luis Angel P");
+  check("foto: si dos se parecen no escoge por su cuenta", !["Luis Ángel Peña", "Luis Ángel Pérez"].includes(r.events[0].player), JSON.stringify(r.events));
+  r = F("Marcador: 1 - 0\nGol: Ramiro Quintanar (Lobos)");
+  check("foto: un nombre que no está se queda como se leyó", r.events[0].player === "Ramiro Quintanar" && r.events[0].team === "a", JSON.stringify(r.events));
+  r = F("Marcador: 3 - 1\nGol: Medina x2\nGol: 10 Robles\nGol: Beto Ruiz (Lob0s)");
+  check("foto: apellido solo, número de playera, x2 y equipo", r.events.map((e) => e.player).join() === "Óscar Medina,Óscar Medina,Iván Robles,Beto Ruiz" && r.events[3].team === "a", JSON.stringify(r.events));
+  r = F("Marcador: 7 borroso\nHora 10:30"); check("foto: si el marcador no se ve claro, queda vacío", r.hg === null, r);
+  r = F("Hora 10:30\nCancha 2\nGracias a todos\nMarca Nike 1 - 0"); check("foto: no inventa", r.events.length === 0, r);
+  check("a mano sigue igual", parseActa("6ol: Andres Sa1inas", H, A).events.length === 0); }
 console.log(`${ok} pruebas pasaron, ${bad} fallaron`); process.exit(bad ? 1 : 0);

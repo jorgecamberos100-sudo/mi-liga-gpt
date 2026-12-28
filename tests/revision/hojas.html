@@ -5,9 +5,11 @@
 <style>body{margin:0;font:14px/1.45 system-ui;background:#fff;color:#111}pre{margin:0;padding:12px;white-space:pre-wrap}canvas{max-width:340px;margin:6px;border:1px solid #999}</style>
 <pre id="sale" role="log">Cargando…</pre><div id="v"></div>
 <script type="module">
-import { readBrowser } from "../../app/ocr/engines.js"; import { parseActa } from "../../app/ocr/parse.js";
+import { readBrowser, leeHoja, limpiaHoja } from "../../app/ocr/engines.js"; import { parseActa } from "../../app/ocr/parse.js";
 const sale = document.getElementById("sale"), R = [], pon = (t) => { R.push(t); sale.textContent = R.join("\n"); };
-const H = { id: "h", name: "Rayos", players: ["Andrés Salinas", "Memo Torres"] }, A = { id: "a", name: "Lobos", players: ["Kike Acosta", "Beto Ruiz"] };
+// planteles del tamaño de uno de verdad, con nombres que se parecen entre sí, para que acomodar un nombre no salga fácil
+const H = { id: "h", name: "Rayos", players: ["Andrés Salinas", "Memo Torres", "Andrés Salas", "Guillermo Torres", "Luis Ángel Peña", "Óscar Medina", "Iván Robles", "Jorge Castro", "Héctor Lara", "Raúl Mejía", "Daniel Ortiz", "Pablo Reyes", "Miguel Soto", "Ricardo Nava", "Sergio Luna", "Adrián Cota"] },
+  A = { id: "a", name: "Lobos", players: ["Kike Acosta", "Beto Ruiz", "Alberto Ruelas", "Marco Salas", "Luis Ángel Pérez", "Hugo Bernal", "César Mora", "Omar Félix", "Edgar Campos", "Tomás Rivera", "Jesús Valdez", "Víctor Osuna", "Julio Romero", "Fernando Gil", "Saúl Meza", "Rubén Trejo"] };
 const HOJAS = [
   { lin: ["Rayos vs Lobos", "Marcador: 2 - 1", "Gol: Andrés Salinas", "Gol: Memo Torres", "Gol: Kike Acosta", "Amarilla: Beto Ruiz"], hg: 2, ag: 1, ev: ["goal Andrés Salinas", "goal Memo Torres", "goal Kike Acosta", "yellow Beto Ruiz"] },
   { lin: ["Rayos vs Lobos", "Marcador: 0 - 3", "Gol: Kike Acosta", "Gol: Beto Ruiz", "Gol: Beto Ruiz", "Roja: Memo Torres"], hg: 0, ag: 3, ev: ["goal Kike Acosta", "goal Beto Ruiz", "goal Beto Ruiz", "red Memo Torres"] },
@@ -23,12 +25,18 @@ function hoja(lin, letra, tam, foto) {
   return c;
 }
 await Promise.all(LETRAS.slice(1).map(([, l]) => document.fonts.load(`40px "${l}"`, "Marcador áé 0123")));
-const T = {};
-for (const [nombre, letra, tam] of LETRAS) for (const foto of [false, true]) {
+const nota = (t, h, o) => { const r = parseActa(t, H, A, o), q = r.events.map((e) => e.kind + " " + e.player); let ev = 0; for (const e of h.ev) { const i = q.indexOf(e); if (i >= 0) { ev++; q.splice(i, 1); } } return { m: r.hg === h.hg && r.ag === h.ag ? 1 : 0, mal: r.hg !== null && !(r.hg === h.hg && r.ag === h.ag) ? 1 : 0, ev, otros: q.length }; };
+const MODOS = [["antes", (b) => readBrowser(b), {}], ["ahora", (b) => leeHoja(b), { foto: true }], ["limpia sin enderezar", async (b) => readBrowser(await limpiaHoja(b)), { foto: true }]], T = {};
+if (new URLSearchParams(location.search).has("corto")) MODOS.pop();
+for (const foto of [false, true]) for (const [nombre, letra, tam] of LETRAS) {
   if (letra !== "Arial" && !document.fonts.check(`40px "${letra}"`)) { pon("no llegó la letra " + letra); continue; }
-  const k = `${nombre}${foto ? ", foto chueca con sombra" : ", derecha"}`; let m = 0, ev = 0, de = 0, ms = 0, inv = 0, txt = "";
-  for (const h of HOJAS) { const c = hoja(h.lin, letra, tam, foto); if (h === HOJAS[0]) document.getElementById("v").append(c); const b = await new Promise((ok) => c.toBlob(ok, "image/jpeg", .85)), t0 = performance.now(), t = await readBrowser(b); ms += performance.now() - t0; const r = parseActa(t, H, A); if (r.hg === h.hg && r.ag === h.ag) m++; else if (r.hg !== null) inv++; const q = r.events.map((e) => e.kind + " " + e.player); de += h.ev.length; for (const e of h.ev) { const i = q.indexOf(e); if (i >= 0) { ev++; q.splice(i, 1); } } txt += " || " + t.trim().replace(/\n+/g, " | "); }
-  pon(`${k}: marcador ${m} de ${HOJAS.length}${inv ? ` (${inv} leído MAL)` : ""}; goles y tarjetas ${ev} de ${de}; ${(ms / HOJAS.length / 1000).toFixed(1)} s por hoja\n      ${txt.slice(4, 420)}`);
+  const k = `${nombre}${foto ? ", foto chueca con sombra" : ", derecha"}`, L = [];
+  for (const [modo, lee, o] of MODOS) { const s = { m: 0, mal: 0, ev: 0, otros: 0, de: 0, ms: 0 }; let txt = "";
+    for (const h of HOJAS) { const c = hoja(h.lin, letra, tam, foto); if (h === HOJAS[0] && modo === "antes") document.getElementById("v").append(c); const b = await new Promise((ok) => c.toBlob(ok, "image/jpeg", .85)), t0 = performance.now(), t = await lee(b).catch((e) => "ERROR " + e.message); s.ms += performance.now() - t0; const n = nota(t, h, o); for (const x of ["m", "mal", "ev", "otros"]) s[x] += n[x]; s.de += h.ev.length; if (h === HOJAS[0]) txt = t.trim().replace(/\n+/g, " | "); }
+    const g = letra === "Arial" ? "impresa" : "a mano", q = (T[modo + " " + g] = T[modo + " " + g] || { m: 0, mal: 0, ev: 0, otros: 0, de: 0, hojas: 0 }); for (const x of ["m", "mal", "ev", "otros", "de"]) q[x] += s[x]; q.hojas += HOJAS.length;
+    L.push(`   ${modo}: marcador ${s.m} de ${HOJAS.length}${s.mal ? ` (${s.mal} MAL)` : ""}; goles y tarjetas ${s.ev} de ${s.de}${s.otros ? `, ${s.otros} equivocados` : ""}; ${(s.ms / HOJAS.length / 1000).toFixed(1)} s :: ${txt.slice(0, 200)}`); }
+  pon(k + "\n" + L.join("\n"));
 }
+pon("TOTAL"); for (const [k, q] of Object.entries(T)) pon(`${k}: marcador ${q.m} de ${q.hojas}, ${q.mal} mal; goles y tarjetas ${q.ev} de ${q.de}, ${q.otros} equivocados`);
 pon("FIN");
 </script></html>
