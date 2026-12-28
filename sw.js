@@ -132,7 +132,7 @@ async function tipo(req, n = LETRA) {
   const r = (await deAqui(req.url)) || await salir(req.url); if (!r.ok) return r;
   // Primero llega completa y luego se guarda: una bajada a medias no cuenta. Si el aparato no la deja guardar (falta de espacio), se entrega igual y se anota para decirlo.
   const b = await r.blob(), x = COPIA[req.url], h = { "Content-Type": (x && x[0]) || r.headers.get("Content-Type") || "application/octet-stream" }; if (x && b.size !== x[1]) throw new Error("llegó incompleta");
-  const hacer = () => new Response(b, { headers: h }); for (let v = 0; v < 2; v++) try { await c.put(req.url, hacer()); delete noCupo[req.url]; break; } catch (e) { noCupo[req.url] = String((e && e.name) || e) + ": " + String((e && e.message) || ""); await new Promise((ok) => setTimeout(ok, 400)); }
+  h["Content-Length"] = String(b.size); const hacer = () => new Response(b, { headers: h }); for (let v = 0; v < 2; v++) try { await c.put(req.url, hacer()); delete noCupo[req.url]; break; } catch (e) { noCupo[req.url] = String((e && e.name) || e) + ": " + String((e && e.message) || ""); await new Promise((ok) => setTimeout(ok, 400)); }
   return hacer();
 }
 
