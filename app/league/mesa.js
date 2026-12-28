@@ -14,7 +14,7 @@ import { LETRERO, motivos } from "../semaforo.js";
 import { prefijo, folio, cargoTexto } from "../funciones/credencial.js";
 import { deCodigo } from "../funciones/mesa.js";
 
-const JSQR = "https://cdn.jsdelivr.net/npm/jsqr@1.4.0/+esm";   // lector libre (Apache 2.0) para celulares sin lector propio
+export const JSQR = "https://cdn.jsdelivr.net/npm/jsqr@1.4.0/+esm";   // lector libre (Apache 2.0) para celulares sin lector propio
 const COLA = (mid) => "mesa-cola:" + mid;
 const cola = (mid) => { try { return JSON.parse(localStorage.getItem(COLA(mid)) || "[]"); } catch (e) { return []; } };
 const guarda = (mid, l) => { try { localStorage.setItem(COLA(mid), JSON.stringify(l.slice(-200))); } catch (e) {} };

@@ -7,6 +7,9 @@ const MB = "https://esm.sh/mediabunny@1.66.8";
 // AAC hecho con libavcodec en WebAssembly (MPL-2.0; la parte de FFmpeg es LGPL-2.1, que permite vender). Solo se baja si el aparato no trae AAC propio.
 const AAC = "https://esm.sh/@mediabunny/aac-encoder@1.66.8?deps=mediabunny@1.66.8";
 
+// Las deja guardadas en el aparato, para armar el video también sin internet (app/sinred.js).
+export const piezas = () => Promise.all([import(/* @vite-ignore */ MB), import(/* @vite-ignore */ AAC)]);
+
 export class Cancelado extends Error { constructor() { super("cancelado"); this.name = "Cancelado"; } }
 const para = (s) => { if (s && s.aborted) throw new Cancelado(); };
 
