@@ -9,5 +9,5 @@ TRABAJO="$(mktemp -d)"; trap 'rm -rf "$TRABAJO"' EXIT
 node "$AQUI/guion.mjs" "$LIGA/liga.json" "$TORNEO" > "$TRABAJO/guion.json"
 VOCES="-"
 if [ "$MODO" = "con-voz" ]; then VOCES="$TRABAJO/voces"; "${PYTHON:-python3}" "$AQUI/voz.py" "$TRABAJO/guion.json" "$VOCES" "${TONO:-0.75}"; fi
-node "$AQUI/componer.mjs" "$TRABAJO/guion.json" "$VOCES" "$TRABAJO/proyecto" "$LIGA/img/escudo.png" "$LIGA/img/dron.webp"
+node "$AQUI/componer.mjs" "$TRABAJO/guion.json" "$VOCES" "$TRABAJO/proyecto" "$LIGA/img/escudo.png" "$LIGA/img/dron.webp" "$LIGA"
 (cd "$TRABAJO/proyecto" && npx --yes hyperframes@0.10.79 render -o "$(realpath -m "$SALIDA")")

@@ -20,7 +20,9 @@ const escenas = [
   { id: "portada", titulo: `Resumen de la jornada`, sub: `${T.nombre} · ${jornada || ""}`, voz: `¡Bienvenidos al resumen de la jornada de la ${L.nombre}! ${T.nombre}, ${String(jornada || "").replace(/^Cuartos/i, "cuartos de final").replace(/^Semis?/i, "semifinal")}.` },
   partidos.length && { id: "resultados", titulo: "Resultados", partidos: partidos.map((p) => ({ local: p.local, visita: p.visita, gl: p.gl, gv: p.gv })), voz: lista(partidos.map(frase)) + "." },
   filas.length > 1 && { id: "tabla", titulo: "Tabla general", filas: filas.map((f, i) => ({ lugar: i + 1, equipo: f.equipo, pts: f.pts })), voz: `En la tabla general manda ${filas[0].equipo} con ${filas[0].pts} puntos, seguido de ${filas[1].equipo} con ${filas[1].pts}.` },
-  gol && { id: "goleo", titulo: "Líder de goleo", jugador: gol.jugador, equipo: gol.equipo, goles: gol.goles, voz: `Y el líder de goleo es ${gol.jugador}, de ${gol.equipo}, con ${gol.goles} goles.` },
-  { id: "cierre", titulo: L.nombre, sub: L.lema || "", voz: `Esto fue el resumen de la jornada. ${L.lema ? "¡" + L.lema + "!" : ""}` },
+  gol && { id: "goleo", titulo: "Líder de goleo", jugador: gol.jugador, equipo: gol.equipo, goles: gol.goles, foto: gol.foto || "", voz: `Y el líder de goleo es ${gol.jugador}, de ${gol.equipo}, con ${gol.goles} goles.` },
+  { id: "cierre", titulo: L.nombre, sub: L.lema || "", facebook: L.facebook ? (L.facebookNombre || L.nombre) : "", voz: `Esto fue el resumen de la jornada. Síguenos en Facebook. ${L.lema ? "¡" + L.lema + "!" : ""}` },
 ].filter(Boolean).map((e) => ({ ...e, voz: paraVoz(e.voz.replace(/D\.L\.A\./g, "de ele a")) }));
-process.stdout.write(JSON.stringify({ liga: { nombre: L.nombre, corto: L.corto, colores: L.colores }, torneo: T.nombre, jornada, escenas }, null, 1));
+const escudos = Object.fromEntries((T.equipos || []).filter((e) => typeof e === "object" && e.escudo).map((e) => [e.nombre, e.escudo]));
+const fb = L.facebook ? (L.facebookNombre || L.nombre) : "";
+process.stdout.write(JSON.stringify({ liga: { nombre: L.nombre, corto: L.corto, colores: L.colores, lema: L.lema || "", facebook: fb }, escudos, torneo: T.nombre, jornada, escenas }, null, 1));
