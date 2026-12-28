@@ -12,7 +12,7 @@ const BASE = [
   "data/clubs/muestra/club.json", "data/clubs/muestra/players.json", "data/clubs/muestra/escudo.svg", "data/clubs/muestra/teams/principal.json",
   "img/muestra/1.webp", "img/muestra/2.webp", "img/muestra/3.webp", "img/muestra/4.webp", "img/muestra/5.webp", "img/muestra/6.webp", "img/muestra/7.webp", "img/muestra/8.webp", "img/muestra/9.webp",
   LIGA + "img/escudo.webp", LIGA + "img/escudo-borde.webp",
-  (PROPIO ? LIGA + "img/" : "img/entrada/") + "dron.webp", (PROPIO ? LIGA + "img/" : "img/entrada/") + "dron-940.avif", (PROPIO ? LIGA + "img/" : "img/entrada/") + "dron-1080.avif", (PROPIO ? LIGA + "img/" : "img/entrada/") + "dron-1350.avif", "img/entrada/pasto.webp", "img/entrada/aerea.webp", "img/entrada/circulo.webp",
+  (PROPIO ? LIGA + "img/" : "img/entrada/") + "dron.webp", (PROPIO ? LIGA + "img/" : "img/entrada/") + "dron-940.avif", ...(PROPIO ? [LIGA + "img/acostada-1920.avif"] : []), (PROPIO ? LIGA + "img/" : "img/entrada/") + "dron-1080.avif", (PROPIO ? LIGA + "img/" : "img/entrada/") + "dron-1350.avif", "img/entrada/pasto.webp", "img/entrada/aerea.webp", "img/entrada/circulo.webp",
   "app/camara.js", "app/league/identificacion.js",
   "app/chatbot.js", "app/cloud.js", "app/cloudui.js", "app/color.js", "app/compartir.js", "app/config.js", "app/consent.js", "app/data.js", "app/entrenamiento.js",
   "app/finance.js", "app/foto.js", "app/hora.js", "app/imagen.js", "app/liga.js", "app/league/actas.js", "app/league/ajustes.js", "app/league/audit.js", "app/league/bracket.js",
@@ -65,7 +65,7 @@ const BASE = [
 ];
 // El recorrido de la cámara en cuadros: también sin señal. Si no alcanzan a bajar, la página abre igual.
 const DESPUES = [COMUN + "video/cuadros-a.bin", COMUN + "video/cuadros-b.bin", LIGA + "img/escudo.png" /* de día */, "ligas/liga-reforma-tijuana/img/dia/dron.webp", "img/entrada/dia/aerea.webp", "img/entrada/dia/pasto.webp", "img/entrada/dia/circulo.webp", "img/entrada/dia/arboles.webp", "ligas/liga-reforma-tijuana/video/dia/cuadros-a.bin", "ligas/liga-reforma-tijuana/video/dia/cuadros-b.bin"];
-if (PROPIO) DESPUES.push(LIGA + "img/centro.webp", LIGA + "img/dia/centro.webp"); // el escudo del centro, de cerca (solo con su propio recorrido)
+if (PROPIO) DESPUES.push(LIGA + "img/dia/acostada-1920.avif", LIGA + "img/acostada.webp", LIGA + "img/dia/acostada.webp", LIGA + "img/centro.webp", LIGA + "img/dia/centro.webp"); // el escudo del centro, de cerca (solo con su propio recorrido)
 const FUENTE = /^https:\/\/fonts\.(googleapis|gstatic)\.com\//;
 // Todo lo demás que usa la página en alguna pantalla: con esto y lo de arriba, el aparato la tiene completa (app/sinred.js lo pide cuando ya se ve la página).
 const COMPLETO = [

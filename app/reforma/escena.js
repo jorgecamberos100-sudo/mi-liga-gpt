@@ -22,7 +22,7 @@
 import { esDia, alCambiar } from "./tema.js";
 import { LIGA, MARCA } from "../config.js";
 const PROPIO = MARCA.recorrido === "propio", URLDE = (f) => new URL("../../" + f, import.meta.url).href, dia = () => (esDia() ? "dia/" : "");
-const IMG = (f) => ((/^dron(-\d+\.avif|\.webp)$/.test(f) || f === "centro.webp") && PROPIO ? LIGA.carpeta + "img/" : URLDE("img/entrada/")) + dia() + f, VID = (f) => (PROPIO ? LIGA.carpeta + "video/" : URLDE("video/")) + dia() + f;
+const IMG = (f) => ((/^(dron|acostada)(-\d+\.avif|\.webp)$/.test(f) || f === "centro.webp") && PROPIO ? LIGA.carpeta + "img/" : URLDE("img/entrada/")) + dia() + f, VID = (f) => (PROPIO ? LIGA.carpeta + "video/" : URLDE("video/")) + dia() + f;
 const VIDEO = { baja: "dron-balon.mp4", sube: "balon-dron.mp4" }, CUADROS = { a: "cuadros-a.bin", b: "cuadros-b.bin" }, ULTIMO = 32, DURA = 1100;
 const TOMA = { w: 704, h: 1248, cx: 358.5, cy: 633 };                       // las medidas con las que se acomoda la toma (el video trae 1.25 veces más puntos por lado) y el centro del círculo central
 const PASTO = { f: "pasto.webp", w: 1344, h: 2986, g: 1186, medio: 665 };    // la foto completa; g: el travesaño, medio: a la mitad entre la portería y el balón
@@ -31,6 +31,10 @@ const ANCHA = { f: "pasto-ancho.webp", y: 640, h: 2000 }; let sinAncha = false;
 const RECORTE = { x: 30.05, y: 59.97, w: 1289.72 };                          // qué pedazo de esa foto es el último cuadro
 const JUEGO = { x: 107, y: 246.1, w: 505.3 };                                // el rectángulo de juego en la toma del dron, en las medidas del video
 const ancho = matchMedia("(min-aspect-ratio: 1/1)");
+// En pantallas anchas la cancha va acostada y llena la portada de orilla a orilla: img/entrada/acostada.webp es la misma toma del dron, girada, con el escudo derecho.
+// largo y alto: lo que esa foto trae a cada lado del círculo central, en las medidas de TOMA (solo pasto: nada de lo que rodea la cancha). pasto: lo mismo, a lo ancho, en la toma parada.
+const LLENA = () => (esDia() ? { largo: 440, alto: 270, pasto: 268 } : { largo: 402, alto: 264, pasto: 253 }), GIRO = 420; let sinAcostada = false;
+const acostada = () => ancho.matches && !sinAcostada;
 const enApp = () => document.body.classList.contains("modo-app"), ahorra = () => !!(navigator.connection && navigator.connection.saveData);
 let vid = {}, F = [], pide = {};
 let caja = null, paso = null, retrato = null, punto = null, lugar = null, saltar = null, turno = 0, ultima = "", sinVideo = false;
@@ -39,7 +43,7 @@ const $ = (s) => caja.querySelector(s), espera = (ms) => new Promise((ok) => set
 function montar() {
   if (caja) return;
   caja = document.createElement("div"); caja.id = "escena"; caja.setAttribute("aria-hidden", "true");
-  caja.innerHTML = `<b class="esc-g"></b><div class="esc-alto"><img alt="" decoding="async"></div><div class="esc-foto"><img alt="" decoding="async"></div><div class="esc-cerca"><div class="esc-toma"><img class="esc-dron" alt="" decoding="async" fetchpriority="high" width="${TOMA.w}" height="${TOMA.h}">${PROPIO ? "" : `<img class="esc-liga" alt="" src="${LIGA.carpeta}img/escudo.webp">`}<canvas width="${PROPIO ? 540 : 360}" height="${PROPIO ? 957 : 638}"></canvas><video data-v="baja" muted playsinline preload="none"></video><video data-v="sube" muted playsinline preload="none"></video><canvas class="esc-suelo" width="1344" height="845"></canvas></div></div><i class="esc-luz"></i>`;
+  caja.innerHTML = `<b class="esc-g"></b><div class="esc-alto"><img alt="" decoding="async"></div><div class="esc-foto"><img alt="" decoding="async"></div><div class="esc-cerca"><div class="esc-toma"><img class="esc-dron" alt="" decoding="async" fetchpriority="high" width="${TOMA.w}" height="${TOMA.h}">${PROPIO ? "" : `<img class="esc-liga" alt="" src="${LIGA.carpeta}img/escudo.webp">`}<canvas width="${PROPIO ? 540 : 360}" height="${PROPIO ? 957 : 638}"></canvas><video data-v="baja" muted playsinline preload="none"></video><video data-v="sube" muted playsinline preload="none"></video><canvas class="esc-suelo" width="1344" height="845"></canvas></div><img class="esc-acostada" alt="" decoding="async" fetchpriority="high"></div><i class="esc-luz"></i>`;
   document.body.prepend(caja);
   ancho.addEventListener("change", () => { if (punto) poner(punto); }); addEventListener("resize", () => { if (punto === "balon") ponFoto(); acomodar(); });
   const baja = () => document.body.classList.toggle("leyendo", scrollY > 40); addEventListener("scroll", baja, { passive: true }); baja(); // al bajar por la página, la cancha se oscurece pareja
@@ -76,15 +80,14 @@ function parallax() {
 const T = (p) => `translate(${p.x.toFixed(2)}px, ${p.y.toFixed(2)}px) scale(${p.s.toFixed(5)})`;
 function lugares() {
   const W = caja.clientWidth, H = caja.clientHeight, b = H / TOMA.h, g = $(".esc-g"), cy = g.offsetHeight, P = PASTO, oy0 = g.offsetTop; let d;
-  if (matchMedia("(min-width: 1024px)").matches) d = { s: b * (enApp() ? 1.4 : 1.16), x: W * (enApp() ? .5 : .735), y: cy };
-  else {
-    // En tableta, de noche los bordes de la foto se pierden en lo negro; de día se verían, así que ahí la foto llena la pantalla (acostada no hace falta: la orilla ya se difumina).
-    const m = W >= 640, lado = m && !enApp(), dia = document.documentElement.classList.contains("dia") && !(lado && W > innerHeight);
-    d = { s: Math.max(b, W / TOMA.w) * (!m ? 1.02 : !dia ? .82 : lado ? 1.2 : 1.02), x: W * (lado ? dia ? .6 : .66 : .51), y: cy };
-  }
+  const N = LLENA(); let plana = null;
+  if (acostada()) { // la foto cubre la pantalla completa, con el escudo a la mitad (en tabletas y celulares acostados, un poco a la derecha del menú)
+    const x = W * (W >= 1024 || enApp() ? .5 : .6), k = Math.max(Math.max(x, W - x) / N.largo, H / 2 / N.alto), y = Math.min(N.alto * k, Math.max(H - N.alto * k, cy));
+    plana = { k, w: N.largo * 2 * k, h: N.alto * 2 * k, x: x - N.largo * k, y: y - N.alto * k }; d = { s: Math.max(W / 2 / N.pasto, k), x, y }; d.x = Math.min(N.pasto * d.s, Math.max(W - N.pasto * d.s, x));
+  } else d = { s: Math.max(b * 1.02, W / 2 / N.pasto), x: W * .5, y: cy }; // parada: el pasto va de orilla a orilla
   const f = Math.max(W / P.w, ((H - oy0) * PX) / (P.h - P.g)), ox = Math.min(0, Math.max(W - P.w * f, W / 2 - P.medio * f)), oy = oy0 - P.g * f; // la foto llena la pantalla, con el travesaño donde dice el diseño
   const lleno = Math.max(W / TOMA.w, b);
-  return { centro: [d.x, d.y], foto: { w: P.w * f, h: P.h * f, x: ox, y: oy }, dron: T({ s: d.s, x: d.x - TOMA.cx * d.s, y: d.y - TOMA.cy * d.s }), aerea: enCancha(W), balon: T({ s: RECORTE.w * f / TOMA.w, x: ox + RECORTE.x * f, y: oy + RECORTE.y * f }), medio: ancho.matches ? T({ s: W / TOMA.w * 1.12, x: -W * .06, y: 0 }) : T({ s: lleno, x: (W - TOMA.w * lleno) / 2, y: 0 }) };
+  return { centro: [d.x, d.y], plana, foto: { w: P.w * f, h: P.h * f, x: ox, y: oy }, dron: T({ s: d.s, x: d.x - TOMA.cx * d.s, y: d.y - TOMA.cy * d.s }), aerea: enCancha(W), balon: T({ s: RECORTE.w * f / TOMA.w, x: ox + RECORTE.x * f, y: oy + RECORTE.y * f }), medio: ancho.matches ? T({ s: W / TOMA.w * 1.12, x: -W * .06, y: 0 }) : T({ s: lleno, x: (W - TOMA.w * lleno) / 2, y: 0 }) };
 }
 // La toma aérea, encimada en la cancha donde se acomodan los jugadores (o donde va a quedar, si todavía no se dibuja).
 function enCancha(W) {
@@ -96,11 +99,12 @@ function acomodar() {
   f.style.cssText = `width:${L.foto.w.toFixed(1)}px;height:${L.foto.h.toFixed(1)}px;left:${L.foto.x.toFixed(1)}px;top:${L.foto.y.toFixed(1)}px`;
   sobra = Math.max(0, L.foto.y + L.foto.h - caja.clientHeight); px = -1; parallax();
   centro = L.centro; $(".esc-cerca").style.transformOrigin = `${centro[0].toFixed(1)}px ${centro[1].toFixed(1)}px`;
+  if (L.plana) { const a = L.plana; $(".esc-acostada").style.cssText = `width:${a.w.toFixed(1)}px;height:${a.h.toFixed(1)}px;left:${a.x.toFixed(1)}px;top:${a.y.toFixed(1)}px`; }
   $(".esc-toma").style.transform = ultima = L[punto || "dron"]; retrataFondo();
 }
 function poner(p) {
   punto = p; caja.dataset.punto = p;
-  if (p === "dron") { poner1(); if (ancho.matches) setTimeout(ponAlto, 1500); } else if (p === "balon") ponFoto(); else { poner1(); ponAlto(); }
+  if (p === "dron") poner1(); else if (p === "balon") ponFoto(); else { poner1(); ponAlto(); }
   acomodar();
 }
 const pone = (sel, f) => { const i = $(sel), s = IMG(f); if (i.getAttribute("src") !== s) i.src = s; };
@@ -115,7 +119,9 @@ function completarDron() {
   if (dronCompleto) return; dronCompleto = true; const i = $(".esc-dron"), s = IMG("dron.webp"); if (!i || i.getAttribute("src") === s) return;
   const n = new Image(); n.src = s; n.decode().then(() => { if (!/dron-\d+\.avif/.test(i.getAttribute("src") || "")) return; i.src = s; const c = $(".esc-centro"); if (c) c.dataset.de = i.src; }).catch(() => {});
 }
-const poner1 = () => { const i = $(".esc-dron"); i.onerror = () => { if (/dron-\d+\.avif/.test(i.src)) { dronCompleto = true; i.src = IMG("dron.webp"); } }; pone(".esc-dron", DRON()); ponCentro(); }, // si la ligera no está (otra liga), va la completa
+const PLANA = () => (AVIF && caja.clientWidth * (devicePixelRatio || 1) <= 2000 ? "acostada-1920.avif" : "acostada.webp");
+const ponPlana = () => { const i = $(".esc-acostada"); caja.classList.toggle("ancha", acostada()); if (!acostada()) return; i.onerror = () => { if (/avif/.test(i.src)) { i.src = IMG("acostada.webp"); return; } sinAcostada = true; ponPlana(); acomodar(); }; pone(".esc-acostada", PLANA()); }; // si no está (otra liga), va la toma de siempre
+const poner1 = (ya) => { ponPlana(); const i = $(".esc-dron"); i.onerror = () => { if (/dron-\d+\.avif/.test(i.src)) { dronCompleto = true; i.src = IMG("dron.webp"); } }; const va = () => { pone(".esc-dron", DRON()); ponCentro(); }; if (ya || !acostada() || i.getAttribute("src")) va(); else llega($(".esc-acostada"), 5000).then(va); }, // acostada: primero la que se ve; si la ligera no está (otra liga), va la completa
   ponAlto = () => pone(".esc-alto img", ancho.matches && !ahorra() && caja.clientWidth * (devicePixelRatio || 1) > 1650 ? "aerea-ancha.webp" : "aerea.webp"); // la ancha: el tramo de en medio, con más puntos
 // El escudo y las letras del centro, con casi el doble de detalle: al deslizar en el inicio la cámara se acerca justo ahí. Va encima de la toma, en el mismo lugar,
 // y llega después de ella. Si no está (otra liga) o hay ahorro de datos, se ve la toma sola.
@@ -269,11 +275,24 @@ function barrer(n) {
   };
 }
 
+// La cámara gira: de la cancha acostada de la portada a la toma parada con la que empieza el recorrido (y de regreso, al volver al inicio).
+// Se mueven juntas las dos fotos, que son la misma cancha en el mismo lugar; la acostada se desvanece a medio giro.
+function girar(entra) {
+  const a = $(".esc-acostada"), t = $(".esc-toma"), L = lugares(), P = L.plana; if (!P || !a.animate || !(a.complete && a.naturalWidth)) return null;
+  const N = LLENA(), ox = P.x + N.largo * P.k, oy = P.y + N.alto * P.k, [cx, cy] = L.centro, m = /scale\(([\d.]+)\)/.exec(L.dron), s = +m[1];
+  const A = (x, y, r, z) => `translate(${x - ox}px, ${y - oy}px) rotate(${r}deg) scale(${z})`, B = (x, y, r, z) => `translate(${x}px, ${y}px) rotate(${r}deg) scale(${z}) translate(${-TOMA.cx}px, ${-TOMA.cy}px)`;
+  const o = { duration: GIRO, easing: entra ? "cubic-bezier(.45,0,.75,.75)" : "cubic-bezier(.2,.35,.3,1)", fill: "both" }, va = (l) => (entra ? l : l.reverse());
+  const an = [a.animate(va([{ transform: A(ox, oy, 0, 1) }, { transform: A(cx, cy, -90, s / P.k) }]), o), t.animate(va([{ transform: B(ox, oy, 90, P.k) }, { transform: B(cx, cy, 0, s) }]), o),
+    a.animate(entra ? [{ opacity: 1 }, { opacity: 1, offset: .3 }, { opacity: 0, offset: .9 }, { opacity: 0 }] : [{ opacity: 0 }, { opacity: 0, offset: .1 }, { opacity: 1, offset: .7 }, { opacity: 1 }], { duration: GIRO, fill: "both" })];
+  return { an, fin: Promise.race([Promise.all(an.map((x) => x.finished)).catch(() => {}), espera(GIRO + 250)]), quita: () => an.forEach((x) => x.cancel()) };
+}
+let giro = null; const quitaGiro = () => { if (giro) { giro.quita(); giro = null; } };
+
 // Arranca el recorrido y regresa enseguida: la sección se pone debajo mientras la cámara se mueve.
 function rodar(v, n) {
   const x = $(`[data-v="${v}"]`), lienzo = $("canvas"), toma = $(".esc-toma"), yo = ++turno, body = document.body.classList, sube = n !== "balon", cerca = punto === "dron" ? tomaCerca(ultima) : "", antes = cerca || ultima, L = lugares();
   const sigo = () => yo === turno, de = sube ? L.balon : L[punto === "aerea" ? "aerea" : "dron"], relojes = []; let anima = null, inicio = 0, con = "";
-  ponFoto(); poner1(); if (n === "aerea") ponAlto(); acomodar(); toma.style.transform = antes || de;
+  const desde = punto; quitaGiro(); ponFoto(); poner1(true); if (n === "aerea") ponAlto(); acomodar(); toma.style.transform = (desde === "dron" && acostada() ? L.dron : antes) || de;
   caja.classList.add("rueda", v); body.add("viajando");
   // De día no hay negro que esconda la orilla de la foto: en celular la toma empieza a llenar la pantalla desde el toque, sin esperar al video.
   const claro = document.documentElement.classList.contains("dia") && !ancho.matches;
@@ -284,14 +303,15 @@ function rodar(v, n) {
   const capa = (e, pasos) => { if (e.animate) capas.push(e.animate(pasos.map(([opacity, ms]) => ({ opacity, offset: ms / TODO })), { duration: TODO, fill: "both" })); };
   const fin = () => {
     if (!sigo()) return; turno++; relojes.forEach(clearTimeout); saltar = null; if (con === "cuadros") dibuja(sube ? 0 : 1);
-    const lista = foto2.complete && foto2.naturalWidth, mio = turno; caja.classList.add("quieta"); poner(n);
-    body.remove("viajando"); caja.classList.remove("rueda", "llega", "fija"); if (!lista) caja.classList.add("aguarda"); // con mala señal se queda el último cuadro hasta que llegue la foto
+    const lista = foto2.complete && foto2.naturalWidth, mio = turno; caja.classList.add("quieta"); quitaGiro(); poner(n);
+    if (n === "dron" && !corta) { giro = girar(false); if (giro) { const g = giro; g.fin.then(() => { if (giro === g) quitaGiro(); }); } }
+    body.remove("viajando"); caja.classList.remove("rueda", "llega", "fija", "gira", "parada"); if (!lista) caja.classList.add("aguarda"); // con mala señal se queda el último cuadro hasta que llegue la foto
     if (anima) anima.cancel(); capas.forEach((a) => a.cancel());
     const limpia = () => { if (mio !== turno) return; caja.classList.remove("aguarda", v); lienzo.classList.remove("ve"); x.classList.remove("ve"); x.pause(); try { x.currentTime = 0; } catch (e) { /* sin cambio */ } };
     if (lista) limpia(); else llega(foto2, 20000).then(limpia);
     setTimeout(() => { if (mio !== turno) return; caja.classList.remove("quieta"); body.remove("llegando"); preparar(); }, 300); // lo pesado, ya con todo quieto
   };
-  saltar = fin; saltar.v = v; caja.classList.remove("quieta"); body.add("llegando");
+  let corta = false; saltar = () => { corta = true; fin(); }; saltar.v = v; caja.classList.remove("quieta"); body.add("llegando");
   let junto = false;
   const cuadro = (t) => {
     if (!sigo() || !inicio) return; const p = (t - inicio) / DURA;
@@ -328,6 +348,7 @@ function rodar(v, n) {
   };
   (async () => {
     const hay = () => (x.dataset.listo && !sinVideo) || F[0];
+    if (desde === "dron" && !sube && (giro = girar(true))) { caja.classList.add("gira"); if (!hay()) cuadros("a"); await giro.fin; caja.classList.remove("gira"); if (!sigo()) return; quitaGiro(); caja.classList.add("parada"); }
     if (!hay()) { // el toque llegó antes que el recorrido: la cámara empieza a moverse y se le une en cuanto llega
       if (toma.animate) anima = toma.animate([{ transform: antes || de }, { transform: sube || cerca ? L.medio : L.dron.replace(/scale\(([\d.]+)\)/, (m, s) => `scale(${(s * 1.06).toFixed(4)})`) }], { duration: 2600, easing: "ease-out", fill: "both" });
       await Promise.race([cuadros("a"), espera(1600)]); if (!sigo()) return;
@@ -351,7 +372,7 @@ export async function ir(clave) {
   const app = enApp(), n = clave === "inicio" ? "dron" : clave === "aerea" ? "aerea" : "balon", primera = !punto, igual = lugar === clave; lugar = clave;
   if (primera) {
     if (app && n === "balon") { poner("dron"); rodar("baja", n); return () => {}; }
-    poner(n); llega($(n === "dron" ? ".esc-dron" : n === "balon" ? ".esc-foto img" : ".esc-alto img"), 4000).then(() => alCargar(preparar)); return acomodar;
+    poner(n); llega($(n === "dron" ? acostada() ? ".esc-acostada" : ".esc-dron" : n === "balon" ? ".esc-foto img" : ".esc-alto img"), 4000).then(() => alCargar(preparar)); return acomodar;
   }
   if (n === punto) { // de una sección a otra
     if (igual || n !== "balon" || app || clave === "panel") { if (n === "balon") ponFoto(); acomodar(); }
@@ -369,6 +390,6 @@ function alCargar(f) { const va = () => (window.requestIdleCallback || ((g) => s
 // y index.html ya la pidió antes que el código). Después ir("inicio") la encuentra en su lugar y no la mueve.
 export function previa() {
   montar(); if (punto) return; document.body.classList.add("con-escena");
-  poner("dron"); lugar = "inicio"; llega($(".esc-dron"), 4000).then(() => alCargar(preparar));
+  poner("dron"); lugar = "inicio"; llega($(acostada() ? ".esc-acostada" : ".esc-dron"), 4000).then(() => alCargar(preparar));
 }
 export function quitar() { if (saltar) saltar(); quitaPaso(); document.body.classList.remove("con-escena", "viajando"); lugar = null; }
