@@ -1,0 +1,68 @@
+# Graba con las tres voces de los videos (Estadio, Cabina, Cancha) las frases del guion de la jornada (servidor/voz-video), gratis en GitHub.
+# Cada 6 horas y a mano: saca de la página el guion de hoy, graba solo lo nuevo y, si hubo cambios, lo sube y vuelve a armar la página.
+# Si falta el secreto VOZ_CLAVE o el audio cifrado (servidor/voz-video/referencias.tar.gpg), no hace nada y deja las grabaciones de antes.
+name: Grabar las voces de los videos
+on:
+  schedule: [{ cron: "47 */6 * * *" }]
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: voz-video
+  cancel-in-progress: false
+jobs:
+  grabar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 340
+    env:
+      VOZ_CLAVE: ${{ secrets.VOZ_CLAVE }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: claude/cloudflare }
+      - name: ¿Está todo para grabar?
+        id: listo
+        run: |
+          if [ -z "$VOZ_CLAVE" ] || [ ! -f servidor/voz-video/referencias.tar.gpg ]; then
+            echo "Falta el secreto VOZ_CLAVE o el audio cifrado: no se graba y se quedan las grabaciones de antes."; echo "si=no" >> "$GITHUB_OUTPUT"
+          else echo "si=si" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.listo.outputs.si == 'si'
+        uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - if: steps.listo.outputs.si == 'si'
+        uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - if: steps.listo.outputs.si == 'si'
+        uses: actions/cache@v4
+        with: { path: ~/.cache/huggingface, key: voxcpm2-v1 }
+      - name: El guion de hoy
+        if: steps.listo.outputs.si == 'si'
+        run: |
+          npm i --no-save --no-package-lock --no-audit --no-fund playwright@1.49.1 && npx playwright install --with-deps chromium
+          (node tests/servidor.cjs . 4000 > /tmp/servidor.log 2>&1 &) ; sleep 2
+          node servidor/voz-video/frases.mjs http://localhost:4000/ /tmp/frases.json
+      - name: Grabar lo nuevo con las tres voces
+        if: steps.listo.outputs.si == 'si'
+        run: |
+          pip install --quiet torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+          pip install --quiet voxcpm==2.0.3 soundfile==0.14.0 "setuptools<81"
+          mkdir -p /tmp/ref && gpg --batch --quiet --pinentry-mode loopback --passphrase "$VOZ_CLAVE" -d servidor/voz-video/referencias.tar.gpg | tar -C /tmp/ref -xf -
+          for v in estadio cabina cancha; do
+            VOZ_NOMBRE=$v VOZ_REF=/tmp/ref/$v.wav VOZ_REF_TEXTO="$(cat /tmp/ref/$v.txt)" python servidor/voz-respuestas/grabar.py /tmp/frases.json data/voz-video/$v
+            python - "$v" <<'P'
+          import json, os, sys
+          d = os.path.join("data/voz-video", sys.argv[1]); ix = json.load(open(os.path.join(d, "indice.json"))); vivos = set(ix["archivos"].values()) | {"indice.json"}
+          for f in os.listdir(d):
+              if f not in vivos: os.remove(os.path.join(d, f))
+          P
+          done
+          rm -rf /tmp/ref
+      - name: Subir y volver a armar la página
+        if: steps.listo.outputs.si == 'si'
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          git add -A data/voz-video
+          if git diff --cached --quiet; then echo "Sin cambios: nada que subir."; exit 0; fi
+          git -c user.name="voz-video" -c user.email="voz-video@users.noreply.github.com" commit -m "Voces de los videos: grabadas las frases nuevas del guion"
+          git pull --rebase origin claude/cloudflare && git push origin HEAD:claude/cloudflare
+          gh workflow run cloudflare.yml --ref claude/cloudflare
