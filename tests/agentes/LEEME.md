@@ -16,3 +16,4 @@
 - Sin cuenta, tocar «Ya tengo cuenta» solo decía «Correo o contraseña incorrectos». Ahora dice qué tocar si es la primera vez.
 - Dos jugadores con el mismo número: no avisaba. Ahora avisa quién ya lo trae.
 - «1 jugadores activos» y el renglón de «Lista sin internet» apretado en celular. Corregidos.
+- Al encargado nuevo le salían tres avisos grandes de «Tu video de la jornada está listo», de jornadas viejas, encima de los pasos para empezar, y al cerrar uno salía el siguiente. Con cuentas reales ahora solo avisa de jornadas que se completen desde que entra, y cerrar los quita todos.

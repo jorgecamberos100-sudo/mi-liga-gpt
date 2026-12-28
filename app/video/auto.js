@@ -43,6 +43,8 @@ async function trabajar() {
   const { archivo, pagina, torneos, torneo } = await import("../reforma/datos.js");
   const L = { ...(await archivo()), pag: await pagina().catch(() => ({})) }, Ts = (await Promise.all((await torneos()).map((t) => torneo(t.id).catch(() => null)))).filter(Boolean);
   const est = leer(); est.hechas = est.hechas || {};
+  // Con cuentas reales, la primera vez en este aparato solo se anota lo que ya estaba jugado: los avisos de jornadas viejas tapaban los pasos para empezar.
+  if (!est.base && (await import("../cloud.js")).mode !== "demo") { for (const j of pendientes(Ts)) est.hechas[j.clave] = j.firma; est.base = Date.now(); guardarEstado(est); return; }
   for (const j of pendientes(Ts)) {
     if (est.hechas[j.clave] === j.firma) continue;
     est.armando = { ...j, desde: Date.now() }; guardarEstado(est); pintar();
@@ -95,7 +97,7 @@ export async function pintar() {
   if (!enPanel()) { const c = document.getElementById("va"); if (c) c.innerHTML = ""; return; }
   const est = leer(), c = caja();
   if (est.armando) { c.innerHTML = `<div class="va-c"><div class="va-t"><b>Armando el video de la jornada</b><small>${esc(est.armando.categoria)} · ${esc(est.armando.jornada)}. Puedes seguir usando la app.</small><div class="va-bar"><i style="width:${Math.round(avance * 100)}%"></i></div></div></div>`; return; }
-  const hs = await hechos(), nuevos = hs.filter((x) => !x.visto), v = nuevos[0]; // el más reciente sin cerrar; al cerrarlo sale el siguiente
+  const hs = await hechos(), nuevos = hs.filter((x) => !x.visto), v = nuevos[0]; // el más reciente sin cerrar
   if (!v) { c.innerHTML = ""; return; }
   c.innerHTML = `<div class="va-c" data-clave="${esc(v.clave)}"><img src="${v.poster}" alt=""><div class="va-t"><b>Tu video de la jornada está listo</b><small>${esc(v.categoria)} · ${esc(v.jornada)} · ${Math.round(v.dura)} s${nuevos.length > 1 ? ` · hay ${nuevos.length - 1} más` : ""}</small>
     <div class="va-a"><button type="button" class="btn sm" data-va="compartir">Compartir</button>${v.imagen ? '<button type="button" class="btn sm ghost" data-va="imagen">Imagen de la tabla</button>' : ""}<button type="button" class="btn sm ghost" data-va="ver">Ver</button></div></div>
@@ -117,7 +119,7 @@ document.addEventListener("click", async (e) => {
   if (k === "compartir") return compartir(new File([v.blob], v.nombre, { type: v.blob.type }), v.texto);
   if (k === "imagen" && v.imagen) return compartir(new File([v.imagen], v.nombre.replace(/\.\w+$/, "") + "-tabla.jpg", { type: "image/jpeg" }), "");
   if (k === "ver") { const sheet = await import("../sheet.js"), u = URL.createObjectURL(v.blob); sheet.open("Video de la jornada", `${v.categoria} · ${v.jornada}`, `<div class="vr"><div class="vr-v"><video src="${u}" poster="${v.poster}" controls playsinline preload="metadata"></video></div><label class="vr-pub"><span>Texto de la publicación</span><textarea rows="5" readonly>${esc(v.texto)}</textarea></label></div>`); (await import("../asistente/flotante.js")).estilo(); return; }
-  if (k === "cerrar") { v.visto = true; await poner(v); return pintar(); }
+  if (k === "cerrar") { for (const x of await hechos()) if (!x.visto) await poner({ ...x, visto: true }); return pintar(); }   // cerrar quita todos los avisos, no saca el siguiente
 });
 
 // Al abrir: reanuda lo que se quedó a medias y mira si hay jornada nueva.
