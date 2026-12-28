@@ -18,3 +18,5 @@
 - «1 jugadores activos» y el renglón de «Lista sin internet» apretado en celular. Corregidos.
 - Al encargado nuevo le salían tres avisos grandes de «Tu video de la jornada está listo», de jornadas viejas, encima de los pasos para empezar, y al cerrar uno salía el siguiente. Con cuentas reales ahora solo avisa de jornadas que se completen desde que entra, y cerrar los quita todos.
 - El encargado que ya había entrado volvía a tocar «Encargado de la liga» y la página le enseñaba otra vez dónde va el código. Ahora pasa directo a su panel; igual el equipo y el jugador.
+
+**Hasta dónde llegaron:** el agente equipo completó todo su recorrido y el jugador el suyo hasta pedir su lugar. El encargado creó su cuenta, usó su código y publicó el aviso de privacidad; no llegó a invitar equipos ni a capturar un resultado (el modelo gratis se pierde y repite toques). Eso sí lo cubre `tests/nube/prueba.mjs`.
