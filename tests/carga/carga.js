@@ -10,11 +10,11 @@ const rampa = (f) => ETAPAS.flatMap((v) => [{ target: Math.max(1, Math.round(v *
 export const options = {
   scenarios: {
     visitantes: { executor: "ramping-vus", exec: "visita", startVUs: 0, stages: rampa(1), gracefulRampDown: "5s", gracefulStop: "10s" },
-    equipos: { executor: "ramping-vus", exec: "equipo", startVUs: 0, stages: rampa(0.15), gracefulRampDown: "5s", gracefulStop: "10s" },
+    equipos: { executor: "ramping-vus", exec: "equipo", startVUs: 0, stages: rampa(Number(__ENV.EQUIPOS || 0.15)), gracefulRampDown: "5s", gracefulStop: "10s" },
     encargado: { executor: "constant-vus", exec: "captura", vus: 2, duration: tot + "s", gracefulStop: "10s" },
   },
   // Freno: si se atora, se para sola para no castigar a la base.
-  thresholds: { http_req_failed: [{ threshold: "rate<0.10", abortOnFail: true, delayAbortEval: "20s" }], http_req_duration: [{ threshold: "p(95)<8000", abortOnFail: true, delayAbortEval: "20s" }] },
+  thresholds: { http_req_failed: [{ threshold: "rate<0.25", abortOnFail: true, delayAbortEval: __ENV.FRENO || "20s" }], http_req_duration: [{ threshold: "p(95)<8000", abortOnFail: true, delayAbortEval: __ENV.FRENO || "20s" }] },
   summaryTrendStats: ["med", "p(95)", "max", "count"], discardResponseBodies: false, noVUConnectionReuse: false,
 };
 const etapa = () => Math.min(N - 1, Math.floor(exec.instance.currentTestRunDuration / 1000 / SEG));

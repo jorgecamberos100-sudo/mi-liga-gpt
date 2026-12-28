@@ -33,6 +33,7 @@ jobs:
         env: { T0: "${{ github.event.head_commit.timestamp }}", MSG: "${{ github.event.head_commit.message }}" }
         run: |
           E=$(printf '%s' "$MSG" | grep -o 'etapas=[0-9,]*' | cut -d= -f2); P=$(printf '%s' "$MSG" | grep -o 'pausa=[0-9.]*' | cut -d= -f2); G=$(printf '%s' "$MSG" | grep -o 'seg=[0-9]*' | cut -d= -f2)
+          Q=$(printf '%s' "$MSG" | grep -o 'equipos=[0-9.]*' | cut -d= -f2); X=$(printf '%s' "$MSG" | grep -o 'freno=[0-9]*s' | cut -d= -f2)
           F=$(( $(date -d "$T0" +%s) + 240 - $(date +%s) )); [ $F -gt 0 ] && sleep $F; date -u
-          docker run --rm --network host -u "$(id -u)" -v "$PWD/tests/carga:/c" -w /c -e ETAPAS="${E:-25,50,100,150}" -e PAUSA="${P:-10}" -e SEG="${G:-45}" grafana/k6:latest run --quiet --no-color --no-usage-report carga.js 2>&1 | tail -30
+          docker run --rm --network host -u "$(id -u)" -v "$PWD/tests/carga:/c" -w /c -e ETAPAS="${E:-25,50,100,150}" -e PAUSA="${P:-10}" -e SEG="${G:-45}" -e EQUIPOS="${Q:-0.15}" -e FRENO="${X:-20s}" grafana/k6:latest run --quiet --no-color --no-usage-report carga.js 2>&1 | tail -30
           date -u; rm -f tests/carga/sesion.json
