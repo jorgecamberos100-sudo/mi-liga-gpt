@@ -55,24 +55,36 @@ async function trabajar() {
   }
 }
 
-// Lo mismo que el botón manual, sin voz y sin pedir nada: guion, tiempos, música, cuadros y MP4. También la imagen de la tabla.
+// Lo mismo que el botón manual, sin pedir nada (con la voz que toca si ya está grabada): guion, tiempos, música, cuadros y MP4. También la imagen de la tabla.
 async function hacer(L, Ts, j) {
   const { escribir, publicacion } = await import("./guion.js"), cod = await import("./codificar.js");
   if (!cod.puede().alguno) throw new Error("Este navegador no puede crear videos.");
   const R = armar({ L, Ts, alcance: j.alcance, jornada: j.jornada }); if (!R.hay) throw new Error("sin partidos");
   let E = escribir(R, 0).map((e) => ({ ...e, dura: (MIN[e.tipo] || 4) + Math.min(3, e.texto.length / 70) + (e.tipo === "resultados" ? Math.max(0, e.datos.bloque.partidos.length - 4) * .25 : 0), voz: null, buf: null }));
+  // La voz: la que toca en el turno (Estadio, Cabina, Cancha) si ya tiene grabado todo este guion; si no, sin voz, como antes.
+  let locutor = null, LOC = null;
+  try {
+    LOC = await import("./locutores.js"); const textos = E.map((e) => e.texto); locutor = await LOC.paraGuion(textos);
+    if (locutor) {
+      const bs = await LOC.audios(locutor, textos);
+      if (bs.every(Boolean)) E = E.map((e, i) => ({ ...e, dura: Math.max(MIN[e.tipo] || 4, bs[i].duration + (e.tipo === "portada" ? 1.7 : .9)) + (e.tipo === "resultados" ? Math.max(0, e.datos.bloque.partidos.length - 4) * .25 : 0), voz: { desde: e.tipo === "portada" ? 1.25 : .45, dura: bs[i].duration }, buf: bs[i] }));
+      else locutor = null;
+    }
+  } catch (e) { console.warn("voz del video", e); locutor = null; }
   const total = () => E.reduce((s, e) => s + e.dura, 0);
   for (const quita of ["ultimo", "proximos"]) if (total() > 62) E = E.filter((e) => e.tipo !== quita);
+  if (locutor && total() > 62) E.forEach((e) => { if (e.buf) e.dura = Math.max(e.buf.duration + (e.tipo === "portada" ? 1.4 : .5), 2.6); });
   if (total() < 30) { const k = 30 / total(); E.forEach((e) => (e.dura *= k)); }
   let t = 0; E.forEach((e) => { e.desde = t; t += e.dura; }); const dura = t;
-  const audio = await (await import("./musica.js")).mezclar({ dura, cortes: E.slice(1).map((e) => e.desde), volumen: .7 });
+  const audio = await (await import("./musica.js")).mezclar({ dura, voces: E.filter((e) => e.buf).map((e) => ({ buffer: e.buf, desde: e.desde + e.voz.desde })), cortes: E.slice(1).map((e) => e.desde), volumen: .7 });
   const sencillo = (navigator.deviceMemory && navigator.deviceMemory <= 3) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency < 4), [ancho, alto] = sencillo ? [720, 1280] : [1080, 1920];
   const dib = await (await import("./escenas-reforma.js")).preparar(R, E, { ancho, alto });
   dib.dibujar(Math.min(2.2, dura / 2)); const poster = dib.lienzo.toDataURL("image/jpeg", .8);
   const r = await cod.crear({ lienzo: dib.lienzo, dibujar: dib.dibujar, dura, audio, respira: 2, avance: (p) => avanzar(p) });
   const nombre = `resumen-${(j.categoria + "-" + j.jornada).toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}.${r.ext}`;
   let imagen = null; try { const T = Ts.find((x) => x.id === j.alcance), c = await import("../compartir.js"); if (c.hayDatos("tabla", T)) { const lz = await c.pintar("tabla", T); imagen = await new Promise((ok) => lz.toBlob(ok, "image/jpeg", .93)); } } catch (e) { console.warn("imagen de la tabla:", e); }
-  return { clave: j.clave, categoria: j.categoria, jornada: j.jornada, firma: j.firma, creado: Date.now(), blob: r.blob, nombre, poster, texto: publicacion(R, E), dura, imagen, visto: false };
+  if (locutor) LOC.usada(locutor); // la próxima vez toca la siguiente
+  return { clave: j.clave, categoria: j.categoria, jornada: j.jornada, firma: j.firma, creado: Date.now(), blob: r.blob, nombre, poster, texto: publicacion(R, E), dura, imagen, visto: false, locutor: locutor ? LOC.nombre(locutor) : "" };
 }
 
 // ---------- el aviso en el panel del encargado ----------
