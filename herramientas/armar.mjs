@@ -51,3 +51,8 @@ writeFileSync(path.join(P, "sw.js"), nuevo);
 for (const f of base) if (f !== "./" && !existsSync(path.join(P, f))) throw new Error("la copia del celular pide " + f + " y no está en publicar/");
 let total = 0; for (const o of Object.values(r.metafile.outputs)) total += o.bytes;
 console.log(`publicar/: ${piezas.length} piezas armadas (${Math.round(total / 1024)} KB sin comprimir), estilos sin espacios, sw.js con ${base.length} archivos`);
+
+// arbol.json: la lista de lo armado (nombre, huella como la de git y tamaño), para subirlo a Cloudflare sin preguntarle a la API de GitHub, que limita los pedidos.
+const NO = /^(cloudflare\/|node_modules\/|package\.json$|package-lock\.json$|wrangler\.jsonc$|arbol\.json$|_headers$)/, arbol = [];
+const anda = (d) => { for (const f of readdirSync(path.join(P, d), { withFileTypes: true })) { const q = d ? d + "/" + f.name : f.name; if (f.isDirectory()) { if (!NO.test(q + "/")) anda(q); } else if (!NO.test(q)) { const b = readFileSync(path.join(P, q)); arbol.push([q, createHash("sha1").update(`blob ${b.length}\0`).update(b).digest("hex").slice(0, 32), b.length]); } } };
+anda(""); writeFileSync(path.join(P, "arbol.json"), JSON.stringify(arbol));
