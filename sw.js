@@ -1,6 +1,6 @@
 // Guarda la página en el celular desde la primera visita, para que abra sin internet.
 // Con señal siempre pide la versión más nueva; la copia guardada solo se usa si no hay red o si tarda demasiado.
-const CACHE = "reforma-v95", LETRA = "letra-v1", HERR = "herramientas-v1";
+const CACHE = "reforma-v96", LETRA = "letra-v1", HERR = "herramientas-v1";
 // La liga puesta y si trae su propio recorrido (lo escribe herramientas/poner-liga.mjs).
 const LIGA = "ligas/liga-reforma-tijuana/", PROPIO = true, COMUN = PROPIO ? LIGA : "";
 // Lo que hace falta para abrir la página y la app. tests/unit/test_sinred.mjs comprueba que la lista esté completa.
@@ -53,7 +53,7 @@ const BASE = [
   "app/funciones/ausente.js", "app/league/ausente.js",
   // asistente (escribir o llamar) y video resumen. La voz del video y sus motores no se guardan aquí: se bajan solo si se usan.
   "styles/asistente.css", "app/asistente/chat.js", "app/asistente/datos.js", "app/asistente/flotante.js", "app/asistente/llamada.js", "app/asistente/motor.js",
-  "app/video/codificar.js", "app/video/datos.js", "app/video/escenas.js", "app/video/escenas-reforma.js", "app/video/guion.js", "app/video/index.js", "app/video/musica.js", "app/video/voz.js",
+  "app/video/codificar.js", "app/video/datos.js", "app/video/escenas.js", "app/video/escenas-reforma.js", "app/video/auto.js", "app/video/guion.js", "app/video/index.js", "app/video/musica.js", "app/video/voz.js",
   // usarla completa sin internet: si hay señal de verdad
   "app/red.js",
   // el oído de la llamada
