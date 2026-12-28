@@ -1,6 +1,6 @@
 // Guarda la página en el celular desde la primera visita, para que abra sin internet.
 // Con señal siempre pide la versión más nueva; la copia guardada solo se usa si no hay red o si tarda demasiado.
-const CACHE = "reforma-v77", LETRA = "letra-v1", HERR = "herramientas-v1";
+const CACHE = "reforma-v78", LETRA = "letra-v1", HERR = "herramientas-v1";
 // Lo que hace falta para abrir la página y la app. tests/unit/test_sinred.mjs comprueba que la lista esté completa.
 const BASE = [
   "./", "manifest.webmanifest", "manifest-dia.webmanifest", "styles/app.css", "styles/reforma.css",
@@ -10,7 +10,7 @@ const BASE = [
   "data/clubs/muestra/club.json", "data/clubs/muestra/players.json", "data/clubs/muestra/escudo.svg", "data/clubs/muestra/teams/principal.json",
   "img/marca/escudo.webp", "img/marca/escudo-borde.webp",
   "img/muestra/1.webp", "img/muestra/2.webp", "img/muestra/3.webp", "img/muestra/4.webp", "img/muestra/5.webp", "img/muestra/6.webp", "img/muestra/7.webp", "img/muestra/8.webp", "img/muestra/9.webp",
-  "img/entrada/dron.webp", "img/entrada/dron-940.avif", "img/entrada/dron-1080.avif", "img/entrada/dron-1350.avif", "img/entrada/pasto.webp", "img/entrada/aerea.webp", "img/entrada/circulo.webp",
+  "img/entrada/dron.webp", "img/entrada/acostada-1920.avif", "img/entrada/dron-940.avif", "img/entrada/dron-1080.avif", "img/entrada/dron-1350.avif", "img/entrada/pasto.webp", "img/entrada/aerea.webp", "img/entrada/circulo.webp",
   "app/camara.js", "app/league/identificacion.js",
   "app/chatbot.js", "app/cloud.js", "app/cloudui.js", "app/color.js", "app/compartir.js", "app/config.js", "app/consent.js", "app/data.js", "app/entrenamiento.js",
   "app/finance.js", "app/foto.js", "app/hora.js", "app/imagen.js", "app/league/actas.js", "app/league/ajustes.js", "app/league/audit.js", "app/league/bracket.js",
@@ -60,7 +60,7 @@ const BASE = [
   "app/sinred.js",
 ];
 // El recorrido de la cámara en cuadros: también sin señal. Si no alcanzan a bajar, la página abre igual.
-const DESPUES = ["video/cuadros-a.bin", "video/cuadros-b.bin", "img/marca/escudo.png" /* de día */, "img/entrada/dia/dron.webp", "img/entrada/dia/dron-940.avif", "img/entrada/dia/dron-1080.avif", "img/entrada/dia/dron-1350.avif", "img/entrada/dia/aerea.webp", "img/entrada/dia/pasto.webp", "img/entrada/dia/circulo.webp", "img/entrada/dia/arboles.webp", "video/dia/cuadros-a.bin", "video/dia/cuadros-b.bin"];
+const DESPUES = ["video/cuadros-a.bin", "video/cuadros-b.bin", "img/marca/escudo.png" /* de día */, "img/entrada/dia/dron.webp", "img/entrada/dia/acostada-1920.avif", "img/entrada/dia/dron-940.avif", "img/entrada/dia/dron-1080.avif", "img/entrada/dia/dron-1350.avif", "img/entrada/dia/aerea.webp", "img/entrada/dia/pasto.webp", "img/entrada/dia/circulo.webp", "img/entrada/dia/arboles.webp", "video/dia/cuadros-a.bin", "video/dia/cuadros-b.bin"];
 DESPUES.push("img/entrada/centro.webp", "img/entrada/dia/centro.webp"); // el escudo del centro, de cerca
 const FUENTE = /^https:\/\/fonts\.(googleapis|gstatic)\.com\//;
 // Todo lo demás que usa la página en alguna pantalla: con esto y lo de arriba, el aparato la tiene completa (app/sinred.js lo pide cuando ya se ve la página).
@@ -68,7 +68,7 @@ const COMPLETO = [
   "1ra-fuerza.html", "2da-fuerza.html", "intermedia.html", "informacion.html", "inscripciones.html", "icons/icon-512.png",
   "data/clubs/ejemplo/club.json", "data/clubs/ejemplo/escudo.svg", "data/clubs/ejemplo/players.json", "data/clubs/ejemplo/teams/primera.json",
   "data/clubs/muestra/fotos/andres.webp", "data/clubs/muestra/fotos/andres-hd.webp", "data/clubs/muestra/fotos/gabo.webp", "data/clubs/muestra/fotos/gabo-hd.webp", "data/clubs/muestra/fotos/luis.webp", "data/clubs/muestra/fotos/luis-hd.webp",
-  "img/entrada/aerea-ancha.webp", "img/entrada/pasto-ancho.webp", "img/entrada/luces.webp", "img/entrada/luces-ancho.webp", "img/entrada/dia/aerea-ancha.webp", "img/entrada/dia/pasto-ancho.webp",
+  "img/entrada/acostada.webp", "img/entrada/dia/acostada.webp", "img/entrada/aerea-ancha.webp", "img/entrada/pasto-ancho.webp", "img/entrada/luces.webp", "img/entrada/luces-ancho.webp", "img/entrada/dia/aerea-ancha.webp", "img/entrada/dia/pasto-ancho.webp",
   "video/dron-balon.mp4", "video/balon-dron.mp4", "video/dron-balon-ancho.mp4", "video/balon-dron-ancho.mp4", "video/dia/dron-balon.mp4", "video/dia/balon-dron.mp4", "video/dia/dron-balon-ancho.mp4", "video/dia/balon-dron-ancho.mp4",
 ];
 // Las herramientas libres que trabajan en el aparato (leer la hoja y la INE, quitar el fondo de la foto, leer el código, armar el video, la voz y el oído

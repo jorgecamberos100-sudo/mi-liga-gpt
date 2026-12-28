@@ -43,6 +43,8 @@ body { --tx: #fff; --tx2: #d6d6de; --muted: #bdbdc7; --velo: 5, 5, 6; --barra: #
 /* al final de la bajada (y al principio de la subida) el resto del pasto asoma debajo del video: un pedazo de la misma foto, ya dibujado desde antes */
 .esc-toma .esc-suelo { inset: auto; left: -16.4px; top: 1135.9px; width: 733.63px; height: 461.24px; max-width: none; }
 .esc-toma .esc-centro { inset: auto; left: 256px; top: 554px; width: 205px; height: 224px; max-width: none; opacity: 0; will-change: transform; } .esc-toma .esc-centro.ve { opacity: 1; } /* aparte de la toma, para que al acercarse no se pinte borroso */
+/* pantallas anchas: la cancha acostada llena la portada (escena.js, LLENA y girar) */
+.esc-acostada { position: absolute; max-width: none; display: none; will-change: transform, opacity; } .ancha .esc-acostada { display: block; opacity: .001; } .ancha:is([data-punto="dron"]:not(.rueda), .gira) .esc-acostada { opacity: 1; } .ancha.parada .esc-acostada { opacity: .001; }
 .esc-toma :is(video, canvas) { opacity: 0; } .esc-toma .ve { opacity: 1; }
 #escena:not([data-punto="balon"]) .esc-foto, #escena.rueda:not(.llega) .esc-foto, #escena.aguarda .esc-foto { opacity: .001; } .esc-foto, .esc-luz { will-change: opacity; } /* .001 y no 0: así el celular ya la tiene pintada cuando toca enseñarla */
 #escena:not([data-punto="dron"]):not(.rueda):not(.aguarda) .esc-toma { opacity: .001; } #escena.quieta, #escena.quieta * { transition: none !important; }
@@ -220,15 +222,13 @@ body { --tx: #fff; --tx2: #d6d6de; --muted: #bdbdc7; --velo: 5, 5, 6; --barra: #
   .pie { padding: 48px max(48px, calc(50vw - 662px)) 28px; background: rgba(var(--velo), .82); }
   .cu > .ancha .pts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 28px; padding-inline: 8px; } .cu > .ancha .pt { grid-template-columns: minmax(0, 1fr) 128px minmax(0, 1fr); } .cu > .ancha .pt, .cu > .ancha .pt:nth-child(odd) { background: none; box-shadow: inset 0 1px 0 var(--line); }
   /* inicio: las opciones a la izquierda y la cancha a la derecha */
-  .ini .por { height: calc(100vh - var(--enc) - var(--peek)); min-height: 470px; padding: 0; justify-content: stretch; } .ban { position: relative; width: 47vw; height: 100%; }
-  .ban::before { content: ""; position: absolute; inset: 0 0 0 -60vh; transform: skewX(var(--incl)); transform-origin: 100% 0; background: linear-gradient(90deg, var(--barra) calc(100% - 112px), #000 0 calc(100% - 104px), var(--naranja) 0 calc(100% - 74px), #000 0 calc(100% - 66px), #fff 0 calc(100% - 40px), #000 0 calc(100% - 32px), var(--azul) 0); }
+  .ini .por { height: calc(100vh - var(--enc) - var(--peek)); min-height: 470px; padding: 0; justify-content: stretch; } .ban { position: relative; width: 47vw; height: 100%; } /* sin panel: las opciones van sobre la cancha, que llena toda la portada */
   .ban { display: flex; flex-direction: column; justify-content: space-evenly; padding: 1.5vh 0 1.5vh 48px; } .ban > * { position: relative; }
   .ban-e { display: block; text-decoration: none; font: italic 900 clamp(36px, min(4.3vw, 8vh), 84px)/.86 var(--letra); font-stretch: 122%; text-transform: uppercase; letter-spacing: -.01em; } .web .ban-e { color: var(--nar-t); } .ban-e small { display: block; color: var(--tx); font-size: .3em; letter-spacing: .26em; margin-top: .5em; font-stretch: 110%; }
   .ban .ops b { font-size: clamp(19px, min(2vw, 3.5vh), 38px); } .ban .ops a { padding: .75vh 0; grid-template-columns: 34px minmax(0, 1fr); } .ban .ops .f3 { width: 28px; height: 22px; } .ban .ops small { display: block; font-size: 14px; margin-top: 2px; }
   .mrc { mask-image: linear-gradient(90deg, #000 92%, transparent); margin: 0; padding: 0; } .mrc a { flex-basis: 250px; padding: 12px 16px 13px; }
-  [data-punto="dron"] .esc-luz { background: none; } [data-punto="dron"] .esc-luz::after { background: rgba(var(--velo), .62); }
-  /* al bajar por el inicio, la toma aérea se abre a todo lo ancho */
-  #escena[data-punto="dron"] :is(.esc-alto, .esc-toma) { transition: opacity .45s; } .leyendo #escena[data-punto="dron"]:not(.rueda) .esc-alto { opacity: 1; } .leyendo #escena[data-punto="dron"]:not(.rueda) .esc-toma { opacity: 0; }
+  .sitio [data-punto="dron"] .esc-luz { background: linear-gradient(90deg, rgba(5, 5, 6, .8), rgba(5, 5, 6, .62) 22%, rgba(5, 5, 6, .2) 36%, transparent 47%), linear-gradient(0deg, rgba(5, 5, 6, .5), transparent 30%); } [data-punto="dron"] .esc-luz::after { background: rgba(var(--velo), .62); }
+  .web .ban { --tx: #fff; --tx2: #fff; --muted: rgba(255, 255, 255, .86); --nar-t: var(--naranja); --filo: #fff; --f3: linear-gradient(90deg, var(--naranja) 0 26%, transparent 26% 37%, #fff 37% 63%, transparent 63% 74%, var(--azul-3) 74%); color: #fff; } .web .ban :is(.ops b, .ops small, .ban-e) { text-shadow: 0 2px 16px rgba(0, 0, 0, .55); } .web .ban .ban-e, .dia .web .ban .ban-e { color: var(--naranja); } .web .ban .ban-e small { color: #fff; }
   .modo-app [data-punto="dron"] .esc-luz { background: linear-gradient(180deg, rgba(var(--velo), .3), transparent 20%, transparent 62%, rgba(var(--velo), .86)); }
 }
 /* el renglón chico de cada opción sale cuando la ventana es alta: en una laptop el panel se amontonaba contra la barra azul */
