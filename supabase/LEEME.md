@@ -25,6 +25,8 @@ Si el repositorio ya es privado, `http_get` no lo alcanza: pega el contenido de 
 
 **3. Función «alta»** (`supabase/functions/alta`), publicada sin exigir sesión (`verify_jwt = false`). Crea la cuenta con correo y contraseña lista para entrar. Hace falta porque el correo incluido en Supabase solo llega a la gente del propio proyecto: los jugadores no recibirían la confirmación.
 
+**Función «recupera»** (`supabase/functions/recupera`, también con `verify_jwt = false`): «Olvidé mi contraseña». Manda un código de 6 números desde un Gmail, gratis (Google permite unos 500 correos al día). El código dura 15 minutos, sirve una vez y se quema a los 5 intentos; al cambiar la contraseña se cierran las sesiones de otros aparatos. Lo único que se pone, y solo en Supabase (Edge Functions > Secrets), es el secreto `CORREO`: el Gmail, un espacio y su contraseña de aplicación (Google la da en myaccount.google.com/apppasswords, con la verificación en dos pasos encendida). Nunca en el repositorio ni en un chat. Sin ese secreto, la página dice que todavía no está encendido y lo demás sigue igual.
+
 **Función «leer-acta»** (`supabase/functions/leer-acta`): lectura gratis de actas. Está preparada y apagada; no hace falta para arrancar. Cómo se enciende: `docs/ACTAS.md`.
 
 **4. Conexión.** En `ligas/<liga>/liga.json`: `"conexion": { "url": "https://xxxx.supabase.co", "key": "sb_publishable_...", "alta": true, "google": false }` y luego `node herramientas/poner-liga.mjs`. **Nunca** la clave secreta: el guion y las pruebas la rechazan.
@@ -39,7 +41,7 @@ Si el repositorio ya es privado, `http_get` no lo alcanza: pega el contenido de 
 **Planes:** la base no usa planes (función `planes_activos` en `false`): la liga y todos sus equipos, también el recién creado, tienen todas las funciones, sin límites y sin precios en ninguna pantalla. Los puntos sobre planes y Pro de la guía completa solo aplican si algún día se pone en `true`, junto con `planes` en la configuración.
 
 **Lo que falta y hay que saber**
-- Sin un servicio de correo propio no hay «olvidé mi contraseña»: el correo incluido en Supabase solo llega a la gente del proyecto. Opciones gratis: un Gmail de la liga con «contraseña de aplicación» como correo de salida (Authentication > Emails > SMTP), o entrar con Google (punto 3 de abajo).
+- Recuperar la contraseña necesita el secreto `CORREO` (función «recupera», paso 3). Quien activó los dos pasos y perdió también su app de códigos no entra solo con el correo: se le quita ese paso desde Supabase.
 - En el plan gratis, Supabase pausa un proyecto que pasa una semana casi sin uso. Para que no pase, la página en Cloudflare visita la base dos veces al día (`cloudflare/proteger.js`, `scheduled`). Si aun así se pausa, se reactiva desde Supabase y no se pierde nada; mientras, la página sigue mostrando lo publicado.
 - El plan gratis permite dos proyectos activos por cuenta. Varias ligas caben en el mismo proyecto.
 - Sin señal: `app/sinsenal.js` (ver y capturar en la cancha con cuentas reales; se sube solo al volver).
