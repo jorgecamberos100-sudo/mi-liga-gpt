@@ -10,6 +10,7 @@ import { ICONO, botones } from "./chat.js";
 import { haySenal, sinSenal } from "../red.js";
 import * as oido from "./oido.js";
 import * as piper from "../video/voz.js";
+import * as clon from "./clon.js"; // la voz elegida de la liga, para lo que ya está grabado
 
 const ESCUDO = new URL("../../img/marca/escudo.webp", import.meta.url).href;
 const SR = typeof window !== "undefined" && (window.SpeechRecognition || window.webkitSpeechRecognition);
@@ -86,6 +87,7 @@ export async function llamar() {
     if (fin) return;
     if (mudo) { pon("listo", micOn ? "Te escucho" : "Escribe tu pregunta"); return; }
     hablando = plano(txt); pon("hablando", "Hablando…"); await sinRed;
+    if (await clon.grabada(txt)) { if (SR && micOn && !IOS && !aqui) oir(); await clon.decir(txt); hablando = ""; if (!fin && estado === "hablando") escuchar(); return; } // grabada con la voz de la liga: también sin internet
     if (sinSenal()) { const v = await vozDelAparato(true); if (v) { VOZ = v; vozVista = false; vozAqui = false; } else vozAqui = await piperListo; } else if (vozAqui) vozAqui = false;
     if (vozAqui) { await hablaAqui(paraOir(txt)); hablando = ""; if (!fin && estado === "hablando") escuchar(); return; }
     if (!VOZ && !vozVista) { VOZ = await vozDelAparato(); vozVista = true; } // se busca una vez: si el aparato no tiene voz en español, no se espera en cada respuesta
@@ -115,7 +117,7 @@ export async function llamar() {
       await new Promise((ok) => { const u = URL.createObjectURL(wav), a = new Audio(u), ya = () => { URL.revokeObjectURL(u); if (sonando === a) sonando = null; ok(); }; sonando = a; a.onended = ya; a.onerror = ya; a.onpause = ya; a.play().catch(ya); });
     }
   }
-  const callar = () => { if ("speechSynthesis" in window) speechSynthesis.cancel(); if (sonando) sonando.pause(); hablando = ""; };
+  const callar = () => { if ("speechSynthesis" in window) speechSynthesis.cancel(); if (sonando) sonando.pause(); clon.callar(); hablando = ""; };
 
   // ---- escuchar ----
   function escuchar() {
