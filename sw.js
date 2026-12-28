@@ -134,7 +134,7 @@ async function deAqui(url) {
 }
 async function tipo(req, n = LETRA) {
   const c = await caches.open(n), v = await c.match(req.url); if (v) return v;
-  const r = (await deAqui(req.url)) || await salir(req.url); if (r.ok) await c.put(req.url, r.clone()); return r;
+  let r = (await deAqui(req.url)) || await salir(req.url); if (r.ok) { try { await c.put(req.url, r.clone()); } catch (e) { r = (await deAqui(req.url)) || await salir(req.url); } } return r; // sin espacio en el aparato no se guarda, pero se entrega
 }
 
 // Escudos y fotos públicas de los equipos con cuenta (la base): cada versión trae su propia dirección, así que lo guardado siempre sirve. Las privadas no pasan por aquí.
