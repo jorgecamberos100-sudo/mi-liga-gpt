@@ -33,7 +33,7 @@ const cifra = (s) => s.replace(/[lI|!íi]/g, "1").replace(/[oOQD]/g, "0").replac
 export function arregla(text, home, away, avisos = []) {
   const equipos = [home.name, away.name].filter(Boolean), nombres = [...new Set([...(home.players || []), ...(away.players || [])].filter(Boolean))];
   return String(text || "").split(/\r?\n/).map((raw) => {
-    const l = raw.replace(/^[\s\-–—_.,:;*|~«»"'=]+/, "").trim(); if (!l) return "";
+    const l = raw.replace(/^[\s\-–—_.,:;*|~«»"'=]+/, "").replace(/^(?:[Iil1$|'‘’.]\s+)+(?=\S{2})/, "").trim(); // la orilla de la hoja sale como una rayita: «| Gol», «l Gol» if (!l) return "";
     const m = l.match(/^(\S+?)\s*([:;.,\-–—=)|]+|\s)\s*(.*)$/); let k = m && clave(m[1]);
     // de «Gol» a veces quedan una o dos letras («6:», «Go», «60)»): vale solo si lo que sigue es un jugador de los planteles
     if (!k && m && m[1].length <= 4 && nombres.length) { const c = igualado(m[1])[0], j = jugador(m[3], nombres); if (j && j[0] >= .65) k = /^[gcoq]/.test(c || "") ? "Gol" : c === "r" ? "Roja" : null; }

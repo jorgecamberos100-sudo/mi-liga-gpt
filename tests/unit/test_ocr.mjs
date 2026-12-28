@@ -72,6 +72,7 @@ check("navegador: libera el motor aun si falla", err === "boom" && terminated);
   r = F("Marcador: 7 borroso\nHora 10:30"); check("foto: si el marcador no se ve claro, queda vacío", r.hg === null, r);
   r = F("Hora 10:30\nCancha 2\nGracias a todos\nMarca Nike 1 - 0"); check("foto: no inventa", r.events.length === 0, r);
   r = F("Marcador: 0-3 — E\nGol:KikeAcosta —__ E\n6: Beto Ruiz E >>\n60): BetoRuz\nRon: Memo Torres — E"); check("foto: basura al final, palabras pegadas y «Gol» a medias", r.hg === 0 && r.ag === 3 && r.events.map((e) => e.kind + " " + e.player).join() === "goal Kike Acosta,goal Beto Ruiz,goal Beto Ruiz,red Memo Torres", JSON.stringify(r));
+  r = F("| Marcador: 2-1 1\n| l 601: Memo Torres\n1 Gol Kike Acosta |\n' Gol: Andrés Salinas"); check("foto: la orilla de la hoja no estorba", r.hg === 2 && r.ag === 1 && r.events.length === 3 && r.events[0].player === "Memo Torres", JSON.stringify(r));
   r = F("Marcador: 2 - 4\nGol: Memo Torres\nGol: Kike Acosta"); check("foto: avisa si el marcador y los goles no cuadran", r.warnings.some((w) => w.includes("suma 6")), r.warnings);
   check("a mano sigue igual", parseActa("6ol: Andres Sa1inas", H, A).events.length === 0); }
 console.log(`${ok} pruebas pasaron, ${bad} fallaron`); process.exit(bad ? 1 : 0);
