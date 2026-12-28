@@ -29,6 +29,8 @@ const ancho = matchMedia("(min-aspect-ratio: 1/1)");
 // En pantallas anchas la cancha va acostada y llena la portada de orilla a orilla: img/entrada/acostada.webp es la misma toma del dron, girada, con el escudo derecho.
 // largo y alto: lo que esa foto trae a cada lado del círculo central, en las medidas de TOMA (solo pasto: nada de lo que rodea la cancha). pasto: lo mismo, a lo ancho, en la toma parada.
 const LLENA = () => (esDia() ? { largo: 440, alto: 270, pasto: 268 } : { largo: 402, alto: 264, pasto: 253 }), GIRO = 420; let sinAcostada = false;
+// En pantalla ancha solo cabe una franja de la toma: la cámara la va siguiendo para que siempre se vea por dónde pasa (escudo, pasto, portería, balón) y nunca el puro cielo. [momento, altura de la toma que va al centro]
+const PASA = () => (esDia() ? [[.34, .47], [.5, .34], [.64, .5], [.82, .66]] : [[.34, .53], [.48, .32], [.64, .46], [.82, .66]]);
 const acostada = () => ancho.matches && !sinAcostada;
 const enApp = () => document.body.classList.contains("modo-app"), ahorra = () => !!(navigator.connection && navigator.connection.saveData);
 let vid = {}, F = [], pide = {};
@@ -83,7 +85,7 @@ function lugares() {
   else d = { s: Math.max(b * 1.02, W / 2 / N.pasto), x: W * .5, y: cy }; // tableta parada: el pasto va de orilla a orilla
   const f = Math.max(W / P.w, ((H - oy0) * PX) / (P.h - P.g)), ox = Math.min(0, Math.max(W - P.w * f, W / 2 - P.medio * f)), oy = oy0 - P.g * f; // la foto llena la pantalla, con el travesaño donde dice el diseño
   const lleno = Math.max(W / TOMA.w, b);
-  return { centro: [d.x, d.y], plana, foto: { w: P.w * f, h: P.h * f, x: ox, y: oy }, dron: T({ s: d.s, x: d.x - TOMA.cx * d.s, y: d.y - TOMA.cy * d.s }), aerea: enCancha(W), balon: T({ s: RECORTE.w * f / TOMA.w, x: ox + RECORTE.x * f, y: oy + RECORTE.y * f }), medio: ancho.matches ? T({ s: W / TOMA.w * 1.12, x: -W * .06, y: 0 }) : T({ s: lleno, x: (W - TOMA.w * lleno) / 2, y: 0 }) };
+  return { centro: [d.x, d.y], plana, foto: { w: P.w * f, h: P.h * f, x: ox, y: oy }, dron: T({ s: d.s, x: d.x - TOMA.cx * d.s, y: d.y - TOMA.cy * d.s }), aerea: enCancha(W), balon: T({ s: RECORTE.w * f / TOMA.w, x: ox + RECORTE.x * f, y: oy + RECORTE.y * f }), pasa: PASA().map(([t, c]) => { const s = W / TOMA.w * 1.05; return [t, T({ s, x: -W * .025, y: Math.min(0, Math.max(H - TOMA.h * s, cy - c * TOMA.h * s)) })]; }), medio: ancho.matches ? T({ s: W / TOMA.w * 1.12, x: -W * .06, y: 0 }) : T({ s: lleno, x: (W - TOMA.w * lleno) / 2, y: 0 }) };
 }
 // La toma aérea, encimada en la cancha donde se acomodan los jugadores (o donde va a quedar, si todavía no se dibuja).
 function enCancha(W) {
@@ -328,8 +330,8 @@ function rodar(v, n) {
     // El encuadre se acomoda solo mientras se ve la cancha desde arriba; el resto del camino la toma llena la pantalla.
     const aqui = getComputedStyle(toma).transform;
     if (anima) anima.cancel();
-    const pasos = (L) => sube ? [[aqui, 0], [L.medio, .36], [L.medio, claro ? .85 : .6], [L[n], 1]] : con === "fija" ? [[aqui, 0], [T({ s: caja.clientHeight / TOMA.h * 2.6, x: caja.clientWidth / 2 - TOMA.cx * caja.clientHeight / TOMA.h * 2.6, y: -caja.clientHeight * 1.05 }), 1]] : [[aqui, 0], [L.medio, claro ? .14 : .36], [L.medio, .56], [L.balon, 1]];
-    const suave = (L) => pasos(L).map(([transform, offset]) => ({ transform, offset, easing: "cubic-bezier(.45,.05,.45,1)" }));
+    const pasos = (L) => sube ? ancho.matches ? [[aqui, 0], ...L.pasa.map(([t, m]) => [m, 1 - t]).reverse(), [L[n], 1]] : [[aqui, 0], [L.medio, .36], [L.medio, claro ? .85 : .6], [L[n], 1]] : con === "fija" ? [[aqui, 0], [T({ s: caja.clientHeight / TOMA.h * 2.6, x: caja.clientWidth / 2 - TOMA.cx * caja.clientHeight / TOMA.h * 2.6, y: -caja.clientHeight * 1.05 }), 1]] : ancho.matches ? [[aqui, 0], ...L.pasa.map(([t, m]) => [m, t]), [L.balon, 1]] : [[aqui, 0], [L.medio, claro ? .14 : .36], [L.medio, .56], [L.balon, 1]];
+    const suave = (L) => pasos(L).map(([transform, offset], i, todos) => ({ transform, offset, easing: !ancho.matches || con === "fija" ? "cubic-bezier(.45,.05,.45,1)" : i === 0 ? "cubic-bezier(.4,0,.8,.7)" : i === todos.length - 2 ? "cubic-bezier(.2,.4,.4,1)" : "linear" }));
     if (toma.animate) anima = toma.animate(suave(L), { duration: DURA, fill: "both" });
     if (con !== "fija" && foto2.complete && foto2.naturalWidth) {
       const N = .001, a = DURA * .5, b = a + 30, S = $(".esc-suelo"); // .001 y no 0: así el celular la tiene lista antes de que se vea
