@@ -41,4 +41,10 @@ export default {
     if (clave) s.headers.set("x-robots-tag", "noindex");
     return s;
   },
+  // Supabase pausa los proyectos gratis que pasan una semana sin que nadie los use. Con el horario puesto en Cloudflare (dos veces al día, gratis), la página
+  // le pregunta a la base por la liga, igual que cualquier visitante, y así no se pausa. BASE = { url, key, liga }: datos públicos, los mismos de liga.json.
+  async scheduled(_, env, ctx) {
+    const b = JSON.parse(env.BASE || "null"); if (!b) return;
+    ctx.waitUntil(fetch(b.url + "/rest/v1/rpc/public_league", { method: "POST", headers: { "content-type": "application/json", apikey: b.key }, body: JSON.stringify({ l: b.liga }) }).then((r) => console.log("base: " + r.status), (e) => console.log("base: " + e)));
+  },
 };

@@ -17,5 +17,7 @@
   "build": {
     "command": "npm i --no-save --no-package-lock --no-audit --no-fund esbuild@0.24.2 && node herramientas/armar.mjs && cp cloudflare/_headers publicar/_headers && rm -rf publicar/cloudflare publicar/node_modules publicar/package.json publicar/wrangler.jsonc"
   },
+  "triggers": { "crons": ["17 3,15 * * *"] },
+  "vars": { "BASE": "{\"url\":\"https://eaivmmefssnnesulbtcv.supabase.co\",\"key\":\"sb_publishable_kDSGcJ2g0HZir8OHXFhTKQ_LFy-qsAR\",\"liga\":\"liga-reforma-tijuana\"}" },
   "observability": { "enabled": false }
 }
