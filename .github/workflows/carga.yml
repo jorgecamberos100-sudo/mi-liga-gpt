@@ -26,7 +26,8 @@ jobs:
         run: |
           N=$(printf '%s' "$MSG" | grep -o '\[carga:[0-9]*' | grep -o '[0-9]*$'); export LIGA=prueba-nube-$((N + ${{ matrix.maquina }})) CORRIDA=${{ github.run_number }}
           npm i --no-save --no-package-lock --no-audit --no-fund @supabase/supabase-js@2.50.0 >/dev/null
-          node tests/carga/prepara.mjs && mv sesion.json tests/carga/
+          node tests/carga/prepara.mjs
+          mv sesion.json tests/carga/
           docker pull -q grafana/k6:latest
       - name: Cargar, todas las máquinas al mismo minuto
         env: { T0: "${{ github.event.head_commit.timestamp }}", MSG: "${{ github.event.head_commit.message }}" }

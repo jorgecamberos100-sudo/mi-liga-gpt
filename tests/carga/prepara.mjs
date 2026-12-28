@@ -15,9 +15,9 @@ if (!e.ok) throw new Error("código: " + JSON.stringify(e));
 const torneos = ok(await jefe.s.from("tournaments").select("id,ref,name").eq("league_id", LIGA)), partidos = [];
 for (const t of torneos) {   // todos contra todos: así la página pesa lo que pesaría con la temporada completa
   let q = ok(await jefe.s.from("tournament_teams").select("id").eq("tournament_id", t.id)).map((x) => x.id); if (q.length % 2) q.push(null);
-  const ms = []; for (let j = 0; j < q.length - 1; j++) { for (let i = 0; i < q.length / 2; i++) { const h = q[i], a = q[q.length - 1 - i]; if (h && a) ms.push({ home: h, away: a, round: "C" + (j + 1), starts_at: new Date(Date.UTC(2027, 0, 3 + j * 7, 16 + i)).toISOString(), venue: "Campo " + (1 + i % 4) }); } q = [q[0], q[q.length - 1], ...q.slice(1, -1)]; }
+  const ms = []; for (let j = 0; j < q.length - 1; j++) { for (let i = 0; i < q.length / 2; i++) { const h = q[i], a = q[q.length - 1 - i]; if (h && a) ms.push({ home: h, away: a, round: "Prueba " + (j + 1), starts_at: new Date(Date.UTC(2027, 0, 3 + j * 7, 16 + i)).toISOString(), venue: "Campo " + (1 + i % 4) }); } q = [q[0], q[q.length - 1], ...q.slice(1, -1)]; }
   ok(await jefe.s.rpc("league_create_matches", { l: LIGA, tid: t.id, ms }));
-  const m = ok(await jefe.s.from("league_matches").select("id,home_id,away_id").eq("tournament_id", t.id).eq("status", "scheduled").like("round", "C%"));
+  const m = ok(await jefe.s.from("league_matches").select("id,home_id,away_id").eq("tournament_id", t.id).eq("status", "scheduled").like("round", "Prueba %"));
   partidos.push(...m.map((x) => ({ t: t.id, id: x.id, h: x.home_id, a: x.away_id })));
 }
 // la mitad ya jugados, con goleadores
