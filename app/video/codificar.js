@@ -19,14 +19,14 @@ export function puede() {
 }
 
 // dibujar(t) pinta el cuadro del segundo t en "lienzo". audio: AudioBuffer (o null). avance(0..1).
-export async function crear({ lienzo, dibujar, dura, fps = 30, audio = null, avance = () => {}, senal }) {
+export async function crear({ lienzo, dibujar, dura, fps = 30, audio = null, avance = () => {}, senal, respira = 6 }) {
   const p = puede(); let error = null;
-  if (p.wc) { try { return await conMediabunny({ lienzo, dibujar, dura, fps, audio, avance, senal }); } catch (e) { if (e instanceof Cancelado) throw e; error = e; console.warn("Mediabunny no pudo:", e); } }
+  if (p.wc) { try { return await conMediabunny({ lienzo, dibujar, dura, fps, audio, avance, senal, respira }); } catch (e) { if (e instanceof Cancelado) throw e; error = e; console.warn("Mediabunny no pudo:", e); } }
   if (p.mr) return grabadora({ lienzo, dibujar, dura, fps, audio, avance, senal });
   throw error || new Error("Este navegador no puede crear videos.");
 }
 
-async function conMediabunny({ lienzo, dibujar, dura, fps, audio, avance, senal }) {
+async function conMediabunny({ lienzo, dibujar, dura, fps, audio, avance, senal, respira = 6 }) {
   const M = await import(/* @vite-ignore */ MB); para(senal);
   const out = new M.Output({ format: new M.Mp4OutputFormat({ fastStart: "in-memory" }), target: new M.BufferTarget() });
   const vc = await M.getFirstEncodableVideoCodec(["avc", "hevc", "vp9", "av1"].filter((c) => out.format.getSupportedVideoCodecs().includes(c)), { width: lienzo.width, height: lienzo.height });
@@ -45,7 +45,7 @@ async function conMediabunny({ lienzo, dibujar, dura, fps, audio, avance, senal 
   const n = Math.round(dura * fps);
   for (let i = 0; i < n; i++) {
     para(senal); const t = i / fps; dibujar(t); await vs.add(t, 1 / fps);
-    if (i % 6 === 0) { avance(i / n * .97); await new Promise((ok) => setTimeout(ok, 0)); } // deja respirar a la pantalla
+    if (i % respira === 0) { avance(i / n * .97); await new Promise((ok) => setTimeout(ok, 0)); } // deja respirar a la pantalla (el automático, más seguido)
   }
   if (as) await as.add(audio);
   vs.close(); if (as) as.close(); para(senal);
