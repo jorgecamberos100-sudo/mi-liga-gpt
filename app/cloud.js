@@ -267,7 +267,7 @@ async function supa() {
     async mfaEmpezar() {
       const m = sb.auth.mfa, f = ok(await m.listFactors());
       for (const x of (f.all || []).filter((y) => y.status !== "verified")) await m.unenroll({ factorId: x.id });   // un intento que no se terminó
-      const d = ok(await m.enroll({ factorType: "totp", friendlyName: "Mi Liga", issuer: document.title.split("|")[0].trim() || "Mi Liga" }));
+      const d = ok(await m.enroll({ factorType: "totp", friendlyName: "Liga", issuer: document.title.split("|")[0].trim() || "Liga" }));
       return { id: d.id, qr: `<img alt="Cuadro para tu app de códigos" src="${String(d.totp.qr_code).replace(/"/g, "%22")}" width="200" height="200">`, secreto: d.totp.secret };
     },
     async mfaConfirmar(id, codigo) { ok(await sb.auth.mfa.challengeAndVerify({ factorId: id, code: codigo })); },
@@ -730,8 +730,8 @@ function demo() {
     async mfaEmpezar() {
       const d = db(), u = d.users.find((x) => x.id === d.session); ensure(u, "Inicia sesión primero");
       const secreto = seg.secretoNuevo(), id = uuid(); d.mfa = d.mfa || {}; d.mfa[d.session] = { id, secreto, ok: false }; save(d);
-      const { dibujo } = await import("./qr.js");
-      return { id, qr: dibujo(`otpauth://totp/${encodeURIComponent("Mi Liga:" + u.email)}?secret=${secreto}&issuer=${encodeURIComponent("Mi Liga")}`, "Cuadro para tu app de códigos"), secreto };
+      const { dibujo } = await import("./qr.js"), liga = document.title.split("|")[0].trim() || "Liga";
+      return { id, qr: dibujo(`otpauth://totp/${encodeURIComponent(liga + ":" + u.email)}?secret=${secreto}&issuer=${encodeURIComponent(liga)}`, "Cuadro para tu app de códigos"), secreto };
     },
     async mfaConfirmar(id, codigo) { const d = db(), f = (d.mfa || {})[d.session]; ensure(f && f.id === id && (await seg.codigoBueno(f.secreto, codigo)), "Código incorrecto"); f.ok = true; d.aal2 = true; save(d); },
     async mfaEntrar(codigo) { const d = db(), f = (d.mfa || {})[d.session]; if (!f || !f.ok) return; ensure(await seg.codigoBueno(f.secreto, codigo), "Código incorrecto"); d.aal2 = true; save(d); },

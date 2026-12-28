@@ -26,7 +26,7 @@ const codigoForm = (txt, boton) => `<form data-dpform="codigo" class="fld"><p>${
   <button class="btn" type="submit">${esc(boton)}</button><p class="msg dp-msg" role="alert" hidden></p></form>`;
 let pide = null;   // una sola ventana a la vez
 // Pide el código y lo comprueba. Devuelve true si quedó verificado; false si la persona cerró la ventana.
-export function pedirCodigo(B, txt = "Abre tu app de códigos (por ejemplo Google Authenticator) y escribe el de Mi Liga.") {
+export function pedirCodigo(B, txt = "Abre tu app de códigos (por ejemplo Google Authenticator) y escribe el de tu liga.") {
   if (pide) return pide;
   pide = (async () => {
     const S = await sh();
@@ -39,7 +39,7 @@ export function pedirCodigo(B, txt = "Abre tu app de códigos (por ejemplo Googl
         const f = e.target.closest("form[data-dpform=codigo]"); if (!f) return; e.preventDefault();
         const b = f.querySelector("button"), m = f.querySelector(".dp-msg"); b.disabled = true; m.hidden = true;
         try { await B.mfaEntrar(String(new FormData(f).get("codigo")).trim()); cerrar.disconnect(); hoja.removeEventListener("submit", envio); S.close(); ok(true); }
-        catch (err) { m.textContent = /tiempo|intentos|rate/i.test(String(err && err.message)) ? "Demasiados intentos. Espera un momento." : "Ese código no es. Revisa que sea el de Mi Liga y que no haya cambiado."; m.hidden = false; b.disabled = false; }
+        catch (err) { m.textContent = /tiempo|intentos|rate/i.test(String(err && err.message)) ? "Demasiados intentos. Espera un momento." : "Ese código no es. Revisa que sea el de tu liga y que no haya cambiado."; m.hidden = false; b.disabled = false; }
       });
     });
   })().finally(() => { pide = null; });
@@ -75,7 +75,7 @@ export function atar(B, recargar) {
       t.disabled = true;
       try {
         const n = await B.mfaEmpezar();
-        S.open("Activar dos pasos", "Paso 1 de 2: agrega Mi Liga a tu app de códigos.", `<div class="dp-qr">${n.qr}</div>
+        S.open("Activar dos pasos", "Paso 1 de 2: agrega esta cuenta a tu app de códigos.", `<div class="dp-qr">${n.qr}</div>
           <p class="hint">En tu app toca «Agregar» y escanea este cuadro. Si lo estás viendo en el mismo celular, copia esta clave en la app:</p>
           <p class="dp-clave"><code>${esc(n.secreto)}</code> <button type="button" class="btn sm ghost" data-dp="copiar" data-c="${esc(n.secreto)}">Copiar</button></p>
           ${codigoForm("Paso 2 de 2: escribe el código que te muestra la app.", "Activar").replace('data-dpform="codigo"', `data-dpform="confirmar" data-id="${esc(n.id)}"`)}`);
