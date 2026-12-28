@@ -140,7 +140,7 @@ export function crearMotor({ L, Ts, ahora = () => Date.now() }) {
   const CLAVES = ["goleador", "goleo", "inscribo", "inscripcion", "tabla", "cancha", "resultados", "partidos", "primero", "lider", "horario", "telefono", "ubicacion", "categorias", "jornada"];
   function responder(q0) {
     const a = contesta(q0); if (a.entendio) return a;
-    let cambio = false; const q = tokens(q0).map((w) => { if (w.length < 5 || CLAVES.includes(w)) return w; const [c, v] = CLAVES.map((x) => [x, pareja(x, w)]).sort((m, n) => n[1] - m[1])[0]; if (v < .7) return w; cambio = true; return c; }).join(" ");
+    let cambio = false; const q = tokens(q0).map((w) => { if (w.length < 5 || CLAVES.includes(w)) return w; const [c, v] = CLAVES.map((x) => [x, pareja(x, w)]).sort((m, n) => n[1] - m[1])[0]; if (v < (c === "goleador" && /dor$/.test(w) && !/^(gana|juga|entrena|patrocina|administra|organiza)dor$/.test(w) ? .6 : .7)) return w; cambio = true; return c; }).join(" ");
     const b = cambio ? contesta(q) : a; return b.entendio ? b : a;
   }
   function contesta(q0) {
