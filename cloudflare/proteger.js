@@ -18,9 +18,10 @@ const PRIVADA = `<!doctype html><html lang="es"><meta charset="utf-8"><meta name
 
 // Lo público de la liga (lo mismo que cualquiera puede pedirle a la base) se guarda aquí unos segundos y se reparte a todos: si entra mucha gente de golpe,
 // a la base le llega una sola pregunta. Solo la liga de esta página, solo estas dos preguntas; nada de cuentas. app/reparto.js es quien lo pide.
-// Si la base se tarda más de PACIENCIA, se entrega la última copia (hasta de una hora); en cuanto la base contesta, vuelve lo nuevo.
+// Si la base se tarda más de PACIENCIA, se entrega la última copia (hasta de una hora); va marcada con x-viejo, y el celular
+// la vuelve a pedir a los pocos segundos para enseñar lo nuevo.
 const FRESCO = 3000, PASABLE = 5000, VIEJA = 3600e3, PACIENCIA = 2500, MEM = new Map(), YENDO = new Map();
-const json = (t, estado = 200) => new Response(t, { status: estado, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-reparto": "1" } });
+const json = (t, estado = 200, mas = {}) => new Response(t, { status: estado, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-reparto": "1", ...mas } });
 const pausa = (ms) => new Promise((si) => setTimeout(si, ms)), yendo = (k) => Date.now() - (YENDO.get(k) || 0) < 12000;
 async function trae(b, k, f, d) {
   const mio = Date.now(); YENDO.set(k, mio);
@@ -39,7 +40,7 @@ async function reparte(request, env, ctx) {
   // Copia vieja o ninguna: pregunta uno solo y los demás esperan esa misma respuesta.
   if (!yendo(k)) { const va = trae(b, k, f, d); ctx.waitUntil(va); await Promise.race([va, pausa(PACIENCIA)]); }
   else for (let i = 0; i < PACIENCIA / 100 && yendo(k) && edad() >= PASABLE; i++) await pausa(100);
-  return edad() < VIEJA ? json(MEM.get(k).t) : json('{"error":"base"}', 503);   // 503: que vuelva a preguntar en un momento
+  return edad() < PASABLE ? json(MEM.get(k).t) : edad() < VIEJA ? json(MEM.get(k).t, 200, { "x-viejo": "1" }) : json('{"error":"base"}', 503);   // 503: que vuelva a preguntar en un momento
 }
 
 export default {

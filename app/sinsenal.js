@@ -239,7 +239,7 @@ export function sube() {
   return subiendo;
 }
 function volvio() { setTimeout(() => sube().then((n) => { if (!n) recarga(); }), 50); }
-function recarga() { if (typeof document === "undefined") return; const h = document.getElementById("sheet"), a = document.activeElement; if ((h && !h.hidden) || document.querySelector(".ms") || (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) return; if (window.__reload) window.__reload(); }
+export function recarga() { if (typeof document === "undefined") return; const h = document.getElementById("sheet"), a = document.activeElement; if ((h && !h.hidden) || document.querySelector(".ms") || (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) return; if (window.__reload) window.__reload(); }
 
 // ---------- dejar listo lo de la cancha ----------
 // Cuando el encargado abre su panel con señal, se guarda lo que hará falta en la cancha aunque no lo haya abierto: torneos, partidos cercanos, planteles y la mesa.

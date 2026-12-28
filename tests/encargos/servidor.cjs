@@ -11,7 +11,7 @@ if (extra["Content-Security-Policy"]) extra["Content-Security-Policy"] = extra["
 const portero = process.env.BASE ? import("data:text/javascript;base64," + fs.readFileSync(path.join(__dirname, "../../cloudflare/proteger.js")).toString("base64")) : null;
 http.createServer((q, s) => {
   // con BASE puesto, reparte lo público igual que en Cloudflare (cloudflare/proteger.js)
-  if (process.env.BASE && q.url.startsWith("/_d?")) return portero.then((m) => m.default.fetch(new Request("http://localhost" + q.url), { BASE: process.env.BASE }, { waitUntil() {} })).then(async (r) => { s.writeHead(r.status, { "content-type": "application/json", "cache-control": "no-store", "x-reparto": r.headers.get("x-reparto") }); s.end(await r.text()); }, () => s.writeHead(500).end());
+  if (process.env.BASE && q.url.startsWith("/_d?")) return portero.then((m) => m.default.fetch(new Request("http://localhost" + q.url), { BASE: process.env.BASE }, { waitUntil() {} })).then(async (r) => { s.writeHead(r.status, { "content-type": "application/json", "cache-control": "no-store", "x-reparto": r.headers.get("x-reparto"), "x-viejo": r.headers.get("x-viejo") || "" }); s.end(await r.text()); }, () => s.writeHead(500).end());
   let u = decodeURIComponent(q.url.split("?")[0]); if (u.endsWith("/")) u += "index.html";
   const f = path.join(R, path.normalize(u)); if (!f.startsWith(R) || f.includes(path.sep + ".git")) return s.writeHead(403).end();
   fs.stat(f, (e, st) => {
