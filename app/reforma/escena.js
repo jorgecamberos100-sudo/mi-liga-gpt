@@ -198,7 +198,9 @@ function dibuja(p) {
 // El movimiento suave de la portada en computadora (suave.js): cuando ya se ve y está quieta.
 // Y como de cerca se piden más puntos, la foto acostada se cambia por la completa, ya abierta, sin que se note.
 const completarPlana = () => { if (planaCompleta || ahorra() || !acostada()) return; const n = new Image(); n.src = IMG("acostada.webp"); n.decode().then(() => { planaCompleta = true; if (!saltar && punto === "dron") pone(".esc-acostada", PLANA()); }).catch(() => {}); };
-const suaviza = () => { completarPlana(); if (punto === "dron" && lugar === "inicio") enciende($(".esc-cerca"), () => punto === "dron" && lugar === "inicio" && !saltar).catch(() => {}); };
+// Un rato después de que la portada ya se ve, la foto del pasto se deja dibujada (sin que se note) para que la bajada no espere por ella.
+const tibia = () => setTimeout(() => { if (acostada() && punto === "dron" && $(".esc-foto img").naturalWidth) caja.classList.add("tibia"); }, 2500);
+const suaviza = () => { completarPlana(); tibia(); if (punto === "dron" && lugar === "inicio") enciende($(".esc-cerca"), () => punto === "dron" && lugar === "inicio" && !saltar).catch(() => {}); };
 async function preparar() {
   addEventListener("scroll", completarDron, { once: true, passive: true }); setTimeout(completarDron, 6000);
   if (acostada() && document.body.classList.contains("sitio")) { if (punto !== "balon") ponFoto(); else poner1(); return; } // pantalla ancha: la bajada va con las dos fotos grandes (vuelo), sin videos
@@ -329,7 +331,7 @@ function rodar(v, n) {
   if (claro && !sube && toma.animate) anima = toma.animate([{ transform: antes || de }, { transform: L.medio }], { duration: 170, easing: "ease-out", fill: "both" });
   // Lo que pasa al final (el pasto de abajo, la foto real, la luz y el desvanecido del video) va en la misma línea de tiempo que la cámara y se
   // deja programado desde el principio: el celular lo corre aparte, sin esperar a que la página termine de acomodarse.
-  const capas = [], foto2 = $(n === "balon" ? ".esc-foto img" : n === "dron" ? ".esc-dron" : ".esc-alto img"), SUAVE = 240, TODO = LARGO + SUAVE;
+  const capas = [], foto2 = $(n === "balon" ? ".esc-foto img" : n === "dron" ? (vuela ? ".esc-acostada" : ".esc-dron") : ".esc-alto img"), SUAVE = 240, TODO = LARGO + SUAVE;
   const capa = (e, pasos) => { if (e.animate) capas.push(e.animate(pasos.map(([opacity, ms]) => ({ opacity, offset: ms / TODO })), { duration: TODO, fill: "both" })); };
   const fin = () => {
     if (!sigo()) return; turno++; relojes.forEach(clearTimeout); saltar = null; if (con === "cuadros") dibuja(sube ? 0 : 1);
