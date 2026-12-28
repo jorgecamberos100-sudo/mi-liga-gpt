@@ -199,7 +199,7 @@ body { --tx: #fff; --tx2: #d6d6de; --muted: #bdbdc7; --velo: 5, 5, 6; --barra: #
 .web :focus-visible, .ap :focus-visible { outline: 3px solid #ffb066; outline-offset: 2px; }
 
 /* ---- tableta ---- */
-@media (min-width: 640px) { .por, .ini .por { padding-inline: 32px; } .mrc { margin-inline: -32px; padding-inline: 32px; } .cu { padding-inline: 32px; } .bns { grid-template-columns: repeat(3, minmax(0, 1fr)); } .bn { min-height: 210px; } .bn b { font-size: 25px; } .pt { grid-template-columns: minmax(0, 1fr) 150px minmax(0, 1fr); padding-inline: 20px; } .eq { font-size: 16.5px; font-stretch: 100%; }
+@media (min-width: 640px) { .por, .ini .por { padding-inline: 32px; } .mrc { margin-inline: -32px; padding-inline: 32px;  scroll-padding-left: 32px; } .cu { padding-inline: 32px; } .bns { grid-template-columns: repeat(3, minmax(0, 1fr)); } .bn { min-height: 210px; } .bn b { font-size: 25px; } .pt { grid-template-columns: minmax(0, 1fr) 150px minmax(0, 1fr); padding-inline: 20px; } .eq { font-size: 16.5px; font-stretch: 100%; }
   .por-t p { font-size: 19px; } .tm .sts, .tor ul { padding-inline: 32px; } .patr ul { grid-template-columns: repeat(4, minmax(0, 1fr)); } .pie { grid-template-columns: 1.4fr 1fr 1fr 1fr; padding-inline: 32px; } .pie-m { padding: 0; } .pie-m, .pie-c { grid-column: auto; } .pie-m { flex-wrap: wrap; } .pie::after { display: none; } }
 @media (min-width: 640px) and (max-width: 1023px) { .dos-d { grid-template-columns: repeat(2, minmax(0, 1fr)); } .dos-d > .insc:not(:has(+ .lide)) { grid-column: 1 / -1; order: 1; } .bn { padding-inline: 18px; } .bn b { font-size: clamp(17px, 2.7vw, 25px); } }
 @media (max-height: 480px) { .por .por-t h1 { font-size: 30px; } .por .por-t p { font-size: 15px; } }
@@ -429,6 +429,8 @@ html.dia body.con-escena:not(.sitio) .view > .s[id]:not(.cl-card) { background: 
 @media (max-width: 1023px) { .dia .modo-web:not(.sitio):not(.leyendo) .tabbar { background: rgba(var(--velo), .74); } }
 .dia .me-chg > summary { padding: 12px 14px; }
 /* alrededor de la toma aérea siguen los árboles, quieta y en movimiento: de día no hay negro que esconda dónde se acaba la foto */
+/* de día, en vertical: detrás del menú el velo es casi blanco, para que no se asomen los árboles de abajo de la cancha */
+@media (max-aspect-ratio: 1/1) { .dia.dia [data-punto="dron"] .esc-luz { background: linear-gradient(180deg, transparent 36%, rgba(255, 255, 255, .5) 50%, rgba(255, 255, 255, .84) 64%, rgba(255, 255, 255, .94) 74%); } .dia .modo-app [data-punto="dron"] .esc-luz { background: linear-gradient(180deg, rgba(255, 255, 255, .8), transparent 13%, transparent 42%, rgba(255, 255, 255, .6) 56%, rgba(255, 255, 255, .94) 72%); } }
 .dia #escena:is([data-punto="dron"], .rueda) { background: #2a4417 var(--arboles) 50% 100% / 480px; }
 @media (max-aspect-ratio: 1/1) { .dia .esc-dron { -webkit-mask-image: linear-gradient(#000 93%, transparent); mask-image: linear-gradient(#000 93%, transparent); } }
 
