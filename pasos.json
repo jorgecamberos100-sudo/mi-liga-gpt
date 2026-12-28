@@ -1,0 +1,186 @@
+[
+ {
+  "n": 1,
+  "veo": "Página de Halcones de Prueba, con escudo, nombre, 'Principal', 'Partidos', 'Plantel', un aviso de instalación en iPhone, un banner 'ENTRA AL",
+  "problema": "",
+  "accion": "1. tocar \"Inicio\"",
+  "segundos": 98,
+  "cambio": true
+ },
+ {
+  "n": 2,
+  "veo": "Página principal de Halcones de Prueba con escudo, nombre, botón 'Mi cuenta', 'Cerrar aviso', 'Ya tengo cuenta', 'Partidos', 'Plantel', 'Asi",
+  "problema": "No hay problema visible en la pantalla actual.",
+  "accion": "2. tocar \"Página de la liga\"",
+  "segundos": 64,
+  "cambio": true
+ },
+ {
+  "n": 3,
+  "veo": "Página de la liga con menú desplegable, opciones como 1RA FUERZA, INTERMEDIA, 2DA FUERZA, TORNEOS, RESULTADOS, EQUIPOS, GOLEO, INFORMACIÓN, ",
+  "problema": "",
+  "accion": "3. tocar \"GOLEO\"",
+  "segundos": 71,
+  "cambio": true
+ },
+ {
+  "n": 4,
+  "veo": "Página de la liga con el título 'LIGA REFORMA TIJUANA', menú, logo, botones de redes sociales, '1RA FUERZA', 'INTERMEDIA', '2DA FUERZA', 'Lí",
+  "problema": "Texto cortado en 'Lí",
+  "accion": "4. bajar",
+  "segundos": 69,
+  "cambio": true
+ },
+ {
+  "n": 5,
+  "veo": "Página de goleo de la liga Reforma Tijuana. Se muestran los 3 primeros goleadores: Carlos Villaman (Real Libertad, 21), Enrique Chavira (Nac",
+  "problema": "Texto cortado en la lista de goleadores. No se muestra el resto de la lista.",
+  "accion": "5. bajar",
+  "segundos": 65,
+  "cambio": true
+ },
+ {
+  "n": 6,
+  "veo": "Página de la liga con menú, logo, torneos y la liga, botones de torneos y opciones, y un botón 'Entrar a mi panel' en la esquina inferior",
+  "problema": "",
+  "accion": "6. tocar \"Liga de Prueba, inicio\"",
+  "segundos": 65,
+  "cambio": true
+ },
+ {
+  "n": 7,
+  "veo": "Página de la liga Reforma Tijuana, con menú de navegación (Facebook, compartir, cómo llegar, menú, liga de prueba, entrar a mi panel, 1ra, 2",
+  "problema": "No hay problema",
+  "accion": "7. tocar \"1ra Fuerza · Cuartos, ida SI Sinpot 2 MA Deportivo\"",
+  "segundos": 74,
+  "cambio": true
+ },
+ {
+  "n": 8,
+  "veo": "Página de la liga con el título '1RA FUERZA' y 'Clausura 2026', 'Cuartos de final, vuelta'. Hay un banner 'FILTRAR PARTIDOS' con campos 'Fas",
+  "problema": "No hay problema visible",
+  "accion": "8. tocar \"Tabla\"",
+  "segundos": 73,
+  "cambio": true
+ },
+ {
+  "n": 9,
+  "veo": "Página de la liga Reforma Tijuana, con menú, logo, 1RA FUERZA, INTERMEDIA, 2DA FUERZA, Resumen, Tabla, Resultados, Goleo, imagen de partido,",
+  "problema": "",
+  "accion": "9. tocar \"Tabla\"",
+  "segundos": 65,
+  "cambio": false
+ },
+ {
+  "n": 10,
+  "veo": "Página de la liga Reforma Tijuana, con menú, logo, Facebook, compartir, cómo llegar, menú, Liga de Prueba, inicio, entrar a mi panel, 1ra Fu",
+  "problema": "",
+  "accion": "10. tocar \"Entrar a mi panel\"",
+  "segundos": 65,
+  "cambio": true
+ },
+ {
+  "n": 11,
+  "veo": "Página de la liga con botones de Fuerzas (1ra, Intermedia, 2da), 'Entrar', 'Encargado de la liga', 'Administrador de la liga', y un banner '",
+  "problema": "",
+  "accion": "11. tocar \"Entrar a mi panel\"",
+  "segundos": 65,
+  "cambio": false
+ },
+ {
+  "n": 12,
+  "veo": "Página de la liga con menú, logo, Facebook, compartir, Cómo llegar, menú, Liga de Prueba, 1ra Fuerza, Intermedia, 2da Fuerza, Encargado de l",
+  "problema": "",
+  "accion": "12. tocar \"Abrir menú\"",
+  "segundos": 65,
+  "cambio": true
+ },
+ {
+  "n": 13,
+  "veo": "Menú desplegado con opciones como Resumen, Tabla, Resultados, Goleo, Equipos, Sancionados, INTERMEDIA y 2DA FUERZA. El botón 'Cerrar menú' y",
+  "problema": "",
+  "accion": "13. tocar \"Cerrar menú\"",
+  "segundos": 58,
+  "cambio": true
+ },
+ {
+  "n": 14,
+  "veo": "Página de la liga con menú abierto, botones de Fuerzas, 'Entrar', 'Encargado de la liga', 'Administrador de la liga'.",
+  "problema": "",
+  "accion": "14. tocar \"Entrar a mi panel\"",
+  "segundos": 70,
+  "cambio": false
+ },
+ {
+  "n": 15,
+  "veo": "Página de la liga con menú abierto, botones de categorías (1RA FUERZA, INTERMEDIA, 2DA FUERZA), sección 'ENTRAR', y una sección '¿QUIÉN ERES",
+  "problema": "",
+  "accion": "15. tocar \"Encargado de la liga Torneos, calendario, resultad\"",
+  "segundos": 76,
+  "cambio": true
+ },
+ {
+  "n": 16,
+  "veo": "Página de inicio de la liga con opciones para 'MI CUENTA', 'ENCARGADO DE LA LIGA', 'Ya tengo cuenta' y 'Crear mi cuenta'.",
+  "problema": "",
+  "accion": "16. tocar \"Crear mi cuenta\"",
+  "segundos": 59,
+  "cambio": true
+ },
+ {
+  "n": 17,
+  "veo": "Pantalla de creación de cuenta con campos para correo y contraseña, botones de cerrar, crear cuenta y ya tengo cuenta.",
+  "problema": "",
+  "accion": "17. escribir \"Correo\" con \"prueba-agente-22-jugador@example.com\"",
+  "segundos": 64,
+  "cambio": true
+ },
+ {
+  "n": 18,
+  "veo": "Pantalla de crear cuenta. Tengo el correo ya escrito. Hay campos para contraseña y botones de crear cuenta y ya tengo cuenta.",
+  "problema": "",
+  "accion": "18. escribir \"Contraseña\" con \"Prueba509f97cd\"",
+  "segundos": 66,
+  "cambio": true
+ },
+ {
+  "n": 19,
+  "veo": "Pantalla de creación de cuenta con campos de correo y contraseña ya llenos, botón 'Crear cuenta' visible",
+  "problema": "",
+  "accion": "19. tocar \"Crear cuenta\"",
+  "segundos": 63,
+  "cambio": true
+ },
+ {
+  "n": 20,
+  "veo": "Página para entrar a la liga con mi cuenta, correo y contraseña ya escritos, un campo para código de administrador, botón 'Entrar a la liga'",
+  "problema": "",
+  "accion": "20. tocar \"Entrar a la liga\"",
+  "segundos": 65,
+  "cambio": true
+ },
+ {
+  "n": 21,
+  "veo": "Página de la liga con mi cuenta y un campo para código de administrador, con un botón de asistente. Hay un mensaje sobre que el código sirve",
+  "problema": "",
+  "accion": "21. tocar \"Página de la liga\"",
+  "segundos": 64,
+  "cambio": true
+ },
+ {
+  "n": 22,
+  "veo": "Página de la liga Reforma Tijuana. Menú lateral abierto con opciones: 1RA FUERZA, INTERMEDIA, 2DA FUERZA, TORNEOS, RESULTADOS, EQUIPOS, GOLE",
+  "problema": "No hay problema visible",
+  "accion": "22. tocar \"Entrar a mi panel\"",
+  "segundos": 76,
+  "cambio": true
+ },
+ {
+  "n": 23,
+  "veo": "Página de la liga con menú abierto, botones de Fuerzas (1RA, INTERMEDIA, 2DA FUERZA), un botón 'ENTRAR', un banner con '¿QUIÉN ERES?' y un '",
+  "problema": "N/A",
+  "accion": "23. tocar \"Entrar a mi panel\"",
+  "segundos": 74,
+  "cambio": true
+ }
+]
