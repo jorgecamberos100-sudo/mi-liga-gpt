@@ -30,7 +30,7 @@ import * as fCred from "./funciones/credencial.js";
 import * as fMesa from "./funciones/mesa.js";
 import * as seg from "./seguridad.js";
 
-const DEMO = CLOUD.url === "demo" || /[?&]demo\b/.test(location.search);
+const DEMO = CLOUD.url === "demo" || /[?&]demo\b/.test(globalThis.location?.search || "");
 export const mode = DEMO ? "demo" : CLOUD.url && CLOUD.key ? "supabase" : "off";
 export const on = mode !== "off";
 let B = null;
