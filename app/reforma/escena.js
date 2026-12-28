@@ -33,9 +33,9 @@ const JUEGO = { x: 107, y: 246.1, w: 505.3 };                                // 
 const ancho = matchMedia("(min-aspect-ratio: 1/1)");
 // En pantallas anchas la cancha va acostada y llena la portada de orilla a orilla: img/entrada/acostada.webp es la misma toma del dron, girada, con el escudo derecho.
 // largo y alto: lo que esa foto trae a cada lado del círculo central, en las medidas de TOMA (solo pasto: nada de lo que rodea la cancha). pasto: lo mismo, a lo ancho, en la toma parada.
-const LLENA = () => (esDia() ? { largo: 440, alto: 270, pasto: 268 } : { largo: 402, alto: 264, pasto: 253 }), GIRO = 420; let sinAcostada = false;
+const LLENA = () => (esDia() ? { largo: 440, alto: 270, pasto: 268 } : { largo: 402, alto: 264, pasto: 253 }), GIRO = 400; let sinAcostada = false;
 // En pantalla ancha solo cabe una franja de la toma: la cámara la va siguiendo para que siempre se vea por dónde pasa (escudo, pasto, portería, balón) y nunca el puro cielo. [momento, altura de la toma que va al centro]
-const PASA = () => (esDia() ? [[.34, .47], [.5, .34], [.64, .5], [.82, .66]] : [[.34, .53], [.48, .32], [.64, .46], [.82, .66]]);
+const PASA = () => (esDia() ? [[.34, .47], [.5, .34], [.64, .5], [.82, .66]] : [[.34, .53], [.48, .32], [.64, .38], [.82, .62]]);
 const acostada = () => ancho.matches && !sinAcostada;
 const enApp = () => document.body.classList.contains("modo-app"), ahorra = () => !!(navigator.connection && navigator.connection.saveData);
 let vid = {}, F = [], pide = {};
@@ -85,7 +85,7 @@ function lugares() {
   const N = LLENA(); let plana = null;
   if (acostada()) { // la foto cubre la pantalla completa, con el escudo a la mitad (en tabletas y celulares acostados, un poco a la derecha del menú)
     const x = W * (W >= 1024 || enApp() ? .5 : .6), k = Math.max(Math.max(x, W - x) / N.largo, H / 2 / N.alto), y = Math.min(N.alto * k, Math.max(H - N.alto * k, cy));
-    plana = { k, w: N.largo * 2 * k, h: N.alto * 2 * k, x: x - N.largo * k, y: y - N.alto * k }; d = { s: Math.max(W / 2 / N.pasto, k), x, y }; d.x = Math.min(N.pasto * d.s, Math.max(W - N.pasto * d.s, x));
+    plana = { k, w: N.largo * 2 * k, h: N.alto * 2 * k, x: x - N.largo * k, y: y - N.alto * k }; d = { s: Math.max(W / 2 / N.pasto * 1.14, k), x, y }; d.x = Math.min(N.pasto * d.s, Math.max(W - N.pasto * d.s, x));
   } else if (W < 640) d = { s: Math.max(b, W / TOMA.w) * 1.02, x: W * .51, y: cy }; // el celular se queda como estaba
   else d = { s: Math.max(b * 1.02, W / 2 / N.pasto), x: W * .5, y: cy }; // tableta parada: el pasto va de orilla a orilla
   const f = Math.max(W / P.w, ((H - oy0) * PX) / (P.h - P.g)), ox = Math.min(0, Math.max(W - P.w * f, W / 2 - P.medio * f)), oy = oy0 - P.g * f; // la foto llena la pantalla, con el travesaño donde dice el diseño
@@ -278,16 +278,15 @@ function barrer(n) {
   };
 }
 
-// La cámara gira: de la cancha acostada de la portada a la toma parada con la que empieza el recorrido (y de regreso, al volver al inicio).
-// Se mueven juntas las dos fotos, que son la misma cancha en el mismo lugar; la acostada se desvanece a medio giro.
+// La cámara baja derecho hacia el escudo: de la cancha acostada de la portada a la toma con la que empieza el recorrido (y de regreso, al volver al inicio).
+// Las dos fotos se mueven juntas con el escudo del mismo tamaño y en el mismo lugar, así que al cambiar una por la otra el escudo ni se nota.
 function girar(entra) {
   const a = $(".esc-acostada"), t = $(".esc-toma"), L = lugares(), P = L.plana; if (!P || !a.animate || !(a.complete && a.naturalWidth)) return null;
-  const N = LLENA(), ox = P.x + N.largo * P.k, oy = P.y + N.alto * P.k, [cx, cy] = L.centro, m = /scale\(([\d.]+)\)/.exec(L.dron), s = +m[1];
-  const A = (x, y, r, z) => `translate(${x - ox}px, ${y - oy}px) rotate(${r}deg) scale(${z})`, B = (x, y, r, z) => `translate(${x}px, ${y}px) rotate(${r}deg) scale(${z}) translate(${-TOMA.cx}px, ${-TOMA.cy}px)`;
-  const mx = (ox + cx) / 2, my = (oy + cy) / 2, mz = (P.k + s) / 2 * 1.16; // a medio giro se acerca un poco más: así en las esquinas no se asoma lo que rodea la cancha
-  const o = { duration: GIRO, easing: entra ? "cubic-bezier(.45,0,.75,.75)" : "cubic-bezier(.2,.35,.3,1)", fill: "both" }, va = (l) => (entra ? l : l.reverse());
-  const an = [a.animate(va([{ transform: A(ox, oy, 0, 1) }, { transform: A(mx, my, -45, mz / P.k) }, { transform: A(cx, cy, -90, s / P.k) }]), o), t.animate(va([{ transform: B(ox, oy, 90, P.k) }, { transform: B(mx, my, 45, mz) }, { transform: B(cx, cy, 0, s) }]), o),
-    a.animate(entra ? [{ opacity: 1 }, { opacity: 1, offset: .3 }, { opacity: 0, offset: .9 }, { opacity: 0 }] : [{ opacity: 0 }, { opacity: 0, offset: .1 }, { opacity: 1, offset: .7 }, { opacity: 1 }], { duration: GIRO, fill: "both" })];
+  const N = LLENA(), ox = P.x + N.largo * P.k, oy = P.y + N.alto * P.k, [cx, cy] = L.centro, s = +/scale\(([\d.]+)\)/.exec(L.dron)[1];
+  const A = (x, y, z) => `translate(${x - ox}px, ${y - oy}px) scale(${z / P.k})`, B = (x, y, z) => `translate(${x}px, ${y}px) scale(${z}) translate(${-TOMA.cx}px, ${-TOMA.cy}px)`;
+  const o = { duration: GIRO, easing: entra ? "cubic-bezier(.4,0,.7,.7)" : "cubic-bezier(.3,.3,.6,1)", fill: "both" }, va = (l) => (entra ? l : l.reverse());
+  const an = [a.animate(va([{ transform: A(ox, oy, P.k) }, { transform: A(cx, cy, s) }]), o), t.animate(va([{ transform: B(ox, oy, P.k) }, { transform: B(cx, cy, s) }]), o),
+    a.animate(entra ? [{ opacity: 1 }, { opacity: 1, offset: .82 }, { opacity: 0 }] : [{ opacity: 0 }, { opacity: 1, offset: .18 }, { opacity: 1 }], { duration: GIRO, fill: "both" })];
   return { an, fin: Promise.race([Promise.all(an.map((x) => x.finished)).catch(() => {}), espera(GIRO + 250)]), quita: () => an.forEach((x) => x.cancel()) };
 }
 let giro = null; const quitaGiro = () => { if (giro) { giro.quita(); giro = null; } };
