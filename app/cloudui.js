@@ -139,6 +139,12 @@ function act(ctx, a, el) {
   if (a === "close") return close();
   if (a === "auth-in" || a === "auth-up") return authSheet(a === "auth-up");
   if (a === "google") return guard(async () => { await api.signInGoogle(); });
+  if (a === "recupera") { const f = el.closest("form"), x = f && f.elements.email; return recuperaSheet(x ? x.value.trim() : ""); }
+  if (a === "submit-recupera") return guard(async () => { const m = new FormData(el).get("email").trim().toLowerCase(); await api.recupera(m); codigoSheet(m); });
+  if (a === "submit-codigo") return guard(async () => {
+    const f = new FormData(el), m = el.dataset.m, pw = f.get("pw"); await api.recupera(m, f.get("code").replace(/\D/g, ""), pw);
+    await api.signIn(m, pw); close(); toast("Contraseña cambiada. Ya estás dentro."); reload();
+  });
   if (a === "submit-auth") return guard(async () => {
     const f = new FormData(el), up = el.dataset.up === "1";
     await (up ? api.signUp(f.get("email").trim().toLowerCase(), f.get("pw")) : api.signIn(f.get("email").trim().toLowerCase(), f.get("pw")));
@@ -217,7 +223,19 @@ function authSheet(up) {
     <label>Correo<input name="email" type="email" inputmode="email" autocomplete="email" required></label>
     <label>Contraseña<input name="pw" type="password" minlength="${up ? 8 : 6}" autocomplete="${up ? "new-password" : "current-password"}" required></label>
     <button class="btn" type="submit">${up ? "Crear cuenta" : "Entrar"}</button>
-    <button type="button" class="link" data-cl="${up ? "auth-in" : "auth-up"}">${up ? "Ya tengo cuenta" : "No tengo cuenta"}</button></form>`);
+    <button type="button" class="link" data-cl="${up ? "auth-in" : "auth-up"}">${up ? "Ya tengo cuenta" : "No tengo cuenta"}</button>${!up && api.recupera ? '<button type="button" class="link" data-cl="recupera">Olvidé mi contraseña</button>' : ""}</form>`);
+}
+// Recuperar la contraseña: primero el correo, luego el código que llega y la contraseña nueva.
+function recuperaSheet(m) {
+  open("Recuperar contraseña", "Te mandamos un código de 6 números al correo de tu cuenta.", `<form data-form="recupera" class="fld">
+    <label>Correo<input name="email" type="email" inputmode="email" autocomplete="email" value="${esc(m)}" required></label>
+    <button class="btn" type="submit">Mandar código</button><button type="button" class="link" data-cl="auth-in">Regresar</button></form>`);
+}
+function codigoSheet(m) {
+  open("Escribe tu código", `Si ${m} tiene cuenta, el código llega en un minuto. Busca también en spam. Dura 15 minutos.`, `<form data-form="codigo" data-m="${esc(m)}" class="fld">
+    <label>Código de 6 números<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,8}" maxlength="8" required></label>
+    <label>Contraseña nueva, de 8 o más caracteres<input name="pw" type="password" minlength="8" maxlength="72" autocomplete="new-password" required></label>
+    <button class="btn" type="submit">Cambiar y entrar</button><button type="button" class="link" data-cl="recupera">No me llegó, mandar otro</button></form>`);
 }
 
 function joinSheet(ctx, claimed) {

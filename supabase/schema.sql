@@ -3553,6 +3553,42 @@ language sql security definer set search_path = public as $$
 revoke all on function public.signup_take(text) from public, anon, authenticated;
 do $$ begin if exists (select 1 from pg_roles where rolname = 'service_role') then grant execute on function public.signup_take(text) to service_role; end if; end $$;
 
+-- «Olvidé mi contraseña» (función "recupera"): un código de 6 números por cuenta, guardado como huella. Dura 15 minutos, sirve una vez y se quema a los 5 intentos.
+-- Topes: por correo 3 cada 15 minutos y 8 al día; por conexión 20 por hora; entre todos 400 al día (Gmail gratis deja unos 500). Solo lo usa el servidor.
+create table if not exists public.recover_codes (user_id uuid primary key, hash text not null, expires timestamptz not null, tries int not null default 0, used_at timestamptz);
+alter table public.recover_codes enable row level security;
+revoke all on public.recover_codes from public, anon, authenticated;
+create or replace function public.recover_key(t text) returns text
+language sql stable security definer set search_path = public as $$ select encode(sha256(convert_to((select salt from app_secret where id = 1) || coalesce(nullif(t, ''), '-'), 'UTF8')), 'hex') $$;
+create or replace function public.recover_start(ip text, mail text, l text default null) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare m text := lower(trim(mail)); u uuid; c text; b bytea := uuid_send(gen_random_uuid());
+begin
+  if not rate_ok('recupera-ip', recover_key(ip), 20, 3600) or not rate_ok('recupera-15', recover_key(m), 3, 900) or not rate_ok('recupera-dia', recover_key(m), 8, 86400) then return '{"limit": true}'; end if;
+  select id into u from auth.users where lower(email) = m limit 1;
+  if u is null then return '{}'; end if;
+  if not rate_ok('recupera-todos', '-', 400, 86400) then return '{"limit": true}'; end if;
+  -- 40 bits al azar (los que gen_random_uuid no fija) repartidos entre un millón
+  c := lpad(((get_byte(b, 0)::bigint * 4294967296 + get_byte(b, 1)::bigint * 16777216 + get_byte(b, 2) * 65536 + get_byte(b, 3) * 256 + get_byte(b, 4)) % 1000000)::text, 6, '0');
+  insert into recover_codes as r (user_id, hash, expires) values (u, recover_key(u || c), now() + interval '15 minutes')
+    on conflict (user_id) do update set hash = excluded.hash, expires = excluded.expires, tries = 0, used_at = null;
+  return jsonb_build_object('code', c, 'league', (select name from leagues where id = l));
+end $$;
+create or replace function public.recover_finish(ip text, mail text, code text) returns text
+language plpgsql security definer set search_path = public as $$
+declare u uuid; r recover_codes;
+begin
+  if not rate_ok('recupera-usa', recover_key(ip), 40, 3600) then return 'limit'; end if;
+  select id into u from auth.users where lower(email) = lower(trim(mail)) limit 1;
+  if u is null then return null; end if;
+  update recover_codes set tries = tries + 1 where user_id = u and used_at is null and expires > now() and tries < 5 returning * into r;
+  if r.user_id is null or r.hash is distinct from recover_key(u || code) then return null; end if;
+  update recover_codes set used_at = now() where user_id = u;
+  return u::text;
+end $$;
+revoke all on function public.recover_key(text), public.recover_start(text, text, text), public.recover_finish(text, text, text) from public, anon, authenticated;
+do $$ begin if exists (select 1 from pg_roles where rolname = 'service_role') then grant execute on function public.recover_start(text, text, text), public.recover_finish(text, text, text) to service_role; end if; end $$;
+
 -- =====================================================================================================
 -- Lo agregado por funciones (app/funciones). Cada parte se puede quitar sola.
 -- =====================================================================================================

@@ -1,7 +1,7 @@
 // Cuentas y datos en vivo. Dos motores con la misma interfaz:
 //   supabase -> base de datos real (config.js con url y key)
 //   demo     -> todo en este navegador, para probar y enseñar la app sin servidor
-import { CLOUD, FUNCIONES } from "./config.js";
+import { CLOUD, FUNCIONES, LIGA } from "./config.js";
 import { DEFAULTS, COMPLETO, defaultPlan } from "./plans.js";
 import { publica } from "./league/conf.js";
 import * as LG from "./league/liguilla.js";
@@ -52,6 +52,8 @@ const ERR = {
   "members_one_claim": "Ese nombre ya lo tiene otra cuenta. Si eres tú, pídele al administrador que lo libere.",
   "Solo se puede subir": "Solo se puede subir PDF o imagen (JPG, PNG o WebP).", "Ese archivo está dañado": "Ese archivo está dañado o no es lo que dice su nombre.", "Ponle un nombre": "Ponle un nombre al documento, de 2 a 80 letras.", "Ya están los 30": "Ya están los 30 documentos que caben. Quita alguno para subir otro.", "El reglamento es demasiado": "El reglamento es demasiado largo. Súbelo como PDF.", "Documento no encontrado": "Ese documento ya no está. Actualiza la página.",
   "Failed to fetch": "No hay señal y esto necesita internet. Inténtalo en cuanto vuelva.", "sin-senal": "No hay señal y esto necesita internet. Inténtalo en cuanto vuelva.", "Load failed": "No hay señal y esto necesita internet. Inténtalo en cuanto vuelva.", "NetworkError": "No hay señal y esto necesita internet. Inténtalo en cuanto vuelva.",
+  "correo_apagado": "Recuperar la contraseña por correo todavía no está encendido. Pídele ayuda a la liga.", "correo_fallo": "No se pudo mandar el correo. Inténtalo en unos minutos.",
+  "codigo_malo": "Ese código no es, ya se usó o ya venció. Revisa el correo más nuevo o pide otro.", "recupera": "No se pudo cambiar la contraseña. Vuelve a intentar.",
   "Invalid login credentials": "Correo o contraseña incorrectos. Si es tu primera vez aquí, toca «No tengo cuenta».",
   "confirmar_correo": "Te enviamos un correo para confirmar tu cuenta. Ábrelo, toca el enlace y vuelve a entrar con tu correo y contraseña.",
   "Hay un equipo repetido": "Hay un equipo repetido en los cruces. Revisa que cada uno salga una sola vez.", "La vuelta debe ser": "La vuelta debe ser después de la ida.", "Elige cuántos equipos": "Elige cuántos equipos pasan.",
@@ -246,6 +248,11 @@ async function supa() {
       if (!data.session) throw new Error("confirmar_correo");
     },
     async signIn(email, pw) { ok(await sb.auth.signInWithPassword({ email, password: pw })); },
+    // «Olvidé mi contraseña» (supabase/functions/recupera): sin code manda el código al correo; con code y contraseña, la cambia.
+    async recupera(email, code, password) {
+      const r = await fetch(CLOUD.url + "/functions/v1/recupera", { method: "POST", headers: { "content-type": "application/json", apikey: CLOUD.key }, body: JSON.stringify(code === undefined ? { email, liga: LIGA.id } : { email, code, password }) });
+      const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || "recupera");
+    },
     async signInGoogle() {
       try { localStorage.setItem(BACK, location.hash); } catch (e) { /* sin almacenamiento */ }
       ok(await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + location.pathname } }));

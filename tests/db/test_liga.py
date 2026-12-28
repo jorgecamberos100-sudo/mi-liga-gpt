@@ -114,6 +114,26 @@ try:
     check("el tope de altas no lo llama nadie desde fuera", all(fails(w, "select signup_take('1.1.1.1')", "permission denied") for w in ("anon", "otro")))
     check("tope por conexión", [val("srv", "select signup_take('1.1.1.1')") for _ in range(101)][-2:] == ["t", "f"] and val("srv", "select signup_take('2.2.2.2')") == "t" and val("srv", "select count(*) from rate_limits where k like '%.%.%.%'") == "0")
 
+    print("Olvidé mi contraseña")
+    ini = lambda ip, m, lg=l: json.loads(val("srv", f"select recover_start('{ip}','{m}','{lg}')")); fin = lambda ip, m, c: val("srv", f"select coalesce(recover_finish('{ip}','{m}',{c}),'no')")
+    duo = val("srv", "select id||'|'||email from auth.users order by email limit 1").split("|"); a1 = ini("9.1.1.1", " " + duo[1].upper() + " ")
+    check("nadie de fuera pide ni usa códigos, ni ve la tabla", all(fails(w, f, "permission denied") for w in ("anon", "otro") for f in ("select recover_start('1','a@x.com')", "select recover_finish('1','a@x.com','000000')", "select recover_key('x')", "select * from recover_codes")))
+    check("da un código de 6 números y el nombre de la liga, sin importar mayúsculas", re.fullmatch(r"\d{6}", a1.get("code", "")) and a1["league"] == L["nombre"], a1)
+    check("en la base queda la huella, no el código", val("srv", f"select count(*) from recover_codes where hash like '%{a1['code']}%' or length(hash) <> 64") == "0")
+    check("un correo sin cuenta no da código", ini("9.1.1.2", "nadie@x.com") == {})
+    malo1 = "'" + ("111111" if a1["code"] != "111111" else "222222") + "'"
+    check("un código malo, vacío o sin código no sirve", [fin("9.1.1.1", duo[1], x) for x in (malo1, "''", "null")] == ["no"] * 3)
+    check("ni el bueno con el correo de otro", fin("9.1.1.1", "nadie@x.com", f"'{a1['code']}'") == "no")
+    check("el bueno sirve una vez", fin("9.1.1.1", duo[1], f"'{a1['code']}'") == duo[0] and fin("9.1.1.1", duo[1], f"'{a1['code']}'") == "no")
+    a2 = ini("9.1.1.1", duo[1]); [fin("9.1.1.1", duo[1], "'x'") for _ in range(5)]
+    check("a los 5 intentos se quema, aunque luego pongan el bueno", fin("9.1.1.1", duo[1], f"'{a2['code']}'") == "no")
+    a3 = ini("9.1.1.1", duo[1]); val("srv", "update recover_codes set expires = now() - interval '1 second'")
+    check("vencido no sirve", fin("9.1.1.1", duo[1], f"'{a3['code']}'") == "no")
+    check("al cuarto en 15 minutos para el mismo correo, espera", ini("9.1.1.9", duo[1]) == {"limit": True})
+    check("y por conexión también", [ini("9.9.9.9", f"n{i}@x.com") for i in range(21)][-2:] == [{}, {"limit": True}])
+    check("probar muchos códigos desde una conexión se corta", [fin("9.8.8.8", "nadie@x.com", "'1'") for _ in range(41)][-2:] == ["no", "limit"])
+    check("ni el correo ni la conexión quedan escritos en los topes", val("srv", "select count(*) from rate_limits where k like '%@%' or k like '%9.1.1.%'") == "0")
+
     print("La app y la base hablan igual")
     src = open(os.path.join(RAIZ, "app/cloud.js"), encoding="utf-8").read(); src = src[src.index("async function supa"):src.index("function demo()")]; import glob; src += "".join(open(f, encoding="utf-8").read() for f in sorted(glob.glob(os.path.join(RAIZ, "app/funciones/*.js"))))
     llamadas = sorted(set((m[1], tuple(sorted(re.findall(r"(?:^|[,{])\s*(\w+)\s*(?=[:,}])", "{" + re.sub(r":[^,]*(?=,|$)", ":", m[2] or "") + "}")))) for m in re.finditer(r'sb\.rpc\("(\w+)"(?:, \{([^}]*)\})?\)', src)))

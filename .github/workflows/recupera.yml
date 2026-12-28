@@ -1,0 +1,28 @@
+# «Olvidé mi contraseña» contra la base real, en un celular simulado y con cuentas inventadas. Corre con [recupera] en el mensaje. Ver tests/nube/recupera.mjs.
+name: Recuperar contraseña
+on:
+  push:
+    branches: ["claude/cuentas-encendidas"]
+permissions:
+  contents: write
+jobs:
+  probar:
+    if: ${{ contains(github.event.head_commit.message, '[recupera]') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env: { LIGA: prueba-nube-68, SIN_PIEZAS: "1" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: |
+          npm i --no-save --no-package-lock --no-audit --no-fund esbuild@0.24.2 playwright@1.49.1 @supabase/supabase-js@2.50.0 >/dev/null
+          npx playwright install --with-deps chromium >/dev/null
+          node tests/nube/poner.mjs && node herramientas/armar.mjs
+          (node tests/encargos/servidor.cjs publicar 8080 >/dev/null &) ; sleep 1
+          CORRIDA=${{ github.run_number }} node tests/nube/recupera.mjs
+      - name: Guardar capturas en la rama prueba/recupera
+        if: always()
+        run: |
+          mkdir -p salida && cd salida && git init -q -b c && git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -qm "Capturas" --allow-empty && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" c:refs/heads/prueba/recupera

@@ -18,6 +18,7 @@ run "Credenciales en la base" python3 tests/db/test_credencial.py
 run "Seguridad de la base (dos pasos, tablas cerradas)" env PUERTO_PRUEBA=5436 python3 tests/db/test_seguridad.py
 run "Copia de seguridad que se regresa completa" env PUERTO_PRUEBA=5437 python3 tests/db/test_respaldo.py
 run "Cuentas reales sin señal" node tests/unit/test_sinsenal.mjs
+run "Olvidé mi contraseña" node tests/unit/test_recupera.mjs
 run "La página reparte lo público" node tests/unit/test_reparto.mjs
 run "Formaciones" node tests/unit/test_forms.mjs
 run "Botones de las hojas" node tests/unit/test_hojas.mjs
