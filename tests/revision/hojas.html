@@ -1,0 +1,34 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Qué tan bien lee la hoja</title>
+<!-- Mide la lectura de la hoja del árbitro con ejemplos hechos aquí: impresa y con letra que imita la escrita a mano (seis letras distintas), derecha y como foto de celular
+     (chueca, con sombra y grano). Es una imitación: la última palabra la tiene la foto de una hoja de verdad. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat&family=Patrick+Hand&family=Indie+Flower&family=Shadows+Into+Light&family=Kalam&family=Reenie+Beanie&display=swap">
+<style>body{margin:0;font:14px/1.45 system-ui;background:#fff;color:#111}pre{margin:0;padding:12px;white-space:pre-wrap}canvas{max-width:340px;margin:6px;border:1px solid #999}</style>
+<pre id="sale" role="log">Cargando…</pre><div id="v"></div>
+<script type="module">
+import { readBrowser } from "../../app/ocr/engines.js"; import { parseActa } from "../../app/ocr/parse.js";
+const sale = document.getElementById("sale"), R = [], pon = (t) => { R.push(t); sale.textContent = R.join("\n"); };
+const H = { id: "h", name: "Rayos", players: ["Andrés Salinas", "Memo Torres"] }, A = { id: "a", name: "Lobos", players: ["Kike Acosta", "Beto Ruiz"] };
+const HOJAS = [
+  { lin: ["Rayos vs Lobos", "Marcador: 2 - 1", "Gol: Andrés Salinas", "Gol: Memo Torres", "Gol: Kike Acosta", "Amarilla: Beto Ruiz"], hg: 2, ag: 1, ev: ["goal Andrés Salinas", "goal Memo Torres", "goal Kike Acosta", "yellow Beto Ruiz"] },
+  { lin: ["Rayos vs Lobos", "Marcador: 0 - 3", "Gol: Kike Acosta", "Gol: Beto Ruiz", "Gol: Beto Ruiz", "Roja: Memo Torres"], hg: 0, ag: 3, ev: ["goal Kike Acosta", "goal Beto Ruiz", "goal Beto Ruiz", "red Memo Torres"] },
+];
+const LETRAS = [["impresa", "Arial", 40], ["a mano, Patrick Hand", "Patrick Hand", 48], ["a mano, Kalam", "Kalam", 44], ["a mano, Indie Flower", "Indie Flower", 46], ["a mano, Caveat", "Caveat", 56], ["a mano, Shadows", "Shadows Into Light", 50], ["a mano, Reenie", "Reenie Beanie", 60]];
+function hoja(lin, letra, tam, foto) {
+  const c = document.createElement("canvas"); c.width = 1200; c.height = 220 + lin.length * 110; const x = c.getContext("2d"); x.fillStyle = foto ? "#8d8676" : "#fff"; x.fillRect(0, 0, c.width, c.height);
+  x.save(); if (foto) { x.translate(c.width / 2, c.height / 2); x.rotate(-.028); x.scale(.93, .93); x.translate(-c.width / 2, -c.height / 2); } x.fillStyle = "#f6f3ea"; x.fillRect(0, 0, c.width, c.height);
+  x.fillStyle = "#111"; x.font = "bold 40px Arial"; x.fillText("CÉDULA ARBITRAL", 70, 90); x.strokeStyle = "#b9c3d6"; x.lineWidth = 2;
+  lin.forEach((l, i) => { const y = 200 + i * 110; x.beginPath(); x.moveTo(60, y + 14); x.lineTo(1140, y + 14); x.stroke(); x.fillStyle = letra === "Arial" ? "#111" : "#1d2f7a"; x.font = `${tam}px "${letra}"`; let px = 80; for (const [k, ch] of [...l].entries()) { x.fillText(ch, px, y + (letra === "Arial" ? 0 : Math.sin(k * 1.7 + i) * 2.5)); px += x.measureText(ch).width; } });
+  x.restore();
+  if (foto) { const g = x.createLinearGradient(0, 0, c.width, c.height); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(0,0,0,.38)"); x.fillStyle = g; x.fillRect(0, 0, c.width, c.height); const d = x.getImageData(0, 0, c.width, c.height); let s = 9; for (let i = 0; i < d.data.length; i += 4) { s = (s * 16807) % 2147483647; const r = (s / 2147483647 - .5) * 26; d.data[i] += r; d.data[i + 1] += r; d.data[i + 2] += r; } x.putImageData(d, 0, 0); }
+  return c;
+}
+await Promise.all(LETRAS.slice(1).map(([, l]) => document.fonts.load(`40px "${l}"`, "Marcador áé 0123")));
+const T = {};
+for (const [nombre, letra, tam] of LETRAS) for (const foto of [false, true]) {
+  if (letra !== "Arial" && !document.fonts.check(`40px "${letra}"`)) { pon("no llegó la letra " + letra); continue; }
+  const k = `${nombre}${foto ? ", foto chueca con sombra" : ", derecha"}`; let m = 0, ev = 0, de = 0, ms = 0, inv = 0, txt = "";
+  for (const h of HOJAS) { const c = hoja(h.lin, letra, tam, foto); if (h === HOJAS[0]) document.getElementById("v").append(c); const b = await new Promise((ok) => c.toBlob(ok, "image/jpeg", .85)), t0 = performance.now(), t = await readBrowser(b); ms += performance.now() - t0; const r = parseActa(t, H, A); if (r.hg === h.hg && r.ag === h.ag) m++; else if (r.hg !== null) inv++; const q = r.events.map((e) => e.kind + " " + e.player); de += h.ev.length; for (const e of h.ev) { const i = q.indexOf(e); if (i >= 0) { ev++; q.splice(i, 1); } } txt += " || " + t.trim().replace(/\n+/g, " | "); }
+  pon(`${k}: marcador ${m} de ${HOJAS.length}${inv ? ` (${inv} leído MAL)` : ""}; goles y tarjetas ${ev} de ${de}; ${(ms / HOJAS.length / 1000).toFixed(1)} s por hoja\n      ${txt.slice(4, 420)}`);
+}
+pon("FIN");
+</script></html>
