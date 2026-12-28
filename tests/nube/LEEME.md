@@ -8,3 +8,4 @@ Lo demás de `tests/` corre contra una base local. Esto corre contra la base rea
    Las cuentas llevan correos de `example.com` y contraseñas al azar que no se guardan ni se imprimen.
 3. Las capturas quedan en la rama `prueba/nube-capturas`; el resultado, en el registro del trabajo.
 4. Borrar todo lo de prueba: `tests/nube/borrar.sql`.
+
