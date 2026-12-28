@@ -9,3 +9,4 @@ Lo demás de `tests/` corre contra una base local. Esto corre contra la base rea
 3. Las capturas quedan en la rama `prueba/nube-capturas`; el resultado, en el registro del trabajo.
 4. Borrar todo lo de prueba: `tests/nube/borrar.sql`.
 
+Última vuelta: 35.
