@@ -1,0 +1,12 @@
+{
+  "name": "mi-liga-whatsapp",
+  "private": true,
+  "type": "module",
+  "description": "Bot de la liga que contesta llamadas y mensajes de WhatsApp. APAGADO hasta que exista ENCENDIDO=1 y sus claves. Ver LEEME.md.",
+  "scripts": { "start": "node index.js", "test": "node --test pruebas/*.test.mjs" },
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "werift": "0.22.2",
+    "opusscript": "0.1.1"
+  }
+}
