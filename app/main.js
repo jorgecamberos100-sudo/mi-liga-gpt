@@ -204,3 +204,6 @@ if ("serviceWorker" in navigator) { if (document.readyState === "complete") guar
 // Aviso en lo que por fuerza necesita internet (app/red.js).
 const sinInternet = () => { import("./red.js").then((m) => m.vigila()).catch(() => {}); };
 if (document.readyState === "complete") setTimeout(sinInternet, 1500); else addEventListener("load", () => setTimeout(sinInternet, 1500), { once: true });
+// Todo guardado en el aparato, para que funcione completo sin internet (app/sinred.js).
+const guardarTodo = () => { import("./sinred.js").then((m) => m.montar()).catch(() => {}); };
+if (document.readyState === "complete") setTimeout(guardarTodo, 1500); else addEventListener("load", () => setTimeout(guardarTodo, 1500), { once: true });

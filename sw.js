@@ -56,6 +56,8 @@ const BASE = [
   "app/red.js",
   // el oído de la llamada
   "app/asistente/oido.js", "piezas/oido.js",
+  // qué falta por guardar en el aparato
+  "app/sinred.js",
 ];
 // El recorrido de la cámara en cuadros: también sin señal. Si no alcanzan a bajar, la página abre igual.
 const DESPUES = ["video/cuadros-a.bin", "video/cuadros-b.bin", "img/marca/escudo.png" /* de día */, "img/entrada/dia/dron.webp", "img/entrada/dia/dron-940.avif", "img/entrada/dia/dron-1080.avif", "img/entrada/dia/dron-1350.avif", "img/entrada/dia/aerea.webp", "img/entrada/dia/pasto.webp", "img/entrada/dia/circulo.webp", "img/entrada/dia/arboles.webp", "video/dia/cuadros-a.bin", "video/dia/cuadros-b.bin"];
