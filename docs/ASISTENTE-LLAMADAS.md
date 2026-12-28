@@ -43,3 +43,9 @@ con la información registrada en la aplicación de ESA liga.
 ## Estado
 Especificación registrada 2026-11-25. No implementado. Implementar el modo A
 cuando George lo autorice (Trabajo 3 en `prompt-mi-liga-gpt.txt`).
+
+## Corrección 28-dic-2026: WhatsApp sí deja que un bot conteste llamadas
+Lo de arriba («Por WhatsApp NO se puede») ya no es cierto. Revisado hoy en las páginas de Meta:
+- Meta abrió la API de llamadas de WhatsApp (Cloud API Calling). **Las llamadas que hace la gente al negocio son gratis** («All user-initiated calls are free»). Solo cobra las que hace el negocio.
+- El audio llega crudo (WebRTC) y lo puede contestar un bot. Meta solo prohíbe en 2026 los asistentes de uso general (tipo ChatGPT); un asistente de la liga que contesta sobre la liga sí está permitido según sus reglas.
+- Detalle, requisitos y qué falta: `docs/WHATSAPP-LLAMADAS.md`.
