@@ -20,7 +20,7 @@ function lev(a, b) {
   for (let i = 1; i <= m; i++) { const c = [i]; for (let j = 1; j <= n; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; }
   return p[n];
 }
-const pareja = (a, b) => { if (a === b) return 1; const x = suena(a), y = suena(b); if (x === y) return .96; const L = Math.max(x.length, y.length); return L < 4 ? 0 : 1 - lev(x, y) / L; };
+const pareja = (a, b) => { if (a === b) return 1; const x = suena(a), y = suena(b); if (x === y) return .96; const L = Math.max(x.length, y.length), c = Math.min(x.length, y.length); if (c >= 5 && c / L >= .6 && (x.startsWith(y) || y.startsWith(x))) return .85; /* «Barcelona» por Barcel */ return L < 4 ? 0 : 1 - lev(x, y) / L; };
 const tiene = (n, ...ws) => ws.some((w) => new RegExp("(^| )" + w).test(n));
 
 // Qué tan bien una pregunta nombra a un equipo (0 a 1). Aguanta nombres mal dichos o mal escuchados: "barsel", "el nasional", "cañoneros".
@@ -136,7 +136,14 @@ export function crearMotor({ L, Ts, ahora = () => Date.now() }) {
     return r(partes.join(" "), { voz: partes.join(" ").replace(/Próximo: contra (.+?), .*\.$/, (m, a) => `Su próximo partido es contra ${a} ${cuandoVoz(p)}.`), sugerencias: [`¿A qué hora juega ${x.nombre}?`, `¿Cómo le fue a ${x.nombre}?`] });
   }
 
+  // Si no entendió, prueba otra vez con las palabras de siempre que suenen parecido a lo que oyó («boneador» por goleador).
+  const CLAVES = ["goleador", "goleo", "inscribo", "inscripcion", "tabla", "cancha", "resultados", "partidos", "primero", "lider", "horario", "telefono", "ubicacion", "categorias", "jornada"];
   function responder(q0) {
+    const a = contesta(q0); if (a.entendio) return a;
+    let cambio = false; const q = tokens(q0).map((w) => { if (w.length < 5 || CLAVES.includes(w)) return w; const [c, v] = CLAVES.map((x) => [x, pareja(x, w)]).sort((m, n) => n[1] - m[1])[0]; if (v < .7) return w; cambio = true; return c; }).join(" ");
+    const b = cambio ? contesta(q) : a; return b.entendio ? b : a;
+  }
+  function contesta(q0) {
     const n = plano(q0).slice(0, 300);
     if (!n) return r("Dime tu pregunta.", { entendio: false, sugerencias: SUGERENCIAS });
     if (/^(hola|buen[oa]s?|que tal|buenas tardes|buenos dias|buenas noches|hey|ola)( [a-z]+){0,3}$/.test(n)) return r(`¡Hola! Soy el asistente de ${nombreLiga}. Pregúntame por la tabla, los partidos, el goleo, tu equipo o cómo inscribirte.`, { sugerencias: SUGERENCIAS.slice(0, 4) });
