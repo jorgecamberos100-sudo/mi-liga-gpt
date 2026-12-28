@@ -11,11 +11,13 @@ const b = await chromium.launch(); let foto = 0;
 const FALLAS_JS = [];
 async function aparato(n, celular = true, esquema = "dark") {
   const x = await b.newContext({ viewport: celular ? { width: 390, height: 844 } : { width: 1280, height: 800 }, deviceScaleFactor: 1, isMobile: celular, hasTouch: celular, colorScheme: esquema, locale: "es-MX", timezoneId: "America/Tijuana", reducedMotion: "reduce" });
-  const p = await x.newPage(); p.nom = n; p.setDefaultTimeout(20000); p.on("pageerror", (e) => FALLAS_JS.push(n + ": " + e.message)); p.on("dialog", (d) => d.accept());
+  // Los aparatos de las cuentas van «con datos del celular»: así no bajan solos los 200 MB de herramientas (eso lo prueba tests/revision/sin-internet.html).
+  if (celular) await x.addInitScript(() => Object.defineProperty(navigator, "connection", { value: { type: "cellular", saveData: false, addEventListener() {} } }));
+  const p = await x.newPage(); p.nom = n; p.setDefaultTimeout(12000); p.on("pageerror", (e) => FALLAS_JS.push(n + ": " + e.message)); p.on("dialog", (d) => d.accept());
   p.on("console", (m) => { if (m.type() === "error") FALLAS_JS.push(n + " (consola): " + m.text().slice(0, 300)); }); return p;
 }
 const cap = async (p, n) => { await p.waitForTimeout(700); await p.screenshot({ path: `${SAL}/${String(++foto).padStart(2, "0")}-${n}.jpg`, type: "jpeg", quality: 60 }).catch(() => {}); };
-const paso = async (n, p, f) => { const t = Date.now(); try { const r = await f(), bueno = r === undefined || r === true; if (!bueno && p) await cap(p, "FALLA-" + n.slice(0, 30).replace(/[^a-z0-9]+/gi, "-")); di(`${n} (${((Date.now() - t) / 1000).toFixed(1)} s)`, bueno, r); return r; } catch (e) { di(n, false, e.message); if (p) { await cap(p, "FALLA-" + n.slice(0, 30).replace(/[^a-z0-9]+/gi, "-")); console.log("     pantalla:", (await p.innerText("body").catch(() => "")).replace(/\s+/g, " ").slice(0, 500)); } return null; } };
+const paso = async (n, p, f) => { const t = Date.now(); try { const r = await Promise.race([f(), new Promise((_, no) => setTimeout(() => no(new Error("la pantalla se quedó trabada")), 100000))]), bueno = r === undefined || r === true; if (!bueno && p) await cap(p, "FALLA-" + n.slice(0, 30).replace(/[^a-z0-9]+/gi, "-")); di(`${n} (${((Date.now() - t) / 1000).toFixed(1)} s)`, bueno, r); return r; } catch (e) { di(n, false, e.message); if (p) { await cap(p, "FALLA-" + n.slice(0, 30).replace(/[^a-z0-9]+/gi, "-")); console.log("     pantalla:", (await p.innerText("body").catch(() => "")).replace(/\s+/g, " ").slice(0, 500)); } return null; } };
 const ir = async (p, h) => { await p.goto("about:blank"); await p.goto(W + h, { waitUntil: "load" }); await p.waitForTimeout(400); };
 const abre = async (p, h) => { await p.evaluate((x) => { location.hash = x; }, h); await p.waitForTimeout(900); };
 const alta = async (p, k, ruta) => { await ir(p, ruta); await p.click("[data-cl=auth-up]"); await p.fill("#sheet input[name=email]", C[k].email); await p.fill("#sheet input[name=pw]", C[k].pw); await p.click("#sheet button[type=submit]"); await p.waitForSelector("#sheet", { state: "hidden" }); };
