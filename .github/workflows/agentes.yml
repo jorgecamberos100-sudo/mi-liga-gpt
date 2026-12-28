@@ -1,0 +1,58 @@
+# Agentes que usan la página en un celular como personas nuevas (mobile-agent-testers, MIT). Ver tests/agentes/LEEME.md.
+# Modelo gratis GLM-4.6V-Flash corriendo dentro de la misma máquina de GitHub: sin llave, sin cuenta y sin mandar nada a nadie. Solo ligas y datos de prueba.
+# Corre solo con [agentes:NN quien] en el mensaje del cambio (quien = encargado, equipo, jugador o todos; usa las ligas NN, NN+1 y NN+2).
+name: Agentes en celular
+on:
+  push:
+    branches: ["claude/cuentas-encendidas"]
+permissions:
+  contents: write
+jobs:
+  agente:
+    if: ${{ contains(github.event.head_commit.message, '[agentes:') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 200
+    strategy:
+      fail-fast: false
+      matrix: { include: [{ quien: encargado, mas: 0, aparato: Galaxy S24, nombre: "Galaxy S24, Chrome", tema: dark }, { quien: equipo, mas: 1, aparato: Pixel 7, nombre: "Pixel 7, Chrome", tema: light }, { quien: jugador, mas: 2, aparato: iPhone SE, nombre: "iPhone SE, Safari", tema: dark }] }
+    env: { PERSONA: "${{ matrix.quien }}", MSG: "${{ github.event.head_commit.message }}" }
+    steps:
+      - id: va
+        run: Q=$(printf '%s' "$MSG" | grep -o '\[agentes:[^]]*' | cut -d' ' -f2); case "$Q" in todos|"$PERSONA") echo "si=1" >> "$GITHUB_OUTPUT" ;; esac
+      - uses: actions/checkout@v4
+        if: steps.va.outputs.si
+        with: { persist-credentials: false }
+      - uses: actions/checkout@v4
+        if: steps.va.outputs.si
+        with: { repository: pierridotite/mobile-agent-testers, ref: 5d7ccc9c387569c8abca1cdcbdb1f2a7eb950a17, path: .agentes, persist-credentials: false }
+      - uses: actions/setup-node@v4
+        if: steps.va.outputs.si
+        with: { node-version: 22 }
+      - name: Herramientas y modelo
+        if: steps.va.outputs.si
+        run: |
+          docker run -d --name modelo --network host -v "$HOME/modelo:/root/.cache" ghcr.io/ggml-org/llama.cpp:server -hf ggml-org/GLM-4.6V-Flash-GGUF:Q4_K_M --alias glm-4.6v-flash --host 127.0.0.1 --port 8090 -c 65536 -np 1 -t 4 --jinja --cache-ram 0 --reasoning-budget 0 --temp 0.2 >/dev/null
+          python3 -m pip install -q --break-system-packages playwright==1.58.0 pillow && python3 -m playwright install --with-deps webkit chromium >/dev/null
+          npm install -g --silent @anthropic-ai/claude-code
+          npm i --no-save --no-package-lock --no-audit --no-fund esbuild@0.24.2 @supabase/supabase-js@2.50.0 >/dev/null
+      - name: Página con la liga de prueba
+        if: steps.va.outputs.si
+        env: { SIN_PIEZAS: "1" }
+        run: |
+          N=$(printf '%s' "$MSG" | grep -o '\[agentes:[0-9]*' | grep -o '[0-9]*$'); export LIGA=prueba-nube-$((N + ${{ matrix.mas }})) CORRIDA=${{ github.run_number }}
+          node tests/nube/poner.mjs && node herramientas/armar.mjs && node tests/agentes/prepara.mjs
+          cp tests/agentes/personas.json .agentes/personas.json; cp tests/agentes/liga.md .agentes/briefs/liga.md
+          for i in $(seq 1 120); do curl -sf http://127.0.0.1:8090/health >/dev/null && break; sleep 5; done; curl -s http://127.0.0.1:8090/health; free -m | head -2
+      - name: El agente usa la página
+        if: steps.va.outputs.si
+        env: { LLM_BASE_URL: "http://127.0.0.1:8090", LLM_API_KEY: local, MODEL: glm-4.6v-flash, BRIEF: briefs/liga.md, WEB_DEVICE: "${{ matrix.aparato }}", DEVICE: "${{ matrix.nombre }}", THEME: "${{ matrix.tema }}", LOCALE: es-MX, GEO: "32.51,-117.01", CLAUDE_CODE_ATTRIBUTION_HEADER: "0", API_TIMEOUT_MS: "2400000", CLAUDE_CODE_MAX_OUTPUT_TOKENS: "3000", CLAUDE_CODE_AUTO_COMPACT_WINDOW: "60000" }
+        run: |
+          (node tests/encargos/servidor.cjs publicar 8080 &) ; sleep 1; export TEST_ACCOUNT="$(cat cuenta-agente.txt)" WEB_URL="$(cat url-agente.txt)"
+          cd .agentes && timeout -k 60 170m bash scripts/web/run_agent.sh || true
+          docker logs modelo 2>&1 | grep -E "prompt eval time|       eval time|image.*processed|error" | tail -25; ls results/$PERSONA | wc -l
+      - name: Guardar lo que vio y escribió
+        if: always() && steps.va.outputs.si
+        run: |
+          mkdir -p s && cp -r ".agentes/results/$PERSONA/." s/ 2>/dev/null; cp .agentes/results/agent-output.json .agentes/results/agent-errors.txt s/ 2>/dev/null; docker logs modelo 2>&1 | tail -200 > s/modelo.txt
+          cd s && git init -q -b c && git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -qm "Agente $PERSONA" && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "c:refs/heads/prueba/agente-$PERSONA"

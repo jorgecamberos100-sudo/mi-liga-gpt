@@ -4,3 +4,5 @@ publicar/
 node_modules/
 sesion.json
 resultado.json
+cuenta-agente.txt
+url-agente.txt

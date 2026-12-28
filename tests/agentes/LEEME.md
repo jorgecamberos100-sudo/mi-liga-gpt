@@ -1,0 +1,9 @@
+# Agentes que usan la página como gente nueva
+
+[mobile-agent-testers](https://github.com/pierridotite/mobile-agent-testers) (licencia MIT) pone a un agente a usar la página en el navegador de un celular, como lo haría una persona que la abre por primera vez, y a reportar lo que no entiende o no funciona, con capturas.
+
+- Tres personas (`personas.json`): encargado, administrador de equipo y jugador. Lo que se les pide está en `liga.md`; `prepara.mjs` les da cuenta y código inventados.
+- **Modelo gratis:** GLM-4.6V-Flash corre dentro de la misma máquina de GitHub. No hay llave ni cuenta, no cuesta y los datos no salen a otro servicio. A cambio es lento.
+- **Solo ligas de prueba** (`prueba-nube-N`): se niega a correr contra otra.
+- Se corre con `[agentes:NN todos]` en el mensaje del cambio (o `encargado`, `equipo`, `jugador`); usa las ligas NN, NN+1 y NN+2, sin estrenar. Capturas y reporte quedan en las ramas `prueba/agente-*`.
+- Son celulares simulados (tamaño, toque y navegador de Android y iPhone), no aparatos reales. Un agente puede equivocarse: cada hallazgo se revisa en su captura antes de cambiar algo.
