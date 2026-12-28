@@ -110,7 +110,13 @@ addEventListener("resize", flechas); if (document.fonts) document.fonts.ready.th
 const route = () => dibujar().then(centrar).then(flechas).then(() => { try { sessionStorage.removeItem("reintento"); } catch (e) { /* sin almacenamiento */ } });
 // ¿Está metida dentro de una página de otro sitio? (Dentro de una página propia, como las de revisión, sí se deja.)
 const ajena = () => { if (window.top === window.self) return false; try { return window.top.location.origin !== location.origin; } catch (e) { return true; } };
+// Con la base de verdad cada pantalla espera a la red. Si la persona ya tocó otra sección, la que venía en camino ya no se pinta encima:
+// escribe en un lienzo suelto que nadie ve.
+let vez = 0;
+const lienzo = (n) => { const yo = vez, suelto = document.createElement("div"), q = () => (yo === vez ? n : suelto);
+  return new Proxy({}, { get: (_, k) => { if (k === "vigente") return yo === vez; const o = q(), v = o[k]; return typeof v === "function" ? v.bind(o) : v; }, set: (_, k, v) => { q()[k] = v; return true; } }); };
 async function dibujar() {
+  const yo = ++vez;
   let { club, team, view } = parse(), abre = null, listas = null; // abre: quita las franjas cuando la pantalla nueva ya está puesta
   // Seguridad: otra página no puede meter la app dentro de la suya (para engañar con clics), salvo la tabla para incrustar (#/embed).
   if (club !== "embed" && ajena()) { app.innerHTML = `<div class="error"><h1>Ábrela en su página</h1><p>Esta sección solo se abre en la página de la liga.</p><a class="btn" href="${esc(location.href)}" target="_top" rel="noopener">Abrir la página</a></div>`; return; }
@@ -135,22 +141,23 @@ async function dibujar() {
     document.body.classList.toggle("aerea", alta); document.body.classList.remove("con-tm", "en-ini");
     if (club !== "embed") abre = await ir(alta ? "aerea" : "panel"); else quitar();
     // Mi cuenta y panel de liga: rutas propias, fuera de los equipos.
+    const hoja = lienzo(app);
     if (club === "mi-entrenamiento") {
       current = null;
-      await (await ENTRENA()).renderEntrenamiento(app, location.hash.replace(/^#\/?/, "").split("/"));
+      await (await ENTRENA()).renderEntrenamiento(hoja, location.hash.replace(/^#\/?/, "").split("/"));
       window.scrollTo(0, 0);
       return;
     }
     if (club === "p" || club === "embed") {
       current = null;
-      await (await PUBLICA()).renderPublic(app, location.hash.replace(/^#\/?/, "").split("/"), { chatMount: mountChat });
+      await (await PUBLICA()).renderPublic(hoja, location.hash.replace(/^#\/?/, "").split("/"), { chatMount: mountChat });
       window.scrollTo(0, 0);
       return;
     }
     document.body.classList.remove("embed");
     if (club === "cuenta" || club === "v" || club === "liga" || club === "registro" || club === "mi-historial") {
       current = null;
-      await (await PLATAFORMA()).renderPlatform(app, location.hash.replace(/^#\/?/, "").split("/"));
+      await (await PLATAFORMA()).renderPlatform(hoja, location.hash.replace(/^#\/?/, "").split("/"));
       wireSheet(() => current);
       window.scrollTo(0, 0);
       return;
@@ -165,6 +172,7 @@ async function dibujar() {
     // Quien no ha entrado (o ya salió) va a Entrar; el encargado de la liga, a su panel.
     if (mode === "demo" && MUESTRA) { const mio = miPanel(); if (!mio.startsWith(`#/${club}/${team}/`)) { location.replace(mio || "#/w/entrar"); return; } }
     const ctx = await getCtx(club, team);
+    if (yo !== vez) return;
     if (ctx.live && ctx.live.approved) store("mi-panel", `#/${club}/${team}/inicio`);
     applyTheme(ctx.club, ctx.crest);
     const tabs = Object.entries(VIEWS).filter(([, v]) => !v.needs || ctx.team[v.needs]);
@@ -189,6 +197,7 @@ async function dibujar() {
     if (ig) ig.onclick = async () => { if (installEvt) { installEvt.prompt(); installEvt = null; ig.parentElement.remove(); } };
     window.scrollTo(0, 0);
   } catch (err) {
+    if (yo !== vez) return;
     app.innerHTML = `<div class="error"><h1>No se pudo abrir</h1><p>Revisa tu conexión a internet y vuelve a abrir la app.</p><button type="button" class="btn" onclick="location.reload()">Intentar de nuevo</button></div>`;
     console.error(err);
   } finally { if (abre) abre(listas); }
