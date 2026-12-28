@@ -215,7 +215,7 @@ body { --tx: #fff; --tx2: #d6d6de; --muted: #bdbdc7; --velo: 5, 5, 6; --barra: #
   .cols { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 24px; } .eqs { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; }
   .dos { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 24px; } .dos-d { display: contents; } .dos .insc { align-items: center; } .dos .lide { order: 1; }
   /* portada: junto a los resultados van el asistente y la entrada al panel; abajo, inscripciones y líderes. Así ninguna tarjeta queda estirada ni sola */
-  .dos > .tj { grid-row: 1 / span 2; } .dos:has(> .dos-d) { grid-template-rows: minmax(0, 1.25fr) minmax(0, 1fr); } .dos-d > .as-portada { grid-area: 1 / 2; padding: 26px 30px; } .dos-d > .as-portada h2 { font-size: 27px; } .dos-d > .tj:last-child { grid-area: 2 / 2; display: grid; grid-template-rows: auto 1fr; } .dos-d > .tj:last-child .lug { align-content: center; }
+  .dos > .tj { grid-row: 1 / span 2; } .dos:has(> .dos-d) { grid-template-rows: minmax(0, 1.25fr) minmax(0, 1fr); } .dos-d > .as-portada { grid-area: 1 / 2; padding: 26px 30px; } .dos-d > .as-portada { align-content: center; } .dos-d > .as-portada .as-dos { align-items: flex-start; margin-top: 6px; } .dos-d > .as-portada h2 { font-size: 27px; } .dos-d > .tj:last-child { grid-area: 2 / 2; display: grid; grid-template-rows: auto 1fr; } .dos-d > .tj:last-child .lug { align-content: center; }
   .dos-d > .insc:not(:has(+ .lide)) { grid-column: 1 / -1; }
   .insc:not(.lisa) { min-height: 380px; } .insc.lisa > div { padding: 40px 120px 42px 40px; } .insc.lisa::before { width: 84px; } .insc h2 { font-size: 34px; }
   .tj-h h2 { font-size: 24px; } .tb td { padding: 10px; } .bn { min-height: 220px; padding: 26px 26px; align-content: start; } .bn b { font-size: clamp(22px, 1.95vw, 34px); } .bn::before { width: 74px; right: -6px; }
@@ -428,8 +428,8 @@ html.dia body.con-escena:not(.sitio) .view > .s[id]:not(.cl-card) { background: 
 @media (max-width: 1023px) { .dia .modo-web:not(.sitio):not(.leyendo) .tabbar { background: rgba(var(--velo), .74); } }
 .dia .me-chg > summary { padding: 12px 14px; }
 /* alrededor de la toma aérea siguen los árboles, quieta y en movimiento: de día no hay negro que esconda dónde se acaba la foto */
-/* de día, en vertical: detrás del menú el velo es casi blanco, para que no se asomen los árboles de abajo de la cancha */
-@media (max-aspect-ratio: 1/1) { .dia.dia [data-punto="dron"] .esc-luz { background: linear-gradient(180deg, transparent 36%, rgba(255, 255, 255, .5) 50%, rgba(255, 255, 255, .84) 64%, rgba(255, 255, 255, .94) 74%); } .dia .modo-app [data-punto="dron"] .esc-luz { background: linear-gradient(180deg, rgba(255, 255, 255, .8), transparent 13%, transparent 42%, rgba(255, 255, 255, .6) 56%, rgba(255, 255, 255, .94) 72%); } }
+/* de día, en tableta parada (el celular se queda como estaba): detrás del menú el velo es casi blanco, para que no se asomen los árboles de abajo de la cancha */
+@media (min-width: 640px) and (max-aspect-ratio: 1/1) { .dia.dia [data-punto="dron"] .esc-luz { background: linear-gradient(180deg, transparent 36%, rgba(255, 255, 255, .5) 50%, rgba(255, 255, 255, .84) 64%, rgba(255, 255, 255, .94) 74%); } .dia .modo-app [data-punto="dron"] .esc-luz { background: linear-gradient(180deg, rgba(255, 255, 255, .8), transparent 13%, transparent 42%, rgba(255, 255, 255, .6) 56%, rgba(255, 255, 255, .94) 72%); } }
 .dia #escena:is([data-punto="dron"], .rueda) { background: #2a4417 var(--arboles) 50% 100% / 480px; }
 @media (max-aspect-ratio: 1/1) { .dia .esc-dron { -webkit-mask-image: linear-gradient(#000 93%, transparent); mask-image: linear-gradient(#000 93%, transparent); } }
 

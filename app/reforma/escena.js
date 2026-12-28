@@ -79,7 +79,8 @@ function lugares() {
   if (acostada()) { // la foto cubre la pantalla completa, con el escudo a la mitad (en tabletas y celulares acostados, un poco a la derecha del menú)
     const x = W * (W >= 1024 || enApp() ? .5 : .6), k = Math.max(Math.max(x, W - x) / N.largo, H / 2 / N.alto), y = Math.min(N.alto * k, Math.max(H - N.alto * k, cy));
     plana = { k, w: N.largo * 2 * k, h: N.alto * 2 * k, x: x - N.largo * k, y: y - N.alto * k }; d = { s: Math.max(W / 2 / N.pasto, k), x, y }; d.x = Math.min(N.pasto * d.s, Math.max(W - N.pasto * d.s, x));
-  } else d = { s: Math.max(b * 1.02, W / 2 / N.pasto), x: W * .5, y: cy }; // parada: el pasto va de orilla a orilla
+  } else if (W < 640) d = { s: Math.max(b, W / TOMA.w) * 1.02, x: W * .51, y: cy }; // el celular se queda como estaba
+  else d = { s: Math.max(b * 1.02, W / 2 / N.pasto), x: W * .5, y: cy }; // tableta parada: el pasto va de orilla a orilla
   const f = Math.max(W / P.w, ((H - oy0) * PX) / (P.h - P.g)), ox = Math.min(0, Math.max(W - P.w * f, W / 2 - P.medio * f)), oy = oy0 - P.g * f; // la foto llena la pantalla, con el travesaño donde dice el diseño
   const lleno = Math.max(W / TOMA.w, b);
   return { centro: [d.x, d.y], plana, foto: { w: P.w * f, h: P.h * f, x: ox, y: oy }, dron: T({ s: d.s, x: d.x - TOMA.cx * d.s, y: d.y - TOMA.cy * d.s }), aerea: enCancha(W), balon: T({ s: RECORTE.w * f / TOMA.w, x: ox + RECORTE.x * f, y: oy + RECORTE.y * f }), medio: ancho.matches ? T({ s: W / TOMA.w * 1.12, x: -W * .06, y: 0 }) : T({ s: lleno, x: (W - TOMA.w * lleno) / 2, y: 0 }) };
