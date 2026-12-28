@@ -2,3 +2,5 @@ __pycache__/
 *.pyc
 publicar/
 node_modules/
+sesion.json
+resultado.json

@@ -1,0 +1,37 @@
+# Prueba de carga con Grafana k6 (gratis en GitHub) contra ligas de prueba, nunca contra la liga real. Ver tests/carga/LEEME.md.
+# Corre solo con [carga:NN] en el mensaje del cambio: usa las ligas prueba-nube-NN a NN+3, una por máquina, todas al mismo tiempo.
+name: Mucha gente a la vez
+on:
+  push:
+    branches: ["claude/cuentas-encendidas"]
+permissions:
+  contents: read
+concurrency:
+  group: nube
+  cancel-in-progress: false
+jobs:
+  carga:
+    if: ${{ contains(github.event.head_commit.message, '[carga:') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix: { maquina: [0, 1, 2, 3] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Preparar la liga de prueba
+        env: { MSG: "${{ github.event.head_commit.message }}" }
+        run: |
+          N=$(printf '%s' "$MSG" | grep -o '\[carga:[0-9]*' | grep -o '[0-9]*$'); export LIGA=prueba-nube-$((N + ${{ matrix.maquina }})) CORRIDA=${{ github.run_number }}
+          npm i --no-save --no-package-lock --no-audit --no-fund @supabase/supabase-js@2.50.0 >/dev/null
+          node tests/carga/prepara.mjs && mv sesion.json tests/carga/
+          docker pull -q grafana/k6:latest
+      - name: Cargar, todas las máquinas al mismo minuto
+        env: { T0: "${{ github.event.head_commit.timestamp }}", MSG: "${{ github.event.head_commit.message }}" }
+        run: |
+          E=$(printf '%s' "$MSG" | grep -o 'etapas=[0-9,]*' | cut -d= -f2); P=$(printf '%s' "$MSG" | grep -o 'pausa=[0-9.]*' | cut -d= -f2); G=$(printf '%s' "$MSG" | grep -o 'seg=[0-9]*' | cut -d= -f2)
+          F=$(( $(date -d "$T0" +%s) + 240 - $(date +%s) )); [ $F -gt 0 ] && sleep $F; date -u
+          docker run --rm --network host -u "$(id -u)" -v "$PWD/tests/carga:/c" -w /c -e ETAPAS="${E:-25,50,100,150}" -e PAUSA="${P:-10}" -e SEG="${G:-45}" grafana/k6:latest run --quiet --no-color --no-usage-report carga.js 2>&1 | tail -30
+          date -u; rm -f tests/carga/sesion.json
