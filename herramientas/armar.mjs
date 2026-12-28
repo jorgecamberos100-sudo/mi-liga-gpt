@@ -12,6 +12,7 @@ import { readFileSync, writeFileSync, readdirSync, rmSync, cpSync, existsSync } 
 import { createHash } from "node:crypto";
 import vm from "node:vm";
 import path from "node:path";
+import { traer } from "./piezas.mjs";
 const R = path.resolve(new URL("..", import.meta.url).pathname), P = path.join(R, "publicar"), rel = (f) => path.relative(R, f).split(path.sep).join("/");
 const FUERA = new Set([".git", ".github", "node_modules", "publicar", ".vercel"]);
 rmSync(P, { recursive: true, force: true });
@@ -47,6 +48,8 @@ const base = self.__base.filter((f) => !/^app\/.*\.js$/.test(f)).concat(piezas),
 if (!bloque.test(sw)) throw new Error("no encontré la lista BASE en sw.js");
 let nuevo = sw.replace(bloque, `const BASE = ${JSON.stringify(base)};`);
 nuevo = nuevo.replace(/const CACHE = "([^"]+)"/, (_, c) => `const CACHE = "${c}-a${huella.digest("hex").slice(0, 8)}"`);
+// Las herramientas de otros sitios van guardadas aquí mismo (ver piezas.mjs). SIN_PIEZAS=1 arma sin ellas, más rápido: ahí se piden a su sitio original.
+if (!process.env.SIN_PIEZAS) { if (!nuevo.includes("const COPIA = {};")) throw new Error("no encontré la lista COPIA en sw.js"); const copia = await traer(P); nuevo = nuevo.replace("const COPIA = {};", () => `const COPIA = ${JSON.stringify(copia)};`); }
 writeFileSync(path.join(P, "sw.js"), nuevo);
 for (const f of base) if (f !== "./" && !existsSync(path.join(P, f))) throw new Error("la copia del celular pide " + f + " y no está en publicar/");
 let total = 0; for (const o of Object.values(r.metafile.outputs)) total += o.bytes;

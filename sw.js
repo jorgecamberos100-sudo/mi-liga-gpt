@@ -78,6 +78,8 @@ const COMPLETO = [
 // Las herramientas libres que trabajan en el aparato (leer la hoja y la INE, quitar el fondo de la foto, leer el código, armar el video, la voz y el oído
 // de la llamada): se guardan la primera vez que se bajan. Todas van con su versión fija, así que lo guardado siempre sirve.
 const HERRAMIENTA = /^https:\/\/(cdn\.jsdelivr\.net\/npm\/|esm\.sh\/|cdnjs\.cloudflare\.com\/ajax\/libs\/onnxruntime-web\/|storage\.googleapis\.com\/mediapipe-models\/)/;
+// La copia de esas herramientas que va junto con la página: { dirección: [tipo, tamaño, dónde, partes] }. La llena herramientas/piezas.mjs al armar.
+const COPIA = {};
 const HOJA = "https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,400..900;1,62..125,400..900&display=swap";
 
 // Prueba sin internet (tests/revision/sin-internet.html): con el corte puesto nada sale a la red, como si el aparato no tuviera señal.
@@ -122,15 +124,22 @@ async function responder(req) {
   sinRed = Date.now() + 15000;
   return copia;
 }
+// Junta las partes de una herramienta según van llegando, como si viniera de su sitio original. Si aquí no está, null.
+async function deAqui(url) {
+  const x = COPIA[url]; if (!x) return null; const [tipo, tam, donde, partes] = x, pide = (i) => salir(dir(`${donde}.${i}`)).then((r) => { if (!r.ok) throw new Error("parte " + r.status); return r.body.getReader(); });
+  let i = 0, l; try { l = await pide(0); } catch (e) { return null; }
+  return new Response(new ReadableStream({ async pull(c) { for (;;) { const { done, value } = await l.read(); if (!done) return c.enqueue(value); if (++i >= partes) return c.close(); l = await pide(i); } }, cancel() { return l.cancel(); } }), { headers: { "Content-Type": tipo, "Content-Length": String(tam) } });
+}
 async function tipo(req, n = LETRA) {
   const c = await caches.open(n), v = await c.match(req.url); if (v) return v;
-  const r = await salir(req.url); if (r.ok) await c.put(req.url, r.clone()); return r;
+  const r = (await deAqui(req.url)) || await salir(req.url); if (r.ok) await c.put(req.url, r.clone()); return r;
 }
 
 self.addEventListener("fetch", (e) => {
   const req = e.request; if (req.method !== "GET") return;
   if (FUENTE.test(req.url)) return e.respondWith(tipo(req).catch(() => salir(req)));
   if (HERRAMIENTA.test(req.url)) return e.respondWith(tipo(req, HERR).catch(() => salir(req)));
+  if (COPIA[req.url]) return e.respondWith(deAqui(req.url).then((r) => r || salir(req))); // la voz y el oído: la app los guarda por su lado, aquí solo se entregan
   const u = new URL(req.url), partes = !!(req.headers && req.headers.has("range"));
   if (cortada && (u.origin !== location.origin || partes || u.searchParams.has("viva"))) return e.respondWith(Response.error());
   if (u.origin !== location.origin || u.searchParams.has("viva") || (partes && /\.mp4$/.test(u.pathname))) return; // «viva»: app/red.js pregunta si de verdad hay internet; un video pedido por partes lo maneja el navegador
