@@ -145,11 +145,16 @@ export function envuelve(B, sb) {
     async gateIne(l, mid, rid, confirma) {
       return captura(() => O.gateIne(l, mid, rid, confirma), async () => {
         const ro = await W.gateRoster(l, mid), t = ro.teams.find((x) => x.players.some((p) => p.id === rid)), p = t && t.players.find((x) => x.id === rid); if (!p) throw new TypeError("Failed to fetch");
-        const v = { name: p.name, photo_path: null, number: p.number ?? null, role: p.role, team: t.team, team_id: t.team_id, player_id: p.player_id, deadline: ro.deadline, sin_credencial: true, sin_senal: true };
+        const v = { name: p.name, photo_path: ((await O.registry(l).catch(() => ({ players: [] }))).players.find((x) => x.id === p.player_id) || {}).photo_path || null, number: p.number ?? null, role: p.role, team: t.team, team_id: t.team_id, player_id: p.player_id, deadline: ro.deadline, sin_credencial: true, sin_senal: true };
         if (!ro.ine) return { ...v, can: "no", why: ["sin_credencial"], present: false };
         if (!confirma) return { ...v, can: "ine", why: ["ine"], present: false };
         await encola("ine", mid + " " + rid, { l, mid, rid, pid: p.player_id, team: t.team_id, name: p.name, nombre: nombres(mid) }); return { ...v, can: "ine", why: ["ine"], present: true, again: !!p.present };
       });
+    },
+    // Sin señal no se puede confirmar si puede jugar, pero sí decir de quién es esa credencial y enseñar su foto para compararla.
+    async deQuien(l, m, token) {
+      const { players, regs } = await O.registry(l), r = regs.find((x) => String(x.token || "").toLowerCase() === token), p = r && players.find((x) => x.id === r.player_id); if (!p) return null;
+      const s = regs.find((x) => x.player_id === p.id && ["active", "pending"].includes(x.status) && [m.home_id, m.away_id].includes(x.team_id)); return { name: p.name, number: (s || r).number ?? null, team: s ? (s.team_id === m.home_id ? m.home : m.away) : "", deaqui: !!s, activo: !!s && s.status === "active", photo: await W.playerPhotoUrl(p.photo_path) };
     },
     async gateGuest(l, mid, tid, name) {
       return captura(() => O.gateGuest(l, mid, tid, name), async () => { const ro = await O.gateRoster(l, mid); if (!ro.ine) return { can: "no", deadline: ro.deadline }; await encola("invitado", mid + " " + tid + " " + name.trim().toLowerCase(), { l, mid, tid, name: name.trim(), nombre: nombres(mid) }); return { can: "ine", name: name.trim() }; });
@@ -183,7 +188,8 @@ export function envuelve(B, sb) {
     async signOut() { const u = quien(), n = mias().length; await O.signOut(); try { if (quien() === u) localStorage.removeItem(llave()); } catch (e) { /* sin almacenamiento */ } await olvida(u); if (n) dice(`${n === 1 ? "Queda 1 captura" : `Quedan ${n} capturas`} por subir en este aparato. Se ${n === 1 ? "sube" : "suben"} cuando vuelvas a entrar con esta cuenta.`, true); },
     async signIn(e, p) { await O.signIn(e, p); setTimeout(() => sube(), 1500); },
   };
-  const V = { ...B, ...Object.fromEntries(Object.entries(W).filter(([k]) => typeof B[k] === "function")) };
+  const V = { ...B, ...Object.fromEntries(Object.entries(W).filter(([k]) => k === "deQuien" || typeof B[k] === "function")) };
+  FOTO = W.playerPhotoUrl;
   todo("cola").then((x) => { COLA = x.filter((y) => !COLA.some((z) => z.id === y.id)).concat(COLA).sort((a, b) => a.at - b.at); pinta(); if (COLA.length) sube(); });
   if (typeof window !== "undefined") {
     window.addEventListener("offline", () => marca(false)); window.addEventListener("online", () => hay());
@@ -237,7 +243,8 @@ function recarga() { if (typeof document === "undefined") return; const h = docu
 
 // ---------- dejar listo lo de la cancha ----------
 // Cuando el encargado abre su panel con señal, se guarda lo que hará falta en la cancha aunque no lo haya abierto: torneos, partidos cercanos, planteles y la mesa.
-const HECHO = new Map(); let tanda = null;
+const HECHO = new Map(); let tanda = null, SECCIONES = null, FOTO = async () => null;
+export const conSecciones = (f) => { SECCIONES = f; };   // app/platform.js: cómo se arma cada sección del panel, para que también abra sin señal
 function alista(l) { if (sinRed() || Date.now() - (HECHO.get(l) || 0) < 10 * 60e3 || tanda) return; tanda = setTimeout(() => prepara(l).catch(() => {}).finally(() => { tanda = null; }), 4000); }
 export async function prepara(l) {
   const cerca = (m) => m.status === "scheduled" && (!m.starts_at || Math.abs(new Date(m.starts_at) - Date.now()) < 9 * 864e5), ve = async (f) => { if (sinRed()) throw new Error("sin señal"); try { return await f(); } catch (e) { if (deRed(e)) throw e; return null; } };
@@ -247,6 +254,10 @@ export async function prepara(l) {
     for (const m of d.matches.filter(cerca)) { if (n++ >= 60) break; await ve(() => O.matchRoster(l, m.id)); await ve(() => O.matchCheckins(l, m.id)); await ve(() => O.actaList(l, m.id)); }
   }
   const g = (await ve(() => O.gateMatches(l))) || []; for (const m of g) { await ve(() => O.gateRoster(l, m.id)); await ve(() => O.matchCheckins(l, m.id)); }
+  if (SECCIONES) await SECCIONES(l, ve);
+  // Las fotos de quienes juegan los partidos de la mesa, para compararlas en la cancha. Con ahorro de datos no.
+  if (g.length && !(navigator.connection && navigator.connection.saveData)) { const de = new Set(g.flatMap((m) => [m.home_id, m.away_id])), { players, regs } = (await ve(() => O.registry(l))) || { players: [], regs: [] };
+    const ids = new Set(regs.filter((r) => r.status === "active" && de.has(r.team_id)).map((r) => r.player_id)); for (const p of players.filter((x) => ids.has(x.id) && x.photo_path).slice(0, 150)) await ve(() => FOTO(p.photo_path)); }
   HECHO.set(l, Date.now()); try { localStorage.setItem("sin-senal:" + l, String(Date.now())); } catch (e) { /* sin almacenamiento */ }
 }
 const W0 = { async tournamentData(l, t) { const d = await O.tournamentData(l, t); d.teams.forEach((x) => equipos.set(x.id, x.name)); d.matches.forEach((m) => PART.set(m.id, { ...huella(m), nombre: `${equipos.get(m.home_id) || ""} vs ${equipos.get(m.away_id) || ""}` })); return d; } };

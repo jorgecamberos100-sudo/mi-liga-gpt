@@ -10,6 +10,7 @@ import { aviso as avisoProtestas } from "./confirma.js";
 import { esc, icon, store } from "./util.js";
 import { applyTheme } from "./theme.js";
 import { on, init, api, friendly, mode } from "./cloud.js";
+import { conSecciones } from "./sinsenal.js";
 import { openAuth, entrarBtns } from "./cloudui.js";
 import * as seguridad from "./seguridad.js";
 import { loadClubs } from "./data.js";
@@ -235,6 +236,7 @@ async function league(app, user, id, sec, parte) {
   const can2 = (perm) => (l.me && l.me.role === "owner") || (l.me && (l.me.perms || []).includes("*")) || (l.me && (l.me.perms || []).includes(perm));
   curLeague = { id, l, ent, user, can: can2, sec, parte, reload: () => window.__reload() };
   torneos.wireSheets(() => curLeague);
+  if (mode === "supabase") conSecciones(async (cual, ve) => { const c = curLeague; if (!c || c.id !== cual) return; for (const k of Object.keys(MODULES)) if (k !== "torneos" && k !== curLeague.sec) await ve(() => MODULES[k].render({ ...c, sec: k, parte: null })); });
   let body;
   if (MODULES[sec]) {
     try { body = await MODULES[sec].render(curLeague); } catch (e) { console.error(e); body = card(S.label, `<p class="hint">${esc(friendly(e))}</p>`); }

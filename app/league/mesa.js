@@ -77,8 +77,8 @@ function abre(ctx, m) {
   async function muestra(x) {
     clearTimeout(timer);
     if (x.error) {
-      const txt = x.error === "invalid" ? ["no", "Credencial no válida", ["Este código no es de la liga, o la credencial se repuso y esta ya no sirve. Pide una identificación y avisa a la liga."]] : x.error === "rate" ? ["check", "Espera un momento", ["Se revisaron muchas seguidas. Intenta en un minuto."]] : ["check", "Sin señal", ["Se guardó el código en este celular y se revisa solo en cuanto vuelva la señal. Mientras, pide una identificación."]];
-      r.innerHTML = `<section class="vz ${txt[0]}"><h2 class="vz-l"><i aria-hidden="true"></i>${esc(txt[1])}</h2><ul class="vz-w">${txt[2].map((w) => `<li>${esc(w)}</li>`).join("")}</ul><div class="dec">${btn("Siguiente", 'data-ms="sig"')}</div></section>`;
+      const txt = x.error === "invalid" ? ["no", "Credencial no válida", ["Este código no es de la liga, o la credencial se repuso y esta ya no sirve. Pide una identificación y avisa a la liga."]] : x.error === "rate" ? ["check", "Espera un momento", ["Se revisaron muchas seguidas. Intenta en un minuto."]] : ["check", "Sin señal", [...(x.quien ? [`Es la credencial de ${x.quien.name}${x.quien.number != null ? `, #${x.quien.number}` : ""}${x.quien.team ? `, de ${x.quien.team}` : ""}.`, ...(x.quien.deaqui ? x.quien.activo ? [] : ["Su registro está por aprobar."] : ["No sale en ninguno de estos dos equipos."])] : []), "Se guardó el código en este celular y se revisa solo en cuanto vuelva la señal. Mientras, pide una identificación."]];
+      r.innerHTML = `<section class="vz ${txt[0]}"><h2 class="vz-l"><i aria-hidden="true"></i>${esc(txt[1])}</h2><ul class="vz-w">${txt[2].map((w) => `<li>${esc(w)}</li>`).join("")}</ul>${x.quien ? `<div class="vz-f">${cara(x.quien.photo, x.quien.name)}<div class="vz-d"><b class="vz-n">${esc(x.quien.name)}</b><small>Compara esta foto con la cara de la persona.</small></div></div>` : ""}<div class="dec">${btn("Siguiente", 'data-ms="sig"')}</div></section>`;
     } else {
       const url = await api.playerPhotoUrl(x.photo_path).catch(() => null), why = motivos(x);
       r.innerHTML = `<section class="vz ${x.can}"><h2 class="vz-l"><i aria-hidden="true"></i>${LETRERO[x.can]}</h2>${why.length ? `<ul class="vz-w">${why.map((w) => `<li>${esc(w)}</li>`).join("")}</ul>` : ""}
@@ -93,7 +93,7 @@ function abre(ctx, m) {
     const k = deCodigo(texto); if (!k || ocupado) return; if (k === ultimo.k && Date.now() - ultimo.at < 6000) return; ultimo = { k, at: Date.now() }; ocupado = true;
     if (navigator.vibrate) navigator.vibrate(60);
     let x; try { x = await api.gateCheckin(ctx.id, m.id, k); } catch (e) { x = /fetch|network|red|conexi/i.test(String(e && e.message)) || !navigator.onLine ? { error: "red" } : { error: "otro", m: friendly(e) }; }
-    if (x.error === "red") { const q = cola(m.id); if (!q.includes(k)) q.push(k); guarda(m.id, q); }
+    if (x.error === "red") { x.quien = await (async () => api.deQuien(ctx.id, m, k))().catch(() => null); const q = cola(m.id); if (!q.includes(k)) q.push(k); guarda(m.id, q); }
     if (x.error === "otro") { toast(x.m, true); ocupado = false; return; }
     pinta(); await muestra(x);
   }
