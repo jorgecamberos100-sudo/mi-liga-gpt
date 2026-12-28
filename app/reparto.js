@@ -1,7 +1,7 @@
 // Lo que ve cualquiera (la liga y sus torneos publicados) lo reparte la misma página (cloudflare/proteger.js) en vez de que cada celular se lo pida a la base:
 // así, aunque entre muchísima gente de golpe, la base contesta una vez cada pocos segundos. Quien entró con su cuenta siempre pregunta directo, y si la página
 // no reparte (otro servidor, sin señal, una falla) también se pregunta directo: nunca es un paso obligado.
-const PUBLICAS = new Set(["public_league", "public_tournament"]); let apagado = false;
+const PUBLICAS = new Set(["public_league", "public_tournament"]); LECTURAS = new Set(["public_league", "public_tournament", "my_teams", "team_doc", "team_availability", "team_links"]); let apagado = false;
 export const reparte = (cfg, conCuenta, pide = (...a) => fetch(...a), pausa = (ms) => new Promise((si) => setTimeout(si, ms))) => async (entrada, init = {}) => {
   const f = /\/rest\/v1\/rpc\/(\w+)$/.exec(String((entrada && entrada.url) || entrada).split("?")[0]);
   if (!apagado && f && PUBLICAS.has(f[1]) && typeof init.body === "string" && typeof location !== "undefined" && /^http/.test(location.protocol) && !conCuenta()) {
@@ -13,6 +13,9 @@ export const reparte = (cfg, conCuenta, pide = (...a) => fetch(...a), pausa = (m
       if (r.status !== 503) apagado = true;   // aquí nadie reparte: no volver a preguntar
     } catch (e) { if (init.signal && init.signal.aborted) throw e; /* se pregunta directo */ }
   }
-  return pide(entrada, init);
+  // Base saturada (muchos entrando en el mismo momento): lo que solo se lee se vuelve a pedir solo, hasta dos veces y a destiempo. Lo que guarda algo nunca se repite.
+  const lee = !init.method || init.method === "GET" || (f && LECTURAS.has(f[1])); let r = await pide(entrada, init);
+  for (let i = 1; lee && i < 3 && (r.status === 503 || r.status === 504) && !(init.signal && init.signal.aborted); i++) { await pausa(i * 900 + Math.random() * 1200); r = await pide(entrada, init); }
+  return r;
 };
 export const reinicia = () => { apagado = false; };

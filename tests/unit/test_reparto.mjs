@@ -33,4 +33,9 @@ idas = []; const n503 = () => new Response("x", { status: 503 }); plan = [n503, 
 idas = []; plan = [n503, si]; await ll(); di("si al segundo intento ya contesta, no toca la base", idas.length === 2 && idas.every((x) => x.includes("/_d")), idas);
 idas = []; plan = [() => { throw new TypeError("red"); }, () => new Response("directo")]; di("si falla la red, directo", await (await ll()).text() === "directo");
 idas = []; plan = [() => new Response("<html>", { status: 200 }), () => new Response("directo"), () => new Response("directo2")]; await ll(); await ll(); di("en otro servidor lo nota una vez y ya no insiste", idas.length === 3 && idas[2].startsWith("https://base.test"), idas); reinicia();
+const n504 = () => new Response("x", { status: 504 }); quien = "yo";
+idas = []; plan = [n504, n504, () => new Response("ya")]; di("con cuenta y base saturada: lo que solo se lee se vuelve a pedir solo", await (await ll("team_doc")).text() === "ya" && idas.length === 3, idas);
+idas = []; plan = [n504, n504, n504, si]; di("y a la tercera se rinde y lo dice", (await ll("team_doc")).status === 504 && idas.length === 3, idas);
+idas = []; plan = [n504, si]; di("lo que guarda algo nunca se repite", (await ll("record_result")).status === 504 && idas.length === 1, idas);
+idas = []; plan = [n504, si]; di("ni un guardado directo a una tabla", (await f("https://base.test/rest/v1/members", { method: "PATCH", body: "{}" })).status === 504 && idas.length === 1, idas);
 console.log(`\n${bien} pruebas pasaron, ${mal} fallaron`); process.exit(mal ? 1 : 0);
