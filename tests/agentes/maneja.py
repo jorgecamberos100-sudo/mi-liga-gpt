@@ -41,7 +41,7 @@ ultimo = ""; pasos, antes, historia, fin, sin = [], None, [], "", set()  # sin: 
 for n in range(1, PASOS + 1):
     if time.time() - INICIO > MINUTOS * 60: fin = "Se acabó el tiempo"; break
     crudo, controles, vista = mira(n, sin); cuerpo = re.sub(r"^screenshot:.*\n", "", crudo)
-    if pasos: pasos[-1]["cambio"] = cuerpo != antes; historia[-1] += "" if cuerpo != antes else " → NO CAMBIÓ NADA"
+    if pasos: pasos[-1]["cambio"] = cuerpo != antes; historia[-1] += "" if cuerpo != antes else " → NO CAMBIÓ NADA" + (". Ya no hay más abajo: toca otra cosa" if "bajar" in historia[-1] else "")
     if pasos and cuerpo != antes: sin = set()
     elif pasos and ultimo: sin.add(ultimo); controles = [q for q in controles if q[0] == "field" or q[1] not in sin]; vista = "Se puede tocar:\n" + "\n".join(f'{i}. {"campo" if q[0] == "field" else "botón"} "{q[1][:110]}"' for i, q in enumerate(controles[:45], 1)) + "\n" + vista.split("\n")[-1]
     antes = cuerpo; png = SAL / f"{n:02d}.png"
@@ -51,7 +51,8 @@ for n in range(1, PASOS + 1):
     t = time.time()
     try: a = json.loads(pregunta(m, 320, FORMA))
     except Exception as e: a = {"veo": "", "problema": "", "accion": "bajar", "numero": 0, "texto": f"(el modelo no contestó bien: {type(e).__name__})"}
-    k, i, x = a["accion"], a["numero"], a["texto"]; c = controles[i - 1] if 0 < i <= len(controles) else None; res = ""; ultimo = c[1] if c and k == "tocar" else ""
+    k, i, x = a["accion"], a["numero"], a["texto"]; c = controles[i - 1] if 0 < i <= len(controles) else None; res = ""; ultimo = c[1] if c and (k == "tocar" or (k == "elegir" and c[0] == "button")) else ""
+    if k == "elegir" and c and c[0] == "button": k = "tocar"  # el modelo a veces dice «elegir» para un botón
     if k == "terminar": fin = x
     elif k in ("tocar", "escribir", "elegir") and not c: res = "ese número no existe"
     elif k == "tocar": res = corre("bash", "scripts/web/gesture.sh", "tap", c[2], c[3]).stdout
