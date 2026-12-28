@@ -11,10 +11,10 @@ FORMA = {"type": "object", "properties": {"veo": {"type": "string", "maxLength":
 SISTEMA = f"""Eres una persona que usa por primera vez la página de una liga de futbol en su celular. Contestas siempre en español.
 Quién eres: {YO['profile']}
 Lo que quieres lograr: {YO['goal']}
-Tus datos (inventados, son para usarse aquí):
+Es tu primera vez: todavía NO tienes cuenta, la tienes que crear con estos datos (inventados, son para usarse aquí):
 {CUENTA}
 Cada vez ves la pantalla de tu celular y la lista numerada de lo que se puede tocar. Contesta una sola acción:
-- "tocar": toca el control con ese numero. - "escribir": pone "texto" en el campo con ese numero. - "elegir": en una lista desplegable (dice options), escoge la opción escrita en "texto".
+- "tocar": toca el control con ese numero. - "escribir": pone "texto" en el campo con ese numero. - "elegir": en una lista desplegable (dice options), escoge UNA sola opción, escrita en "texto" (por ejemplo: Portero), nunca la lista completa.
 - "bajar" / "subir": mueve la pantalla. - "atras": regresa. - "terminar": solo cuando ya lograste todo o de plano no se puede; di por qué en "texto".
 En "veo" di en una frase qué hay en la pantalla. En "problema" pon algo SOLO si ves en esta pantalla un problema real: texto cortado o encimado, botón tapado, letra que no se lee, una palabra que no entiendes, algo que tocaste y no hizo nada. Si no hay, déjalo vacío.
 Llena un campo a la vez. Si algo no está, baja la pantalla. No repitas una acción que no hizo nada."""
@@ -26,21 +26,24 @@ def pregunta(mensajes, tokens, forma=None):
     r = urllib.request.urlopen(urllib.request.Request(URL, json.dumps(d).encode(), {"content-type": "application/json"}), timeout=900)
     return json.load(r)["choices"][0]["message"]["content"]
 
-def mira(n):
+def mira(n, sin=()):
     s = corre("python3", "scripts/web/screen.py", str(SAL), f"{n:02d}").stdout; controles, textos, otros = [], [], []
     for l in s.splitlines():
         m = re.match(r'- (field|button|text) "(.*)" centre=\((-?\d+),(-?\d+)\)$', l)
-        if m and m[1] != "text": controles.append((m[1], m[2], m[3], m[4]))
+        if m and m[1] == "button" and m[2] in sin: textos.append(m[2][:70])
+        elif m and m[1] != "text": controles.append((m[1], m[2], m[3], m[4]))
         elif m: textos.append(m[2][:70])
         elif l.startswith(("scrolled", "SINCE", "  ")) or "error" in l.lower(): otros.append(l[:160])
     lista = "\n".join(f'{i}. {"campo" if k == "field" else "botón"} "{t[:110]}"' for i, (k, t, *_ ) in enumerate(controles[:45], 1))
     return s, controles, f"Se puede tocar:\n{lista or '(nada)'}\n" + (f"Movimiento: {'; '.join(otros[:4])}\n" if otros else "") + f"Textos: {' | '.join(textos[:22])}"
 
-pasos, antes, historia, fin = [], None, [], ""
+ultimo = ""; pasos, antes, historia, fin, sin = [], None, [], "", set()  # sin: controles que ya se tocaron en esta pantalla y no hicieron nada
 for n in range(1, PASOS + 1):
     if time.time() - INICIO > MINUTOS * 60: fin = "Se acabó el tiempo"; break
-    crudo, controles, vista = mira(n); cuerpo = re.sub(r"^screenshot:.*\n", "", crudo)
+    crudo, controles, vista = mira(n, sin); cuerpo = re.sub(r"^screenshot:.*\n", "", crudo)
     if pasos: pasos[-1]["cambio"] = cuerpo != antes; historia[-1] += "" if cuerpo != antes else " → NO CAMBIÓ NADA"
+    if pasos and cuerpo != antes: sin = set()
+    elif pasos and ultimo: sin.add(ultimo); controles = [q for q in controles if q[0] == "field" or q[1] not in sin]; vista = "Se puede tocar:\n" + "\n".join(f'{i}. {"campo" if q[0] == "field" else "botón"} "{q[1][:110]}"' for i, q in enumerate(controles[:45], 1)) + "\n" + vista.split("\n")[-1]
     antes = cuerpo; png = SAL / f"{n:02d}.png"
     if not png.exists(): fin = "No se pudo ver la pantalla: " + crudo[:200]; break
     img = base64.b64encode(png.read_bytes()).decode()
@@ -48,7 +51,7 @@ for n in range(1, PASOS + 1):
     t = time.time()
     try: a = json.loads(pregunta(m, 320, FORMA))
     except Exception as e: a = {"veo": "", "problema": "", "accion": "bajar", "numero": 0, "texto": f"(el modelo no contestó bien: {type(e).__name__})"}
-    k, i, x = a["accion"], a["numero"], a["texto"]; c = controles[i - 1] if 0 < i <= len(controles) else None; res = ""
+    k, i, x = a["accion"], a["numero"], a["texto"]; c = controles[i - 1] if 0 < i <= len(controles) else None; res = ""; ultimo = c[1] if c and k == "tocar" else ""
     if k == "terminar": fin = x
     elif k in ("tocar", "escribir", "elegir") and not c: res = "ese número no existe"
     elif k == "tocar": res = corre("bash", "scripts/web/gesture.sh", "tap", c[2], c[3]).stdout

@@ -85,6 +85,7 @@ form.nsp > .rap { display: none; }
 #sr-g > i { width: 12px; height: 12px; background: var(--naranja, var(--primary)); transform: skewX(-15deg); } #sr-g[data-e=listo] > i { background: #21b25b; } #sr-g[data-e=guardando] > i { animation: sr-g 1.4s ease-in-out infinite; } @keyframes sr-g { 50% { opacity: .25; } }
 #sr-g p { margin: 0; display: grid; gap: 2px; } #sr-g b { font-weight: 750; font-size: 15px; line-height: 1.25; color: var(--tx, var(--fg)); } #sr-g small { color: var(--muted); font-size: 13.5px; line-height: 1.4; overflow-wrap: anywhere; }
 .sr-b { grid-column: 1 / -1; height: 4px; background: var(--line); overflow: hidden; } .sr-b i { display: block; height: 100%; background: var(--naranja, var(--primary)); transform-origin: 0 50%; transition: transform .3s; }
+@media (max-width: 480px) { #sr-g > .btn { grid-column: 2 / -1; justify-self: start; } }
 #app > #sr-g { margin: 22px 18px 96px; } @media (prefers-reduced-motion: reduce) { #sr-g > i { animation: none !important; } }
 
 /* == cuentas reales sin señal: el aviso de que se ve lo guardado y de lo que falta por subir (app/sinsenal.js) == */

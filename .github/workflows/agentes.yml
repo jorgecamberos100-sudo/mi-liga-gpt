@@ -58,7 +58,7 @@ jobs:
         run: |
           (node tests/encargos/servidor.cjs publicar 8080 &) ; sleep 1; export WEB_URL="$(cat url-agente.txt)" PROGRESS_LOG="$RUNNER_TEMP/progreso.jsonl"
           export LOOP_LIMIT=0; cd .agentes && mkdir -p "results/$PERSONA"; (python3 scripts/web/browser.py serve > "$RUNNER_TEMP/navegador.log" 2>&1 &); for i in $(seq 1 60); do python3 scripts/web/browser.py ping >/dev/null 2>&1 && break; sleep 1; done
-          python3 maneja.py "$PERSONA" 45 150; python3 scripts/web/browser.py stop || true
+          python3 maneja.py "$PERSONA" 65 170; python3 scripts/web/browser.py stop || true
       - name: Guardar lo que vio y escribió
         if: always() && steps.va.outputs.si
         run: |

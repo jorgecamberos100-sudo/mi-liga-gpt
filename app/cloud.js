@@ -52,7 +52,7 @@ const ERR = {
   "members_one_claim": "Ese nombre ya lo tiene otra cuenta. Si eres tú, pídele al administrador que lo libere.",
   "Solo se puede subir": "Solo se puede subir PDF o imagen (JPG, PNG o WebP).", "Ese archivo está dañado": "Ese archivo está dañado o no es lo que dice su nombre.", "Ponle un nombre": "Ponle un nombre al documento, de 2 a 80 letras.", "Ya están los 30": "Ya están los 30 documentos que caben. Quita alguno para subir otro.", "El reglamento es demasiado": "El reglamento es demasiado largo. Súbelo como PDF.", "Documento no encontrado": "Ese documento ya no está. Actualiza la página.",
   "Failed to fetch": "No hay señal y esto necesita internet. Inténtalo en cuanto vuelva.", "sin-senal": "No hay señal y esto necesita internet. Inténtalo en cuanto vuelva.", "Load failed": "No hay señal y esto necesita internet. Inténtalo en cuanto vuelva.", "NetworkError": "No hay señal y esto necesita internet. Inténtalo en cuanto vuelva.",
-  "Invalid login credentials": "Correo o contraseña incorrectos.",
+  "Invalid login credentials": "Correo o contraseña incorrectos. Si es tu primera vez aquí, toca «No tengo cuenta».",
   "confirmar_correo": "Te enviamos un correo para confirmar tu cuenta. Ábrelo, toca el enlace y vuelve a entrar con tu correo y contraseña.",
   "Hay un equipo repetido": "Hay un equipo repetido en los cruces. Revisa que cada uno salga una sola vez.", "La vuelta debe ser": "La vuelta debe ser después de la ida.", "Elige cuántos equipos": "Elige cuántos equipos pasan.",
   "Email not confirmed": "Tu correo aún no está confirmado. Busca el correo de confirmación (revisa también spam) y toca el enlace.",

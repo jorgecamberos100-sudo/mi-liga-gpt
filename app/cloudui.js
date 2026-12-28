@@ -197,9 +197,9 @@ function act(ctx, a, el) {
     <label>Posición<select name="pos"><option value="">Sin definir</option>${Object.entries(POS).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join("")}</select></label>
     <button class="btn" type="submit">Agregar</button><p class="hint ok-note"></p></form>`);
   if (a === "submit-addp") return guard(async () => {
-    const f = new FormData(el), nm = (f.get("nm") || "").trim();
-    await api.addPlayer(c, t, { name: nm, number: (f.get("num") || "").trim(), pos: f.get("pos") });
-    el.reset(); el.querySelector(".ok-note").textContent = "Agregado: " + nm + ". Puedes agregar otro."; el.querySelector("input").focus(); reload();
+    const f = new FormData(el), nm = (f.get("nm") || "").trim(), num = (f.get("num") || "").trim(), otro = num && active(ctx).find((x) => String(x.number || "") === num);
+    await api.addPlayer(c, t, { name: nm, number: num, pos: f.get("pos") });
+    el.reset(); el.querySelector(".ok-note").textContent = "Agregado: " + nm + "." + (otro ? ` Ojo: ${nameOf(ctx, otro.player)} también trae el ${num}.` : "") + " Puedes agregar otro."; el.querySelector("input").focus(); reload();
   });
   if (a === "attrs") return attrsList(ctx);
   if (a === "attr") return attrSheet(ctx, el.dataset.p);
