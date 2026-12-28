@@ -118,7 +118,12 @@ export function crearMotor({ L, Ts, ahora = () => Date.now() }) {
       { voz: `${x.nombre} juega contra ${rival(p, x.nombre)} ${wv}${s ? ", en " + s : ""}.${p.global ? ` El global de ida va ${p.global.replace(/ - /, " a ")}.` : ""}`, acciones: mapa(L) });
   }
   function ultimoDe(x) {
-    const u = ult(x.T, x.nombre)[0]; if (!u) return r(`${x.nombre} todavía no tiene partidos jugados en ${x.T.nombre}.`);
+    const u = ult(x.T, x.nombre)[0];
+    if (!u) { // la página no trae sus marcadores, pero la tabla sí dice cuántos lleva: no decir que no ha jugado
+      const f = fila(x.T, x.nombre);
+      if (f && f.pj) return r(`La liga no ha publicado en la página el marcador del último partido de ${x.nombre}. En la tabla de ${x.T.nombre} lleva ${de(f.pj, "jugado")}: ${de(f.g, "ganado")}, ${de(f.e, "empatado")} y ${de(f.p, "perdido")}.`);
+      return r(`${x.nombre} todavía no tiene partidos jugados en ${x.T.nombre}.`);
+    }
     const gano = (u.local === x.nombre ? u.gl - u.gv : u.gv - u.gl) || (u.pl != null ? (u.local === x.nombre ? u.pl - u.pv : u.pv - u.pl) : 0);
     const como = gano > 0 ? "ganó" : gano < 0 ? "perdió" : "empató";
     return r(`${x.nombre} ${como} su último partido: ${marcador(u)}${u.jornada ? " (" + u.jornada + ")" : ""}.`);

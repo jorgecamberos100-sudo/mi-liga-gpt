@@ -19,6 +19,7 @@ check("MAV Retro no se confunde con Deportivo MAV", /^MAV Retro/.test(A("mav ret
 check("último resultado de un equipo", /Cañoneros F\.C\. ganó su último partido: Cañoneros F\.C\. 3 a 0 Diablos/.test(A("¿cómo le fue a Cañoneros?").texto));
 check("equipo con iniciales: «la farmacia» es Farmacia D.L.A.", /^Farmacia D\.L\.A\./.test(A("¿cómo le fue a la farmacia?").texto), A("¿cómo le fue a la farmacia?").texto);
 check("lugar en la tabla", /Deportivo Corona va en el lugar 1 de 1ra Fuerza con 49 puntos/.test(A("¿cómo va el Deportivo Corona en la tabla?").texto));
+check("sin marcadores publicados pero con partidos en la tabla: no dice que no ha jugado", (() => { const t = A("¿cómo le fue a Élite XI?").texto; return !/todavía no tiene partidos jugados/.test(t) && /lleva \d+ jugados/.test(t); })(), A("¿cómo le fue a Élite XI?").texto);
 check("equipos por categoría", /En Intermedia juegan 14 equipos/.test(A("¿qué equipos hay en intermedia?").texto));
 check("equipos de 1ra dicha como «primera»", /En 1ra Fuerza juegan 8 equipos/.test(A("que equipos juegan en primera").texto));
 check("categorías", /3 categorías/.test(A("¿qué categorías hay?").texto));
