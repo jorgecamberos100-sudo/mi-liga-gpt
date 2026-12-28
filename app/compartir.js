@@ -1,5 +1,6 @@
 // Compartir en Facebook: arma la imagen de la tabla o del goleo con el escudo de la liga, y abre Facebook para que el encargado la publique.
 // Nada se publica solo. Facebook no deja que una página escriba por la persona (y pide no hacerlo), así que el texto va copiado, listo para pegar.
+import { sinSenal, haySenal } from "./red.js";
 import { esc } from "./util.js";
 import { LIGA, MARCA } from "./config.js";
 import { archivo } from "./reforma/datos.js";
@@ -108,6 +109,7 @@ sheet.wireNs("x", async (k) => {
   if (k === "guardar") { guardar(); return toast("Imagen guardada"); }
   if (k !== "publicar") return;
   const copia = copyText(eltexto());
+  if (sinSenal()) { guardar(); haySenal(); return toast(`Sin internet Facebook no abre. La imagen quedó guardada${(await copia) ? " y el texto copiado" : ""}: publícala cuando tengas señal.`); }
   if (S.menu) { try { await navigator.share({ files: [S.file] }); } catch (e) { if (e && e.name !== "AbortError") { guardar(); toast("Tu celular no abrió el menú. La imagen quedó guardada: súbela desde Facebook."); } } await copia; return; }
   window.open(S.L.facebook, "_blank", "noopener"); guardar(); toast((await copia) ? "Imagen guardada y texto copiado" : "Imagen guardada. Copia el texto a mano.");
 }, () => {});

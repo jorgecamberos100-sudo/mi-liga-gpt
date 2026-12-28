@@ -216,3 +216,6 @@ setTimeout(() => import("./asistente/flotante.js").then((m) => m.montarFlotante(
 // Se instala cuando la página ya se ve, para no quitarle velocidad a la primera carga.
 const guardarParaSinSenal = () => navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).catch(() => {});
 if ("serviceWorker" in navigator) { if (document.readyState === "complete") guardarParaSinSenal(); else addEventListener("load", guardarParaSinSenal, { once: true }); }
+// Aviso en lo que por fuerza necesita internet (app/red.js).
+const sinInternet = () => { import("./red.js").then((m) => m.vigila()).catch(() => {}); };
+if (document.readyState === "complete") setTimeout(sinInternet, 1500); else addEventListener("load", () => setTimeout(sinInternet, 1500), { once: true });
