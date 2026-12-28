@@ -52,7 +52,8 @@ export async function guardarTodo(pedido = false) {
     let mal = [], lleno = false;
     for (const x of faltan) {
       if (!pedido) await quieto(); pon({ e: "guardando", que: x.p.nombre });
-      try { await x.p.hacer((f) => { x.av = Math.min(.99, f); pon({ e: "guardando", que: x.p.nombre }); }); if (!(await x.p.hay())) throw new Error("no hubo espacio"); x.av = 1; anotar((s) => { s.ok[x.p.id] = Date.now(); }); }
+      try { let vivo = Date.now(), reloj; // si una parte se queda sin avanzar 4 minutos, sigue con la que viene: que una no detenga a las demás
+        await Promise.race([x.p.hacer((f) => { vivo = Date.now(); x.av = Math.min(.99, f); pon({ e: "guardando", que: x.p.nombre }); }), new Promise((_, no) => { reloj = setInterval(() => { if (Date.now() - vivo > 240000) no(new Error("se quedó sin avanzar")); }, 5000); })]).finally(() => clearInterval(reloj)); if (!(await x.p.hay())) throw new Error("no hubo espacio"); x.av = 1; anotar((s) => { s.ok[x.p.id] = Date.now(); }); }
       catch (err) { console.warn("sin internet:", x.p.id, err); x.av = 0; mal.push(x.p.nombre); if (/espacio|quota/i.test(String((err && (err.name + err.message)) || err))) lleno = true; }
     }
     if (mal.length) return pon({ e: "falla", mal, lleno });
