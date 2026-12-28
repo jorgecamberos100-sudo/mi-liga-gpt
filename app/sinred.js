@@ -49,13 +49,13 @@ export async function guardarTodo(pedido = false) {
     if (!(await haySenal())) return pon({ e: "falta" });
     if (!pedido && conDatos()) return pon({ e: "espera" });
     anotar((s) => { s.si = 1; }); if (navigator.storage && navigator.storage.persist && !/firefox/i.test(navigator.userAgent)) navigator.storage.persist().catch(() => {}); // que el aparato no lo borre por falta de espacio
-    let mal = [];
+    let mal = [], lleno = false;
     for (const x of faltan) {
       if (!pedido) await quieto(); pon({ e: "guardando", que: x.p.nombre });
-      try { await x.p.hacer((f) => { x.av = Math.min(.99, f); pon({ e: "guardando", que: x.p.nombre }); }); x.av = 1; anotar((s) => { s.ok[x.p.id] = Date.now(); }); }
-      catch (err) { console.warn("sin internet:", x.p.id, err); x.av = 0; mal.push(x.p.nombre + " (" + String((err && err.message) || err).slice(0, 80) + ")"); }
+      try { await x.p.hacer((f) => { x.av = Math.min(.99, f); pon({ e: "guardando", que: x.p.nombre }); }); if (!(await x.p.hay())) throw new Error("no hubo espacio"); x.av = 1; anotar((s) => { s.ok[x.p.id] = Date.now(); }); }
+      catch (err) { console.warn("sin internet:", x.p.id, err); x.av = 0; mal.push(x.p.nombre); if (/espacio|quota/i.test(String((err && (err.name + err.message)) || err))) lleno = true; }
     }
-    if (mal.length) return pon({ e: "falla", mal });
+    if (mal.length) return pon({ e: "falla", mal, lleno });
     pon({ e: "listo" }); toast("Listo: este aparato ya funciona completo sin internet.");
   } finally { corriendo = false; }
 }
@@ -66,7 +66,7 @@ const TXT = {
   listo: () => ["Listo para usarse sin internet", "Todo quedó guardado y probado en este aparato."],
   espera: () => [`Falta guardar ${Math.round(cuenta().T - cuenta().v)} MB para usarla sin internet`, "Estás con datos del celular. Con wifi se guarda sola."],
   falta: () => ["Falta guardar una parte en este aparato", "Se completa sola en cuanto haya internet."],
-  falla: () => ["Una parte no se pudo guardar", E.mal.join(", ") + "."],
+  falla: () => [E.lleno ? "A este aparato le falta espacio" : "Lista sin internet, menos una parte", `${E.lleno ? "Libera espacio e intenta otra vez. Falta" : "En este aparato no quedó"}: ${E.mal.join(", ")}.`],
 };
 let cajita = null; // se guarda aquí y no se busca por nombre: la bandera entre secciones hace una copia de la pantalla
 function pinta() {
