@@ -42,7 +42,7 @@ codigo = 200;
 // ---- todo lo que hay en la página queda guardado: videos, fotos grandes y las páginas de cada torneo
 { const todo = new Set(base.concat(self.__despues)), hay = []; const ve = (d) => fs.readdirSync(path.join(R, d), { withFileTypes: true }).forEach((f) => { const q = d ? d + "/" + f.name : f.name; f.isDirectory() ? ve(q) : hay.push(q); });
   ["img", "data", "icons", "video", "styles"].forEach(ve); fs.readdirSync(R).filter((f) => /\.html$/.test(f) && f !== "index.html").forEach((f) => hay.push(f));
-  hay.filter((f) => f !== "img/marca/compartir.jpg" /* solo la usan WhatsApp y Facebook */ && !/^data\/voz(-video)?\//.test(f) /* las voces grabadas las guarda su propio módulo (app/asistente/clon.js, app/video/locutores.js) */).forEach((f) => check("queda guardado " + f, todo.has(f), f)); }
+  hay.filter((f) => f !== "img/marca/compartir.jpg" /* solo la usan WhatsApp y Facebook */ && !/^data\/(voz(-video)?|estudio)\//.test(f) /* las voces grabadas y las piezas de los videos de un clic las guarda su propio módulo (app/asistente/clon.js, app/video/locutores.js, app/video/estudio/director.js) */).forEach((f) => check("queda guardado " + f, todo.has(f), f)); }
 { await (await pide("video/dron-balon-ancho.mp4")); red = false; check("sin red sale el video del recorrido", await pide("video/dron-balon-ancho.mp4").then((r) => r.ok, () => false)); red = true; }
 { let r; oy.fetch({ request: { url: B + "video/dron-balon.mp4", method: "GET", mode: "cors", headers: { has: (h) => h === "range" } }, waitUntil() {}, respondWith: (x) => { r = x; } }); check("un video pedido por partes lo maneja el navegador", r === undefined); }
 check("la pregunta de si hay internet no pasa por aquí", (await pide("robots.txt?viva=1")) === undefined);

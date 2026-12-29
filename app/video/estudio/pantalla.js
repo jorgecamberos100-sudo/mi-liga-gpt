@@ -18,7 +18,7 @@ export async function abrir(tipo = "promo") {
 }
 async function crear() {
   const yo = S, ctl = new AbortController(); S.ctl = ctl;
-  pinta(`<div class="vr-paso vr-hace"><h4>${TX[S.tipo][2]}</h4><div class="vr-bar" role="progressbar" aria-label="Avance" aria-valuemin="0" aria-valuemax="100"><i></i></div><p class="vr-txt" aria-live="polite">Leyendo los datos de la liga…</p><p class="hint">Deja esta pantalla abierta. No se sube nada: todo se hace en tu aparato, sin costo.</p><div class="row-acts"><button type="button" class="btn ghost" data-kj="cancelar">Cancelar</button></div></div>`);
+  pinta(`<div class="vr-paso vr-hace"><h4>${TX[S.tipo][2]}</h4><div class="vr-bar" role="progressbar" aria-label="Avance" aria-valuemin="0" aria-valuemax="100"><i></i></div><p class="vr-txt" aria-live="polite">Leyendo los datos de la liga…</p><p class="hint">Deja esta pantalla abierta. No se sube nada: todo se hace en tu aparato, sin costo.</p><div class="row-acts"><button type="button" class="btn ghost" data-gj="cancelar">Cancelar</button></div></div>`);
   globalThis.__estudio = (globalThis.__estudio || 0) + 1; // el video automático de la jornada espera mientras tanto
   try {
     const L = { ...(await archivo()), pag: await pagina().catch(() => ({})) }, Ts = (await Promise.all((await torneos()).map((t) => torneo(t.id).catch(() => null)))).filter(Boolean), { hacer } = await import("./director.js");
@@ -30,8 +30,8 @@ async function crear() {
     pinta(`<div class="vr-paso vr-ok"><div class="vr-v"><video src="${S.url}" poster="${r.poster}" controls playsinline preload="metadata"></video></div>
       <p class="vr-dat">${Math.round(r.dura)} segundos · ${(r.blob.size / 1048576).toFixed(1)} MB · estilo «${esc(r.nombre)}»</p>
       ${r.sinVoz ? `<p class="hint">${r.sinVoz === 1 ? "Una frase salió" : r.sinVoz + " frases salieron"} sin voz porque todavía no se graba. En pantalla sí se lee.</p>` : ""}${r.audio ? "" : `<p class="hint">Este navegador no pudo ponerle sonido. Ábrelo en Chrome para que salga con voz y música.</p>`}
-      <div class="row-acts">${menu ? '<button type="button" class="btn" data-kj="compartir">Compartir</button>' : ""}<button type="button" class="btn${menu ? " ghost" : ""}" data-kj="guardar">Guardar video</button></div>
-      <div class="row-acts"><button type="button" class="btn ghost" data-kj="otro">Crear otro diferente</button><button type="button" class="btn ghost" data-kj="copiar">Copiar texto</button></div>
+      <div class="row-acts">${menu ? '<button type="button" class="btn" data-gj="compartir">Compartir</button>' : ""}<button type="button" class="btn${menu ? " ghost" : ""}" data-gj="guardar">Guardar video</button></div>
+      <div class="row-acts"><button type="button" class="btn ghost" data-gj="otro">Crear otro diferente</button><button type="button" class="btn ghost" data-gj="copiar">Copiar texto</button></div>
       <label class="vr-pub"><span>Texto de la publicación</span><textarea name="vktexto" rows="6" maxlength="3000">${esc(r.texto)}</textarea></label>
       <p class="hint">Nada se publica solo: tú eliges dónde compartirlo.</p></div>`);
   } catch (e) {
@@ -42,11 +42,11 @@ async function crear() {
     aviso(sinSenal() ? "Sin internet no se pudieron bajar las piezas del video. Ábrelo una vez con señal y después funciona también sin ella." : "No se pudo crear el video en este aparato.", "Volver a intentar");
   } finally { globalThis.__estudio--; }
 }
-const aviso = (t, b) => pinta(`<div class="vr-paso"><p>${esc(t)}</p>${b ? `<div class="row-acts"><button type="button" class="btn" data-kj="otro">${esc(b)}</button></div>` : ""}</div>`);
+const aviso = (t, b) => pinta(`<div class="vr-paso"><p>${esc(t)}</p>${b ? `<div class="row-acts"><button type="button" class="btn" data-gj="otro">${esc(b)}</button></div>` : ""}</div>`);
 function avance(txt, p, falta) { const c = caja(); if (!c) { if (S && S.ctl) S.ctl.abort(); return; } const b = c.querySelector(".vr-bar"), t = c.querySelector(".vr-txt"); if (b) { b.firstChild.style.width = Math.round(p * 100) + "%"; b.setAttribute("aria-valuenow", Math.round(p * 100)); } if (t) t.textContent = txt + (falta > 8 ? `. Falta ${minutos(falta)}` : ""); }
 
 const texto = () => (document.querySelector("#sheet [name=vktexto]") || {}).value || "";
-sheet.wireNs("k", async (k) => {
+sheet.wireNs("g", async (k) => {
   if (!S) return;
   if (k === "cancelar") { if (S.ctl) S.ctl.abort(); return; }
   if (k === "otro") return crear();

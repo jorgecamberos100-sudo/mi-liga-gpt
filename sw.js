@@ -67,7 +67,7 @@ DESPUES.push("img/entrada/centro.webp", "img/entrada/dia/centro.webp"); // el es
 const FUENTE = /^https:\/\/fonts\.(googleapis|gstatic)\.com\//;
 // Todo lo demás que usa la página en alguna pantalla: con esto y lo de arriba, el aparato la tiene completa (app/sinred.js lo pide cuando ya se ve la página).
 const COMPLETO = [
-  "data/musica/comercial-1.m4a", "data/musica/comercial-2.m4a", "data/musica/comercial-3.m4a", "data/musica/comercial-4.m4a", "data/musica/comercial-5.m4a", "data/musica/comercial-6.m4a",
+  "data/musica/comercial-1.m4a", "data/musica/comercial-2.m4a", "data/musica/comercial-3.m4a", "data/musica/comercial-4.m4a", "data/musica/comercial-5.m4a", "data/musica/comercial-6.m4a", "data/musica/noticiero.m4a",
   "1ra-fuerza.html", "2da-fuerza.html", "intermedia.html", "informacion.html", "inscripciones.html", "icons/icon-512.png",
   "data/clubs/ejemplo/club.json", "data/clubs/ejemplo/escudo.svg", "data/clubs/ejemplo/players.json", "data/clubs/ejemplo/teams/primera.json",
   "data/clubs/muestra/fotos/andres.webp", "data/clubs/muestra/fotos/andres-hd.webp", "data/clubs/muestra/fotos/gabo.webp", "data/clubs/muestra/fotos/gabo-hd.webp", "data/clubs/muestra/fotos/luis.webp", "data/clubs/muestra/fotos/luis-hd.webp",
