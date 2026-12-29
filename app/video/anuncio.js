@@ -1,0 +1,50 @@
+// Arma un comercial de la liga: plantilla (app/video/comercial.js) + voz grabada (Rodrigo, Mauricio o Emiliano, app/video/locutores.js)
+// + una de las instrumentales de Metra (data/musica, ya cortadas y ecualizadas) que baja sola cuando habla la voz.
+// Todo en el aparato, como el video de la jornada. Si la voz no tiene grabada alguna frase, esa frase sale solo con su letrero.
+import { disponibles } from "./comercial.js";
+
+export const PISTAS = [1, 2, 3, 4, 5, 6].map((n) => ({ id: n, archivo: `comercial-${n}.m4a` }));
+const U = (f) => new URL(f, import.meta.url).href;
+const MIN = { golpe: 2.6, dato: 3.4, goleador: 3.6, marcador: 3.6, fecha: 3.4, duelo: 4, cierre: 4.2 };
+
+async function pista(n, ac) {
+  const u = U(`../../data/musica/comercial-${n}.m4a`), c = await caches.open("musica-comercial-v1").catch(() => null);
+  let r = c ? await c.match(u) : null; if (!r) { r = await fetch(u); if (r.ok && c) await c.put(u, r.clone()).catch(() => 0); }
+  if (!r.ok) throw new Error("no llegó la música");
+  return ac.decodeAudioData(await r.arrayBuffer());
+}
+
+// La mezcla: la música va pareja, baja bajo la voz y se apaga al final. Si la pista es más corta que el comercial, vuelve a empezar.
+async function mezcla({ dura, voces, musica, sr = 48000 }) {
+  const ctx = new OfflineAudioContext(2, Math.ceil(sr * (dura + .1)), sr);
+  const master = ctx.createDynamicsCompressor(); master.threshold.value = -10; master.ratio.value = 3; master.attack.value = .005; master.release.value = .18; master.connect(ctx.destination);
+  const mus = ctx.createGain(), base = .8; mus.connect(master); mus.gain.setValueAtTime(base, 0);
+  voces.forEach((v) => { mus.gain.setTargetAtTime(base * .3, Math.max(0, v.desde - .15), .06); mus.gain.setTargetAtTime(base, v.desde + v.buffer.duration + .05, .2); });
+  mus.gain.setTargetAtTime(0, Math.max(0, dura - 1.2), .3);
+  for (let t = 0; t < dura; t += musica.duration) { const s = ctx.createBufferSource(); s.buffer = musica; s.connect(mus); s.start(t); }
+  const vg = ctx.createGain(); vg.gain.value = 1.25; vg.connect(master);
+  voces.forEach((v) => { const b = ctx.createBufferSource(); b.buffer = v.buffer; b.connect(vg); b.start(v.desde); });
+  return ctx.startRendering();
+}
+
+// plantilla: id de comercial.js · locutor: id o «turno» · pista: 1 a 6 o «sola» (la que mejor dure)
+export async function hacer({ L, Ts, plantilla, locutor = "turno", pista: np = "sola", ahora = Date.now(), ancho = 1080, alto = 1920, avance = () => {}, senal }) {
+  const P = disponibles(L, Ts, ahora).find((x) => x.id === plantilla); if (!P) throw new Error("A la liga le faltan datos para ese comercial.");
+  const LOC = await import("./locutores.js"), textos = P.escenas.map((e) => e.texto);
+  const id = locutor === "turno" ? (await LOC.paraGuion(textos)) || LOC.siguiente() : locutor;
+  avance("Poniendo la voz", .05);
+  const bs = await LOC.audios(id, textos), sinVoz = bs.filter((b) => !b).length;
+  let t = 0; const E = P.escenas.map((e, i) => { const b = bs[i], pre = i === 0 ? .55 : .35, dura = Math.max(MIN[e.tipo] || 3, b ? b.duration + pre + .45 : (MIN[e.tipo] || 3) + e.texto.length / 40), x = { ...e, desde: t, dura, voz: b ? { desde: pre, dura: b.duration } : null, buf: b }; t += dura; return x; });
+  const dura = t;
+  const ac = new OfflineAudioContext(2, 1, 48000), pistas = [];
+  for (const p of PISTAS) pistas.push(await pista(p.id, ac).catch(() => null));
+  const n = np === "sola" ? (pistas.map((b, i) => [b, i]).filter(([b]) => b).sort((a, b) => Math.abs(a[0].duration - dura - 1) - Math.abs(b[0].duration - dura - 1))[0] || [null, 0])[1] + 1 : +np;
+  const musica = pistas[n - 1]; if (!musica) throw new Error("no llegó la música");
+  avance("Mezclando la música", .12);
+  const audio = await mezcla({ dura, voces: E.filter((e) => e.buf).map((e) => ({ buffer: e.buf, desde: e.desde + e.voz.desde })), musica });
+  const { preparar } = await import("./escenas-comercial.js"), dib = await preparar(L, Ts, E, { ancho, alto });
+  const cod = await import("./codificar.js");
+  const r = await cod.crear({ lienzo: dib.lienzo, dibujar: dib.dibujar, dura, audio, senal, avance: (p) => avance(`Armando el comercial: ${Math.round(p * 100)}%`, .15 + p * .85) });
+  if (!sinVoz) LOC.usada(id);
+  return { ...r, dura, plantilla: P.nombre, locutor: LOC.nombre(id), pista: n, sinVoz, texto: P.escenas.map((e) => e.texto).join(" ") };
+}
