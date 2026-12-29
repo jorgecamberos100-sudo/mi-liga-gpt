@@ -22,7 +22,7 @@ export function puede() {
   return { wc, mr, alguno: wc || mr };
 }
 
-// dibujar(t) pinta el cuadro del segundo t en "lienzo". audio: AudioBuffer (o null). avance(0..1).
+// dibujar(t) pinta el cuadro del segundo t en "lienzo" (puede tardarse: si devuelve una promesa, se espera). audio: AudioBuffer (o null). avance(0..1).
 export async function crear({ lienzo, dibujar, dura, fps = 30, audio = null, avance = () => {}, senal, respira = 6 }) {
   const p = puede(); let error = null;
   if (p.wc) { try { return await conMediabunny({ lienzo, dibujar, dura, fps, audio, avance, senal, respira }); } catch (e) { if (e instanceof Cancelado) throw e; error = e; console.warn("Mediabunny no pudo:", e); } }
@@ -48,7 +48,7 @@ async function conMediabunny({ lienzo, dibujar, dura, fps, audio, avance, senal,
   await out.start();
   const n = Math.round(dura * fps);
   for (let i = 0; i < n; i++) {
-    para(senal); const t = i / fps; dibujar(t); await vs.add(t, 1 / fps);
+    para(senal); const t = i / fps, d = dibujar(t); if (d && d.then) await d; await vs.add(t, 1 / fps);
     if (i % respira === 0) { avance(i / n * .97); await new Promise((ok) => setTimeout(ok, 0)); } // deja respirar a la pantalla (el automático, más seguido)
   }
   if (as) await as.add(audio);
@@ -60,7 +60,7 @@ async function conMediabunny({ lienzo, dibujar, dura, fps, audio, avance, senal,
 async function grabadora({ lienzo, dibujar, dura, fps, audio, avance, senal }) {
   const tipos = ["video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"], tipo = tipos.find((t) => MediaRecorder.isTypeSupported(t)) || "";
   // captureStream(0) + requestFrame: cada cuadro dibujado entra al video (algunos navegadores no capturan un lienzo que no se ve)
-  dibujar(0); const vid = lienzo.captureStream(0), pistas = [...vid.getVideoTracks()], cuadro = () => { const v = pistas[0]; if (v && v.requestFrame) v.requestFrame(); }; let ac = null, src = null;
+  const d0 = dibujar(0); if (d0 && d0.then) await d0; const vid = lienzo.captureStream(0), pistas = [...vid.getVideoTracks()], cuadro = () => { const v = pistas[0]; if (v && v.requestFrame) v.requestFrame(); }; let ac = null, src = null;
   if (audio) { ac = new AudioContext({ sampleRate: audio.sampleRate }); const dest = ac.createMediaStreamDestination(); src = ac.createBufferSource(); src.buffer = audio; src.connect(dest); pistas.push(...dest.stream.getAudioTracks()); }
   const rec = new MediaRecorder(new MediaStream(pistas), { mimeType: tipo || undefined, videoBitsPerSecond: pesoVideo(lienzo.width, lienzo.height), audioBitsPerSecond: AUDIO_BPS }), partes = [];
   rec.ondataavailable = (e) => e.data.size && partes.push(e.data);
@@ -68,12 +68,12 @@ async function grabadora({ lienzo, dibujar, dura, fps, audio, avance, senal }) {
   rec.start(500); if (src) { await ac.resume(); src.start(); }
   const t0 = performance.now(); let parado = false;
   await new Promise((ok, no) => {
-    const paso = () => {
+    const paso = async () => {
       if (senal && senal.aborted) { parado = true; return no(new Cancelado()); }
       const t = (performance.now() - t0) / 1000; if (t >= dura) return ok();
-      dibujar(t); cuadro(); avance(t / dura * .97); requestAnimationFrame(paso);
+      const d = dibujar(t); if (d && d.then) await d; cuadro(); avance(t / dura * .97); requestAnimationFrame(() => paso().catch(no));
     };
-    requestAnimationFrame(paso);
+    requestAnimationFrame(() => paso().catch(no));
   }).finally(() => { try { rec.stop(); } catch (e) { /* ya paró */ } if (ac) ac.close(); });
   await listo; if (parado) throw new Cancelado(); avance(1);
   const t = rec.mimeType || tipo || "video/webm";

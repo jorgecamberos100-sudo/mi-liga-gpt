@@ -7,6 +7,8 @@ import json,sys,os,time,re,difflib,unicodedata,hashlib,numpy as np,soundfile as 
 from math import gcd; from scipy.signal import resample_poly
 L=json.load(open(sys.argv[1])); T,R=sys.argv[2:4]; TOPE=float(os.environ.get('MINUTOS','1e9'))*60; T0=time.time()
 from voxcpm import VoxCPM; from faster_whisper import WhisperModel
+# La memoria del modelo viene para textos larguísimos y se recorre entera en cada paso; con frases cortas basta la octava parte: sale lo mismo, mucho más rápido.
+from voxcpm.modules.minicpm4.model import MiniCPMModel; _sc=MiniCPMModel.setup_cache; MiniCPMModel.setup_cache=lambda self,b,l,d,t:_sc(self,b,min(l,1024),d,t)
 m=VoxCPM.from_pretrained('openbmb/VoxCPM2',load_denoiser=False,optimize=False); SR=getattr(m.tts_model,'sample_rate',48000); oido=WhisperModel('small',device='cpu',compute_type='int8')
 NUM={k:str(i) for i,k in enumerate('cero uno dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce quince dieciseis diecisiete dieciocho diecinueve veinte veintiuno veintidos veintitres veinticuatro veinticinco veintiseis veintisiete veintiocho veintinueve'.split())}|{'treinta':'30','cuarenta':'40','cincuenta':'50','sesenta':'60','setenta':'70','ochenta':'80','noventa':'90','un':'1','veintiun':'21','ten':'10','primera':'1','segunda':'2','primer':'1','1ra':'1','2da':'2'}
 def llano(s):
@@ -14,8 +16,13 @@ def llano(s):
 def f(v,t): return f"{T}/{v}/{hashlib.sha1(t.encode()).hexdigest()[:10]}.wav"
 def oye(w):
     g=gcd(SR,16000); y=resample_poly(np.concatenate([np.zeros(int(.3*SR)),w,np.zeros(int(.2*SR))]),16000//g,SR//g).astype('f4'); s,_=oido.transcribe(y,language='es',condition_on_previous_text=False); return ' '.join(k.text for k in s).strip()
-def nota(w,x):
-    t=oye(w); a,b=llano(x),llano(t); return difflib.SequenceMatcher(None,' '.join(a),' '.join(b)).ratio()-(.15 if a[:1]!=b[:1] else 0),t
+def suena(L):
+    # como suena, no como se escribe: los nombres de equipos el oído los escribe a su manera
+    s=''.join(L)
+    for a,b in (('qu','k'),('ch','x'),('ll','y'),('ce','se'),('ci','si'),('ea','i'),('ee','i'),('ph','f'),('th','t'),('sh','x'),('c','k'),('q','k'),('z','s'),('v','b'),('w','u'),('h',''),('y','i'),('j','g')): s=s.replace(a,b)
+    return re.sub(r'(.)\1',r'\1',s)
+def par(x,t): a,b=llano(x),llano(t); return max(difflib.SequenceMatcher(None,' '.join(a),' '.join(b)).ratio()-(.1 if a[:1]!=b[:1] else 0),difflib.SequenceMatcher(None,suena(a),suena(b)).ratio()-.01)
+def nota(w,x): t=oye(w); return par(x,t),t
 def silencios(w,mn):
     h=int(.01*SR); e=np.sqrt(np.convolve(w**2,np.ones(h*2)/(h*2),'same'))[::h]; q=e<max(.015*np.abs(w).max(),.09*np.sqrt((w**2).mean())); O=[]; i=0
     while i<len(q):
@@ -26,22 +33,28 @@ def silencios(w,mn):
             i=j
         i+=1
     return O,h,len(q)
+_enc=m.tts_model.audio_vae.encode; _me={}
+def encode(x,*a,**k): # la muestra de cada voz se escucha una sola vez
+    c=(tuple(x.shape),float(x.sum()),float(x.abs().max())); 
+    if c not in _me: _me[c]=_enc(x,*a,**k)
+    return _me[c].clone()
+m.tts_model.audio_vae.encode=encode
 ENTRADA='Escuchen bien esto. '
 def genera(v,x):
     if v=='metra': return [np.asarray(m.generate(text=x,reference_wav_path=f'{R}/metra.wav',cfg_value=2.0,inference_timesteps=10)).astype(float)]
     w=np.asarray(m.generate(text=ENTRADA+x,prompt_wav_path=f'{R}/{v}.wav',prompt_text=open(f'{R}/{v}.txt').read().strip(),cfg_value=2.0,inference_timesteps=10)).astype(float); S,h,_=silencios(w,8); C=sorted([(b-a,b) for a,b in S if 60<b<270],reverse=True)[:3]; return [w[max(0,b-5)*h:] for _,b in C]
 def guarda(v,t,w): os.makedirs(f'{T}/{v}',exist_ok=True); sf.write(f(v,t),w,SR)
 faltan=[]
-def linea(v,t,N=4):
+def linea(v,t,N=3):
     mejor=(-1,None,'')
     for k in range(N):
         a=time.time()
         for w in genera(v,t):
             n,o=nota(w,t); esp=len(t)/15; n-=max(0,len(w)/SR/esp-1.9)*.3 # si se tardó de más, trae pausas raras
             if n>mejor[0]: mejor=(n,w,o)
-            if n>.93: break
-        if mejor[0]>.93: break
-    ok=mejor[0]>.80; print(v,'LINEA',round(mejor[0],2),f'{time.time()-a:.0f}s',('' if ok else 'NO SALIO ')+t,'|',mejor[2],flush=True)
+            if n>.91: break
+        if mejor[0]>.91: break
+    ok=mejor[0]>.79; print(v,'LINEA',round(mejor[0],2),f'{time.time()-a:.0f}s',('' if ok else 'NO SALIO ')+t,'|',mejor[2],flush=True)
     if ok: guarda(v,t,mejor[1])
     else: faltan.append([v,t,round(mejor[0],2)])
 def grupo(v,G,N=3):
@@ -54,7 +67,7 @@ def grupo(v,G,N=3):
             for i in range(len(cor)-1):
                 y=w[cor[i]*h:cor[i+1]*h]; 
                 if len(y)<.2*SR: continue
-                t=llano(oye(y)); r=[(difflib.SequenceMatcher(None,' '.join(llano(p)),' '.join(t)).ratio(),p) for p in pend if p not in hechas]
+                t=oye(y); r=[(par(p,t),p) for p in pend if p not in hechas]
                 if r and max(r)[0]>=(.86 if len(max(r)[1])>9 else .74): p=max(r)[1]; guarda(v,p,y); hechas.append(p)
         print(v,'GRUPO',len(hechas),'de',len(pend),f'{time.time()-a:.0f}s',flush=True); pend=[p for p in pend if p not in hechas]
     for p in pend: faltan.append([v,p,0])

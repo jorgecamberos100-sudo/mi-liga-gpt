@@ -224,7 +224,7 @@ async function league(app, user, id, sec, parte) {
   if (MODULES[sec]) {
     try { body = await MODULES[sec].render(curLeague); } catch (e) { console.error(e); body = card(S.label, `<p class="hint">${esc(friendly(e))}</p>`); }
   } else if (sec === "inicio") {
-    body = (await Promise.all(AVISOS.map((f) => f(curLeague)))).join("") + await empezar(curLeague).catch(() => "") + `<div class="tls">${Object.entries(SECTIONS).filter(([k]) => k !== "inicio").map(([k, x]) => `<a class="tl" href="#/liga/${esc(id)}/${k}">${icon[k] || icon.inicio}<b>${esc(x.label)}</b><small>${esc(x.txt)}</small></a>`).join("")}</div>`
+    body = (await Promise.all(AVISOS.map((f) => f(curLeague)))).join("") + (can2("tournaments") ? card("Videos para redes", `<p>Un toque y listo: se arman solos con lo que la liga tiene publicado, con sus voces y su música. Cada vez salen distintos.</p><div class="row-acts"><button type="button" class="btn" data-estudio="promo">Crear comercial</button><button type="button" class="btn" data-estudio="noticias">Crear noticiero (top 10)</button></div>`) : "") + await empezar(curLeague).catch(() => "") + `<div class="tls">${Object.entries(SECTIONS).filter(([k]) => k !== "inicio").map(([k, x]) => `<a class="tl" href="#/liga/${esc(id)}/${k}">${icon[k] || icon.inicio}<b>${esc(x.label)}</b><small>${esc(x.txt)}</small></a>`).join("")}</div>`
       + (FUNCIONES.planes ? card("Tu plan", `<p class="hint">Plan: ${esc(ent ? ent.name : "—")}${ent ? ` · ${esc(priceLine(ent))}` : ""}</p>`) : "") + (await plansCard({ league: ent ? ent.id : null }));
   } else {
     body = card(S.label, `<p>${esc(S.txt)}</p><p class="hint">Esta sección se construye en las siguientes etapas.</p>

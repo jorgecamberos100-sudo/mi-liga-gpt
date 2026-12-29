@@ -51,7 +51,8 @@ const mas = (href, txt = "Más info") => `<a class="mas" href="${href}">${txt}</
 const fbk = (tipo, hay) => (hay && miPanel().startsWith("#/liga/") ? `<p class="fbk-b"><button type="button" class="btn" data-fbk="${tipo}">Compartir en Facebook</button></p>` : "");
 const compartirEnFacebook = async (tipo, T) => (await import("../compartir.js")).abrir(tipo, T);
 // También solo para quien administra la liga: el video resumen de la jornada, con voz y música (app/video/).
-const vid = (alcance) => (miPanel().startsWith("#/liga/") ? `<p class="fbk-b"><button type="button" class="btn" data-video="${esc(alcance)}">Video resumen de la jornada</button></p>` : "");
+// Y los de un clic (app/video/estudio): el comercial de lo que sigue y el noticiero con el top 10. Cada vez salen distintos.
+const vid = (alcance) => (miPanel().startsWith("#/liga/") ? `<p class="fbk-b"><button type="button" class="btn" data-estudio="promo">Crear comercial</button> <button type="button" class="btn" data-estudio="noticias">Crear noticiero (top 10)</button></p><p class="fbk-b"><button type="button" class="btn" data-video="${esc(alcance)}">Video resumen de la jornada</button></p>` : "");
 const vacio = (t) => `<p class="vacio">${esc(t)}</p>`;
 const fuente = (T) => (T.fuente ? `<p class="fte">${esc(T.fuente)}</p>` : "");
 

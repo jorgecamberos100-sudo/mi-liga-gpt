@@ -1,5 +1,5 @@
 // Hecho con servidor/comerciales/herramientas/plataforma.mjs a partir de servidor/comerciales. No editar aquí.
-export const usa = ["tiro","festejo"], trofeo = false, metal = true;
+export const usa = ["tiro","festejo"], trofeo = false, metal = true, abre = true;
 export default function (window, document, gsap, M, Metal, console) {
 // Plantilla 7, «Metal y fuego»: letras de metal que se arman en pedazos y se encienden, balón de acero, muro de hexágonos, letrero corrido y anillos de marcador.
 // papeles: tiro festejo

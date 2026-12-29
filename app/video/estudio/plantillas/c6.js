@@ -1,5 +1,5 @@
 // Hecho con servidor/comerciales/herramientas/plataforma.mjs a partir de servidor/comerciales. No editar aquí.
-export const usa = ["corre","capitan","pecho"], trofeo = false, metal = false;
+export const usa = ["corre","capitan","pecho"], trofeo = false, metal = false, abre = true;
 export default function (window, document, gsap, M, Metal, console) {
 // Plantilla 6, «Duelo»: palabra con ecos, degradado que se cierra en cruz, película quemada, persianas, arena con reflectores y dos nombres que chocan en el VS.
 // papeles: corre capitan pecho

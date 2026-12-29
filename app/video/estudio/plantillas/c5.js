@@ -1,5 +1,5 @@
 // Hecho con servidor/comerciales/herramientas/plataforma.mjs a partir de servidor/comerciales. No editar aquí.
-export const usa = ["capitan","festejo","corre"], trofeo = false, metal = false;
+export const usa = ["capitan","festejo","corre"], trofeo = false, metal = false, abre = true;
 export default function (window, document, gsap, M, Metal, console) {
 // Plantilla 5, «Degradado»: palabra gigante que se corre, letra que se repite como código de barras, corte por renglones y bloques blancos que se vuelven ventanas del trofeo.
 // papeles: capitan festejo corre

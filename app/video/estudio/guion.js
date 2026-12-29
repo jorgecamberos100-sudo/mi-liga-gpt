@@ -58,6 +58,11 @@ export const AMIGOS = ["estadio", "cabina", "cancha"];
 export const entrada = (J, D) => ({ ent: `Esto es el top ten de ${J.voz} de la ${D.liga}.`, sin: `Esto es el top ten de la ${D.liga}.` });
 export const salida = (D) => ({ ent: `Esto fue el top ten de la ${D.liga}.` });
 
+// Abre y cierra la voz de la liga; las noticias brincan entre las otras tres. La plantilla es una; lo que cambia son las noticias, su acomodo, los jugadores y los escudos.
+export const NOTICIERO = { nombre: "Top 10 de la jornada", plantilla: "n1", tempo: 1.15, cola: 2.1, pausa: [.5, .55], resp: .32,
+  T: (n) => ({ a: [0, -9], ...Object.fromEntries([...Array(n - 2)].map((_, i) => ["n" + i, [i + 1, -.24]])), z: [n - 1, -.3] }),
+  lineas: (D) => [entrada(D.N.jornada, D), ...D.N.lista.map((n) => n.v), salida(D)], voces: (N) => ["metra", ...N.lista.map((_, i) => vozNoticia(N, i)), "metra"] };
+
 // ---------- los datos que ven las escenas ----------
 import { rondas, corto, momento, ultima, MES } from "./momento.js";
 export function datos(L, Ts, ahora = Date.now(), marca = {}) {
@@ -66,7 +71,7 @@ export function datos(L, Ts, ahora = Date.now(), marca = {}) {
   mar.sort((a, b) => b[4] - a[4] || b[5] - a[5]); tab.sort((a, b) => b[1] - a[1]); gol.sort((a, b) => b[1] - a[1]);
   const R = rondas(L, K), hoy = Math.floor(ahora / 864e5) - 1, i = R.find((r) => r.v === "IDA" && r.a.d >= hoy), v = R.find((r) => r.v === "VUELTA"), liguilla = Ts.some((t) => (t.partidos || []).some((p) => /cuartos|octavos|semi/i.test(p.jornada || ""))), lema = marca.lema || ["VIVE", "TU LIGA"];
   const par = M.num ? [M.corto, letra(M.num).toUpperCase()] : M.corto === "SEMIS" ? ["SEMI", "FINALES"] : M.corto === "FINAL" ? ["GRAN", "FINAL"] : /CUARTOS|OCTAVOS/.test(M.corto) ? [M.corto, "DE FINAL"] : ["SE JUEGA", M.corto];
-  return { par, liga: nombre, uno: (marca.uno || pal[0]).toUpperCase(), dos: (marca.dos || pal.slice(1).join(" ") || "LIGA").toUpperCase(), ciudad: (marca.ciudad || "").toUpperCase(), ciudadVoz: marca.ciudad || "la ciudad", temporada: (L.temporada || "").toUpperCase(), temporadaVoz: (L.temporada || "torneo").replace(/\d{4}/, (x) => letra(x)),
+  return { giro: 0, par, liga: nombre, uno: (marca.uno || pal[0]).toUpperCase(), dos: (marca.dos || pal.slice(1).join(" ") || "LIGA").toUpperCase(), ciudad: (marca.ciudad || "").toUpperCase(), ciudadVoz: marca.ciudad || "la ciudad", temporada: (L.temporada || "").toUpperCase(), temporadaVoz: (L.temporada || "torneo").replace(/\d{4}/, (x) => letra(x)),
     equipos: Ts.reduce((s, t) => s + t.equipos.length, 0), quedan: liguilla && M.modo === "fase" ? M.vivos : 0, semis: 4, liguilla, categorias: Ts.map((t) => t.nombre.toUpperCase()), ida: i ? { a: String(i.a.n), b: String(i.b.n), da: DIA(i.a), db: DIA(i.b), mes: MES[i.b.m] } : null, vta: v ? { a: String(v.a.n), b: String(v.b.n) } : null, vuelta: v ? `VUELTA: ${v.a.n} AL ${v.b.n} DE ${MES[v.b.m]}` : "",
     final: M.final, sede: (L.sede || "TU CANCHA").toUpperCase(), sedeVoz: L.sede || "tu cancha", lema: lema.map((x) => x.toUpperCase()), lemaVoz: marca.lemaVoz || may(lema.join(" ").toLowerCase()), M, marcador: mar.slice(0, 3).map((x) => x.slice(0, 4)), tabla: tab.slice(0, 3), goleo: gol.slice(0, 3), C: marca.colores || null };
 }
@@ -75,5 +80,5 @@ const DIA = (f) => "DOMINGO LUNES MARTES MIÉRCOLES JUEVES VIERNES SÁBADO".spli
 export const vozNoticia = (N, i) => AMIGOS[([...N.clave].reduce((s, c) => (s * 31 + c.charCodeAt(0)) >>> 0, 7) + i) % 3];
 // Los tiempos de cada escena salen de lo que dura cada frase. dur: segundos de cada renglón (null = sin voz: lo que tarda en leerse)
 export function tiempos(P, lineas, dur = []) {
-  let t = 0; const ini = [], d = lineas.map((l, i) => dur[i] || Math.max(1.5, l.ent.length / 17)); d.forEach((x, i) => { t += P.pausa[i] ?? .14; ini.push(t); t += x; }); const T = {}; for (const [k, [i, x]] of Object.entries(P.T)) T[k] = +Math.max(0, x < -5 ? 0 : ini[i] + (x > 0 ? x * d[i] : x)).toFixed(3); T.fin = +(t + P.cola).toFixed(2); return { T, ini, dur: d };
+  let t = 0; const ini = [], d = lineas.map((l, i) => dur[i] || Math.max(1.5, l.ent.length / 17)); d.forEach((x, i) => { t += P.pausa[i] ?? P.resp ?? .14; ini.push(t); t += x; }); const T = {}; for (const [k, [i, x]] of Object.entries(typeof P.T === "function" ? P.T(lineas.length) : P.T)) T[k] = +Math.max(0, x < -5 ? 0 : ini[i] + (x > 0 ? x * d[i] : x)).toFixed(3); T.fin = +(t + P.cola).toFixed(2); return { T, ini, dur: d };
 }

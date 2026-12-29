@@ -69,6 +69,8 @@
   }
   // ---------- escudo: entra con uno de los clips de la liga (rotan solos) y al final queda el escudo oficial, que se acomoda en su lugar ----------
   // o.a = [x, y, ancho] donde se queda; o.suelta = segundo en que se va el fondo oscuro; o.fondo; o.sin = sin fondo. Devuelve { e: escudo, fin }
+  // quepa: el escudo oficial siempre se ve entero y al centro, aunque en el clip salga mas grande que la pantalla
+  const quepa = (E, w = 920) => ({ scale: Math.min(1, w / E.w), x: W / 2 - (E.x + E.w / 2), y: 0 });
   function sello(tl, p, t, o = {}) {
     const S = window.D.sello, z = o.z || 70, g = capa(p, z), fo = el(g, { left: "-60px", top: "-60px", width: W + 120 + "px", height: H + 120 + "px", background: o.fondo || "radial-gradient(90% 60% at 50% 44%,#1a2c86 0%,#0a1238 52%,#03050f 100%)" }); g.style.display = "none"; tl.set(g, { display: "block" }, t); if (o.sin) fo.style.opacity = 0;
     const C = S.entra, E = C ? { x: C.x0 + C.caja[0] * C.s, y: C.y0 + C.caja[1] * C.s, w: C.caja[2] * C.s } : { x: 130, y: 460, w: 820 }, tope = o.max || 1.5, d = C ? Math.min(tope, C.n / (30 * C.vel)) : .55, fin = t + d; let cl = null;
@@ -77,7 +79,7 @@
       const br = el(g, { left: E.x + E.w * .5 - 760 + "px", top: E.y + e._h * .42 - 760 + "px", width: "1520px", height: "1520px", zIndex: 4, background: "radial-gradient(50% 50% at 50% 50%,#ffffff 0%,rgba(255,255,255,.55) 26%,rgba(255,255,255,0) 100%)", mixBlendMode: "screen", opacity: 0 }); tl.fromTo(br, { opacity: 0, scale: .35 }, { opacity: .95, scale: .8, duration: .1, ease: "power2.in", immediateRender: false }, fin - .1); tl.to(br, { opacity: 0, scale: 1.25, duration: .32, ease: "power2.out" }, fin); }
     else { tl.fromTo(e, { scale: 5, opacity: 0 }, { scale: 1, opacity: 1, duration: d, ease: "expo.out", immediateRender: false }, t); }
     suena("sube", t + d * .75, 1.1); suena("barrido", t + .25, 1); suena("boom", fin - .02, 1); suena("golpe", fin, .9);
-    const su = Math.max(fin + .12, o.suelta || 0); tl.fromTo(e, { scale: 1 }, { scale: 1.045, duration: Math.max(.05, su - fin), ease: "none", immediateRender: false }, fin);
+    const su = Math.max(fin + .12, o.suelta || 0); const q0 = quepa(E), dq = Math.min(.16, (su - fin) * .8); if (q0.scale < 1 || Math.abs(q0.x) > 4) tl.fromTo(e, { scale: 1, x: 0 }, { ...q0, duration: dq, ease: "power3.out", immediateRender: false }, fin); tl.fromTo(e, { ...q0 }, { ...q0, scale: q0.scale * 1.045, duration: Math.max(.05, su - fin - dq), ease: "none", immediateRender: false }, fin + dq);
     if (o.a) { const [ax, ay, aw] = o.a, k = aw / E.w; tl.to(e, { x: ax + aw / 2 - (E.x + E.w / 2), y: ay + (aw * S.alto) / 2 - (E.y + e._h / 2), scale: k, duration: .5, ease: "expo.inOut" }, su); if (o.f) tl.to(e, { scale: k * 1.05, duration: Math.max(.1, o.f - su - .5), ease: "none" }, su + .5); suena("barrido", su + .22, 1.1); }
     if (!o.sin) { tl.fromTo(fo, { clipPath: "polygon(-10px 0px,1400px 0px,1090px 2040px,-320px 2040px)" }, { clipPath: o.a && o.a[0] > 400 ? "polygon(1400px 0px,1400px 0px,1090px 2040px,1090px 2040px)" : "polygon(-10px 0px,-10px 0px,-320px 2040px,-320px 2040px)", duration: .42, ease: "power3.inOut", immediateRender: false }, su + .04); tl.set(fo, { display: "none" }, su + .5); }
     return { e, g, fin, su };
@@ -86,10 +88,10 @@
   const abreDura = () => { const C = window.D.sello.sale; return .3 + (C ? Math.min(.95, C.n / (30 * C.vel)) : .4); };
   function abreSello(tl, p, z) {
     const S = window.D.sello, C = S.sale, g = capa(p, z || 90), fo = el(g, { left: "-60px", top: "-60px", width: W + 120 + "px", height: H + 120 + "px", background: "radial-gradient(90% 60% at 50% 44%,#1a2c86 0%,#0a1238 52%,#03050f 100%)" }), q = .3, d = abreDura() - q, E = C ? { x: C.x0 + C.caja[0] * C.s, y: C.y0 + C.caja[1] * C.s, w: C.caja[2] * C.s } : { x: 130, y: 460, w: 820 }, e = M.img(g, "a/escudo.png", E.x, E.y, E.w, { z: 3 });
-    tl.fromTo(e, { scale: 1.09 }, { scale: 1, duration: q, ease: "power2.out", immediateRender: true }, 0); suena("golpe", .04, .9);
+    const q0 = quepa(E, 880); if (C) { tl.fromTo(e, { ...q0, scale: q0.scale * 1.06 }, { ...q0, duration: q - .1, ease: "power2.out", immediateRender: true }, 0); tl.to(e, { x: 0, y: 0, scale: 1, duration: .1, ease: "power2.in" }, q - .1); } else tl.fromTo(e, { scale: 1.09 }, { scale: 1, duration: q, ease: "power2.out", immediateRender: true }, 0); suena("golpe", .04, .9);
     if (C) { const cl = M.img(g, C.src(0), C.x0, C.y0, C.w * C.s, { z: 2 }); cl.style.visibility = "hidden"; const st = { _u: 0, get u() { return this._u; }, set u(v) { this._u = v; cl.src = C.src(Math.min(C.n - 1, Math.floor(v))); } }; tl.set(cl, { visibility: "visible" }, q); tl.set(e, { visibility: "hidden" }, q + .034); tl.fromTo(st, { u: 0 }, { u: C.n - .01, duration: d, ease: "none", immediateRender: false }, q); }
     else tl.to(e, { scale: 7, opacity: 0, duration: d, ease: "power3.in" }, q);
     tl.fromTo(fo, { clipPath: "polygon(-10px 0px,1400px 0px,1090px 2040px,-320px 2040px)" }, { clipPath: "polygon(1400px 0px,1400px 0px,1090px 2040px,1090px 2040px)", duration: .38, ease: "power3.inOut", immediateRender: false }, q + d * .25); suena("barrido", q + d * .45, 1.2); suena("entra", q + .1, 1.2); tl.set(g, { display: "none" }, q + d); return g;
   }
-  Object.assign(M, { jugador, sello, abreSello, abreDura, caja, capa, tinta, abanico, tapa, escalera, rebanadas, ecos, cruzcierra, escribe, destello, persianas, lienzo, arena, corre, puntos, anillo, tiras, ventana, pasto });
+  Object.assign(M, { jugador, quepa, sello, abreSello, abreDura, caja, capa, tinta, abanico, tapa, escalera, rebanadas, ecos, cruzcierra, escribe, destello, persianas, lienzo, arena, corre, puntos, anillo, tiras, ventana, pasto });
 })();

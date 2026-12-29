@@ -1,5 +1,5 @@
 // Hecho con servidor/comerciales/herramientas/plataforma.mjs a partir de servidor/comerciales. No editar aquí.
-export const usa = ["tiro","festejo","corre","capitan"], trofeo = false, metal = false;
+export const usa = ["tiro","festejo","corre","capitan"], trofeo = false, metal = false, abre = true;
 export default function (window, document, gsap, M, Metal, console) {
 document.fonts && Promise.all([document.fonts.load("100px Titular"), document.fonts.load("100px Texto")]).then(function () {
   const { W, H, el, letrero, vuela, bloque, svg, nodo, impacto, brocha, cruz, escena, img, balon, columnas, filas, ancho, az, mixto, suena, registra, ola, cruzan, jugador, sello } = M, D = window.D, X = D.M, semi = X.modo === "fase" && !!D.ida, T = D.T, raiz = document.getElementById("root");

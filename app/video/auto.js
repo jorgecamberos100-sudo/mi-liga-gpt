@@ -80,7 +80,7 @@ async function hacer(L, Ts, j) {
   const sencillo = (navigator.deviceMemory && navigator.deviceMemory <= 3) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency < 4), [ancho, alto] = sencillo ? [720, 1280] : [1080, 1920];
   const dib = await (await import("./escenas-reforma.js")).preparar(R, E, { ancho, alto });
   dib.dibujar(Math.min(2.2, dura / 2)); const poster = dib.lienzo.toDataURL("image/jpeg", .8);
-  const r = await cod.crear({ lienzo: dib.lienzo, dibujar: dib.dibujar, dura, audio, respira: 2, avance: (p) => avanzar(p) });
+  const r = await cod.crear({ lienzo: dib.lienzo, dibujar: async (t) => { while (globalThis.__estudio) await new Promise((ok) => setTimeout(ok, 700)); dib.dibujar(t); } /* si el encargado pidió un video de un clic, este espera */, dura, audio, respira: 2, avance: (p) => avanzar(p) });
   const nombre = `resumen-${(j.categoria + "-" + j.jornada).toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}.${r.ext}`;
   let imagen = null; try { const T = Ts.find((x) => x.id === j.alcance), c = await import("../compartir.js"); if (c.hayDatos("tabla", T)) { const lz = await c.pintar("tabla", T); imagen = await new Promise((ok) => lz.toBlob(ok, "image/jpeg", .93)); } } catch (e) { console.warn("imagen de la tabla:", e); }
   if (locutor) LOC.usada(locutor); // la próxima vez toca la siguiente

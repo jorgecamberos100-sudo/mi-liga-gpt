@@ -1,5 +1,5 @@
 // Hecho con servidor/comerciales/herramientas/plataforma.mjs a partir de servidor/comerciales. No editar aquí.
-export const usa = ["corre"], trofeo = false, metal = false;
+export const usa = ["corre"], trofeo = false, metal = false, abre = true;
 export default function (window, document, gsap, M, Metal, console) {
 // Plantilla 4, «Abanico»: bloques que crecen en escalera, letras de menor a mayor, franjas de carpa y el escudo armado con tablillas.
 document.fonts && Promise.all([document.fonts.load("100px Titular"), document.fonts.load("100px Texto")]).then(function () {

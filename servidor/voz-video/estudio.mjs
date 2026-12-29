@@ -1,10 +1,11 @@
 // Lista todo lo que las voces tienen que grabar para los comerciales y el noticiero de un clic (app/video/estudio), con los datos de hoy.
-// uso: node estudio.mjs salida.json [marca.json]     salida: [{ voz, t, clase: 'linea' | 'pieza' }], primero lo más urgente
+// uso: node estudio.mjs salida.json [marca.json]     salida: [{ voz, t, clase: 'linea' | 'pieza', k: clave }], primero lo más urgente
 //   linea: la frase entera, para la ronda que sigue (y las que ya están en el calendario).   pieza: nombres, números y frases fijas para armar lo que todavía no se graba.
 import fs from "fs"; import path from "path";
 const R = path.join(import.meta.dirname, "../.."), { momento, noticias, dicho, letra, rondas } = await import(path.join(R, "app/video/estudio/momento.js")), G = await import(path.join(R, "app/video/estudio/guion.js")), { MARCAS } = await import(path.join(R, "app/video/estudio/marca.js"));
+const { clave } = await import(path.join(R, "app/asistente/clon.js"));
 const L = JSON.parse(fs.readFileSync(path.join(R, "data/liga/reforma.json"))), Ts = L.torneos, marca = MARCAS[L.id] || {}, ahora = process.env.HOY ? +new Date(process.env.HOY + "T12:00:00-08:00") : Date.now(), out = [], ya = new Set();
-const pon = (voz, t, clase) => { if (!t) return; const k = voz + "|" + t; if (!ya.has(k)) { ya.add(k); out.push({ voz, t, clase }); } };
+const pon = (voz, t, clase) => { if (!t) return; const k = voz + "|" + t; if (!ya.has(k)) { ya.add(k); out.push({ voz, t, clase, k: clave(t) }); } };
 const fechas = [ahora, ...rondas(L, Ts.length).map((r) => r.a.d * 864e5 - 2 * 864e5 + 72e6).filter((x) => x > ahora)];
 const D0 = G.datos(L, Ts, ahora, marca), N = noticias(L, Ts, ahora);
 // 1. el noticiero de hoy y los comerciales de lo que sigue
