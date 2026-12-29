@@ -10,7 +10,7 @@ Tres plantillas verticales de 1080 x 1920 para redes, hechas con HyperFrames. No
 
 ## Cómo se arma para una liga
 
-1. Se copia `ligas/reforma.json` con el nombre de la otra liga: nombre, ciudad, escudo, lema, dos colores y el archivo con sus datos. En `no_mostrar` van los equipos cuyos marcadores no se quieran enseñar.
+1. Se copia `ligas/reforma.json` con el nombre de la otra liga: nombre, ciudad, escudo, lema, dos colores y el archivo con sus datos.
 2. `python herramientas/arma.py <liga>` llena textos, fechas, marcadores, tabla, goleo y voz, y pinta escenas, jugadores, balón y trofeo con los colores de la liga. El escudo se usa tal cual. Si faltan las fechas o la final ya pasó, se detiene y no inventa nada.
 3. `python herramientas/grabar.py salida/<liga> <referencias>` graba solo las frases nuevas con la voz clonada.
 4. `herramientas/haz.sh salida/<liga>/c1` acomoda las escenas al ritmo de la voz y mezcla voz, música y efectos.

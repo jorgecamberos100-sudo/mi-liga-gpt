@@ -21,7 +21,8 @@ def texto(s):
     if igual: return s
     s=re.sub(r'#[0-9a-fA-F]{6}\b',lambda m:'#%02x%02x%02x'%tuple(pinta([int(m[0][i:i+2],16) for i in(1,3,5)])),s)
     return re.sub(r'rgba\((\d+), ?(\d+), ?(\d+)',lambda m:'rgba(%d,%d,%d'%tuple(pinta([int(m[i]) for i in(1,2,3)])),s)
-shutil.rmtree(S,ignore_errors=True); os.makedirs(S+'/figuras'); shutil.copytree(B+'/comun',S+'/comun'); open(S+'/comun/balon.js','w').write(texto(open(B+'/comun/balon.js').read()))
+[shutil.rmtree(f'{S}/{x}',ignore_errors=True) for x in('c1','c2','c3','comun','figuras')]; os.makedirs(S+'/figuras'); # las tomas de voz se conservan
+shutil.copytree(B+'/comun',S+'/comun'); open(S+'/comun/balon.js','w').write(texto(open(B+'/comun/balon.js').read()))
 for f in glob.glob(B+'/figuras/*.png'):
     b=os.path.basename(f)
     if b=='escudo.png': shutil.copy(f"{B}/{L['escudo']}",S+'/figuras/escudo.png'); continue

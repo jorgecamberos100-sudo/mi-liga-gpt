@@ -11,7 +11,7 @@ if F.date(a,k,int(n[1]))<F.date.today() and not os.environ.get('SIN_FECHA'): sys
 T=d['torneos']; mar=[];tab=[];gol=[]
 for t in T:
     # la jornada mas nueva con marcador; si ya hay liguilla, la ultima ronda jugada
-    p=[p for p in t['partidos'] if 'gl' in p and 'onsolaci' not in p['jornada'] and not {p['local'],p['visita']}&set(L.get('no_mostrar',[]))]; p=[x for x in p if 'ronda' in x] or p; cu=lambda x:x.get('fecha') or x.get('pub') or ''; u=max(p,key=cu)['jornada']; p=[x for x in p if x['jornada']==u]
+    p=[p for p in t['partidos'] if 'gl' in p and 'onsolaci' not in p['jornada']]; p=[x for x in p if 'ronda' in x] or p; cu=lambda x:x.get('fecha') or x.get('pub') or ''; u=max(p,key=cu)['jornada']; p=[x for x in p if x['jornada']==u]
     for x in p: g=[(x['local'],x['gl']),(x['visita'],x['gv'])]; g.sort(key=lambda y:-y[1]); mar.append([corto(g[0][0]),str(g[0][1]),str(g[1][1]),corto(g[1][0]),t['nombre']])
     f=t['tabla']['filas'][0]; tab.append([corto(f['equipo']),str(f['pts']),t['nombre'].upper()]); q=t['goleo'][0]; gol.append([q['jugador'].upper(),str(q['goles']),t['nombre'].upper()])
 mar.sort(key=lambda x:(int(x[2])-int(x[1]),-int(x[1]),-T.index(next(t for t in T if t['nombre']==x[4])))); mar=[x[:4] for x in mar[:3]]; tab.sort(key=lambda x:-int(x[1])); gol.sort(key=lambda x:-int(x[1]))
