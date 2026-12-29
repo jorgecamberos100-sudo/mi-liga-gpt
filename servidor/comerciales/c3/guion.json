@@ -1,0 +1,17 @@
+{
+ "voz": "cancha",
+ "nombre": "el-sueno-de-todos",
+ "tempo": 1.13,
+ "cola": 1.0,
+ "lineas": [
+  "La pasión por la {liga} conquista cada rincón de {ciudad}.",
+  "El sueño de levantar el trofeo del {temporada} es el de todos.",
+  "{Equipos} equipos, {categorias} categorías, una sola cima.",
+  "{Final_dia} {final} de {final_mes}: la gran final.",
+  "Partidos, tabla y goleadores, en la página de tu liga.",
+  "{liga}. ¡Que ruede el balón!"
+ ],
+ "pausa": [0.18, 0.12, 0.12, 0.12, 0.14, 0.12],
+ "T": {"a": [0, -9], "a2": [0, 0.5], "b": [1, -0.03], "b2": [1, 0.46], "c": [2, -0.03], "c2": [2, 0.34], "c3": [2, 0.66], "d": [3, -0.04], "d2": [3, 0.58], "e": [4, -0.04], "f": [5, -0.05], "f2": [5, 0.42]},
+ "musica": {"pista": 6, "baja": 9}
+}
