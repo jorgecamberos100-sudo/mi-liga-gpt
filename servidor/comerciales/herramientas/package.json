@@ -1,0 +1,6 @@
+{
+  "name": "comerciales-liga",
+  "private": true,
+  "description": "Comerciales de la liga hechos con código (HyperFrames)",
+  "dependencies": { "hyperframes": "0.10.81" }
+}

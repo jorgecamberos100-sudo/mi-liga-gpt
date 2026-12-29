@@ -1,0 +1,7 @@
+salida/
+tomas/
+node_modules/
+c[0-9]/datos.js
+c[0-9]/tiempos.*
+*/audio.wav
+__pycache__/
