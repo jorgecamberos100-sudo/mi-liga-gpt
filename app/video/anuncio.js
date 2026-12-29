@@ -22,7 +22,14 @@ async function mezcla({ dura, voces, musica, sr = 48000 }) {
   const mus = ctx.createGain(), base = .8; mus.connect(master); mus.gain.setValueAtTime(base, 0);
   voces.forEach((v) => { mus.gain.setTargetAtTime(base * .3, Math.max(0, v.desde - .15), .06); mus.gain.setTargetAtTime(base, v.desde + v.buffer.duration + .05, .2); });
   mus.gain.setTargetAtTime(0, Math.max(0, dura - 1.2), .3);
-  for (let t = 0; t < dura; t += musica.duration) { const s = ctx.createBufferSource(); s.buffer = musica; s.connect(mus); s.start(t); }
+  // si la pista es más corta, la siguiente vuelta entra encimada 1.5 s con un fundido, para que no se note el corte
+  const X = Math.min(1.5, musica.duration / 4), paso = musica.duration - X;
+  for (let t = 0, n = 0; t < dura; t += paso, n++) {
+    const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = musica; s.connect(g).connect(mus);
+    if (n) { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + X); }
+    if (t + musica.duration < dura) { g.gain.setValueAtTime(1, t + paso); g.gain.linearRampToValueAtTime(0, t + musica.duration); }
+    s.start(t);
+  }
   const vg = ctx.createGain(); vg.gain.value = 1.25; vg.connect(master);
   voces.forEach((v) => { const b = ctx.createBufferSource(); b.buffer = v.buffer; b.connect(vg); b.start(v.desde); });
   return ctx.startRendering();
@@ -35,7 +42,7 @@ export async function hacer({ L, Ts, plantilla, locutor = "turno", pista: np = "
   const id = locutor === "turno" ? (await LOC.paraGuion(textos)) || LOC.siguiente() : locutor;
   avance("Poniendo la voz", .05);
   const bs = await LOC.audios(id, textos), sinVoz = bs.filter((b) => !b).length;
-  let t = 0; const E = P.escenas.map((e, i) => { const b = bs[i], pre = i === 0 ? .55 : .35, dura = Math.max(MIN[e.tipo] || 3, b ? b.duration + pre + .45 : (MIN[e.tipo] || 3) + e.texto.length / 40), x = { ...e, desde: t, dura, voz: b ? { desde: pre, dura: b.duration } : null, buf: b }; t += dura; return x; });
+  let t = 0; const E = P.escenas.map((e, i) => { const b = bs[i], pre = i === 0 ? .5 : .25, dura = Math.max(MIN[e.tipo] || 3, b ? b.duration + pre + .35 : (MIN[e.tipo] || 3) + e.texto.length / 40), x = { ...e, desde: t, dura, voz: b ? { desde: pre, dura: b.duration } : null, buf: b }; t += dura; return x; });
   const dura = t;
   const voces = E.filter((e) => e.buf).map((e) => ({ buffer: e.buf, desde: e.desde + e.voz.desde }));
   let audio, n = 0;

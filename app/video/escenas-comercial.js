@@ -116,10 +116,17 @@ export async function preparar(L, Ts, E, { ancho = 1080, alto = 1920 } = {}) {
       x.globalAlpha = p5(tramo(lt, .7, .4)); renglones(e.chico.toUpperCase(), W / 2, H * .7, W * .86, 50, 900, BL); x.globalAlpha = 1;
     },
     cierre(e, lt, i) {
-      x.fillStyle = NEG; x.fillRect(0, 0, W, H); const g = x.createRadialGradient(W / 2, H * .45, 20, W / 2, H * .45, W); g.addColorStop(0, "rgba(0,24,214,.65)"); g.addColorStop(1, "rgba(0,24,214,0)"); x.fillStyle = g; x.fillRect(0, 0, W, H);
-      const a = p5(tramo(lt, .1, .7)); if (escudo) { const s = 560 * (.7 + .3 * a); x.globalAlpha = a; x.drawImage(escudo, W / 2 - s / 2, H * .36 - s / 2, s, s); x.globalAlpha = 1; }
-      franjas(W / 2 - 230, H * .36 + 330, 300, tramo(lt, .5, .6));
-      x.globalAlpha = p5(tramo(lt, .7, .5)); renglones(e.chico, W / 2, H * .36 + 460, W * .82, 50, 800, BL); renglones("Partidos, tabla y goleadores en la página de tu liga", W / 2, H * .36 + 620, W * .8, 36, 600, "rgba(255,255,255,.8)", false); x.globalAlpha = 1;
+      x.fillStyle = NEG; x.fillRect(0, 0, W, H); const g = x.createRadialGradient(W / 2, H * .38, 20, W / 2, H * .38, W); g.addColorStop(0, "rgba(0,24,214,.65)"); g.addColorStop(1, "rgba(0,24,214,0)"); x.fillStyle = g; x.fillRect(0, 0, W, H);
+      const corte2 = e.dura * .52; // primero lo que hay en la página, después el escudo con el lema (como lo va diciendo la voz)
+      if (lt < corte2) {
+        ["PARTIDOS", "TABLA", "GOLEADORES"].forEach((w, n) => { const a = p5(tramo(lt, .15 + n * .45, .4)); x.save(); x.translate((1 - a) * (n % 2 ? -W : W), 0); x.fillStyle = n === 1 ? NAR : BL; gigante(w, W / 2, H * .3 + n * 230, W * .88, 210, 75); x.restore(); });
+        x.globalAlpha = p5(tramo(lt, 1.6, .4)); x.save(); x.translate(W / 2, H * .3 + 720); x.transform(1, 0, -.25, 1, 0, 0); x.fillStyle = AZ; x.fillRect(-W * .42, -50, W * .84, 100); x.restore();
+        x.fillStyle = BL; x.font = F(900, 50, true, 110); x.textAlign = "center"; x.fillText("EN LA PÁGINA DE TU LIGA", W / 2, H * .3 + 723); x.globalAlpha = 1;
+        return;
+      }
+      const l2 = lt - corte2, a = p5(tramo(l2, 0, .6)); if (escudo) { const s2 = 560 * (.7 + .3 * a); x.globalAlpha = a; x.drawImage(escudo, W / 2 - s2 / 2, H * .36 - s2 / 2, s2, s2); x.globalAlpha = 1; }
+      franjas(W / 2 - 230, H * .36 + 330, 300, tramo(l2, .3, .6));
+      x.globalAlpha = p5(tramo(l2, .5, .5)); renglones(e.chico, W / 2, H * .36 + 470, W * .82, 54, 800, BL); x.globalAlpha = 1;
     },
   };
 
@@ -127,11 +134,17 @@ export async function preparar(L, Ts, E, { ancho = 1080, alto = 1920 } = {}) {
     x.fillStyle = NEG; x.fillRect(0, 0, W, H);
     const i = Math.max(0, E.findIndex((e) => t >= e.desde && t < e.desde + e.dura)), e = E[i] || E[E.length - 1], lt = t - e.desde;
     detras = e.tipo !== "cierre" && e.tipo !== "golpe" ? String(e.chico || "").split("·")[0].trim().toUpperCase() : "";
+    // cámara que nunca se queda quieta: se acerca poco a poco durante la escena y se mece apenas
+    const z = 1 + .07 * cl(lt / e.dura), mx = Math.sin(lt * 1.3 + i) * 8;
+    x.save(); x.translate(W / 2 + mx, H * .45); x.scale(z, z); x.translate(-W / 2, -H * .45);
     (PIEZA[e.tipo] || PIEZA.golpe)(e, lt, i);
+    x.restore();
     if (e.tipo !== "cierre") cintilla(e, lt);
     // el corte con bloques: termina de tapar justo en el cambio de escena y destapa la siguiente
     const sig = E[i + 1]; if (sig) corte((t - (sig.desde - .38)) / .8); if (i > 0 && lt < .42) corte((lt + .38) / .8);
     // brillo que cruza al entrar cada escena
+    // destellos que cruzan cada 2.4 s, para que las escenas largas sigan vivas
+    const ciclo = (lt % 2.4) / .6; if (lt > .6 && ciclo < 1) { const gx = -300 + (W + 600) * p3(ciclo), gg = x.createLinearGradient(gx - 140, 0, gx + 140, 0); gg.addColorStop(0, "rgba(255,255,255,0)"); gg.addColorStop(.5, "rgba(255,255,255,.12)"); gg.addColorStop(1, "rgba(255,255,255,0)"); x.save(); x.transform(1, 0, -.3, 1, 0, 0); x.fillStyle = gg; x.fillRect(0, 0, W * 1.6, H); x.restore(); }
     if (lt < .5) { const gx = -400 + (W + 800) * p3(lt / .5), gg = x.createLinearGradient(gx - 200, 0, gx + 200, 0); gg.addColorStop(0, "rgba(255,255,255,0)"); gg.addColorStop(.5, "rgba(255,255,255,.22)"); gg.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = gg; x.fillRect(0, 0, W, H); }
     if (t > total - .6) { x.fillStyle = `rgba(0,0,0,${cl((t - (total - .6)) / .6)})`; x.fillRect(0, 0, W, H); }
   }
