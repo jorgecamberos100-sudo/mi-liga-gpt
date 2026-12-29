@@ -1,8 +1,8 @@
 {
  "voz": "cancha",
  "nombre": "el-sueno-de-todos",
- "tempo": 1.13,
- "cola": 1.0,
+ "tempo": 1.18,
+ "cola": 0.95,
  "lineas": [
   "La pasión por la {liga} conquista cada rincón de {ciudad}.",
   "El sueño de levantar el trofeo del {temporada} es el de todos.",
