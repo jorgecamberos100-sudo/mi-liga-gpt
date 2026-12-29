@@ -8,19 +8,20 @@ def pack(f):
     for a in j['arrays']: D[a['name']]=np.frombuffer(b,ty[a['type']],a['length'],o+a['offset'])
     return j['meta'],D
 class Cuerpo:
-    def __init__(s,musc=.7,peso=.45,alto=.6,raza=(.25,.1,.65),extra={}):
+    def __init__(s,musc=.7,peso=.45,alto=.6,raza=(.25,.1,.65),extra={},edad=0):
         s.meta,s.D=pack('base.pack'); s.v=s.D['positions'].reshape(-1,3).astype('f8').copy()
         tm,T=pack('targets.pack'); s.tm=tm['targets']; s.T=T
         def sg(lo,hi): return (T[lo].astype('i4')+(T[hi].astype('i4')<<8)).astype('i2')
         s.xyz=np.stack([sg('xlo','xhi'),sg('ylo','yhi'),sg('zlo','zhi')],1).astype('f8')
         M={'averagemuscle':1-abs(musc-.5)*2,('maxmuscle' if musc>.5 else 'minmuscle'):abs(musc-.5)*2}
         W={'averageweight':1-abs(peso-.5)*2,('maxweight' if peso>.5 else 'minweight'):abs(peso-.5)*2}
-        for r,w in zip(('african','asian','caucasian'),raza): s.mete(f'macrodetails/{r}-male-young',w)
-        for m,a in M.items():
-            for p,b in W.items():
-                s.mete(f'macrodetails/universal-male-young-{m}-{p}',a*b)
-                s.mete(f'macrodetails/height/male-young-{m}-{p}-{"maxheight" if alto>.5 else "minheight"}',a*b*abs(alto-.5)*2)
-                s.mete(f'macrodetails/proportions/male-young-{m}-{p}-idealproportions',a*b*.8)
+        for ed,q in (('young',1-edad),('old',edad)):
+            for r,w in zip(('african','asian','caucasian'),raza): s.mete(f'macrodetails/{r}-male-{ed}',w*q)
+            for m,a in M.items():
+                for p,b in W.items():
+                    s.mete(f'macrodetails/universal-male-{ed}-{m}-{p}',a*b*q)
+                    s.mete(f'macrodetails/height/male-{ed}-{m}-{p}-{"maxheight" if alto>.5 else "minheight"}',a*b*abs(alto-.5)*2*q)
+                    s.mete(f'macrodetails/proportions/male-{ed}-{m}-{p}-idealproportions',a*b*.8*q)
         for k,w in extra.items(): s.mete(k,w)
         nb=sorted({x for f in s.D['faceVerts'].reshape(-1,4) if 0 in f for x in f.tolist()}-{0}); s.v[0]=s.v[nb].mean(0)*1.0+(s.D['positions'].reshape(-1,3)[0]-s.D['positions'].reshape(-1,3)[nb].mean(0))
         s.bones={b['name']:b for b in s.meta['bones']}; J=s.meta['joints']
@@ -39,7 +40,7 @@ class Cuerpo:
         s.W=W/np.maximum(W.sum(1,keepdims=True),1e-6)
     def mete(s,k,w):
         if not w: return
-        o,n,e=s.tm[k]; i=s.T['idx'][o:o+n].astype(int); s.v[i]+=s.xyz[o:o+n]*e*w
+        o,n,e=s.tm[k]; i=np.cumsum(s.T['idx'][o:o+n].astype(int)); s.v[i]+=np.cumsum(s.xyz[o:o+n],0)*e*w
     def ropa(s,f):
         m,D=pack('proxies/'+f+'.pack'); r=D['refs'].reshape(-1,3).astype(int); w=D['weights'].reshape(-1,3); o=D['offsets'].reshape(-1,3)
         e=np.array([abs(s.v[a][k]-s.v[b][k])/d for k,(a,b,d) in enumerate(m['scale'])])
@@ -64,6 +65,10 @@ def pose(s,P,raiz=np.eye(3)):
                 # dobla el dedo hacia la palma: eje = largo de la mano x normal de la palma
                 l=n[-2:]; a=Rp@(s.t[n]-s.h[n]); k=Rp@(s.h['finger2-1'+l]-s.h['finger5-1'+l]); ax=k if l=='.L' else k
                 Rn=rot(ax,np.radians(q['flex']*q.get('s',1)))@Rn
+            if 'mano' in q:
+                # direccion en ejes de la mano: a lo largo de los dedos, hacia el meñique, hacia la palma
+                l=n[-2:]; La=Rp@(s.h['finger3-1'+l]-s.h['wrist'+l]); La/=np.linalg.norm(La); K=Rp@(s.h['finger5-1'+l]-s.h['finger2-1'+l]); K/=np.linalg.norm(K); ax=-K if l=='.L' else -K; Nn=np.cross(-K if l=='.L' else K,La)
+                Rn=alinea(Rn@(s.t[n]-s.h[n]),q['mano'][0]*La+q['mano'][1]*K+q['mano'][2]*Nn)@Rn
             if 'dir' in q: Rn=alinea(Rn@(s.t[n]-s.h[n]),q['dir'])@Rn
             if 'giro' in q: Rn=rot(Rn@(s.t[n]-s.h[n]),np.radians(q['giro']))@Rn
         R[n]=Rn

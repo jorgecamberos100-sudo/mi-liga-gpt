@@ -34,7 +34,7 @@ def zona(m,base,reglas):
 lado=float(cfg.get('lado',1))
 luz(-55*lado,42,62,.7); luz(140*lado,25,210,.7); luz(-150*lado,12,130,.7); luz(45*lado,-20,5,2)
 S.cycles.use_denoising=True; S.render.image_settings.color_mode='RGBA'; S.render.filepath=sal+'-luz.png'; bpy.ops.render.render(write_still=True)
-Z=dict(piel=(1,0,0),ojos=(1,0,0),playera=(0,1,0),short=(0,0,1),zapato=(1,0,1),pelo=(0,1,1),detalle=(1,1,1)); MED=(1,1,0); DET=(1,1,1)
+Z=dict(piel=(1,0,0),ojos=(1,0,0),playera=(0,1,0),short=(0,0,1),zapato=(1,0,1),pelo=(0,1,1),ceja=(0,1,1),diente=(1,0,0),detalle=(1,1,1)); MED=(1,1,0); DET=(1,1,1)
 def nodo(t,k,**kw):
     n=t.nodes.new(k); [setattr(n,a,b) for a,b in kw.items()]; return n
 def mate(t,op,a,b):
@@ -66,7 +66,7 @@ for m in bpy.data.materials:
             col=capa(col,mate(t,'MULTIPLY',fuera,mate(t,'GREATER_THAN',lon,float(cfg.get('vivo',.52)))),DET)
         if m.name=='short': col=capa(None,mate(t,'LESS_THAN',y,S['corte']+.22),DET)
         if col: t.links.new(col,em.inputs[0])
-        if m.name=='pelo':
+        if m.name in('pelo','ceja'):
             im=next(n for n in t.nodes if n.type=='TEX_IMAGE'); tr=nodo(t,'ShaderNodeBsdfTransparent'); mx=nodo(t,'ShaderNodeMixShader'); t.links.new(im.outputs[1],mx.inputs[0]); t.links.new(tr.outputs[0],mx.inputs[1]); t.links.new(em.outputs[0],mx.inputs[2]); t.links.new(mx.outputs[0],out.inputs[0])
         else: t.links.new(em.outputs[0],out.inputs[0])
 S.cycles.samples=8; S.cycles.use_denoising=False; S.render.filepath=sal+'-zonas.png'; bpy.ops.render.render(write_still=True)

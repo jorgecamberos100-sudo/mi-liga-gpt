@@ -2,7 +2,8 @@
 from escena import *; import poses
 nombre,sal=sys.argv[1],sys.argv[2]; cfg=dict(a.split('=') for a in sys.argv[3:]); N=int(cfg.get('n',20)); FIN=N+int(cfg.get('asienta',12)); SIM=cfg.get('sim','1')=='1'
 bpy.ops.wm.read_factory_settings(use_empty=True); S=bpy.context.scene
-c=mh.Cuerpo(musc=.82,peso=.42,alto=.65); ro=c.ropa('outfit_male_casualsuit04'); sh=c.ropa('shoes_shoes06'); ha=c.ropa(cfg.get('pelo','hair_short04'))
+import tipos; c=tipos.crea(cfg.get('tipo','a'),{'grito':tipos.GRITO,'esfuerzo':tipos.ESFUERZO}.get(cfg.get('gesto','')))
+ro=c.ropa('outfit_male_casualsuit04'); sh=c.ropa('shoes_shoes06'); ha=c.ropa(c.tipo['pelo']) if c.tipo['pelo']!='rapado' else None; ce=c.ropa(c.tipo['ceja']); di=c.ropa('teeth_teeth_base')
 PO,rz=poses.TODAS[nombre]()
 from scipy.spatial.transform import Rotation as Ro, Slerp
 def mezcla(t):
@@ -81,12 +82,15 @@ if cfg.get('guante')=='1':
 def compacta(v,W,F):
     us=sorted({x for f,_ in F for x in f}); m={a:k for k,a in enumerate(us)}; return v[us],W[us],[[m[x] for x in f] for f,_ in F],[u for _,u in F]
 gr=float(cfg.get('piel',.8))
-M=dict(piel=mat('piel',(1,1,1),.42,cfg.get('tono','skin_young_caucasian_male.jpg')),playera=mat('playera',(.8,.8,.8),.75),short=mat('short',(.8,.8,.8),.8),media=mat('media',(.8,.8,.8),.85),zapato=mat('zapato',(.8,.8,.8),.3,'outfit_shoes06.jpg'),pelo=mat('pelo',(1,1,1),.5,ha['m']['material']['diffuse'],True),ojo=mat('ojo',(.9,.9,.9),.2))
-obs={}
+M=dict(piel=mat('piel',(1,1,1),.42,cfg.get('tono','skin_young_caucasian_male.jpg')),playera=mat('playera',(.8,.8,.8),.75),short=mat('short',(.8,.8,.8),.8),media=mat('media',(.8,.8,.8),.85),zapato=mat('zapato',(.8,.8,.8),.3,'outfit_shoes06.jpg'),ceja=mat('ceja',(1,1,1),.6,ce['m']['material']['diffuse'],True),diente=mat('diente',(.95,.95,.92),.2),ojo=mat('ojo',(.9,.9,.9),.2))
+if ha: M['pelo']=mat('pelo',(1,1,1),.5,ha['m']['material']['diffuse'],True)
+barba(M['piel']); obs={}
 def pon(n,v,W,f,u,uv,m):
     o=malla(n,mh.piel(v,W,pose_t(0)),f,M[m],uv,u); at=o.data.attributes.new('reposo','FLOAT_VECTOR','POINT'); at.data.foreach_set('vector',np.asarray(v,'f4').ravel()); obs[n]=(o,v,W); return o
-v,W,f,u=compacta(c.v,c.W,Fp); pon('piel',v,W,f,u,c.uv,'piel')
-f,u=caras(sh); pon('zapato',sh['v'],sh['W'],f,u,sh['uv'],'zapato'); f,u=caras(ha); pon('pelo',ha['v'],ha['W'],f,u,ha['uv'],'pelo')
+v,W,f,u=compacta(c.v,c.W,Fp); o=pon('piel',v,W,f,u,c.uv,'piel'); at=o.data.attributes.new('barba','FLOAT','POINT'); at.data.foreach_set('value',c.barba[sorted({x for q,_ in Fp for x in q})].astype('f4'))
+f,u=caras(sh); pon('zapato',sh['v'],sh['W'],f,u,sh['uv'],'zapato'); 
+if ha: f,u=caras(ha); pon('pelo',ha['v'],ha['W'],f,u,ha['uv'],'pelo')
+for n,x in (('ceja',ce),('diente',di)): f,u=caras(x); pon(n,x['v'],x['W'],f,u,x['uv'],n)
 ey=c.ropa('eyes_low-poly'); f,u=caras(ey); M['ojos']=mat('ojos',(1,1,1),.2,'eyes_brown.png'); pon('ojos',ey['v'],ey['W'],f,u,ey['uv'],'ojos')
 v,W,f,u=compacta(c.v,c.W,[x for x in Fb]); M['nada']=mat('nada',(1,1,1)); cu=pon('choque',v,W,f,u,c.uv,'nada')
 pl=pon('playera',playera['v'],playera['W'],playera['f'],playera['u'],playera['uv'],'playera'); so=pon('short',short['v'],short['W'],short['f'],short['u'],short['uv'],'short')

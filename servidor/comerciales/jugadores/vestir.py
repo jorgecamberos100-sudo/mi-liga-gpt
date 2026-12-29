@@ -10,6 +10,7 @@ def viste(base,E,filo=7,semilla=3,salida=None):
     L=np.asarray(Image.open(base+'-luz.png').convert('RGBA')).astype(float)/255; Z=np.asarray(Image.open(base+'-zonas.png').convert('RGBA')).astype(float)/255
     m=60; L=np.pad(L,((m,m),(m,m),(0,0))); Z=np.pad(Z,((m,m),(m,m),(0,0))); A=L[...,3]; k=L[...,0]
     z=(Z[...,:3]>.5); code=z[...,0]*4+z[...,1]*2+z[...,2]*1; mz=(code!=4)&(code!=3)&(Z[...,0]+Z[...,1]<1.3)&(Z[...,2]>.12)&(Z[...,0]>.12)&(Z[...,1]>.12); code=np.where(mz,np.where(Z[...,0]>.55,4,3),code); N={4:'piel',2:'playera',1:'short',6:'media',5:'zapato',3:'pelo',7:'detalle'}
+    cerca=nd.binary_dilation(code==3,iterations=max(4,k.shape[0]//110)); q=cerca&(code==7); code=np.where(q,np.where(k<.35,3,4),code) # orillas del pelo: ni una pizca del color de los vivos
     k=np.clip((k-E.get('neg',.04))/(E.get('bla',.80)-E.get('neg',.04)),0,1)
     b=nd.gaussian_filter(k,14); k=np.clip(k+(k-b)*E.get('nitido',.55),0,1) # contraste local, como foto de prensa
     rng=np.random.default_rng(semilla); g=nd.gaussian_filter(rng.normal(size=k.shape),.7); k=np.clip(k+g*E.get('grano',.07),0,1)
