@@ -25,6 +25,7 @@ export async function abrir({ alcance = "liga" } = {}) {
   S = { L, Ts, alcance: Ts.some((t) => t.id === alcance) ? alcance : "liga", jornada: null, otra: 0, E: null, R: null, voz, cod, conVoz: false /* la voz va apagada hasta que se escoja una que guste (28-dic); la casilla sigue para quien la quiera */, musica: 70, url: null, ctl: null };
   S.vozLista = S.conVoz && (await voz.lista());
   // Las voces de los videos (Estadio, Cabina, Cancha): si ya hay grabaciones, el video lleva voz, por turno o la que se elija.
+  S.coms = (await import("./comercial.js")).disponibles(L, Ts); S.plantilla = S.coms[0] ? S.coms[0].id : null;
   S.loc = await import("./locutores.js"); S.locutor = "turno"; if (await S.loc.hay().catch(() => false)) S.conVoz = true;
   if (!cod.puede().alguno) return sinVideo("Este navegador no puede crear videos.");
   elegir();
@@ -39,7 +40,32 @@ function elegir() {
     <label class="vr-pub"><span>Voz</span><select data-vj="locutor">${[["turno", "Por turno: " + S.loc.nombre(S.loc.siguiente()) + " (luego cambia sola)"], ...S.loc.LOCUTORES.map((l) => [l.id, l.nombre]), ["piper", "Voz de la computadora"]].map(([v, n]) => `<option value="${v}"${v === S.locutor ? " selected" : ""}>${esc(n)}</option>`).join("")}</select></label>
     <label class="vr-vol"><span><b>Música</b><small>Baja sola cuando habla la voz</small></span><input type="range" min="0" max="100" step="5" value="${S.musica}" data-vj="musica" aria-label="Volumen de la música"></label></div>
     <div class="row-acts"><button type="button" class="btn" data-vj="guion"${js.length ? "" : " disabled"}>Escribir el guion</button></div>
-    ${js.length ? "" : `<p class="hint">Esta categoría todavía no tiene partidos jugados para resumir.</p>`}</div>`);
+    ${js.length ? "" : `<p class="hint">Esta categoría todavía no tiene partidos jugados para resumir.</p>`}</div>
+    ${S.coms.length ? `<div class="vr-paso"><h4>Comercial para redes</h4><p class="hint">Unos 30 segundos, con la voz que elegiste arriba y música de comercial. Solo dice lo que la liga tiene publicado.</p>
+    <label class="vr-pub"><span>Comercial</span><select data-vj="plantilla">${S.coms.map((c) => `<option value="${esc(c.id)}"${c.id === S.plantilla ? " selected" : ""}>${esc(c.nombre)}</option>`).join("")}</select></label>
+    <div class="row-acts"><button type="button" class="btn ghost" data-vj="comercial">Crear comercial</button></div></div>` : ""}`);
+}
+
+// ---------- comercial para redes (app/video/anuncio.js) ----------
+async function comercial() {
+  const ctl = new AbortController(); S.ctl = ctl;
+  pinta(`<div class="vr-paso vr-hace"><h4>Creando el comercial</h4><div class="vr-bar" role="progressbar" aria-label="Avance"><i></i></div><p class="vr-txt">Preparando…</p><p class="hint">Deja esta pantalla abierta. No se sube nada: todo se hace en tu aparato.</p><div class="row-acts"><button type="button" class="btn ghost" data-vj="cancelar">Cancelar</button></div></div>`);
+  try {
+    const [ancho, alto] = sencillo() ? [720, 1280] : [1080, 1920];
+    const r = await (await import("./anuncio.js")).hacer({ L: S.L, Ts: S.Ts, plantilla: S.plantilla || S.coms[0].id, locutor: S.locutor === "piper" ? "turno" : S.locutor, ancho, alto, senal: ctl.signal, avance });
+    if (S.url) URL.revokeObjectURL(S.url); S.url = URL.createObjectURL(r.blob);
+    const file = new File([r.blob], `comercial-${(S.plantilla || "liga").toLowerCase()}.${r.ext}`, { type: r.blob.type }); let menu = false; try { menu = !!navigator.canShare && navigator.canShare({ files: [file] }); } catch (e) { /* sin menú */ }
+    S.file = file; S.menu = menu;
+    pinta(`<div class="vr-paso vr-ok"><div class="vr-v"><video src="${S.url}" controls playsinline preload="metadata"></video></div>
+      <p class="vr-dat">${Math.round(r.dura)} segundos · ${(r.blob.size / 1048576).toFixed(1)} MB · voz ${esc(r.locutor)}</p>
+      ${r.sinVoz ? `<p class="hint">${r.sinVoz === 1 ? "Una frase salió" : r.sinVoz + " frases salieron"} sin voz porque ${esc(r.locutor)} todavía no la tiene grabada: sale con su letrero.</p>` : ""}
+      <label class="vr-pub"><span>Texto de la publicación</span><textarea name="vrtexto" rows="5" maxlength="1500">${esc(r.texto)}</textarea></label>
+      <div class="row-acts">${menu ? '<button type="button" class="btn" data-vj="compartir">Compartir</button>' : ""}<button type="button" class="btn${menu ? " ghost" : ""}" data-vj="guardar">Guardar video</button><button type="button" class="btn ghost" data-vj="copiar">Copiar texto</button></div>
+      <p class="hint">Nada se publica solo: tú eliges dónde compartirlo.</p><div class="row-acts"><button type="button" class="btn ghost sm" data-vj="otravez">Hacer otro</button></div></div>`);
+  } catch (e) {
+    if (e instanceof S.cod.Cancelado) { toast("Comercial cancelado"); return elegir(); }
+    console.error(e); sinVideo("No se pudo crear el comercial en este aparato.");
+  } finally { S.ctl = null; }
 }
 
 // ---------- 2. el guion, que el encargado puede cambiar ----------
@@ -136,11 +162,12 @@ sheet.wireNs("v", async (k, el) => {
   if (k === "crear") return crear();
   if (k === "cancelar") { if (S.ctl) S.ctl.abort(); return; }
   if (k === "otravez") return elegir();
+  if (k === "comercial") return comercial();
   if (k === "copiar") return toast((await copyText(texto())) ? "Texto copiado" : "No se pudo copiar; selecciónalo y cópialo a mano.");
   if (k === "guardar") { const a = document.createElement("a"); a.href = S.url; a.download = S.file.name; document.body.append(a); a.click(); a.remove(); return toast("Video guardado"); }
   if (k === "compartir") { if (sinSenal()) { haySenal(); return toast("Sin internet no se puede publicar. Toca «Guardar video» y publícalo cuando tengas señal.", true); } const c = copyText(texto()); try { await navigator.share({ files: [S.file], text: texto() }); } catch (e) { if (e && e.name !== "AbortError") toast("Tu aparato no abrió el menú. Guarda el video y súbelo desde la aplicación.", true); } await c; return; }
   if (k === "imagen") { const T = S.Ts.find((t) => t.id === S.alcance) || S.Ts[0]; return (await import("../compartir.js")).abrir(el.dataset.v, T); }
 }, () => {});
 // La jornada y el volumen cambian sin tocar botones.
-document.addEventListener("change", (e) => { const t = e.target; if (!S || !t.closest || !t.closest("#sheet .vr")) return; if (t.dataset.vj === "jornada") S.jornada = t.value; if (t.dataset.vj === "musica") S.musica = +t.value; if (t.dataset.vj === "locutor") { S.locutor = t.value; S.conVoz = true; elegir(); } });
+document.addEventListener("change", (e) => { const t = e.target; if (!S || !t.closest || !t.closest("#sheet .vr")) return; if (t.dataset.vj === "jornada") S.jornada = t.value; if (t.dataset.vj === "musica") S.musica = +t.value; if (t.dataset.vj === "plantilla") S.plantilla = t.value; if (t.dataset.vj === "locutor") { S.locutor = t.value; S.conVoz = true; elegir(); } });
 document.addEventListener("input", (e) => { const t = e.target; if (S && t.dataset && t.dataset.vj === "musica" && t.closest("#sheet .vr")) S.musica = +t.value; });

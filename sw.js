@@ -1,6 +1,6 @@
 // Guarda la página en el celular desde la primera visita, para que abra sin internet.
 // Con señal siempre pide la versión más nueva; la copia guardada solo se usa si no hay red o si tarda demasiado.
-const CACHE = "reforma-v96", LETRA = "letra-v1", HERR = "herramientas-v1";
+const CACHE = "reforma-v97", LETRA = "letra-v1", HERR = "herramientas-v1";
 // Lo que hace falta para abrir la página y la app. tests/unit/test_sinred.mjs comprueba que la lista esté completa.
 const BASE = [
   "./", "manifest.webmanifest", "manifest-dia.webmanifest", "styles/app.css", "styles/reforma.css",
@@ -50,7 +50,7 @@ const BASE = [
   // 8. no se presenta
   "app/funciones/ausente.js", "app/funciones/credencial.js", "app/league/ausente.js",
   // asistente (escribir o llamar) y video resumen. La voz del video y sus motores no se guardan aquí: se bajan solo si se usan.
-  "styles/asistente.css", "app/asistente/chat.js", "app/asistente/clon.js", "app/video/locutores.js", "app/asistente/datos.js", "app/asistente/flotante.js", "app/asistente/llamada.js", "app/asistente/motor.js",
+  "styles/asistente.css", "app/asistente/chat.js", "app/asistente/clon.js", "app/video/locutores.js", "app/video/comercial.js", "app/video/anuncio.js", "app/video/escenas-comercial.js", "app/asistente/datos.js", "app/asistente/flotante.js", "app/asistente/llamada.js", "app/asistente/motor.js",
   "app/video/codificar.js", "app/video/datos.js", "app/video/escenas.js", "app/video/escenas-reforma.js", "app/video/auto.js", "app/video/facebook.js", "app/video/guion.js", "app/video/index.js", "app/video/musica.js", "app/video/voz.js",
   // usarla completa sin internet: si hay señal de verdad
   "app/red.js",
@@ -65,6 +65,7 @@ DESPUES.push("img/entrada/centro.webp", "img/entrada/dia/centro.webp"); // el es
 const FUENTE = /^https:\/\/fonts\.(googleapis|gstatic)\.com\//;
 // Todo lo demás que usa la página en alguna pantalla: con esto y lo de arriba, el aparato la tiene completa (app/sinred.js lo pide cuando ya se ve la página).
 const COMPLETO = [
+  "data/musica/comercial-1.m4a", "data/musica/comercial-2.m4a", "data/musica/comercial-3.m4a", "data/musica/comercial-4.m4a", "data/musica/comercial-5.m4a", "data/musica/comercial-6.m4a",
   "1ra-fuerza.html", "2da-fuerza.html", "intermedia.html", "informacion.html", "inscripciones.html", "icons/icon-512.png",
   "data/clubs/ejemplo/club.json", "data/clubs/ejemplo/escudo.svg", "data/clubs/ejemplo/players.json", "data/clubs/ejemplo/teams/primera.json",
   "data/clubs/muestra/fotos/andres.webp", "data/clubs/muestra/fotos/andres-hd.webp", "data/clubs/muestra/fotos/gabo.webp", "data/clubs/muestra/fotos/gabo-hd.webp", "data/clubs/muestra/fotos/luis.webp", "data/clubs/muestra/fotos/luis-hd.webp",
