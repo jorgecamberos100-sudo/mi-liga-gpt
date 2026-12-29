@@ -52,14 +52,24 @@ for f,t in P['voces']:
     x=S.sosfilt(S.butter(2,85/(SR/2),'high',output='sos'),x); x+=.32*S.sosfilt(S.butter(1,[2400/(SR/2),6500/(SR/2)],'band',output='sos'),x) # presencia
     # compresor sencillo, como locucion de television
     ev=np.sqrt(np.maximum(0,uniform_filter1d(x**2,int(.03*SR))))+1e-6; g=np.minimum(1,(.12/ev)**.55); g=uniform_filter1d(g,int(.02*SR)); x=x*g; x/=np.sqrt((x**2).mean()); i=int(t*SR); n=min(len(x),N-i); vz[i:i+n]+=x[:n]*.135
-mu=np.zeros((N,2)); M=lee(P['musica']['archivo']); i=0; cf=int(.03*SR)
-for a,b in P['musica']['tramos']:
+def empata(M,dur):
+    # la pista dura otra cosa que el comercial: se busca el corte donde la musica se parece mas a si misma, para que empiece en su arranque y acabe en su final verdadero
+    h=int(.01*SR); m=M.mean(1); q=np.stack([np.sqrt(np.maximum(0,uniform_filter1d(S.sosfilt(S.butter(2,b,'band',fs=SR,output='sos'),m)**2,h*2)))[::h] for b in((40,160),(200,900),(1500,7000))]); q=np.log(q+1e-3); q=np.maximum(0,np.diff(q,axis=1)); q=uniform_filter1d(q,3,axis=1); u=np.where(np.abs(m)>.004)[0][-1]/SR; L=q.shape[1]; w=130; mejor=(-9,0,0)
+    for sal in np.arange(u-dur+.05,u-dur+.75,.01): # cuanto se salta (o se repite)
+        d=int(round(sal/.01))
+        for s in range(int(max(4,4-sal)/.01),int((min(u,dur)-5)/.01)):
+            if s+d-w<0 or s+d+w>=L or s+w>=L or s%3: continue
+            x=q[:,s-w:s+w]; y=q[:,s+d-w:s+d+w]; r=(x*y).sum()/np.sqrt((x*x).sum()*(y*y).sum()+1e-9)
+            if r>mejor[0]: mejor=(r,s*.01,s*.01+d*.01)
+    print('musica: corte en %.2f -> %.2f, parecido %.2f'%(mejor[1],mejor[2],mejor[0])); return [[0,mejor[1]],[mejor[2],u]]
+mu=np.zeros((N,2)); M=lee(P['musica']['archivo']); i=0; TR=P['musica'].get('tramos') or empata(M,P['dur']); cf=int(.02*SR)
+for a,b in TR:
     x=M[int(a*SR):int(b*SR)+cf].copy(); 
     if i: x[:cf]*=np.linspace(0,1,cf)[:,None]
     x[-cf:]*=np.linspace(1,0,cf)[:,None]; n=min(len(x),N-i); mu[i:i+n]+=x[:n]; i+=int((b-a)*SR)
 mu/=np.sqrt((mu**2).mean())+1e-9
 en=np.sqrt(np.maximum(0,uniform_filter1d(vz**2,int(.06*SR)))); act=(en>.02).astype(float); act=maximum_filter1d(act,int(.30*SR)); act=uniform_filter1d(act,int(.16*SR)); gm=10**(-P['musica'].get('baja',9.5)/20); gan=1+(gm-1)*act
-k=int(.45*SR); fin=np.ones(N); fin[-k:]=np.linspace(1,0,k)**1.2
+k=int(.22*SR); fin=np.ones(N); fin[-k:]=np.linspace(1,0,k)**1.2
 mix=vz[:,None]*1.0+mu*.135*gan[:,None]*fin[:,None]+fx*.42*(1-.35*act)[:,None]*fin[:,None]
 mix=np.tanh(mix*1.35)/1.12; mix/=max(1,np.abs(mix).max()/.97)
 out=sys.argv[2]; p=subprocess.Popen(['ffmpeg','-v','error','-y','-f','f32le','-ar',str(SR),'-ac','2','-i','-','-af','loudnorm=I=-14:TP=-1.2:LRA=9','-ar','48000',out],stdin=subprocess.PIPE); p.communicate(mix.astype('f4').tobytes()); print('audio',out,P['dur'])
