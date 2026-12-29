@@ -25,7 +25,7 @@ jobs:
         env: { VOZ_CLAVE: "${{ secrets.VOZ_CLAVE }}" }
         run: |
           find salida/${{ inputs.liga }} -maxdepth 1 -name 'c[0-9]' ! -name ${{ matrix.c }} -exec rm -r {} +
-          pip install --quiet torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu && pip install --quiet voxcpm==2.0.3 soundfile==0.14.0 "setuptools<81"
+          pip install --quiet torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu && pip install --quiet voxcpm==2.0.3 soundfile==0.14.0 faster-whisper "setuptools<81"
           mkdir -p /tmp/ref && gpg --batch --quiet --pinentry-mode loopback --passphrase "$VOZ_CLAVE" -d ../voz-video/referencias.tar.gpg | tar -C /tmp/ref -xf -
           python herramientas/grabar.py salida/${{ inputs.liga }} /tmp/ref; rm -rf /tmp/ref
       - run: herramientas/haz.sh salida/${{ inputs.liga }}/${{ matrix.c }} && herramientas/saca.sh salida/${{ inputs.liga }}/${{ matrix.c }} salida/${{ matrix.c }}.mp4

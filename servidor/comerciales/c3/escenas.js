@@ -5,7 +5,7 @@ document.fonts && Promise.all([document.fonts.load("100px Titular"), document.fo
   const BLANCO = { claro: "#ffffff", medio: "#d3d6df", oscuro: "#3a4060", penta: "#f0f1f4", pentaOsc: "#4a5070", borde: "#ffffff", luz: [-.55, .7, .6], grano: .04 };
   const capa = (p, z) => el(p, { left: 0, top: 0, width: W + "px", height: H + "px", zIndex: z || "auto" });
   const texto = (p, t, x, y, px, c, z, o = {}) => letrero(p, t, { f: "Texto", x, y, px, c, z, sk: 0, tr: 2, ...o });
-  const asoma = (l, t, paso = .02, d = .34) => { l.caja.style.overflow = "hidden"; l.caja.style.paddingRight = "14px"; l.l.forEach((q, k) => tl.fromTo(q, { y: l.h * 1.1 }, { y: 0, duration: d, ease: "expo.out", immediateRender: true }, t + k * paso)); suena("entra", t + .1, .7); };
+  const asoma = (l, t, paso = .02, d = .34) => { l.caja.style.clipPath = "inset(-45% -20px -2% -20px)"; l.l.forEach((q, k) => tl.fromTo(q, { y: l.h * 1.45 }, { y: 0, duration: d, ease: "expo.out", immediateRender: true }, t + k * paso)); suena("entra", t + .1, .7); };
   const de = (e, a, b, t, d = .4, ease = "expo.out") => tl.fromTo(e, a, { ...b, duration: d, ease, immediateRender: true }, t);
   const barra = (s, x, y, w, h, dx, t0, f, bg, z = 3) => { const k = bloque(s, x, y, w, h, bg || CI, { z }); de(k, { x: -dx * 6, scaleX: 1.8 }, { x: 0, scaleX: 1 }, t0, .5); tl.to(k, { x: dx, duration: Math.max(.1, f - t0 - .5), ease: "none" }, t0 + .5); return k; };
   // palabras fantasma: blancas sobre blanco, enormes, corriendo de lado
