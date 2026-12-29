@@ -52,7 +52,8 @@ function contar(p) {
   return { texto: a - b >= 3 ? `${G} goleó ${a} a ${b} a ${P}` : `${G} le ganó ${a} a ${b} a ${P}`, G, P, a, b };
 }
 
-const cierre = (L) => ({ tipo: "cierre", texto: `Partidos, tabla y goleadores, al momento, en la página de tu liga. ${L.nombre}. ${L.lema ? L.lema.replace(/\.$/, "") : "Que ruede el balón"}.`, grande: L.nombre, chico: L.lema || "Que ruede el balón" });
+// Corto, para que el comercial quede en unos 30 segundos.
+const cierre = (L) => ({ tipo: "cierre", texto: `Síguelo en la página de tu liga. ${L.lema ? L.lema.replace(/\.$/, "") : "Que ruede el balón"}.`, grande: L.nombre, chico: L.lema || "Que ruede el balón" });
 
 // Las plantillas: cada una devuelve sus escenas o null si a la liga le faltan los datos para hacerla.
 // Escena: { tipo, texto (lo que dice la voz y la publicación), grande, chico, datos }.
@@ -62,8 +63,8 @@ export const PLANTILLAS = [
     hacer(L, Ts) {
       const eq = Ts.reduce((s, T) => s + (T.equipos || []).length, 0), c = calendario(L); if (!eq || !L.temporada) return null;
       const E = [
-        { tipo: "golpe", texto: `La pasión por la ${L.nombre} se vive en cada partido.`, grande: "LA PASIÓN", chico: L.nombre },
-        { tipo: "golpe", texto: `El sueño de levantar el trofeo del ${L.temporada} es el de todos. Y cada esfuerzo por conseguirlo vale la pena.`, grande: L.temporada.toUpperCase(), chico: "El sueño de todos" },
+        { tipo: "golpe", texto: `La pasión por la ${L.nombre} se vive en cada partido.`, grande: `La pasión por la ${L.nombre}`, chico: "se vive en cada partido" },
+        { tipo: "golpe", texto: `El sueño de todos es el ${L.temporada}. Y cada esfuerzo vale la pena.`, grande: `El sueño de todos: ${L.temporada}`, chico: "Cada esfuerzo vale la pena" },
         { tipo: "dato", texto: `${eq} equipos, ${Ts.length === 1 ? "un torneo" : Ts.length + " categorías"} y una sola cima.`, grande: String(eq), chico: `equipos · ${Ts.length === 1 ? "1 torneo" : Ts.length + " categorías"}`, datos: { categorias: Ts.map((T) => T.nombre) } },
       ];
       if (c.semis || c.final) E.push({ tipo: "fecha", texto: [c.semis ? `Las semifinales van ${c.semis.ida}` : "", c.final ? `${c.semis ? ", y" : ""} la gran final es el ${c.final}` : ""].join("") + ".", grande: c.final ? c.final.replace(/^\w+ /, "").toUpperCase() : c.semis.ida.toUpperCase(), chico: c.final ? "La gran final" : "Semifinales" });
@@ -73,8 +74,8 @@ export const PLANTILLAS = [
   {
     id: "jornada", nombre: "La liga no para", musica: "noticiero", // son resultados: van con la pista del noticiero, no con las de comerciales
     hacer(L, Ts) {
-      const ds = destacados(Ts).slice(0, 3); if (!ds.length) return null;
-      const E = [{ tipo: "golpe", texto: `La ${L.nombre} no para.`, grande: "NO PARA", chico: L.nombre }];
+      const ds = destacados(Ts).slice(0, 2); // dos partidos: con tres pasaba de 40 segundos if (!ds.length) return null;
+      const E = [{ tipo: "golpe", texto: `La ${L.nombre} no para.`, grande: `La ${L.nombre} no para`, chico: L.temporada || "" }];
       ds.forEach(({ T, p, jornada }) => { const x = contar(p); E.push({ tipo: "marcador", texto: `En ${T.nombre}, ${jornada.toLowerCase()}: ${x.texto}.`, grande: `${x.a} - ${x.b}`, chico: `${T.nombre} · ${jornada}`, datos: { local: p.local, visita: p.visita, gl: p.gl, gv: p.gv } }); });
       const lider = Ts.map((T) => ({ T, f: filas(T)[0] })).find((x) => x.f && x.f.pts != null);
       if (lider) E.push({ tipo: "dato", texto: `${lider.f.equipo} terminó la fase regular como líder de ${lider.T.nombre}, con ${lider.f.pts} puntos.`, grande: String(lider.f.pts), chico: `puntos · ${sinFC(lider.f.equipo)}`, datos: { equipo: lider.f.equipo } });
@@ -85,9 +86,9 @@ export const PLANTILLAS = [
     id: "goleo", nombre: "Esto es la liga",
     hacer(L, Ts) {
       const gs = Ts.map((T) => ({ T, g: goleo(T)[0] })).filter((x) => x.g && x.g.goles).sort((a, b) => b.g.goles - a.g.goles).slice(0, 2); if (!gs.length) return null;
-      const c = calendario(L), E = [{ tipo: "golpe", texto: `Esto es ${L.nombre}.`, grande: "ESTO ES", chico: L.nombre }];
+      const c = calendario(L), E = [{ tipo: "golpe", texto: `Esto es ${L.nombre}.`, grande: `Esto es ${L.nombre}`, chico: L.temporada || "" }];
       gs.forEach(({ T, g }) => E.push({ tipo: "goleador", texto: `En ${T.nombre}, ${g.jugador}, de ${g.equipo}, ya suma ${g.goles} goles.`, grande: String(g.goles), chico: `${g.jugador} · ${sinFC(g.equipo)}`, datos: { jugador: g.jugador, equipo: g.equipo, torneo: T.nombre } }));
-      if (c.semis) E.push({ tipo: "fecha", texto: `Ahora vienen las semifinales, ${c.semis.ida}. Y nadie quiere quedarse fuera.`, grande: "SEMIFINALES", chico: c.semis.ida });
+      if (c.semis) E.push({ tipo: "fecha", texto: `Ahora vienen las semifinales, ${c.semis.ida}.`, grande: "SEMIFINALES", chico: c.semis.ida });
       E.push(cierre(L)); return E;
     },
   },
