@@ -16,4 +16,5 @@ check("con un partido por venir sí hay previa, con su día y hora", P && /Pegas
 const lejos = Date.parse("2026-12-12T12:00:00-08:00"), P2 = disponibles(L, Ts, lejos).find((c) => c.id === "previa");
 check("si falta más de una semana no dice «este», dice la fecha", P2 && /el \w+ \d+ de diciembre/.test(todo(P2)) && !/ este /.test(todo(P2)), P2 && todo(P2));
 check("sin datos no inventa", disponibles({ nombre: "Liga X" }, [], hoy).length === 0);
+check("los resultados van con la pista del noticiero; lo demás, con las de comerciales", C.find((c) => c.id === "jornada").musica === "noticiero" && C.filter((c) => c.id !== "jornada").every((c) => c.musica === "comercial"));
 console.log(`${ok} de ${ok + mal} pruebas pasaron`); if (mal) process.exit(1);

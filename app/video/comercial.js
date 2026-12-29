@@ -1,5 +1,6 @@
-// Los comerciales de la liga para redes (29-dic, Metra): cortos de unos 30 segundos, con energía de comercial deportivo de televisión,
-// voz de Rodrigo, Mauricio o Emiliano y una de las instrumentales de Metra debajo.
+// Los comerciales de la liga para redes (29-dic, Metra): cortos de unos 30 segundos, con energía de comercial deportivo de televisión.
+// Voz: siempre Rodrigo, Mauricio o Emiliano (Alex, la voz 15, es solo del asistente). Música: las instrumentales de Metra son para
+// los comerciales de partidos que vienen o de eventos de la liga; lo que cuenta resultados lleva la pista del noticiero.
 // Son plantillas: cada frase se llena SOLO con lo que la liga tiene publicado. Si falta un dato, esa frase (o esa plantilla) no sale.
 // Nunca dice «en vivo», «este domingo» ni un partido que no esté en el calendario con su fecha por venir.
 // Es puro (no toca la pantalla): lo prueba tests/unit/test_comercial.mjs.
@@ -70,7 +71,7 @@ export const PLANTILLAS = [
     },
   },
   {
-    id: "jornada", nombre: "La liga no para",
+    id: "jornada", nombre: "La liga no para", musica: "noticiero", // son resultados: van con la pista del noticiero, no con las de comerciales
     hacer(L, Ts) {
       const ds = destacados(Ts).slice(0, 3); if (!ds.length) return null;
       const E = [{ tipo: "golpe", texto: `La ${L.nombre} no para.`, grande: "NO PARA", chico: L.nombre }];
@@ -108,5 +109,5 @@ export const PLANTILLAS = [
 
 // Las plantillas que esta liga puede hacer hoy, cada una con sus escenas.
 export function disponibles(L, Ts, ahora = Date.now()) {
-  return PLANTILLAS.map((P) => ({ id: P.id, nombre: P.nombre, escenas: P.hacer(L, Ts.filter(Boolean), ahora) })).filter((x) => x.escenas && x.escenas.length > 2);
+  return PLANTILLAS.map((P) => ({ id: P.id, nombre: P.nombre, musica: P.musica || "comercial", escenas: P.hacer(L, Ts.filter(Boolean), ahora) })).filter((x) => x.escenas && x.escenas.length > 2);
 }

@@ -1,5 +1,6 @@
 // Arma un comercial de la liga: plantilla (app/video/comercial.js) + voz grabada (Rodrigo, Mauricio o Emiliano, app/video/locutores.js)
 // + una de las instrumentales de Metra (data/musica, ya cortadas y ecualizadas) que baja sola cuando habla la voz.
+// Esas instrumentales son solo para comerciales de partidos que vienen o eventos; el de resultados usa la pista del noticiero.
 // Todo en el aparato, como el video de la jornada. Si la voz no tiene grabada alguna frase, esa frase sale solo con su letrero.
 import { disponibles } from "./comercial.js";
 
@@ -36,12 +37,19 @@ export async function hacer({ L, Ts, plantilla, locutor = "turno", pista: np = "
   const bs = await LOC.audios(id, textos), sinVoz = bs.filter((b) => !b).length;
   let t = 0; const E = P.escenas.map((e, i) => { const b = bs[i], pre = i === 0 ? .55 : .35, dura = Math.max(MIN[e.tipo] || 3, b ? b.duration + pre + .45 : (MIN[e.tipo] || 3) + e.texto.length / 40), x = { ...e, desde: t, dura, voz: b ? { desde: pre, dura: b.duration } : null, buf: b }; t += dura; return x; });
   const dura = t;
-  const ac = new OfflineAudioContext(2, 1, 48000), pistas = [];
-  for (const p of PISTAS) pistas.push(await pista(p.id, ac).catch(() => null));
-  const n = np === "sola" ? (pistas.map((b, i) => [b, i]).filter(([b]) => b).sort((a, b) => Math.abs(a[0].duration - dura - 1) - Math.abs(b[0].duration - dura - 1))[0] || [null, 0])[1] + 1 : +np;
-  const musica = pistas[n - 1]; if (!musica) throw new Error("no llegó la música");
+  const voces = E.filter((e) => e.buf).map((e) => ({ buffer: e.buf, desde: e.desde + e.voz.desde }));
+  let audio, n = 0;
   avance("Mezclando la música", .12);
-  const audio = await mezcla({ dura, voces: E.filter((e) => e.buf).map((e) => ({ buffer: e.buf, desde: e.desde + e.voz.desde })), musica });
+  if (P.musica === "noticiero") { // resultados: la pista del noticiero; mientras no llegue, la música del video de la jornada
+    const M = await import("./musica.js"), fondo = await M.noticiero(); n = fondo ? "noticiero" : "jornada";
+    audio = await M.mezclar({ dura, voces, cortes: E.slice(1).map((e) => e.desde), volumen: .8, fondo });
+  } else {
+    const ac = new OfflineAudioContext(2, 1, 48000), pistas = [];
+    for (const p of PISTAS) pistas.push(await pista(p.id, ac).catch(() => null));
+    n = np === "sola" ? (pistas.map((b, i) => [b, i]).filter(([b]) => b).sort((a, b) => Math.abs(a[0].duration - dura - 1) - Math.abs(b[0].duration - dura - 1))[0] || [null, 0])[1] + 1 : +np;
+    const musica = pistas[n - 1]; if (!musica) throw new Error("no llegó la música");
+    audio = await mezcla({ dura, voces, musica });
+  }
   const { preparar } = await import("./escenas-comercial.js"), dib = await preparar(L, Ts, E, { ancho, alto });
   const cod = await import("./codificar.js");
   const r = await cod.crear({ lienzo: dib.lienzo, dibujar: dib.dibujar, dura, audio, senal, avance: (p) => avance(`Armando el comercial: ${Math.round(p * 100)}%`, .15 + p * .85) });

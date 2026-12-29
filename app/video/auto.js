@@ -76,7 +76,7 @@ async function hacer(L, Ts, j) {
   if (locutor && total() > 62) E.forEach((e) => { if (e.buf) e.dura = Math.max(e.buf.duration + (e.tipo === "portada" ? 1.4 : .5), 2.6); });
   if (total() < 30) { const k = 30 / total(); E.forEach((e) => (e.dura *= k)); }
   let t = 0; E.forEach((e) => { e.desde = t; t += e.dura; }); const dura = t;
-  const audio = await (await import("./musica.js")).mezclar({ dura, voces: E.filter((e) => e.buf).map((e) => ({ buffer: e.buf, desde: e.desde + e.voz.desde })), cortes: E.slice(1).map((e) => e.desde), volumen: .7 });
+  const MU = await import("./musica.js"), audio = await MU.mezclar({ dura, voces: E.filter((e) => e.buf).map((e) => ({ buffer: e.buf, desde: e.desde + e.voz.desde })), cortes: E.slice(1).map((e) => e.desde), volumen: .7, fondo: await MU.noticiero() }); // la pista del noticiero de Metra, cuando llegue
   const sencillo = (navigator.deviceMemory && navigator.deviceMemory <= 3) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency < 4), [ancho, alto] = sencillo ? [720, 1280] : [1080, 1920];
   const dib = await (await import("./escenas-reforma.js")).preparar(R, E, { ancho, alto });
   dib.dibujar(Math.min(2.2, dura / 2)); const poster = dib.lienzo.toDataURL("image/jpeg", .8);

@@ -8,4 +8,5 @@ check("después de Mauricio, Emiliano", siguiente("cabina") === "cancha");
 check("después de Emiliano, otra vez Rodrigo", siguiente("cancha") === "estadio");
 check("si falta la que toca, sigue el turno", orden("cabina").join() === "cancha,estadio,cabina", orden("cabina"));
 check("nombre para mostrar", nombre("cancha") === "Emiliano");
+check("Alex (la voz del asistente) no es voz de videos", LOCUTORES.every((l) => !/alex|15/i.test(l.id + l.nombre)));
 console.log(`${ok} de ${ok + mal} pruebas pasaron`); if (mal) process.exit(1);

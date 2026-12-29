@@ -117,7 +117,7 @@ async function crear() {
     let t = 0; E.forEach((e) => { e.desde = t; t += e.dura; }); const dura = t;
     avance("Mezclando la música", .52);
     const { mezclar } = await import("./musica.js");
-    const audio = await mezclar({ dura, voces: E.filter((e) => e.buf).map((e) => ({ buffer: e.buf, desde: e.desde + e.voz.desde })), cortes: E.slice(1).map((e) => e.desde), volumen: S.musica / 100 });
+    const audio = await mezclar({ dura, voces: E.filter((e) => e.buf).map((e) => ({ buffer: e.buf, desde: e.desde + e.voz.desde })), cortes: E.slice(1).map((e) => e.desde), volumen: S.musica / 100, fondo: await (await import("./musica.js")).noticiero() }); // la pista del noticiero de Metra, cuando llegue
     ojo(); avance("Preparando los cuadros", .55);
     const [ancho, alto] = sencillo() ? [720, 1280] : [1080, 1920];
     const { preparar } = await import("./escenas-reforma.js"), dib = await preparar(S.R, E, { ancho, alto });
