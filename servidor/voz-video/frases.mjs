@@ -1,6 +1,7 @@
 // Saca, de la página misma, las frases del guion de los videos que la liga va a necesitar con los datos de hoy:
 // la jornada que el video automático arma de cada categoría y la que el botón manual propone de entrada (cada categoría y toda la liga).
 // Uso: node frases.mjs http://localhost:4000/ frases.json   (necesita playwright y la página servida)
+// También las frases de los comerciales de la liga.
 // Escribe [{ q, dice, clave, prioridad }] en el mismo formato que servidor/voz-respuestas, para grabarlas con grabar.py.
 import { chromium } from "playwright";
 import fs from "fs";
@@ -18,6 +19,9 @@ const rs = await p.evaluate(async () => {
     const R = armar({ L, Ts, alcance, jornada }); if (!R.hay) continue;
     for (const e of escribir(R, 0)) { if (!e.texto) continue; const k = clave(e.texto); if (vistos.has(k)) continue; vistos.add(k); out.push({ q: `${alcance} ${jornada} ${e.tipo}`, dice: paraVoz(paraClon(e.texto)), clave: k, prioridad }); }
   }
+  // los comerciales (app/video/comercial.js): cada plantilla que la liga puede hacer hoy
+  const { disponibles } = await import("/app/video/comercial.js");
+  for (const P of disponibles(L, Ts)) for (const e of P.escenas) { const k = clave(e.texto); if (vistos.has(k)) continue; vistos.add(k); out.push({ q: `comercial ${P.id} ${e.tipo}`, dice: paraVoz(paraClon(e.texto)), clave: k, prioridad: 2 }); }
   return out;
 });
 fs.writeFileSync(OUT, JSON.stringify(rs, null, 1)); console.log(rs.length + " frases distintas →", OUT); await br.close();
