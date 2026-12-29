@@ -73,7 +73,10 @@ document.fonts && Promise.all([document.fonts.load('100px Titular'), document.fo
     const me = letrero(cam, "DE " + D.ida.mes, { al: "c", x: 520, y: 1440, px: 290, cabe: 900, est: 1.15, gr: LN, z: 3 }); vuela(tl, me.l, t + .74, { de: 5, paso: .03, d: .42 });
     const ch = chapa(cam, 432, 120, 236, 250, 4, "#26345f"); tl.fromTo(ch, { y: -480 }, { y: 0, duration: .5, ease: "expo.out", immediateRender: true }, t + .42);
     const ti = letrero(cam, "SEMIFINALES DE IDA", { f: "Texto", al: "c", x: 548, y: 1540, px: 84, sk: 0, tr: 5, z: 3, c: "#fff" }), vu = letrero(cam, D.vuelta, { f: "Texto", al: "c", x: 548, y: 1630, px: 56, sk: 0, tr: 4, z: 3, c: "#8ea6ff" }); [ti, vu].forEach((x, i) => x.l.forEach((q, k) => { q.style.visibility = "hidden"; tl.set(q, { visibility: "visible" }, t + .95 + i * .18 + k * .014); }));
-    cajas(cam, [[880, 330, 200, 56, "#ff5a00", -260], [-50, 1290, 210, 56, "#ff5a00", 260], [890, 1240, 150, 24, "#0018d6", -260, 1], [70, 470, 130, 22, "#fff", 230, 1]], t + .5, f, 1); tl.fromTo(cam, { scale: 1 }, { scale: 1.05, duration: f - t, ease: "none" }, t); }
+    cajas(cam, [[880, 330, 200, 56, "#ff5a00", -260], [-50, 1290, 210, 56, "#ff5a00", 260], [890, 1240, 150, 24, "#0018d6", -260, 1], [70, 470, 130, 22, "#fff", 230, 1]], t + .5, f, 1); // a media tarjeta los colores se voltean con un barrido, para que no se quede quieta
+    const ti2 = t + (T.d - t) * .64, vo = bloque(s, -420, -20, 1920, 1960, "#0018d6", { z: 0 }); s.insertBefore(vo, cam); vo.style.background = "linear-gradient(200deg,#1b3cff 0%,#0018d6 50%,#000a66 100%)"; tl.fromTo(vo, { x: -2300 }, { x: 0, duration: .26, ease: "power3.inOut", immediateRender: true }, ti2); suena("barrido", ti2 + .12, 1.1); suena("golpe", ti2 + .15, .9);
+    tl.fromTo([n1.caja, n2.caja], { scale: 1 }, { scale: 1.09, duration: .09, ease: "power2.out", yoyo: true, repeat: 1, immediateRender: false }, ti2 + .1);
+    tl.fromTo(cam, { scale: 1 }, { scale: 1.05, duration: f - t, ease: "none" }, t); }
 
   // ---------- 4a. LA GRAN FINAL: la chilena
   { const t = T.d, f = T.d2 + .3, s = escena(tl, raiz, t - .2, f, 6, NAR); abre(tl, s, t - .2, 540, 900, { d: .22, k0: .05 }); const cam = el(s, { left: 0, top: 0, width: W + "px", height: H + "px" }); rayones(tl, cam, "#5a1200", t - .1, f, { n: 26, sem: 51 });
