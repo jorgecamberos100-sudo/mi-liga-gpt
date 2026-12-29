@@ -10,16 +10,16 @@ NUM={k:str(i) for i,k in enumerate('cero uno dos tres cuatro cinco seis siete oc
 def llano(s):
     s=''.join(c for c in unicodedata.normalize('NFD',s.lower()) if unicodedata.category(c)!='Mn'); s=re.sub('dos mil (\\w+)',lambda k:'20'+NUM.get(k[1],k[1]),re.sub(r'[^a-z0-9ñ ]',' ',s)); return [NUM.get(w,w) for w in s.split()]
 def corta(w,sr):
-    # quita la entrada: el silencio mas largo entre .7 y 2.4 s
-    h=int(.01*sr); e=np.sqrt(np.convolve(w**2,np.ones(h*2)/(h*2),'same'))[::h]; q=e<max(.02*np.abs(w).max(),.10*np.sqrt((w**2).mean())); mejor=(0,0); i=60
+    # quita la entrada: los silencios entre .7 y 2.4 s donde pudo acabar, del mas largo al mas corto
+    h=int(.01*sr); e=np.sqrt(np.convolve(w**2,np.ones(h*2)/(h*2),'same'))[::h]; q=e<max(.02*np.abs(w).max(),.10*np.sqrt((w**2).mean())); sil=[]; i=60
     while i<min(260,len(q)):
         if q[i]:
             j=i
             while j<len(q) and q[j]: j+=1
-            if j-i>mejor[0]: mejor=(j-i,j)
+            if j-i>=8: sil.append((j-i,j))
             i=j
         i+=1
-    return (w[max(0,mejor[1]-5)*h:],mejor[0]*10) if mejor[0]>=8 else (None,0)
+    return [(w[max(0,b-5)*h:],a*10) for a,b in sorted(sil,reverse=True)[:3]]
 def nota(w,sr,x):
     global oido
     if oido is None:
@@ -39,10 +39,12 @@ for g in sorted(glob.glob(S+'/c[0-9]/guion.json')):
             from voxcpm import VoxCPM; m=VoxCPM.from_pretrained('openbmb/VoxCPM2',load_denoiser=False); sr=getattr(m.tts_model,'sample_rate',48000)
         mejor=(-1,None,'')
         for k in range(N):
-            a=time.time(); w=np.asarray(m.generate(text=ENTRADA+x,prompt_wav_path=f'{R}/{v}.wav',prompt_text=open(f'{R}/{v}.txt').read().strip(),cfg_value=2.0,inference_timesteps=10)).astype(float); y,ga=corta(w,sr)
-            if y is None: print('sin pausa',x,flush=True); continue
-            n,t=nota(y,sr,x); print(v,k,round(n,2),f'{len(y)/sr:.1f}s pausa {ga}ms en {time.time()-a:.0f}s |',t,flush=True)
-            if n>mejor[0]: mejor=(n,y,t)
-            if n>.93: break
+            a=time.time(); w=np.asarray(m.generate(text=ENTRADA+x,prompt_wav_path=f'{R}/{v}.wav',prompt_text=open(f'{R}/{v}.txt').read().strip(),cfg_value=2.0,inference_timesteps=10)).astype(float); cortes=corta(w,sr)
+            if not cortes: print('sin pausa',x,flush=True); continue
+            for y,ga in cortes:
+                n,t=nota(y,sr,x); print(v,k,round(n,2),f'{len(y)/sr:.1f}s pausa {ga}ms en {time.time()-a:.0f}s |',t,flush=True)
+                if n>mejor[0]: mejor=(n,y,t)
+                if n>.93: break
+            if mejor[0]>.93: break
         if mejor[1] is None: sys.exit('No salió: '+x)
         sf.write(f,mejor[1],sr)
