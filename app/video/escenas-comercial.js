@@ -132,9 +132,12 @@ export async function preparar(L, Ts, E, { ancho = 1080, alto = 1920 } = {}) {
 
   const PIEZA = {
     golpe(e, lt, i) {
-      fondo(i, e, lt); const fin = golpes(e.grande, H * .4, lt);
+      fondo(i, e, lt);
+      // la frase se sigue acercando sola y a los 2.4 s da un segundo golpe, para que el cuadro nunca se quede quieto
+      const g2 = tramo(lt, 2.4, .3), z = 1 + .012 * lt + .04 * Math.sin(Math.PI * g2); x.save(); x.translate(W / 2, H * .4); x.scale(z, z); x.translate(-W / 2, -H * .4);
+      const fin = golpes(e.grande, H * .4, lt, W * .8); x.restore();
       franjas(W / 2 - 230, fin + 40, 300, tramo(lt, .7, .5));
-      if (e.chico) { x.globalAlpha = p5(tramo(lt, .9, .4)); renglones(e.chico.toUpperCase(), W / 2, fin + 130, W * .8, 52, 800, BL); x.globalAlpha = 1; }
+      if (e.chico) etiqueta(e.chico, W / 2 + (1 - p5(tramo(lt, .9, .4))) * 300, fin + 140, tramo(lt, .9, .4), lt > 2.4 ? NAR : BL, NEG, 46);
     },
     dato(e, lt, i) {
       fondo(i, e, lt); const n = +e.grande, a = p3(tramo(lt, .15, 1)), v = isFinite(n) ? Math.round(n * a) : e.grande, s = rebote(tramo(lt, 0, .45));
@@ -144,10 +147,12 @@ export async function preparar(L, Ts, E, { ancho = 1080, alto = 1920 } = {}) {
     goleador(e, lt, i) {
       fondo(i, e, lt); const q = equipos.get(e.datos.equipo), n = +e.grande, a = p3(tramo(lt, .3, 1.1));
       if (q) insignia(q, W / 2, H * .2, 120, Math.cos((1 - p5(tramo(lt, 0, .6))) * Math.PI * 1.5));
-      const s = rebote(tramo(lt, .15, .45)); x.save(); x.translate(W / 2, H * .46); x.scale(.4 + .6 * s, .4 + .6 * s); tres(String(Math.round(n * a)), 0, 0, 480, 75, BL, 22); x.restore();
+      const s = rebote(tramo(lt, .15, .45)); x.save(); x.translate(W / 2, H * .46); x.scale((.4 + .6 * s) * (1 + .03 * Math.sin(lt * 4)), (.4 + .6 * s) * (1 + .03 * Math.sin(lt * 4))); tres(String(Math.round(n * a)), 0, 0, 480, 75, BL, 22); x.restore();
       etiqueta("Goles", W / 2, H * .46 + 280, tramo(lt, .5, .35), BL, NEG, 70);
       // el nombre del jugador entra barrido, grande
       const b = p5(tramo(lt, .9, .5)), nom = e.datos.jugador.toUpperCase(); x.save(); x.translate((1 - b) * W, 0); x.globalAlpha = b; tres(nom, W / 2, H * .46 + 450, cabe(nom, W * .92, 110), 75, NAR, 8); x.restore(); x.globalAlpha = 1;
+      // segundo golpe a media escena: la categoría entra desde arriba, para que el cuadro no se quede quieto
+      if (e.datos.torneo) etiqueta(e.datos.torneo, W / 2, H * .2 + 190 - 60 * (1 - p5(tramo(lt, 1.6, .4))), tramo(lt, 1.6, .4), AZ, BL, 46);
     },
     marcador(e, lt, i) {
       fondo(i, e, lt); const d0 = e.datos, d = d0.gv > d0.gl ? { ...d0, local: d0.visita, visita: d0.local, gl: d0.gv, gv: d0.gl } : d0, A = quien(d.local), B = quien(d.visita), a = p5(tramo(lt, 0, .45)), b = p5(tramo(lt, .12, .45)); // el que ganó a la izquierda, como lo dice la voz
@@ -187,7 +192,7 @@ export async function preparar(L, Ts, E, { ancho = 1080, alto = 1920 } = {}) {
   function dibujar(t) {
     x.fillStyle = NEG; x.fillRect(0, 0, W, H);
     const i = Math.max(0, E.findIndex((e) => t >= e.desde && t < e.desde + e.dura)), e = E[i] || E[E.length - 1], lt = t - e.desde;
-    detras = e.tipo !== "cierre" && e.tipo !== "golpe" ? String(e.chico || "").split("·")[0].trim().toUpperCase() : "";
+    detras = e.tipo === "cierre" ? "" : e.tipo === "golpe" ? String(e.grande || "").split(/\s+/).pop().toUpperCase() : String(e.chico || "").split("·")[0].trim().toUpperCase();
     // cámara viva: golpe de zoom al entrar, temblor corto, se acerca poco a poco y se mece
     const punch = 1 + .14 * (1 - p5(tramo(lt, 0, .35))), z = punch * (1 + .06 * cl(lt / e.dura)), mx = Math.sin(lt * 1.3 + i) * 8, sac = lt < .18 ? (ruido(Math.floor(t * 60)) - .5) * 18 : 0;
     x.save(); x.translate(W / 2 + mx + sac, H * .45 + sac * .6); x.scale(z, z); x.translate(-W / 2, -H * .45);
