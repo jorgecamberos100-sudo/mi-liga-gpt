@@ -1,5 +1,5 @@
-# Arma los comerciales de CUALQUIER liga a partir de estas tres plantillas: datos, escudo y colores. No toca las plantillas.
-# uso: arma.py liga [carpeta de salida]   -> salida/<liga>/c1 c2 c3, listas para haz.sh y saca.sh
+# Arma los comerciales de CUALQUIER liga a partir de estas plantillas: datos, escudo y colores. No toca las plantillas.
+# uso: arma.py liga [carpeta de salida]   -> salida/<liga>/c1 c2 c3..., listas para haz.sh y saca.sh
 # Los colores: todo lo azul de la plantilla pasa al color principal de la liga y todo lo naranja al segundo (escenas, jugadores, balon y trofeo).
 import sys,os,re,json,shutil,subprocess,colorsys,glob,numpy as np
 from PIL import Image
@@ -17,11 +17,15 @@ def mapa(c):
     return rgb(r)
 igual=all(L['colores'][k].lower()==v for k,v in BASE.items())
 def pinta(v): return [round(x*255) for x in mapa(np.array(v,float)[None]/255)[0].clip(0,1)]
+MEDIO='#8f1f7d' # el color de en medio de los degradados: mezcla viva de los dos de la liga
+def mezcla():
+    a,b=lab(hx(L['colores']['principal'])),lab(hx(L['colores']['segundo'])); m=(a+b)/2; ca,cb=np.hypot(*a[1:]),np.hypot(*b[1:]); d=np.hypot(*m[1:]); k=min(2.2,.72*(ca+cb)/2/max(d,.02)); m[1:]*=k; m[0]*=.92; return '#%02x%02x%02x'%tuple(round(x*255) for x in rgb(m).clip(0,1))
 def texto(s):
     if igual: return s
+    s=s.replace(MEDIO,'@MEDIO@')
     s=re.sub(r'#[0-9a-fA-F]{6}\b',lambda m:'#%02x%02x%02x'%tuple(pinta([int(m[0][i:i+2],16) for i in(1,3,5)])),s)
     return re.sub(r'rgba\((\d+), ?(\d+), ?(\d+)',lambda m:'rgba(%d,%d,%d'%tuple(pinta([int(m[i]) for i in(1,2,3)])),s)
-[shutil.rmtree(f'{S}/{x}',ignore_errors=True) for x in('c1','c2','c3','comun','figuras')]; os.makedirs(S+'/figuras'); # las tomas de voz se conservan
+CS=sorted(os.path.basename(x) for x in glob.glob(B+'/c[0-9]') if os.path.exists(x+'/escenas.js')); [shutil.rmtree(f'{S}/{x}',ignore_errors=True) for x in CS+['comun','figuras']]; os.makedirs(S+'/figuras'); # las tomas de voz se conservan
 shutil.copytree(B+'/comun',S+'/comun'); open(S+'/comun/balon.js','w').write(texto(open(B+'/comun/balon.js').read()))
 for f in glob.glob(B+'/figuras/*.png'):
     b=os.path.basename(f)
@@ -30,18 +34,22 @@ for f in glob.glob(B+'/figuras/*.png'):
     i=np.asarray(Image.open(f).convert('RGBA')).astype(float)/255; j=np.dstack([mapa(i[...,:3]),i[...,3]]); Image.fromarray((j.clip(0,1)*255).round().astype('u1')).save(S+'/figuras/'+b)
 subprocess.run([sys.executable,A+'/datos.py',n],check=True,stdout=subprocess.DEVNULL)
 # numeros con letra, para la voz
-U='cero uno dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce quince dieciséis diecisiete dieciocho diecinueve veinte veintiuno veintidós veintitrés veinticuatro veinticinco veintiséis veintisiete veintiocho veintinueve'.split(); DZ=' '.join(['x x x treinta cuarenta cincuenta sesenta setenta ochenta noventa']).split()
-def letra(k,eq=False):
-    k=int(k)
-    if k>=2000: return 'dos mil'+(' '+letra(k-2000) if k>2000 else '')
-    if k>=100: return ('cien' if k==100 else 'ciento '+letra(k-100,eq)) if k<200 else str(k)
-    r=U[k] if k<30 else DZ[k//10]+(' y '+U[k%10] if k%10 else '')
-    return re.sub('uno$','ún' if r.startswith('veinti') else 'un',r) if eq else r
-D=json.loads(open(f'{B}/c1/datos.js').read()[9:].rstrip().rstrip(';')); tit=lambda s:s[:1].upper()+s[1:]
-V=dict(liga=D['liga'],ciudad=D['ciudad'].title(),temporada=re.sub(r'\d{4}',lambda m:letra(m[0]),D['temporada'].title()),equipos=letra(D['equipos'],1),Equipos=tit(letra(D['equipos'],1)),quedan=letra(D['quedan']),Semis=tit(letra(D['semis'])),categorias=letra(len(D['categorias'])),ida_a=letra(D['ida']['a']),ida_b=letra(D['ida']['b']),ida_mes=D['ida']['mes'].lower(),vta_a=letra(D['vta']['a']),vta_b=letra(D['vta']['b']),final=letra(D['final']['n']),final_mes=D['final']['mes'].lower(),Final_dia=D['final']['dia'].capitalize(),lema=L['lema_voz'])
-for c in ('c1','c2','c3'):
+sys.path.insert(0,A); from momento import letra,dicho,y as junta
+D=json.loads(open(f'{B}/{CS[0]}/datos.js').read()[9:].rstrip().rstrip(';')); tit=lambda s:s[:1].upper()+s[1:]
+V=dict(liga=D['liga'],ciudad=D['ciudad'].title(),temporada=re.sub(r'\d{4}',lambda m:letra(m[0]),D['temporada'].title()),equipos=letra(D['equipos'],1),Equipos=tit(letra(D['equipos'],1)),quedan=letra(D['quedan']),Semis=tit(letra(D['semis'])),categorias=letra(len(D['categorias'])),ida_a=letra(D['ida']['a']),ida_b=letra(D['ida']['b']),ida_mes=D['ida']['mes'].lower(),vta_a=letra(D['vta']['a']),vta_b=letra(D['vta']['b']),final=letra(D['final']['n']),final_mes=D['final']['mes'].lower(),Final_dia=D['final']['dia'].capitalize(),lema=L['lema_voz'],sede=D['sede'].title())
+m=D['M']
+if m:
+    es=m['estelar']; V|=dict(momento=m['titv'],Momento=tit(m['titv']),da=m['da'].lower(),db=m['db'].lower(),Da=m['da'].capitalize(),a=letra(m['a']),b=letra(m['b']),mes=m['mes'].lower(),n=letra(m['n'],1),N=tit(letra(m['n'],1)),dias=letra(m['dias'],1),Dias=tit(letra(m['dias'],1)),fechas=('el '+m['da'].lower()+' '+letra(m['a'])+' de '+m['mes'].lower()) if m['dias']==1 else 'del '+letra(m['a'])+(' de '+m['mes_a'].lower() if m['mes_a']!=m['mes'] else '')+' al '+letra(m['b'])+' de '+m['mes'].lower(),
+     A=es['a']['voz'],B=es['b']['voz'],cuando=es.get('cuando',''),Cuando=tit(es.get('cuando','')),ecat=es.get('catv',''),ga=letra(es['a'].get('num',0)),gb=letra(es['b'].get('num',0)),vivos=letra(m.get('vivos',0),1),Vivos=tit(letra(m.get('vivos',0),1)),
+     lideres='. '.join('En '+x['catv']+', '+x['voz'] for x in m['lideres'])+'.',goleadores=junta([x['voz'] for x in m['goleo'][:3]]),categorias_dichas=junta([dicho(x) for x in [z['cat'].title().replace('Ra ','ra ').replace('Da ','da ') for z in m['lideres']]]))
+def lineas(g):
+    # una plantilla puede traer un guion para cada momento: 'partidos' (ya hay rivales) o 'fase' (solo fechas)
+    L=g['lineas']
+    if isinstance(L,dict): L=L[m['modo']]; [g.__setitem__(k,g[k][m['modo']]) for k in('T','pausa') if m['modo'] in g[k]]
+    return [x.format(**V) for x in L]
+for c in CS:
     d=f'{S}/{c}'; os.makedirs(d); os.symlink('../figuras',d+'/a'); os.symlink('../comun',d+'/comun')
     for f in ('index.html','escenas.js'): open(f'{d}/{f}','w').write(texto(open(f'{B}/{c}/{f}').read()))
     shutil.copy(f'{B}/{c}/datos.js',d)
-    g=json.load(open(f'{B}/{c}/guion.json')); g['lineas']=[x.format(**V) for x in g['lineas']]; json.dump(g,open(d+'/guion.json','w'),ensure_ascii=False,indent=1)
+    g=json.load(open(f'{B}/{c}/guion.json')); g['lineas']=lineas(g); json.dump(g,open(d+'/guion.json','w'),ensure_ascii=False,indent=1)
 print('listo',S)

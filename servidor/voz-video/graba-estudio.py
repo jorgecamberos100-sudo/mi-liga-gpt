@@ -1,0 +1,67 @@
+# Graba con el clon (VoxCPM2, gratis) lo que lista estudio.mjs. Lo ya grabado no se repite.
+# uso: graba-estudio.py estudio.json carpeta_de_tomas carpeta_de_referencias
+#   referencias: estadio|cabina|cancha .wav y .txt (servidor/voz-video/referencias.tar.gpg); metra.wav (solo abre y cierra el noticiero)
+# - Las frases enteras se graban de una en una; las piezas, en grupos separados por pausas, y luego se cortan.
+# - Cada toma se escucha sola (faster-whisper) y se queda la que mejor se entiende. Las que no salen se apuntan en faltan.json.
+import json,sys,os,time,re,difflib,unicodedata,hashlib,numpy as np,soundfile as sf
+from math import gcd; from scipy.signal import resample_poly
+L=json.load(open(sys.argv[1])); T,R=sys.argv[2:4]; TOPE=float(os.environ.get('MINUTOS','1e9'))*60; T0=time.time()
+from voxcpm import VoxCPM; from faster_whisper import WhisperModel
+m=VoxCPM.from_pretrained('openbmb/VoxCPM2',load_denoiser=False,optimize=False); SR=getattr(m.tts_model,'sample_rate',48000); oido=WhisperModel('small',device='cpu',compute_type='int8')
+NUM={k:str(i) for i,k in enumerate('cero uno dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce quince dieciseis diecisiete dieciocho diecinueve veinte veintiuno veintidos veintitres veinticuatro veinticinco veintiseis veintisiete veintiocho veintinueve'.split())}|{'treinta':'30','cuarenta':'40','cincuenta':'50','sesenta':'60','setenta':'70','ochenta':'80','noventa':'90','un':'1','veintiun':'21','ten':'10','primera':'1','segunda':'2','primer':'1','1ra':'1','2da':'2'}
+def llano(s):
+    s=''.join(c for c in unicodedata.normalize('NFD',s.lower()) if unicodedata.category(c)!='Mn'); s=re.sub(r'(\d)-(\d)',r'\1 a \2',s); s=re.sub(r'dos mil (\w+)',lambda k:'20'+NUM.get(k[1],k[1]),re.sub(r'[^a-z0-9ñ ]',' ',s)); s=re.sub(r'\b(treinta|cuarenta) y (\w+)\b',lambda k:str(int(NUM[k[1]])+int(NUM.get(k[2],0))),s); s=s.replace('futbol','futbol'); return [NUM.get(w,w) for w in s.split()]
+def f(v,t): return f"{T}/{v}/{hashlib.sha1(t.encode()).hexdigest()[:10]}.wav"
+def oye(w):
+    g=gcd(SR,16000); y=resample_poly(np.concatenate([np.zeros(int(.3*SR)),w,np.zeros(int(.2*SR))]),16000//g,SR//g).astype('f4'); s,_=oido.transcribe(y,language='es',condition_on_previous_text=False); return ' '.join(k.text for k in s).strip()
+def nota(w,x):
+    t=oye(w); a,b=llano(x),llano(t); return difflib.SequenceMatcher(None,' '.join(a),' '.join(b)).ratio()-(.15 if a[:1]!=b[:1] else 0),t
+def silencios(w,mn):
+    h=int(.01*SR); e=np.sqrt(np.convolve(w**2,np.ones(h*2)/(h*2),'same'))[::h]; q=e<max(.015*np.abs(w).max(),.09*np.sqrt((w**2).mean())); O=[]; i=0
+    while i<len(q):
+        if q[i]:
+            j=i
+            while j<len(q) and q[j]: j+=1
+            if j-i>=mn: O.append((i,j))
+            i=j
+        i+=1
+    return O,h,len(q)
+ENTRADA='Escuchen bien esto. '
+def genera(v,x):
+    if v=='metra': return [np.asarray(m.generate(text=x,reference_wav_path=f'{R}/metra.wav',cfg_value=2.0,inference_timesteps=10)).astype(float)]
+    w=np.asarray(m.generate(text=ENTRADA+x,prompt_wav_path=f'{R}/{v}.wav',prompt_text=open(f'{R}/{v}.txt').read().strip(),cfg_value=2.0,inference_timesteps=10)).astype(float); S,h,_=silencios(w,8); C=sorted([(b-a,b) for a,b in S if 60<b<270],reverse=True)[:3]; return [w[max(0,b-5)*h:] for _,b in C]
+def guarda(v,t,w): os.makedirs(f'{T}/{v}',exist_ok=True); sf.write(f(v,t),w,SR)
+faltan=[]
+def linea(v,t,N=4):
+    mejor=(-1,None,'')
+    for k in range(N):
+        a=time.time()
+        for w in genera(v,t):
+            n,o=nota(w,t); esp=len(t)/15; n-=max(0,len(w)/SR/esp-1.9)*.3 # si se tardó de más, trae pausas raras
+            if n>mejor[0]: mejor=(n,w,o)
+            if n>.93: break
+        if mejor[0]>.93: break
+    ok=mejor[0]>.80; print(v,'LINEA',round(mejor[0],2),f'{time.time()-a:.0f}s',('' if ok else 'NO SALIO ')+t,'|',mejor[2],flush=True)
+    if ok: guarda(v,t,mejor[1])
+    else: faltan.append([v,t,round(mejor[0],2)])
+def grupo(v,G,N=3):
+    pend=list(G)
+    for k in range(N):
+        if not pend: return
+        a=time.time(); x=' '.join(q.rstrip('.:,')+'.' for q in pend); hechas=[]
+        for w in genera(v,x)[:1]:
+            S,h,n=silencios(w,10); S=[s for s in S if s[0]>8 and s[1]<n-3]; S=sorted(sorted(S,key=lambda s:s[0]-s[1])[:len(pend)-1]); cor=[0]+[(p+q)//2 for p,q in S]+[n]
+            for i in range(len(cor)-1):
+                y=w[cor[i]*h:cor[i+1]*h]; 
+                if len(y)<.2*SR: continue
+                t=llano(oye(y)); r=[(difflib.SequenceMatcher(None,' '.join(llano(p)),' '.join(t)).ratio(),p) for p in pend if p not in hechas]
+                if r and max(r)[0]>=(.86 if len(max(r)[1])>9 else .74): p=max(r)[1]; guarda(v,p,y); hechas.append(p)
+        print(v,'GRUPO',len(hechas),'de',len(pend),f'{time.time()-a:.0f}s',flush=True); pend=[p for p in pend if p not in hechas]
+    for p in pend: faltan.append([v,p,0])
+L=[x for x in L if not os.path.exists(f(x['voz'],x['t']))]; print('por grabar',len(L),flush=True)
+for x in L:
+    if x['clase']=='linea' and time.time()-T0<TOPE: linea(x['voz'],x['t'])
+V={}; [V.setdefault(x['voz'],[]).append(x['t']) for x in L if x['clase']=='pieza']; C=[(v,P[i:i+7]) for v,P in V.items() for i in range(0,len(P),7)]; C.sort(key=lambda c:V[c[0]].index(c[1][0]))
+for v,G in C:
+    if time.time()-T0<TOPE: grupo(v,G)
+json.dump(faltan,open(T+'/faltan.json','w'),ensure_ascii=False,indent=1); print('FIN, faltan',len(faltan))
