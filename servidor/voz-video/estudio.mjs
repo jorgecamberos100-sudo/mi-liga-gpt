@@ -1,5 +1,5 @@
 // Lista todo lo que las voces tienen que grabar para los comerciales y el noticiero de un clic (app/video/estudio), con los datos de hoy.
-// uso: node estudio.mjs salida.json [marca.json]     salida: [{ voz, t, clase: 'linea' | 'pieza', k: clave }], primero lo más urgente
+// uso: node estudio.mjs salida.json [data/estudio/voces/indice.json] (con el segundo dato deja fuera lo que ya está grabado)     salida: [{ voz, t, clase: 'linea' | 'pieza', k: clave }], primero lo más urgente
 //   linea: la frase entera, para la ronda que sigue (y las que ya están en el calendario).   pieza: nombres, números y frases fijas para armar lo que todavía no se graba.
 import fs from "fs"; import path from "path";
 const R = path.join(import.meta.dirname, "../.."), { momento, noticias, dicho, letra, rondas } = await import(path.join(R, "app/video/estudio/momento.js")), G = await import(path.join(R, "app/video/estudio/guion.js")), { MARCAS } = await import(path.join(R, "app/video/estudio/marca.js"));
@@ -21,4 +21,5 @@ const fijas = ["contra", "Hay empate:", "Sigue la pelea:", "goleó a", "le ganó
 const momentos = ["las semifinales", "las semifinales de vuelta", "la gran final", "los cuartos de final", "los cuartos de final de vuelta", "los octavos de final", "los octavos de final de vuelta", "la jornada", ...[...Array(26)].map((_, i) => "la jornada " + letra(i + 1))];
 const marcadores = []; for (let a = 1; a <= 8; a++) for (let b = 0; b < a; b++) marcadores.push(`${letra(a)} a ${letra(b)}`);
 for (const L1 of [fijas, nombres, jug, momentos, marcadores, [...Array(40)].map((_, i) => `con ${letra(i + 1, true)} ${i ? "goles" : "gol"}`)]) for (const v of G.AMIGOS) L1.forEach((t) => pon(v, t, "pieza"));
+if (process.argv[3] && fs.existsSync(process.argv[3])) { const ix = JSON.parse(fs.readFileSync(process.argv[3])); out.splice(0, out.length, ...out.filter((x) => !(ix[x.voz] || {})[x.k])); }
 fs.writeFileSync(process.argv[2] || "estudio.json", JSON.stringify(out, null, 1)); const c = {}; out.forEach((x) => (c[x.voz + " " + x.clase] = (c[x.voz + " " + x.clase] || 0) + 1)); console.log(out.length, JSON.stringify(c), Math.round(out.reduce((s, x) => s + x.t.length, 0) / 15), "s aprox");

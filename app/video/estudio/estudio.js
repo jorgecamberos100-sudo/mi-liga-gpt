@@ -2,9 +2,9 @@
 // Todo corre en el aparato. Las piezas (jugadores, escudo, letras) se bajan una vez y quedan guardadas para usarse sin internet.
 import { crearPintor } from "./lienzo.js";
 const RAIZ = new URL("../../../", import.meta.url).href, CAJA = "estudio-v1";
-export const U = (f) => RAIZ + f;
+export const U = (f) => (/^(https?:|data:|blob:)/.test(f) ? f : RAIZ + f);
 // Baja un archivo y lo guarda en el aparato; sin señal, sale de lo guardado
-export async function trae(f, tipo = "blob", fresco = false) { const u = U(f), c = typeof caches !== "undefined" ? await caches.open(CAJA).catch(() => null) : null; let r = c && !fresco ? await c.match(u) : null; if (!r) { r = await fetch(u, fresco ? { cache: "no-cache" } : undefined).catch(() => null); if (r && r.ok && c) c.put(u, r.clone()).catch(() => 0); if ((!r || !r.ok) && c) r = await c.match(u); } if (!r || !r.ok) throw new Error("no llegó " + f); return r[tipo](); }
+export async function trae(f, tipo = "blob", fresco = false) { const u = U(f), c = !/^https?:/.test(u) ? null : typeof caches !== "undefined" ? await caches.open(CAJA).catch(() => null) : null; let r = c && !fresco ? await c.match(u) : null; if (!r) { r = await fetch(u, fresco ? { cache: "no-cache" } : undefined).catch(() => null); if (r && r.ok && c) c.put(u, r.clone()).catch(() => 0); if ((!r || !r.ok) && c) r = await c.match(u); } if (!r || !r.ok) throw new Error("no llegó " + f); return r[tipo](); }
 export async function guardado(f) { try { return !!(await (await caches.open(CAJA)).match(U(f))); } catch (e) { return false; } }
 const imagen = async (f) => createImageBitmap(await trae(f));
 

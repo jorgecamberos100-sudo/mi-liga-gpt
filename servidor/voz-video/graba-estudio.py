@@ -71,10 +71,11 @@ def grupo(v,G,N=3):
                 if r and max(r)[0]>=(.86 if len(max(r)[1])>9 else .74): p=max(r)[1]; guarda(v,p,y); hechas.append(p)
         print(v,'GRUPO',len(hechas),'de',len(pend),f'{time.time()-a:.0f}s',flush=True); pend=[p for p in pend if p not in hechas]
     for p in pend: faltan.append([v,p,0])
-L=[x for x in L if not os.path.exists(f(x['voz'],x['t']))]; print('por grabar',len(L),flush=True)
+L=[x for x in L if not os.path.exists(f(x['voz'],x['t'])) and os.path.exists(f"{R}/{x['voz']}.wav")]; # la voz que no traiga muestra se queda con lo ya grabado
+print('por grabar',len(L),flush=True)
 for x in L:
     if x['clase']=='linea' and time.time()-T0<TOPE: linea(x['voz'],x['t'])
 V={}; [V.setdefault(x['voz'],[]).append(x['t']) for x in L if x['clase']=='pieza']; C=[(v,P[i:i+7]) for v,P in V.items() for i in range(0,len(P),7)]; C.sort(key=lambda c:V[c[0]].index(c[1][0]))
 for v,G in C:
     if time.time()-T0<TOPE: grupo(v,G)
-json.dump(faltan,open(T+'/faltan.json','w'),ensure_ascii=False,indent=1); print('FIN, faltan',len(faltan))
+os.makedirs(T,exist_ok=True); json.dump(faltan,open(T+'/faltan.json','w'),ensure_ascii=False,indent=1); print('FIN, faltan',len(faltan))

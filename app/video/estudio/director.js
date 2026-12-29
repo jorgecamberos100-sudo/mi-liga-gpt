@@ -9,10 +9,12 @@ import { MARCAS } from "./marca.js";
 import { crear, Cancelado, puede } from "../codificar.js";
 
 const K = (L) => "estudio-turnos-" + (L.id || "liga"), leer = (k) => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch (e) { return {}; } }, guarda = (k, h) => { try { localStorage.setItem(k, JSON.stringify(h)); } catch (e) { /* sin almacenamiento: el turno sale al azar */ } };
+// La liga que no trae marca propia usa el nombre, el color y el escudo que ya tiene en la plataforma
+const marcaDe = (L) => MARCAS[L.id] || (L.color ? { colores: { principal: L.color, segundo: L.color2 || "#ff6a00" } } : {});
 const debil = () => (navigator.deviceMemory && navigator.deviceMemory <= 3) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency < 4);
 
 // Qué se puede hacer hoy con lo que la liga tiene publicado: { promo: "semifinales…" | null, noticias: "cuartos de final" | null }
-export function que(L, Ts, ahora = Date.now()) { const D = datos(L, Ts, ahora, MARCAS[L.id] || {}), N = noticias(L, Ts, ahora); return { promo: D ? D.M : null, noticias: N && N.lista.length >= 4 ? N : null }; }
+export function que(L, Ts, ahora = Date.now()) { const D = datos(L, Ts, ahora, marcaDe(L)), N = noticias(L, Ts, ahora); return { promo: D ? D.M : null, noticias: N && N.lista.length >= 4 ? N : null }; }
 
 const T1 = (s) => String(s || "").toLowerCase().replace(/(^|[\s(-])\p{L}/gu, (c) => c.toUpperCase());
 // Lo que se pega en la publicación
@@ -25,12 +27,14 @@ export function texto(tipo, D, N) {
 // tipo: "promo" (lo que sigue) o "noticias" (el top 10 de la última jornada). escudo: el de la liga, si no trae marca propia.
 export async function hacer({ L, Ts, tipo = "promo", ahora = Date.now(), forzar = null, avance = () => {}, senal, escudo = null, tam = null, prueba = false }) {
   if (!puede().alguno) throw new Error("Este navegador no puede crear videos."); const ojo = () => { if (senal && senal.aborted) throw new Cancelado(); };
-  const marca = MARCAS[L.id] || {}, D = datos(L, Ts, ahora, marca) || (tipo === "noticias" ? datos({ ...L, calendario: `Final: ${new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "long", timeZone: "America/Tijuana" }).format(ahora)} de ${new Date(ahora).getFullYear()}` }, Ts, ahora, marca) : null), N = tipo === "noticias" ? noticias(L, Ts, ahora) : null;
+  const marca = marcaDe(L), D = datos(L, Ts, ahora, marca) || (tipo === "noticias" ? datos({ ...L, calendario: `Final: ${new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "long", timeZone: "America/Tijuana" }).format(ahora)} de ${new Date(ahora).getFullYear()}` }, Ts, ahora, marca) : null), N = tipo === "noticias" ? noticias(L, Ts, ahora) : null;
   if (!D) throw new Error("SIN_PARTIDOS"); if (tipo === "noticias" && !(N && N.lista.length)) throw new Error("SIN_RESULTADOS"); D.N = N;
   avance("Escogiendo lo que toca", .02); olvida();
   const ix = await trae("data/estudio/indice.json", "json", true); let clips = marca.clips ? Object.keys(ix.escudos).map(Number) : [];
-  if (typeof navigator !== "undefined" && navigator.onLine === false) { const g = await Promise.all(clips.map((k) => guardado(`data/estudio/escudos/${k}.bin`))); clips = clips.filter((_, i) => g[i]); } // sin internet, con los que ya están en el aparato
-  const plantillas = Object.keys(PLANTILLAS).filter((k) => !PLANTILLAS[k].pide || PLANTILLAS[k].pide(D)), clave = tipo === "noticias" ? N.clave : D.M.titulo + D.M.clave, h = leer(K(L)), q = receta({ tipo, clave, plantillas, clips, salidas: clips.filter((k) => ix.escudos[k].s), pistas: ["1", "2", "3", "4", "5", "6"], papeles: PAPELES }, h), R = { ...q.receta, ...(forzar || {}) };
+  // sin internet, solo se turna lo que ya está guardado en el aparato
+  const hay = async (L, f) => { if (typeof navigator === "undefined" || navigator.onLine !== false) return L; const g = await Promise.all(L.map((x) => guardado(f(x)))); return L.filter((_, i) => g[i]); };
+  clips = await hay(clips, (k) => `data/estudio/escudos/${k}.bin`); const pistas = await hay(["1", "2", "3", "4", "5", "6"], (n) => `data/musica/comercial-${n}.m4a`), papeles = {}; for (const [p, G] of Object.entries(PAPELES)) { const g = await hay(G, (n) => `data/estudio/jugadores/j${String(n).padStart(2, "0")}.webp`); papeles[p] = g.length ? g : G; }
+  const plantillas = Object.keys(PLANTILLAS).filter((k) => !PLANTILLAS[k].pide || PLANTILLAS[k].pide(D)), clave = tipo === "noticias" ? N.clave : D.M.titulo + D.M.clave, h = leer(K(L)), q = receta({ tipo, clave, plantillas, clips, salidas: clips.filter((k) => ix.escudos[k].s), pistas, papeles }, h), R = { ...q.receta, ...(forzar || {}) };
   D.giro = R.giro; const P = tipo === "noticias" ? NOTICIERO : PLANTILLAS[R.plantilla], lineas = P.lineas(D, D.M), voces = tipo === "noticias" ? P.voces(N) : lineas.map(() => P.voz);
   ojo(); const V = await voz(lineas, voces), T = tiempos(P, lineas, V.map((v) => v && v.dur)); D.T = T.T;
   avance("Vistiendo a los jugadores", .05); const [ancho, alto] = tam || (debil() ? [720, 1280] : [1080, 1920]); D.ligero = debil();

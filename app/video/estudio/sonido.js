@@ -1,7 +1,7 @@
 // El sonido de los videos del estudio: voz grabada de antemano, música de la liga y efectos, mezclados en el aparato. Nada se manda a ningún lado.
 // La voz: por cada renglón se usa la frase entera; si no está grabada, la misma armada con pedazos grabados; si tampoco, una frase fija. Nunca dice algo distinto a lo publicado.
 import { clave } from "../../asistente/clon.js";
-import { trae } from "./estudio.js";
+import { trae, guardado } from "./estudio.js";
 const SR = 48000, HUECO = .05;
 let indice = null, tabla = null;
 const leeIndice = async () => (indice ||= await trae("data/estudio/voces/indice.json", "json", true).catch(() => ({}))), leeTabla = async () => (tabla ||= await trae("data/estudio/musica.json", "json"));
@@ -14,7 +14,10 @@ export function escoge(ix, voz, l) {
   return null;
 }
 // voces: el nombre de la voz de cada renglón
-export async function voz(lineas, voces) { const ix = await leeIndice(); return lineas.map((l, i) => escoge(ix, voces[i], l)); }
+export async function voz(lineas, voces) {
+  const ix = await leeIndice(), V = lineas.map((l, i) => escoge(ix, voces[i], l)); if (typeof navigator === "undefined" || navigator.onLine !== false) return V;
+  return Promise.all(V.map(async (v) => (v && (await Promise.all(v.archivos.map(guardado))).every(Boolean) ? v : null))); // sin internet: solo lo que ya está en el aparato
+}
 
 const golpes = {}; // un efecto se abre una vez
 const abre = async (f) => new OfflineAudioContext(1, 1, SR).decodeAudioData(await trae(f, "arrayBuffer"));
