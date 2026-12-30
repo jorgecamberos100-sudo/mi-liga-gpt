@@ -26,8 +26,33 @@ export default function (window, document, gsap) {
    vec3 A=k<.5?mix(os,md,k*2.):mix(md,cl,k*2.-1.);vec3 B=mix(po,pe,clamp(k*1.25,0.,1.));vec3 C=mix(A,B,t1*smoothstep(0.,.012,e));C=mix(os*.55,C,mix(.25,1.,cos1));
    C+=(cl-C)*sp*.85;C=mix(C,bo,clamp(rl,0.,1.));gl_FragColor=vec4(C*a,a);}`;
   const col = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+  // El mismo balon con las mismas formulas, punto por punto y sin tarjeta de graficos: se calcula mas chico y se agranda.
+  function aMano(cv) {
+    const T = Math.min(cv.width, 260), q = document.createElement("canvas"); q.width = q.height = T; const x = q.getContext("2d"), y2 = cv.getContext("2d"), im = x.createImageData(T, T), D = im.data;
+    const K = P.concat(H).flat(), n1 = K.length / 3, pasa = (a, b, v) => { v = Math.max(0, Math.min(1, (v - a) / (b - a))); return v * v * (3 - 2 * v); }, uno = (v) => { const l = Math.hypot(v[0], v[1], v[2]); return [v[0] / l, v[1] / l, v[2] / l]; };
+    return { pinta(o) {
+      const [cx, sx, cy, sy, cz, sz] = [Math.cos(o.rx || 0), Math.sin(o.rx || 0), Math.cos(o.ry || 0), Math.sin(o.ry || 0), Math.cos(o.rz || 0), Math.sin(o.rz || 0)];
+      const m = [cy * cz, sx * sy * cz - cx * sz, cx * sy * cz + sx * sz, cy * sz, sx * sy * sz + cx * cz, cx * sy * sz - sx * cz, -sy, sx * cy, cx * cy];
+      const [cl, md, os, pe, po, bo] = [o.claro, o.medio, o.oscuro, o.penta, o.pentaOsc, o.borde].map(col), L = uno(o.luz || [-.5, .75, .6]), h = uno([L[0], L[1], L[2] + 1]), rl0 = uno([-(o.luz || [-.5])[0], .35, -.2]), gr = o.grano == null ? .05 : o.grano, px = 3 / T;
+      for (let j = 0, d = 0; j < T; j++) for (let i = 0; i < T; i++, d += 4) {
+        const X = ((i + .5) / T * 2 - 1) * 1.03, Y = (1 - (j + .5) / T * 2) * 1.03, r = Math.hypot(X, Y), a = 1 - pasa(1 - px, 1, r); if (a <= 0) { D[d + 3] = 0; continue; }
+        const Z = Math.sqrt(Math.max(0, 1 - r * r)), A = m[0] * X + m[3] * Y + m[6] * Z, B = m[1] * X + m[4] * Y + m[7] * Z, C = m[2] * X + m[5] * Y + m[8] * Z;
+        let b1 = -9, b2 = -9, c1 = 0, c2 = 0; for (let k = 0; k < n1; k++) { let e = A * K[k * 3] + B * K[k * 3 + 1] + C * K[k * 3 + 2]; if (k < 12) e *= .974; if (e > b1) { b2 = b1; c2 = c1; b1 = e; c1 = k; } else if (e > b2) { b2 = e; c2 = k; } }
+        const gx = K[c1 * 3] - K[c2 * 3], gy = K[c1 * 3 + 1] - K[c2 * 3 + 1], gz = K[c1 * 3 + 2] - K[c2 * 3 + 2], gl = Math.hypot(gx, gy, gz), e = (b1 - b2) / Math.max(.001, gl), cos1 = pasa(0, .02, e), g = (1 - pasa(0, .055, e)) * .85 / gl;
+        let u = A - gx * g, v = B - gy * g, w = C - gz * g; const l = Math.hypot(u, v, w); u /= l; v /= l; w /= l;
+        const Mx = u * m[0] + v * m[1] + w * m[2], My = u * m[3] + v * m[4] + w * m[5], Mz = u * m[6] + v * m[7] + w * m[8];
+        const sp = Math.pow(Math.max(0, Mx * h[0] + My * h[1] + Mz * h[2]), 46) * .9 * .85, rl = Math.min(1, Math.pow(1 - Z, 2.6) * (Math.max(0, X * rl0[0] + Y * rl0[1] + Z * rl0[2]) * 1.3 + .12));
+        let k = (.16 * (.5 + .5 * My) + .95 * Math.pow(Math.max(0, Mx * L[0] + My * L[1] + Mz * L[2]), .85)) * (.38 + .62 * cos1), z = Math.sin(i * 12.9898 + j * 78.233) * 43758.5453; k = Math.max(0, Math.min(1, k + (z - Math.floor(z) - .5) * gr));
+        const t = c1 < 12 ? pasa(0, .012, e) : 0, kb = Math.min(1, k * 1.25), ko = .25 + .75 * cos1;
+        for (let n2 = 0; n2 < 3; n2++) { const a1 = k < .5 ? os[n2] + (md[n2] - os[n2]) * k * 2 : md[n2] + (cl[n2] - md[n2]) * (k * 2 - 1), p1 = po[n2] + (pe[n2] - po[n2]) * kb; let c = a1 + (p1 - a1) * t; c = os[n2] * .55 + (c - os[n2] * .55) * ko; c += (cl[n2] - c) * sp; D[d + n2] = 255 * (c + (bo[n2] - c) * rl); }
+        D[d + 3] = 255 * a;
+      }
+      x.putImageData(im, 0, 0); y2.clearRect(0, 0, cv.width, cv.height); y2.imageSmoothingQuality = "high"; y2.drawImage(q.lienzo || q, 0, 0, cv.width, cv.height);
+    } };
+  }
   function crear(cv) {
     const g = cv.getContext("webgl", { preserveDrawingBuffer: true, premultipliedAlpha: true, antialias: false });
+    if (!g) return aMano(cv); // aparato sin graficos 3D
     const pr = g.createProgram(); [[g.VERTEX_SHADER, VS], [g.FRAGMENT_SHADER, FS]].forEach(([t, s]) => { const o = g.createShader(t); g.shaderSource(o, s); g.compileShader(o); if (!g.getShaderParameter(o, g.COMPILE_STATUS)) throw new Error(g.getShaderInfoLog(o)); g.attachShader(pr, o); });
     g.linkProgram(pr); g.useProgram(pr); const b = g.createBuffer(); g.bindBuffer(g.ARRAY_BUFFER, b); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW); const l = g.getAttribLocation(pr, "p"); g.enableVertexAttribArray(l); g.vertexAttribPointer(l, 2, g.FLOAT, false, 0, 0);
     const U = (k) => g.getUniformLocation(pr, k); g.uniform3fv(U("P"), new Float32Array(P.flat())); g.uniform3fv(U("H"), new Float32Array(H.flat())); g.uniform1f(U("px"), 3 / cv.width); g.viewport(0, 0, cv.width, cv.height);

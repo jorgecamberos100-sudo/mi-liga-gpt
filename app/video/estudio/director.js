@@ -24,6 +24,9 @@ export function texto(tipo, D, N) {
   return `Top ${N.lista.length} de ${N.jornada.voz} de la ${liga}${ciudad}\n\n${N.lista.map(r).join("\n")}\n\nTodo en la página de la liga.`;
 }
 
+// ¿El aparato trae gráficos 3D? El estilo de metal los necesita; los demás salen igual sin ellos.
+let tres = null; const hay3D = () => { if (tres === null) { try { const g = document.createElement("canvas").getContext("webgl2"), e = g && g.getExtension("WEBGL_lose_context"); tres = !!g; if (e) e.loseContext(); } catch (e) { tres = false; } } return tres; };
+
 // tipo: "promo" (lo que sigue) o "noticias" (el top 10 de la última jornada). escudo: el de la liga, si no trae marca propia.
 export async function hacer({ L, Ts, tipo = "promo", ahora = Date.now(), forzar = null, avance = () => {}, senal, escudo = null, tam = null, prueba = false }) {
   if (!puede().alguno) throw new Error("Este navegador no puede crear videos."); const ojo = () => { if (senal && senal.aborted) throw new Cancelado(); };
@@ -34,7 +37,7 @@ export async function hacer({ L, Ts, tipo = "promo", ahora = Date.now(), forzar 
   // sin internet, solo se turna lo que ya está guardado en el aparato
   const hay = async (L, f) => { if (typeof navigator === "undefined" || navigator.onLine !== false) return L; const g = await Promise.all(L.map((x) => guardado(f(x)))); return L.filter((_, i) => g[i]); };
   clips = await hay(clips, (k) => `data/estudio/escudos/${k}.bin`); const pistas = await hay(["1", "2", "3", "4", "5", "6"], (n) => `data/musica/comercial-${n}.m4a`), papeles = {}; for (const [p, G] of Object.entries(PAPELES)) { const g = await hay(G, (n) => `data/estudio/jugadores/j${String(n).padStart(2, "0")}.webp`); papeles[p] = g.length ? g : G; }
-  const plantillas = Object.keys(PLANTILLAS).filter((k) => !PLANTILLAS[k].pide || PLANTILLAS[k].pide(D)), clave = tipo === "noticias" ? N.clave : D.M.titulo + D.M.clave, h = leer(K(L)), q = receta({ tipo, clave, plantillas, clips, salidas: clips.filter((k) => ix.escudos[k].s), pistas, papeles }, h), R = { ...q.receta, ...(forzar || {}) };
+  const plantillas = Object.keys(PLANTILLAS).filter((k) => (!PLANTILLAS[k].pide || PLANTILLAS[k].pide(D)) && (!PLANTILLAS[k].tresD || hay3D())), clave = tipo === "noticias" ? N.clave : D.M.titulo + D.M.clave, h = leer(K(L)), q = receta({ tipo, clave, plantillas, clips, salidas: clips.filter((k) => ix.escudos[k].s), pistas, papeles }, h), R = { ...q.receta, ...(forzar || {}) };
   D.giro = R.giro; const P = tipo === "noticias" ? NOTICIERO : PLANTILLAS[R.plantilla], lineas = P.lineas(D, D.M), voces = tipo === "noticias" ? P.voces(N) : lineas.map(() => P.voz);
   ojo(); const V = await voz(lineas, voces), T = tiempos(P, lineas, V.map((v) => v && v.dur)); D.T = T.T;
   avance("Vistiendo a los jugadores", .05); const [ancho, alto] = tam || (debil() ? [720, 1280] : [1080, 1920]); D.ligero = debil();
