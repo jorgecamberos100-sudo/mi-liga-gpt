@@ -5,7 +5,7 @@ import json, os, subprocess, sys, time, soundfile as sf
 src, out = sys.argv[1], sys.argv[2]; os.makedirs(out, exist_ok=True)
 ref, ref_txt = os.environ["VOZ_REF"], os.environ["VOZ_REF_TEXTO"]
 rs = sorted(json.load(open(src, encoding="utf-8")), key=lambda r: r["prioridad"]); lim = int(os.environ.get("LIMITE", "100000"))
-ix_f = os.path.join(out, "indice.json"); ix = json.load(open(ix_f)) if os.path.exists(ix_f) else {"voz": "15-bot-clon-voxcpm2", "archivos": {}}
+ix_f = os.path.join(out, "indice.json"); ix = json.load(open(ix_f)) if os.path.exists(ix_f) else {"voz": os.environ.get("VOZ_NOMBRE", "15-bot-clon-voxcpm2"), "archivos": {}}
 falta = [r for r in rs if r["clave"] not in ix["archivos"] or not os.path.exists(os.path.join(out, ix["archivos"][r["clave"]]))][:lim]
 print(len(rs), "respuestas,", len(falta), "por grabar", flush=True)
 if falta:

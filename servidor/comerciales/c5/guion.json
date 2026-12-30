@@ -1,0 +1,13 @@
+{
+ "voz": "cabina",
+ "nombre": "los-lideres",
+ "tempo": 1.12,
+ "cola": 1.0,
+ "lineas": {
+  "fase": ["Esto es el {temporada}.", "Ellos mandaron en la temporada regular.", "{lideres}", "Pero en {momento}, la tabla ya no cuenta.", "Vívelo {fechas}, en {sede}.", "{liga}. {lema}."],
+  "partidos": ["Esto es el {temporada}.", "Ellos mandan en la tabla.", "{lideres}", "Pero en {momento}, nadie tiene nada seguro.", "Vívelo {fechas}, en {sede}.", "{liga}. {lema}."]
+ },
+ "pausa": [0.25, 0.14, 0.12, 0.16, 0.14, 0.14],
+ "T": {"a": [0, -9], "a2": [0, 0.62], "b": [1, 0.1], "c1": [2, -0.08], "c2": [2, 0.31], "c3": [2, 0.62], "d": [3, -0.05], "d2": [3, 0.5], "e": [4, -0.06], "f": [5, -0.08], "f2": [5, 0.4]},
+ "musica": {"pista": 3, "baja": 9}
+}

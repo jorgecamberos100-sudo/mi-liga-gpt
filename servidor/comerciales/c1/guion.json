@@ -1,0 +1,17 @@
+{
+ "voz": "cabina",
+ "nombre": "esto-es-la-liga",
+ "tempo": 1.13,
+ "cola": 0.8,
+ "lineas": [
+  "Esto es {liga}.",
+  "Empezaron {equipos} equipos. Quedan {quedan}.",
+  "Las semifinales del {temporada}: del {ida_a} al {ida_b} de {ida_mes}.",
+  "Y todo es por la gran final, el {final} de {final_mes}.",
+  "Síguelo todo en la página de tu liga.",
+  "{liga}. {lema}."
+ ],
+ "pausa": [0.16, 0.12, 0.1, 0.12, 0.14, 0.12],
+ "T": {"a": [0, -9], "b": [1, -0.03], "b2": [1, 0.56], "c": [2, -0.01], "cb": [2, 0.27], "c2": [2, 0.54], "d": [3, -0.01], "d2": [3, 0.56], "e": [4, -0.04], "e2": [4, 0.33], "e3": [4, 0.68], "f": [5, -0.05], "f1": [5, 0.36], "f2": [5, 0.52], "f3": [5, 0.74]},
+ "musica": {"pista": 4, "baja": 9}
+}

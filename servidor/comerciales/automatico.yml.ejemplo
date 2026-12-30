@@ -1,0 +1,33 @@
+# EJEMPLO APAGADO. Para encenderlo: copiar a .github/workflows/comerciales.yml y tener el secreto VOZ_CLAVE.
+# Gratis en un repositorio público. Arma los tres comerciales con los datos de hoy y los deja como archivo descargable de la corrida; no publica nada.
+name: Comerciales de la liga
+on:
+  workflow_dispatch:
+    inputs: { liga: { description: "Archivo de servidor/comerciales/ligas", default: reforma } }
+permissions: { contents: read }
+jobs:
+  comerciales:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 340
+    strategy: { matrix: { c: [c1, c2, c3] } }
+    defaults: { run: { working-directory: servidor/comerciales } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/cache@v4
+        with: { path: ~/.cache/huggingface, key: voxcpm2-v1 }
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg && (cd herramientas && npm i --no-audit --no-fund && npx hyperframes browser ensure)
+      - run: pip install --quiet numpy scipy pillow && python herramientas/arma.py ${{ inputs.liga }}
+      - name: Voz
+        env: { VOZ_CLAVE: "${{ secrets.VOZ_CLAVE }}" }
+        run: |
+          find salida/${{ inputs.liga }} -maxdepth 1 -name 'c[0-9]' ! -name ${{ matrix.c }} -exec rm -r {} +
+          pip install --quiet torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu && pip install --quiet voxcpm==2.0.3 soundfile==0.14.0 faster-whisper "setuptools<81"
+          mkdir -p /tmp/ref && gpg --batch --quiet --pinentry-mode loopback --passphrase "$VOZ_CLAVE" -d ../voz-video/referencias.tar.gpg | tar -C /tmp/ref -xf -
+          python herramientas/grabar.py salida/${{ inputs.liga }} /tmp/ref; rm -rf /tmp/ref
+      - run: herramientas/haz.sh salida/${{ inputs.liga }}/${{ matrix.c }} && herramientas/saca.sh salida/${{ inputs.liga }}/${{ matrix.c }} salida/${{ matrix.c }}.mp4
+      - uses: actions/upload-artifact@v4
+        with: { name: "comercial-${{ matrix.c }}", path: "servidor/comerciales/salida/${{ matrix.c }}.mp4" }

@@ -20,15 +20,18 @@ async def main():
         # la app: barra abajo
         await pg.goto(base + "?modo=app#/w/inicio"); await pg.wait_for_selector(".ap-n")
         check(f"[{label}] la app lleva su barra y no el encabezado de la página", await pg.locator(".ap-n a").count() == 5 and await pg.locator(".cab").count() == 0)
-        # los equipos
+        # los equipos (en la presentación se entra con el acceso de administrador de equipo, y solo se ve el suyo)
+        if base == R:
+            await pg.goto(R + "?modo=web#/w/entrar"); await pg.wait_for_selector("[data-rol=admin]"); await pg.click("[data-rol=admin]"); await pg.wait_for_selector(".cl-who:has-text('Administrador')")
         for v in ("inicio", "partidos", "plantel", "alineacion", "finanzas"):
             await pg.goto(base + f"?modo=app#/muestra/principal/{v}"); await pg.wait_for_selector(".tabbar")
             check(f"[{label}] equipo: {v}", len(await pg.locator("#view").inner_text()) > 20)
         check(f"[{label}] el equipo conserva sus finanzas de archivo", "$" in await pg.locator("#view").inner_text())
-        await pg.goto(base + "?modo=app#/ejemplo/primera/plantel")
-        try: await pg.wait_for_function("getComputedStyle(document.documentElement).getPropertyValue('--ink').trim() === '#0a1428'", timeout=8000); okc = True
-        except Exception: okc = False
-        check(f"[{label}] otro equipo conserva sus colores", okc)
+        if base == S:
+            await pg.goto(base + "?modo=app#/ejemplo/primera/plantel")
+            try: await pg.wait_for_function("getComputedStyle(document.documentElement).getPropertyValue('--ink').trim() === '#0a1428'", timeout=8000); okc = True
+            except Exception: okc = False
+            check(f"[{label}] otro equipo conserva sus colores", okc)
         cuentas = base == R
         check(f"[{label}] botón de cuenta {'visible' if cuentas else 'oculto'}", (await pg.locator(".top-acc:not(.liga)").count() == 1) == cuentas)
     # accesos de muestra: cada quien llega a lo suyo

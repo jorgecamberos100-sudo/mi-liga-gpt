@@ -10,7 +10,9 @@ function ruido(ctx, seg = 1) { const b = ctx.createBuffer(1, Math.ceil(ctx.sampl
 
 // Arma toda la mezcla en un contexto sin bocinas (OfflineAudioContext) y devuelve el audio listo para el video.
 // voces: [{ buffer, desde }] · cortes: segundos donde cambia la escena (golpe de transición) · volumen: 0 a 1 de la música
-export async function mezclar({ dura, voces = [], cortes = [], volumen = .7, voz = 1, sr = 48000 }) {
+// fondo (opcional): una pista de verdad (la del noticiero de Metra) en lugar de la música hecha con osciladores.
+export async function mezclar({ dura, voces = [], cortes = [], volumen = .7, voz = 1, sr = 48000, fondo = null }) {
+  if (fondo) return conPista({ dura, voces, volumen, voz, sr, fondo });
   const ctx = new OfflineAudioContext(2, Math.ceil(sr * (dura + .2)), sr), N = ruido(ctx, 2);
   const master = ctx.createDynamicsCompressor(); master.threshold.value = -14; master.ratio.value = 3.5; master.attack.value = .004; master.release.value = .2; master.connect(ctx.destination);
   const mus = ctx.createGain(), base = .5 * volumen; mus.connect(master);
@@ -41,4 +43,25 @@ export async function mezclar({ dura, voces = [], cortes = [], volumen = .7, voz
   const vg = ctx.createGain(); vg.gain.value = voz * 1.15; vg.connect(master);
   voces.forEach((v) => { const b = ctx.createBufferSource(); b.buffer = v.buffer; b.connect(vg); b.start(v.desde); });
   return ctx.startRendering();
+}
+
+// La mezcla con una pista grabada: va pareja, baja bajo la voz, vuelve a empezar si es más corta y se apaga al final.
+async function conPista({ dura, voces, volumen, voz, sr, fondo }) {
+  const ctx = new OfflineAudioContext(2, Math.ceil(sr * (dura + .1)), sr);
+  const master = ctx.createDynamicsCompressor(); master.threshold.value = -10; master.ratio.value = 3; master.attack.value = .005; master.release.value = .18; master.connect(ctx.destination);
+  const mus = ctx.createGain(), base = volumen * 1.1; mus.connect(master); mus.gain.setValueAtTime(base, 0);
+  voces.forEach((v) => { mus.gain.setTargetAtTime(base * .3, Math.max(0, v.desde - .15), .06); mus.gain.setTargetAtTime(base, v.desde + v.buffer.duration + .05, .2); });
+  mus.gain.setTargetAtTime(0, Math.max(0, dura - 1.2), .3);
+  for (let t = 0; t < dura; t += fondo.duration) { const s = ctx.createBufferSource(); s.buffer = fondo; s.connect(mus); s.start(t); }
+  const vg = ctx.createGain(); vg.gain.value = voz * 1.25; vg.connect(master);
+  voces.forEach((v) => { const b = ctx.createBufferSource(); b.buffer = v.buffer; b.connect(vg); b.start(v.desde); });
+  return ctx.startRendering();
+}
+// La pista del noticiero (resultados de la jornada), cuando Metra la mande: data/musica/noticiero.m4a. Si no está, null (sigue la de osciladores).
+export async function noticiero() {
+  try {
+    const u = new URL("../../data/musica/noticiero.m4a", import.meta.url).href, c = await caches.open("musica-comercial-v1").catch(() => null);
+    let r = c ? await c.match(u) : null; if (!r) { r = await fetch(u); if (!r.ok) return null; if (c) await c.put(u, r.clone()).catch(() => 0); }
+    return await new OfflineAudioContext(2, 1, 48000).decodeAudioData(await r.arrayBuffer());
+  } catch (e) { return null; }
 }

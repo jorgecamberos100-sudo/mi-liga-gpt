@@ -1,0 +1,13 @@
+{
+ "voz": "estadio",
+ "nombre": "vuelve-la-liga",
+ "tempo": 1.12,
+ "cola": 1.0,
+ "lineas": {
+  "fase": ["¡Vuelve la {liga}!", "Agárrate, porque {fechas} se juega {momento}.", "{Dias} días de futbol en {sede}.", "{Vivos} equipos, {n} partidos y un solo sueño.", "Búscalos todos en la página de tu liga."],
+  "partidos": ["¡No para la {liga}!", "Agárrate, porque {fechas} se juega {momento}.", "{Dias} días de futbol en {sede}.", "{N} partidos y ni un minuto de descanso.", "Búscalos todos en la página de tu liga."]
+ },
+ "pausa": [0.2, 0.16, 0.14, 0.14, 0.2],
+ "T": {"a": [0, -9], "a2": [0, 0.42], "b": [1, -0.05], "b2": [1, 0.34], "b3": [1, 0.72], "c": [2, -0.06], "d": [3, -0.06], "d2": [3, 0.44], "e": [4, -0.1], "e2": [4, 0.5]},
+ "musica": {"pista": 1, "baja": 9}
+}

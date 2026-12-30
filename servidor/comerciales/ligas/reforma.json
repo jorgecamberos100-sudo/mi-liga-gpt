@@ -1,0 +1,7 @@
+{
+ "datos": "data/liga/reforma.json",
+ "liga": "Liga Reforma", "uno": "LIGA", "dos": "REFORMA", "ciudad": "TIJUANA",
+ "escudo": "figuras/escudo.png",
+ "lema": ["LA CAPITAL", "DEL FÚTBOL"], "lema_voz": "La capital del fútbol en Tijuana",
+ "colores": {"principal": "#0018d6", "segundo": "#ff6a00", "oscuro": "#0a0f2c", "claro": "#ffffff"}
+}

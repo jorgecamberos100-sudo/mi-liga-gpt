@@ -92,7 +92,7 @@ try:
     check("la credencial que ve el equipo y la de la cancha dicen su cargo", js("mesa", f"select check_card('{tk(r5)}')").get("role") == "captain")
 
     print("Fecha límite: antes se juega con INE")
-    cierre = lambda dias: q("srv", f"update tournaments set conf = coalesce(conf,'{{}}'::jsonb) || jsonb_build_object('reg_close', to_char(current_date + {dias}, 'YYYY-MM-DD')) where id = '{T3}'")
+    cierre = lambda dias: q("srv", f"update tournaments set conf = coalesce(conf,'{{}}'::jsonb) || jsonb_build_object('reg_close', to_char((now() at time zone 'America/Tijuana')::date + {dias}, 'YYYY-MM-DD')) where id = '{T3}'")
     ine = lambda rid, conf="false", who="mesa": js(who, f"select gate_ine('{L}','{m1}','{rid}',{conf})")
     cierre(3); ro = js("mesa", f"select gate_roster('{L}','{m1}')")
     check("en la mesa salen los dos equipos con su gente y la fecha límite", ro["ine"] is True and ro["deadline"] and len(ro["teams"]) == 2 and any(p["id"] == rb for t in ro["teams"] for p in t["players"]), ro)

@@ -11,6 +11,10 @@ const AAC = "https://esm.sh/@mediabunny/aac-encoder@1.66.8?deps=mediabunny@1.66.
 export const piezas = () => Promise.all([import(/* @vite-ignore */ MB), import(/* @vite-ignore */ AAC)]);
 
 export class Cancelado extends Error { constructor() { super("cancelado"); this.name = "Cancelado"; } }
+// Peso para compartir desde el celular: unos 6 a 8 MB por cada 30 s (WhatsApp y Facebook los suben sin batallar).
+// 1.7 Mbps a 1080x1920 y proporcional en otros tamaños, nunca menos de 1.1 Mbps para que no se vea pixeleado; audio a 128 kbps.
+export const pesoVideo = (w, h) => Math.round(Math.max(1.1e6, 1.7e6 * Math.sqrt((w * h) / (1080 * 1920))));
+const AUDIO_BPS = 128e3;
 const para = (s) => { if (s && s.aborted) throw new Cancelado(); };
 
 export function puede() {
@@ -18,7 +22,7 @@ export function puede() {
   return { wc, mr, alguno: wc || mr };
 }
 
-// dibujar(t) pinta el cuadro del segundo t en "lienzo". audio: AudioBuffer (o null). avance(0..1).
+// dibujar(t) pinta el cuadro del segundo t en "lienzo" (puede tardarse: si devuelve una promesa, se espera). audio: AudioBuffer (o null). avance(0..1).
 export async function crear({ lienzo, dibujar, dura, fps = 30, audio = null, avance = () => {}, senal, respira = 6 }) {
   const p = puede(); let error = null;
   if (p.wc) { try { return await conMediabunny({ lienzo, dibujar, dura, fps, audio, avance, senal, respira }); } catch (e) { if (e instanceof Cancelado) throw e; error = e; console.warn("Mediabunny no pudo:", e); } }
@@ -31,7 +35,7 @@ async function conMediabunny({ lienzo, dibujar, dura, fps, audio, avance, senal,
   const out = new M.Output({ format: new M.Mp4OutputFormat({ fastStart: "in-memory" }), target: new M.BufferTarget() });
   const vc = await M.getFirstEncodableVideoCodec(["avc", "hevc", "vp9", "av1"].filter((c) => out.format.getSupportedVideoCodecs().includes(c)), { width: lienzo.width, height: lienzo.height });
   if (!vc) throw new Error("sin codificador de video");
-  const vs = new M.CanvasSource(lienzo, { codec: vc, bitrate: M.QUALITY_HIGH, keyFrameInterval: 2, latencyMode: "quality" });
+  const vs = new M.CanvasSource(lienzo, { codec: vc, bitrate: pesoVideo(lienzo.width, lienzo.height), keyFrameInterval: 2, latencyMode: "quality" });
   out.addVideoTrack(vs, { frameRate: fps });
   let as = null, acod = null;
   if (audio) {
@@ -39,12 +43,12 @@ async function conMediabunny({ lienzo, dibujar, dura, fps, audio, avance, senal,
     const op = { numberOfChannels: audio.numberOfChannels, sampleRate: audio.sampleRate };
     if (!(await M.canEncodeAudio("aac", op))) { try { (await import(/* @vite-ignore */ AAC)).registerAacEncoder(); } catch (e) { console.warn("AAC de respaldo no cargó:", e); } }
     const ac = await M.getFirstEncodableAudioCodec(["aac", "opus"].filter((c) => out.format.getSupportedAudioCodecs().includes(c)), op);
-    if (ac) { as = new M.AudioBufferSource({ codec: ac, bitrate: 160e3 }); out.addAudioTrack(as); acod = ac; }
+    if (ac) { as = new M.AudioBufferSource({ codec: ac, bitrate: AUDIO_BPS }); out.addAudioTrack(as); acod = ac; }
   }
   await out.start();
   const n = Math.round(dura * fps);
   for (let i = 0; i < n; i++) {
-    para(senal); const t = i / fps; dibujar(t); await vs.add(t, 1 / fps);
+    para(senal); const t = i / fps, d = dibujar(t); if (d && d.then) await d; await vs.add(t, 1 / fps);
     if (i % respira === 0) { avance(i / n * .97); await new Promise((ok) => setTimeout(ok, 0)); } // deja respirar a la pantalla (el automático, más seguido)
   }
   if (as) await as.add(audio);
@@ -56,20 +60,20 @@ async function conMediabunny({ lienzo, dibujar, dura, fps, audio, avance, senal,
 async function grabadora({ lienzo, dibujar, dura, fps, audio, avance, senal }) {
   const tipos = ["video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"], tipo = tipos.find((t) => MediaRecorder.isTypeSupported(t)) || "";
   // captureStream(0) + requestFrame: cada cuadro dibujado entra al video (algunos navegadores no capturan un lienzo que no se ve)
-  dibujar(0); const vid = lienzo.captureStream(0), pistas = [...vid.getVideoTracks()], cuadro = () => { const v = pistas[0]; if (v && v.requestFrame) v.requestFrame(); }; let ac = null, src = null;
+  const d0 = dibujar(0); if (d0 && d0.then) await d0; const vid = lienzo.captureStream(0), pistas = [...vid.getVideoTracks()], cuadro = () => { const v = pistas[0]; if (v && v.requestFrame) v.requestFrame(); }; let ac = null, src = null;
   if (audio) { ac = new AudioContext({ sampleRate: audio.sampleRate }); const dest = ac.createMediaStreamDestination(); src = ac.createBufferSource(); src.buffer = audio; src.connect(dest); pistas.push(...dest.stream.getAudioTracks()); }
-  const rec = new MediaRecorder(new MediaStream(pistas), { mimeType: tipo || undefined, videoBitsPerSecond: 8e6 }), partes = [];
+  const rec = new MediaRecorder(new MediaStream(pistas), { mimeType: tipo || undefined, videoBitsPerSecond: pesoVideo(lienzo.width, lienzo.height), audioBitsPerSecond: AUDIO_BPS }), partes = [];
   rec.ondataavailable = (e) => e.data.size && partes.push(e.data);
   const listo = new Promise((ok) => (rec.onstop = ok));
   rec.start(500); if (src) { await ac.resume(); src.start(); }
   const t0 = performance.now(); let parado = false;
   await new Promise((ok, no) => {
-    const paso = () => {
+    const paso = async () => {
       if (senal && senal.aborted) { parado = true; return no(new Cancelado()); }
       const t = (performance.now() - t0) / 1000; if (t >= dura) return ok();
-      dibujar(t); cuadro(); avance(t / dura * .97); requestAnimationFrame(paso);
+      const d = dibujar(t); if (d && d.then) await d; cuadro(); avance(t / dura * .97); requestAnimationFrame(() => paso().catch(no));
     };
-    requestAnimationFrame(paso);
+    requestAnimationFrame(() => paso().catch(no));
   }).finally(() => { try { rec.stop(); } catch (e) { /* ya paró */ } if (ac) ac.close(); });
   await listo; if (parado) throw new Cancelado(); avance(1);
   const t = rec.mimeType || tipo || "video/webm";

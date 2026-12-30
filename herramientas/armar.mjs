@@ -16,7 +16,7 @@ import { traer } from "./piezas.mjs";
 const R = path.resolve(new URL("..", import.meta.url).pathname), P = path.join(R, "publicar"), rel = (f) => path.relative(R, f).split(path.sep).join("/");
 const FUERA = new Set([".git", ".github", "node_modules", "publicar", ".vercel"]);
 rmSync(P, { recursive: true, force: true });
-for (const f of readdirSync(R)) if (!FUERA.has(f)) cpSync(path.join(R, f), path.join(P, f), { recursive: true });
+for (const f of readdirSync(R)) if (!FUERA.has(f)) cpSync(path.join(R, f), path.join(P, f), { recursive: true, filter: (x) => !/^servidor\/comerciales(\/|$)/.test(rel(x)) }); // el taller de los comerciales no se publica: la página usa app/video/estudio
 
 const lugar = {
   name: "lugar-original",
