@@ -1,5 +1,5 @@
 // Lo que dice la voz en cada plantilla, con los datos de hoy. Cada renglón trae tres formas:
-//   ent: la frase entera (la que mejor suena; se graba de antemano)   pz: la misma en pedazos ya grabados (nombres, números)   sin: una frase fija, sin datos.
+//   ent: la frase entera (se graba de antemano)   med: una más corta, con menos datos   sin: una frase fija, sin datos   pz: la entera en pedazos; suena cortada, así que es lo último que se usa.
 // La plataforma usa la primera que esté grabada. Lo que no se dice, se ve escrito. Nunca se dice algo distinto a lo publicado.
 import { letra, dicho, may, junta, fechasVoz } from "./momento.js";
 const fijo = (ent) => ({ ent });
@@ -51,7 +51,7 @@ export const PLANTILLAS = {
     lineas: (D, m) => [fijo("Este es el cartel que estabas esperando."), { ent: `${may(m.titv)} de la ${D.liga}.`, pz: ["Se juega", m.titv], sin: `La ${D.liga}, otra vez en la cancha.` }, { ent: `${may(fechasVoz(m))}.`, sin: "Checa bien las fechas." }, fijo("Trae a tu familia, ponte la camiseta y apoya a tu equipo."), fijo("Todos los horarios, en la página de tu liga.")] },
 };
 // Todas las piezas de esta frase (para grabarlas)
-export const textosDe = (l) => [l.ent, ...(l.pz || []), l.sin].filter(Boolean);
+export const textosDe = (l) => [l.ent, l.med, l.sin, ...(l.pz || [])].filter(Boolean);
 
 // ---------- el noticiero ----------
 export const AMIGOS = ["estadio", "cabina", "cancha"];

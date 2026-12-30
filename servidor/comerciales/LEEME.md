@@ -29,3 +29,15 @@ La música de `data/musica/comercial-*.m4a` es solo para comerciales de partidos
 - `figuras/`: jugadores y trofeo propios. Se hacen con `jugadores/` (cuerpos de MakeHuman, dominio público, con Blender). Solo hay que correrlo para agregar una pose.
 - `herramientas/sonido.py`: barridos, golpes y rayones hechos con números, y la mezcla.
 - Letras: Big Shoulders Display y Barlow Condensed (licencia libre OFL).
+
+## Videos de un clic (dentro de la página)
+
+Los botones **Crear comercial** y **Crear noticiero (top 10)** arman el video en el aparato de quien los toca, sin servidor y sin costo. No reemplazan nada de lo de arriba: usan las mismas escenas.
+
+- Escenas: `c1` a `c8` (comerciales de lo que sigue) y `n1` (noticiero). Al cambiar una hay que correr `node servidor/comerciales/herramientas/plataforma.mjs`, que las pasa a `app/video/estudio/plantillas/`.
+- Qué dice cada video y con qué datos: `app/video/estudio/guion.js`. Solo usa lo que la liga ya publicó; si falta un dato, esa parte cambia por otra que sí se puede contar.
+- Turnos (estilo, escudo que entra, escudo que sale, jugadores, música): `app/video/estudio/rueda.js`. Nada se repite hasta que ya salieron los demás.
+- Jugadores, escudos en movimiento, música y voces: `data/estudio/`. El video siempre cierra con el escudo oficial.
+- Voces: `servidor/voz-video/estudio.mjs` hace la lista de frases, `graba-estudio.py` las graba y `procesa-estudio.py` las deja listas. Con el secreto `VOZ_CLAVE`, `voz-video.yml` graba solo lo que falte cuando cambian los datos.
+- Si falta una frase con un nombre nuevo, el video usa otra más corta o una general, ya grabada entera; nunca un dato equivocado.
+- Pruebas: `node tests/unit/test_estudio.mjs`.

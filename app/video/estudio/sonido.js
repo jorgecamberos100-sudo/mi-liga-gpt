@@ -1,5 +1,5 @@
 // El sonido de los videos del estudio: voz grabada de antemano, música de la liga y efectos, mezclados en el aparato. Nada se manda a ningún lado.
-// La voz: por cada renglón se usa la frase entera; si no está grabada, la misma armada con pedazos grabados; si tampoco, una frase fija. Nunca dice algo distinto a lo publicado.
+// La voz: por cada renglón se usa la frase entera; si no está grabada, una más corta o una fija, también enteras (en pedazos suena cortada: es lo último). Nunca dice algo distinto a lo publicado.
 import { clave } from "../../asistente/clon.js";
 import { trae, guardado } from "./estudio.js";
 const SR = 48000, HUECO = .05;
@@ -10,7 +10,7 @@ export const olvida = () => { indice = tabla = null; };
 // Qué se graba para este renglón con esta voz: { que, archivos, dur, texto } o null si no hay nada grabado
 export function escoge(ix, voz, l) {
   const V = ix[voz] || {}, de = (t) => { const k = clave(t); return V[k] ? { k, d: V[k], t } : null; };
-  for (const [que, T] of [["entera", [l.ent]], ["piezas", l.pz || []], ["fija", l.sin ? [l.sin] : []]]) { const P = T.map(de); if (T.length && P.every(Boolean)) return { que, voz, archivos: P.map((p) => `data/estudio/voces/${voz}/${p.k}.m4a`), durs: P.map((p) => p.d), dur: P.reduce((s, p) => s + p.d, 0) + HUECO * (P.length - 1), texto: P.map((p) => p.t).join(" ") }; }
+  for (const [que, T] of [["entera", [l.ent]], ["corta", l.med ? [l.med] : []], ["fija", l.sin ? [l.sin] : []], ["piezas", l.pz || []]]) { const P = T.map(de); if (T.length && P.every(Boolean)) return { que, voz, archivos: P.map((p) => `data/estudio/voces/${voz}/${p.k}.m4a`), durs: P.map((p) => p.d), dur: P.reduce((s, p) => s + p.d, 0) + HUECO * (P.length - 1), texto: P.map((p) => p.t).join(" ") }; }
   return null;
 }
 // voces: el nombre de la voz de cada renglón
