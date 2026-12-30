@@ -46,8 +46,9 @@ export async function preparar({ plantilla, datos: D, reparto = {}, entra = null
   const faltan = () => { const F = []; const anda = (n) => { for (const h of n.hijos) { if (h.style.display === "none") continue; if (h.tag === "img" && typeof h.src === "string" && h.src.startsWith("clip:") && h.style.visibility !== "hidden" && h.opacity > 0 && !bits.has(h.src)) F.push(h.src); if (h.hijos.length) anda(h); } }; anda(raizReal); return F; };
   // Los cuadros de los clips se abren justo antes de usarse y se sueltan después, para no llenar la memoria del celular
   async function abreCuadros(t, tomas, ab, fps) { for (let j = 0; j < tomas; j++) { ir(t + (j * ab) / (fps * tomas)); for (const k of faltan()) { const [, n, i] = k.split(":"); bits.set(k, await createImageBitmap(clips[n].blob(+i))); } } while (bits.size > 10) { const k = bits.keys().next().value; bits.get(k).close(); bits.delete(k); } }
-  const S = { lienzo: pin.lienzo, dura, ini, tomas: 1, son: [...sonA, ...son.map((s) => [s[0], s[1] + ini, ...s.slice(2)])],
+  const S = { lienzo: pin.lienzo, dura, ini, tomas: 1, viajes: (M.viajes || []).map(([a, b]) => [a + ini, b + ini]), son: [...sonA, ...son.map((s) => [s[0], s[1] + ini, ...s.slice(2)])],
     async dibujar(t, tomas = S.tomas, ab = .5, fps = 30) { await abreCuadros(t, tomas, ab, fps); pin.dibujar(ir, t, tomas, ab, fps); },
+    async mira(t, f) { if (t != null) { await abreCuadros(t, 1, .5, 30); ir(t); } pin.mira(f); },
     limpia() { for (const b of bits.values()) b.close(); bits.clear(); const anda = (n) => { if (n.lienzo) { const g = n.lienzo.getContext("webgl") || n.lienzo.getContext("webgl2"), e = g && g.getExtension("WEBGL_lose_context"); if (e) e.loseContext(); } n.hijos.forEach(anda); }; try { anda(raizReal); } catch (e) { /* nada que soltar */ } tl.kill(); ap.kill(); } };
   return S;
 }

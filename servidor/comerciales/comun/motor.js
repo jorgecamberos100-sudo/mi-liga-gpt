@@ -9,23 +9,26 @@
   const CAP = .8; // alto de la mayuscula en la letra de titulares
   /* Letrero: x,y = esquina izquierda e inferior (linea base); px = tamano; alto = estirado vertical. Devuelve {caja, l:[letras], w, h} */
   function letrero(p, t, o) {
-    const f = o.f || "Titular", px = o.cabe ? Math.min(o.px, (o.cabe - (t.length - 1) * (o.tr || 0)) / ancho(t, 1, f)) : o.px, est = o.est || 1, tr = o.tr || 0; let w = 0; const xs = []; for (let i = 0; i < t.length; i++) { xs.push(ancho(t.slice(0, i), px, f) + i * tr); } w = ancho(t, px, f) + (t.length - 1) * tr;
-    let x = o.x; if (o.al === "c") x = o.x - w / 2; if (o.al === "d") x = o.x - w;
-    const h = px * CAP * est, caja = el(p, { left: x + "px", top: o.y - h + "px", width: w + "px", height: h + "px", transform: `skewX(${o.sk == null ? SK : o.sk}deg) rotate(${o.rot || 0}deg)`, transformOrigin: "50% 100%", zIndex: o.z || "auto" });
+    const f = o.f || "Titular"; let px = o.cabe ? Math.min(o.px, (o.cabe - (t.length - 1) * (o.tr || 0)) / ancho(t, 1, f)) : o.px, est = o.est || 1, w = 0; const tr = o.tr || 0, xs = [], cae = o.lim ? Math.tan((-(o.sk == null ? SK : o.sk) * Math.PI) / 180) * (o.alto || px * CAP * est) : 0;
+    if (o.lim) { const hay = o.lim[1] - o.lim[0] - cae, k = (hay - (t.length - 1) * tr) / ancho(t, px, f); if (k < 1) { px *= k; est /= k; } } // lim = [izquierda, derecha]: ni la inclinacion se sale de ahi; se angosta sin perder alto. alto = lo que mide ya estirado
+     for (let i = 0; i < t.length; i++) { xs.push(ancho(t.slice(0, i), px, f) + i * tr); } w = ancho(t, px, f) + (t.length - 1) * tr;
+    let x = o.x; if (o.al === "c") x = o.x - w / 2; if (o.al === "d") x = o.x - w; if (o.lim) x = Math.max(o.lim[0], Math.min(x, o.lim[1] - cae - w));
+    const h = px * CAP * est, caja = el(p, { left: x + "px", top: o.y - h + "px", width: w + "px", height: h + "px", transform: `skewX(${o.sk == null ? SK : o.sk}deg) rotate(${o.rot || 0}deg)`, transformOrigin: "50% 100%", zIndex: o.z || "auto" }); if (o.adorno) caja._adorno = true; if (o.detras) caja._detras = true; // para la revision de encuadre: adorno = letra de fondo, no es un dato; detras = va detras del jugador a proposito
     const l = [...t].map((c, i) => {
       const s = el(caja, { left: xs[i] + "px", top: 0, width: ancho(c, px, f) + "px", height: h + "px" });
       const b = el(s, { left: 0, bottom: 0, fontFamily: f, fontSize: px + "px", lineHeight: px * 1 + "px", whiteSpace: "pre", transform: `scaleY(${est})`, transformOrigin: "0 100%", height: px * CAP + "px", color: o.c || "#fff" });
       const g = document.createElement("span"); g.textContent = c; g.style.cssText = `position:absolute;left:0;top:${-px * (o.sube == null ? .184 : o.sube)}px;display:block;line-height:${px * 1.197}px;`; b.append(g);
       if (o.gr) { g.style.backgroundImage = o.gr; g.style.webkitBackgroundClip = "text"; g.style.color = "transparent"; g.style.paddingRight = px * .06 + "px"; }
       if (o.contorno) { g.style.color = "transparent"; g.style.webkitTextStroke = `${o.contorno}px ${o.c}`; }
-      s._x = x + xs[i]; s._y = o.y - h; s._w = ancho(c, px, f); s._h = h; return s;
-    });
+      s._x = x + xs[i]; s._y = o.y - h; s._w = ancho(c, px, f); s._h = h; s._de = caja; return s;
+    }); caja._l = l; caja._t = t;
     return { caja, l, w, h, x, y: o.y };
   }
   // Desde la camara: cada pieza sale enorme y se aleja hasta su lugar (la escala y la posicion van juntas: perspectiva de verdad).
   // Lista de sonidos: cada movimiento anota el suyo y sonido.py lo pone en el mismo instante.
   const son = []; const suena = (tipo, t, v = 1, lado = 0) => son.push([tipo, +t.toFixed(3), v, lado]);
   function vuela(tl, piezas, t, o = {}) {
+    if (!piezas.length) return;
     if (!o.mudo) { const n = piezas.length, pa = o.paso == null ? .055 : o.paso; suena("entra", t + .1, 1, ((piezas[0]._x || 540) / 540 - 1) * .6); suena("golpe", t + (n - 1) * pa + .14, Math.min(1, .55 + n * .05)); }
     const cx = o.cx == null ? W / 2 : o.cx, cy = o.cy == null ? H / 2 : o.cy, d = o.d || .5, paso = o.paso == null ? .055 : o.paso;
     piezas.forEach((e, i) => { const s = (o.de || 8) * (1 + (o.var || 0) * i), mx = e._x + e._w / 2, my = e._y + e._h / 2, t0 = t + i * paso;
@@ -92,11 +95,11 @@
   // Ola: las letras ya puestas brincan una tras otra, para que un letrero quieto siga vivo
   function ola(tl, l, t, o = {}) { l.forEach((q, i) => { tl.to(q, { y: -(o.alto || 26), duration: .11, ease: "power2.out" }, t + i * (o.paso || .03)); tl.to(q, { y: 0, duration: .26, ease: "back.out(2.4)" }, t + .11 + i * (o.paso || .03)); }); suena("tic", t + .05, 1); }
   // Golpe de camara: la toma salta mas cerca de un punto y se queda respirando
-  function salto(tl, m, t, f, k, x, y, o = {}) { const p = (s) => ({ scale: s, x: (W / 2 - x) * s * .9, y: (H / 2 - y) * s * .9, transformOrigin: "50% 50%" }); tl.set(m, p(k * (o.de || 1.12)), t); tl.to(m, { ...p(k), duration: .3, ease: "expo.out" }, t); tl.to(m, { ...p(k * (o.a || 1.05)), duration: Math.max(.05, f - t - .3), ease: "none" }, t + .3); suena("golpe", t, .8); suena("barrido", t + .02, .8); }
+  function salto(tl, m, t, f, k, x, y, o = {}) { window.M.viajes.push([t, f]); const p = (s) => ({ scale: s, x: (W / 2 - x) * s * .9, y: (H / 2 - y) * s * .9, transformOrigin: "50% 50%" }); tl.set(m, p(k * (o.de || 1.12)), t); tl.to(m, { ...p(k), duration: .3, ease: "expo.out" }, t); tl.to(m, { ...p(k * (o.a || 1.05)), duration: Math.max(.05, f - t - .3), ease: "none" }, t + .3); suena("golpe", t, .8); suena("barrido", t + .02, .8); }
   // Barras inclinadas que cruzan de lado a lado sin parar. lst: [y, ancho, alto, color, velocidad px/s (signo = lado), contorno]
   function cruzan(tl, p, lst, t0, t1, z) { lst.forEach(([y, w, h, c, v, borde], i) => { const b = bloque(p, 0, y, w, h, c, borde ? { borde: 6, z } : { z }), ini = v > 0 ? -w - 60 - i * 90 : W + 60 + i * 90; tl.fromTo(b, { x: ini }, { x: ini + v * (t1 - t0), duration: t1 - t0, ease: "none", immediateRender: true }, t0); }); }
   // Registra la pelicula. Con ?mb (o window.OBTURADOR) cada cuadro de 30 por segundo se dibuja 8 veces muy cerca en el tiempo: al juntarlas sale el barrido de camara.
   function registra(tl, fin) { const ob = window.OBTURADOR || 0; window.__timelines = window.__timelines || {}; if (!ob) { window.__timelines.root = tl; return; }
     const st = { _t: 0, get t() { return this._t; }, set t(v) { this._t = v; const S = window.SUBCUADROS || 8, n = Math.round(v * 30 * S), k = Math.floor(n / S), j = n % S; tl.time(Math.min(fin, k / 30 + (j * ob) / (30 * S))); } }, ma = gsap.timeline({ paused: true }); ma.fromTo(st, { t: 0 }, { t: fin, duration: fin, ease: "none" }, 0); window.__timelines.root = ma; }
-  window.M = { salto, ola, cruzan, papel, red, panal, flecha, son, suena, registra, mixto, columnas, filas, abre, W, H, SK, CAP, az, el, letrero, vuela, lanza, bloque, svg, nodo, impacto, brocha, cruz, rayones, escena, img, balon, ancho };
+  window.M = { viajes: [] /* tramos en que la camara viaja dentro de las letras */, salto, ola, cruzan, papel, red, panal, flecha, son, suena, registra, mixto, columnas, filas, abre, W, H, SK, CAP, az, el, letrero, vuela, lanza, bloque, svg, nodo, impacto, brocha, cruz, rayones, escena, img, balon, ancho };
 })();

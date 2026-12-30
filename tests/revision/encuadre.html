@@ -1,0 +1,6 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><title>Revisión de encuadre de los videos</title><body style="font:16px system-ui"><h1>Revisión de encuadre de los videos</h1><pre id="s"></pre>
+<script type="module">
+import { revisa } from "./encuadre.js"; window.revisa = revisa; window.listo = true;
+// encuadre.html?todo : los ocho estilos y el noticiero, en cada momento de la temporada, con nombres reales, largos y cortos
+if (location.search.includes("todo")) { const s = document.getElementById("s"); let mal = 0; for (const cual of ["jornada", "jornada2", "cuartos", "semis", "vuelta", "final"]) for (const nombres of ["reales", "largos", "cortos"]) for (const estilo of ["c1", "c2", "c3", "c4", "c5", "c6", "c7", "c8", "n1"]) { const r = await revisa({ estilo, cual, nombres }).catch((e) => ({ malas: [{ texto: e.message }] })); mal += (r.malas || []).length; s.append(`${estilo} ${cual} ${nombres}: ${r.nada || (r.malas.length ? r.malas.map((x) => JSON.stringify(x)).join("\n   ") : "bien")}\n`); } s.append(mal ? `${mal} avisos` : "Todo bien"); }
+</script></body></html>

@@ -75,6 +75,7 @@ export function crearPintor({ ancho = 1080, alto = 1920, colores, imagenes }) {
   const origen = memo((s) => partes(s, " ").map((v) => (v === "center" ? "50%" : v)));
 
   // ---------- dibujo ----------
+  let ojo = null;
   function caja(n, pw, ph) {
     const s = n.style; let w = hay(s.width) ? medida(s.width, pw) : null, h = hay(s.height) ? medida(s.height, ph) : null, im = null;
     if (n.tag === "img") { im = imagenes[n.src]; if (im) { const iw = im.width, ih = im.height; if (w == null) w = h == null ? iw : (h * iw) / ih; if (h == null) h = (w * ih) / iw; } }
@@ -110,7 +111,7 @@ export function crearPintor({ ancho = 1080, alto = 1920, colores, imagenes }) {
   function escribe(x, n, w, h, bg, tx) {
     const s = n.style, f = her(n, "fontFamily"), px = num(her(n, "fontSize")), lh = num(her(n, "lineHeight")) || px * 1.2, m = fuente(f), base = (lh - (m.a + m.d) * px) / 2 + m.a * px, al = her(n, "textAlign"), aw = anchoT(f + "\u0001" + n._t) * px, X = al === "center" ? (w - aw) / 2 : al === "right" ? w - aw : 0;
     // letra a 100 px fijos y escalada: el navegador no redondea tamaños raros
-    x.save(); x.translate(X, base); const k = px / 100; x.scale(k, k); x.font = `100px "${f}"`; x.textBaseline = "alphabetic"; x.textAlign = "left";
+    x.save(); x.translate(X, base); const k = px / 100; x.scale(k, k); x.font = `100px "${f}"`; x.textBaseline = "alphabetic"; x.textAlign = "left"; if (ojo && ojo(n, x, f) === false) { x.restore(); return; }
     let rel = null; if (tx) { const g = capas(bg)[0]; if (g) { const ts = s.backgroundSize && partes(String(s.backgroundSize), " "), tp = s.backgroundPosition && partes(String(s.backgroundPosition), " "), gw = ts ? medida(ts[0], w) : w, gh = ts && ts[1] ? medida(ts[1], h) : h, gx = tp ? num(tp[0]) : 0; rel = g.c !== undefined ? g.c : lineal(x, g, (gx - X) / k, -base / k, gw / k, gh / k); } } else rel = color(her(n, "color") || "#000");
     const tr = s.webkitTextStroke && /^([\d.]+)px (.+)$/.exec(s.webkitTextStroke), raya = () => { x.lineWidth = tr[1] / k; x.lineJoin = "miter"; x.miterLimit = 4; x.strokeStyle = color(tr[2]); x.strokeText(n._t, 0, 0); };
     if (tr && s.paintOrder) raya(); if (rel) { x.fillStyle = rel; x.fillText(n._t, 0, 0); } if (tr && !s.paintOrder) raya(); x.restore();
@@ -136,8 +137,10 @@ export function crearPintor({ ancho = 1080, alto = 1920, colores, imagenes }) {
   const cuadro = (x) => { x.setTransform(K, 0, 0, alto / H, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = "source-over"; x.imageSmoothingQuality = "high"; x.fillStyle = "#000"; x.fillRect(0, 0, W, H); x.save(); x.beginPath(); x.rect(0, 0, W, H); x.clip(); hijas(x, raiz, W, H, true); x.restore(); };
   // el cuadro del segundo t: varias tomas muy juntas en el tiempo que se promedian, como el barrido de una cámara de verdad
   function dibujar(ir, t, tomas = 1, abre = .5, fps = 30) { if (tomas < 2) { ir(t); cuadro(sal); return; } for (let j = 0; j < tomas; j++) { ir(t + (j * abre) / (fps * tomas)); cuadro(j ? sx : sal); if (j) { sal.setTransform(1, 0, 0, 1, 0, 0); sal.globalCompositeOperation = "source-over"; sal.globalAlpha = 1 / (j + 1); sal.drawImage(sub, 0, 0); } } }
+  // solo para revisar (tests/revision/encuadre.js): dibuja el cuadro como está y avisa de cada letra, dónde quedó; si f contesta false, esa letra no se pinta
+  function mira(f) { ojo = f; try { cuadro(sal); } finally { ojo = null; } }
   // lo que las plantillas creen que es la página
   const doc = { createElement: (t) => new Nodo(t), createElementNS: (_, t) => new Nodo(t), getElementById: (i) => (i === "root" ? raiz : null), fonts: { load: () => Promise.resolve([]) } };
-  return { raiz, lienzo, dibujar, doc, tono };
+  return { raiz, lienzo, dibujar, mira, doc, tono };
 }
 const rgba = (c) => { const m = /^#(..)(..)(..)/.exec(c); return m ? [1, 2, 3].map((i) => parseInt(m[i], 16)) : (c.match(/[\d.]+/g) || [0, 0, 0]).map(Number); };
