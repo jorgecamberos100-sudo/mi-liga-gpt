@@ -2,6 +2,7 @@
 // La voz: por cada renglón se usa la frase entera; si no está grabada, una más corta o una fija, también enteras (en pedazos suena cortada: es lo último). Nunca dice algo distinto a lo publicado.
 import { clave } from "../../asistente/clon.js";
 import { trae, guardado } from "./estudio.js";
+import { AMIGOS } from "./guion.js";
 const SR = 48000, HUECO = .05;
 let indice = null, tabla = null;
 const leeIndice = async () => (indice ||= await trae("data/estudio/voces/indice.json", "json", true).catch(() => ({}))), leeTabla = async () => (tabla ||= await trae("data/estudio/musica.json", "json"));
@@ -13,9 +14,10 @@ export function escoge(ix, voz, l) {
   for (const [que, T] of [["entera", [l.ent]], ["corta", l.med ? [l.med] : []], ["fija", l.sin ? [l.sin] : []], ["piezas", l.pz || []]]) { const P = T.map(de); if (T.length && P.every(Boolean)) return { que, voz, archivos: P.map((p) => `data/estudio/voces/${voz}/${p.k}.m4a`), durs: P.map((p) => p.d), dur: P.reduce((s, p) => s + p.d, 0) + HUECO * (P.length - 1), texto: P.map((p) => p.t).join(" ") }; }
   return null;
 }
-// voces: el nombre de la voz de cada renglón
+// voces: el nombre de la voz de cada renglón (si a esa voz le falta la frase, la dice otro de los amigos)
 export async function voz(lineas, voces) {
-  const ix = await leeIndice(), V = lineas.map((l, i) => escoge(ix, voces[i], l)); if (typeof navigator === "undefined" || navigator.onLine !== false) return V;
+  const ix = await leeIndice(), V = lineas.map((l, i) => escoge(ix, voces[i], l) || (AMIGOS.includes(voces[i]) ? AMIGOS.map((v) => escoge(ix, v, l)).find(Boolean) || null : null));
+  if (typeof navigator === "undefined" || navigator.onLine !== false) return V;
   return Promise.all(V.map(async (v) => (v && (await Promise.all(v.archivos.map(guardado))).every(Boolean) ? v : null))); // sin internet: solo lo que ya está en el aparato
 }
 

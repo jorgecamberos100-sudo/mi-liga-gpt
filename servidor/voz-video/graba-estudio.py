@@ -27,7 +27,7 @@ def suena(L):
     return re.sub(r'(.)\1',r'\1',s)
 def par(x,t): a,b=llano(x),llano(t); return max(difflib.SequenceMatcher(None,' '.join(a),' '.join(b)).ratio()-(.1 if a[:1]!=b[:1] else 0),difflib.SequenceMatcher(None,suena(a),suena(b)).ratio()-.01)
 def nota(w,x):
-    t=oye(w); a,b=llano(x),llano(t); fin=bool(a and b) and max(difflib.SequenceMatcher(None,suena(a[-1:]),suena(b[-1:])).ratio(),difflib.SequenceMatcher(None,suena(a[-2:]),suena(b[-2:])).ratio())>.6
+    t=oye(w); x=x.replace('erre be efe ce','RBFC').replace('de ele a','de elea') if re.search('rbfc|elea',t.lower()) else x; a,b=llano(x),llano(t); fin=bool(a and b) and max(difflib.SequenceMatcher(None,suena(a[-1:]),suena(b[-1:])).ratio(),difflib.SequenceMatcher(None,suena(a[-2:]),suena(b[-2:])).ratio())>.6
     return par(x,t)-(0 if fin else .3),t # si no se oye la última palabra, está mocha
 def silencios(w,mn):
     h=int(.01*SR); e=np.sqrt(np.convolve(w**2,np.ones(h*2)/(h*2),'same'))[::h]; q=e<max(.015*np.abs(w).max(),.09*np.sqrt((w**2).mean())); O=[]; i=0
@@ -54,7 +54,7 @@ def genera(v,x):
     if v=='metra': return [np.asarray(m.generate(text=x,reference_wav_path=f'{R}/metra.wav',cfg_value=2.0,inference_timesteps=10)).astype(float)]
     w=np.asarray(m.generate(text=ENTRADA+x,prompt_wav_path=f'{R}/{v}.wav',prompt_text=open(f'{R}/{v}.txt').read().strip(),cfg_value=2.0,inference_timesteps=10)).astype(float); S,h,_=silencios(w,8); C=sorted([(b-a,b) for a,b in S if 60<b<270],reverse=True)[:3]; return [w[max(0,b-5)*h:] for _,b in C]
 def guarda(v,t,w): os.makedirs(f'{T}/{v}',exist_ok=True); sf.write(f(v,t),w,SR)
-def linea(v,t,N=3):
+def linea(v,t,N=int(os.environ.get("INTENTOS","3"))):
     mejor=(-1,None,'')
     for k in range(N):
         a=time.time()
