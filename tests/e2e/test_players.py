@@ -99,7 +99,7 @@ async def main():
     # --- la liga aprueba (la foto es obligatoria)
     await signin(pg, "ana@liga.com"); await pg.click("text=Liga Reforma"); await pg.wait_for_selector(".tabbar"); await tab(pg, "Jugadores"); await pg.wait_for_selector("text=Por revisar")
     check("llegan cuatro pendientes, y el que se parece a otro viene marcado", await pg.locator("button:text-is('Aprobar')").count() == 4 and await pg.locator(".chip:text-is('Posible duplicado')").count() == 1)
-    await pg.locator(".cl-row:has(.chip:text-is('Posible duplicado')) button:text-is('Rechazar')").click(); await toast(pg, "Registro rechazado"); await pg.click("[data-dj=ver]"); await pg.click("#sheet [data-dj=unir]"); await toast(pg, "un solo registro")
+    await pg.locator(".cl-row", has_text="Posible duplicado").locator("button:text-is('Rechazar')").click(); await toast(pg, "Registro rechazado"); await pg.click("[data-dj=ver]"); await pg.click("#sheet [data-dj=unir]"); await toast(pg, "un solo registro")
     await pg.wait_for_function("document.querySelectorAll('[data-dj=ver]').length === 0"); check("al decir que es el mismo, queda un solo registro", await pg.locator(".pl:has-text('Juan Pérez')").count() == 1)
     check("el pendiente del menor muestra quién lo autorizó", "Rosa Prueba" in await pg.inner_text(".cl-row:has-text('Niña Prueba')"))
     await pg.locator(".cl-row:has-text('Carlos Soto')").locator("button:text-is('Aprobar')").click(); await pg.wait_for_selector("#sheet input[name=photo][required]")

@@ -8,7 +8,7 @@ addEventListener("error",(e)=>e.message&&E(e.message));addEventListener("unhandl
 const ce=console.error;console.error=(...a)=>{E(a.map(String).join(" "));ce(...a)};
 window.alert=()=>{};window.confirm=()=>true;window.prompt=()=>p.__puente.dialogo||"";
 navigator.serviceWorker&&(navigator.serviceWorker.register=()=>Promise.resolve({}));
-const cl=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=function(){if(this.download){const n=this.download;p.__puente.bajadas.push(fetch(this.href).then((r)=>r.arrayBuffer()).then((b)=>({n,b:btoa(String.fromCharCode(...new Uint8Array(b)))})));return}return cl.call(this)};})()</script>`;
+const cl=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=function(){if(this.download){const n=this.download;p.__puente.bajadas.push(fetch(this.href).then((r)=>r.arrayBuffer()).then((b)=>({n,b:btoa(new Uint8Array(b).reduce((s,x)=>s+String.fromCharCode(x),""))})));return}return cl.call(this)};})()</script>`;
 const cola = []; let espera = null; const res = new Map(); let id = 0;
 const cuerpo = (q) => new Promise((ok) => { const a = []; q.on("data", (d) => a.push(d)); q.on("end", () => ok(Buffer.concat(a).toString())); });
 const da = () => { if (espera && cola.length) { const s = espera; espera = null; s.end(cola.shift()); } };
