@@ -25,7 +25,7 @@ document.fonts && Promise.all([document.fonts.load("100px Titular"), document.fo
     const L = P ? [q.pos ? [q.pos + "º", "LUGAR"] : null, q.pts != null ? [String(q.pts), "PUNTOS"] : null, q.gf != null ? [String(q.gf), "GOLES"] : null].filter(Boolean) : [[String(q.num), "GOLES"], [q.de, ""]]; L.forEach(([a, b], i) => { const x = 60 + i * (P ? 330 : 380), k = bloque(m, x, 1790, P ? 306 : i ? 580 : 350, 92, i % 2 ? "#ffffff" : claro, { z: 8 }), tx = texto(m, (a + " " + b).trim(), x + 26, 1862, 66, i % 2 ? NE : "#ffffff", 9, { cabe: P ? 250 : i ? 520 : 290 }); de(k, { scaleX: 0, transformOrigin: "0% 50%" }, { scaleX: 1 }, t + .4 + i * .08, .28); asoma(tx, t + .5 + i * .08, .014); });
     impacto(tl, m, iz ? 420 : 660, 760, 420, 980, 40, t + .12, { c: "#ffffff", g: 11, z: 3, op: .5, dura: f - t }); suena("golpe", t + .12, 1); };
   persianas(tl, raiz, T.c - .24, { n: 10, c: [NA, AZ, "#ffffff"], sale: .24, z: 50 });
-  esquina(T.b, T.c, 3, E.a, "corre", "i", GN, "principal", AZ); esquina(T.c, T.d, 4, E.b, "capitan", "d", GA, "segundo", NA);
+  esquina(T.b, T.c, 3, E.a, "corre", "i", GN, "principal", AZ); esquina(T.c, T.d_, 4, E.b, "capitan", "d", GA, "segundo", NA);
 
   // ---------- 4. El choque: la pantalla se parte, los dos nombres se pegan en el VS
   ondea(tl, raiz, T.d, { d: 1.1, z: 60 }); // la bandera de la liga cruza y descubre la escena
@@ -40,5 +40,7 @@ document.fonts && Promise.all([document.fonts.load("100px Titular"), document.fo
   { const t = T.e, f = T.fin, s = escena(tl, raiz, t - .04, null, 6, NE), m = capa(s, 1); m.style.transformOrigin = "50% 45%"; arena(tl, m, t, f, { z: 0, rayo2: "255,150,60" }); const q = sello(tl, s, t, { a: [215, 190, 650], suelta: T.e2 - .1, f, z: 40 });
     [["i", -260, GN], ["d", 940, GA]].forEach(([l, x, G], i) => { const b = bloque(m, x, -20, 400, 1960, NA, { z: 1 }); b.style.background = G; de(b, { y: i ? 2000 : -2000 }, { y: 0 }, q.su + .02, .45); vive(b, q.su + .5, f, { x: i ? 40 : -40 }); }); impacto(tl, m, 540, 540, 370, 760, 40, q.su + .3, { c: "#ffffff", g: 11, z: 2, op: .7, dura: 2.6 });
     [["SÍGUELO", 1260, 230, "#ffffff"], ["EN VIVO", 1520, 230, "#ff8a1a"], ["EN TU PÁGINA", 1800, 250, "#ffffff"]].map((x) => (x[0] === "EN VIVO" ? ["DE CERCA", ...x.slice(1)] : x)).forEach(([w, y, px, c], i) => { const l = letrero(m, w, { al: "c", x: 540, y, px: 420, cabe: 800, est: 1, z: 6, c }), e = px / l.h; l.caja.style.transform += ` scaleY(${e})`; vuela(tl, l.l, q.su + .16 + i * .13, { de: 5, paso: .02, d: .4, cy: 1500 }); ola(tl, l.l, q.su + 1.1 + i * .1, { alto: 30, paso: .02 }); }); cruzan(tl, m, [[1090, 360, 40, NA, 700], [1560, 260, 36, CI, -640], [120, 300, 40, "#ffffff", 560]], q.su + .2, f, 3); }
+  // ---------- los actos: resultados, escudos, goleo y camino a la final (comun/motor4.js, con a/trofeo.png).  papeles: corre festejo cabeza
+  M.actos(tl, raiz, "c6", [4, 4], { j: ["corre", "festejo", "cabeza"] });
   tl.to({}, { duration: .001 }, T.fin - .001); registra(tl, T.fin);
 }).catch((e) => console.log("FALLA", e.stack));

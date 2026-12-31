@@ -1,7 +1,7 @@
 // Un clic, un video: mira qué sigue en la liga (o qué pasó en la última jornada), escoge lo que toca en el turno, le pone voz, música y efectos, y lo entrega en MP4.
 // Todo en el aparato, sin costo. Solo dice y escribe lo que la liga ya tiene publicado.
 import { oficiales } from "../../reforma/oficiales.js";
-import { PLANTILLAS, NOTICIERO, LOCUTOR, AMIGOS, datos, tiempos, tiemposNoticiero, parDe } from "./guion.js";
+import { PLANTILLAS, NOTICIERO, LOCUTOR, armar, enTurno, datos, tiempos, tiemposNoticiero, parDe } from "./guion.js";
 import { noticiero, dias } from "./redaccion.js";
 import { dicho, letra } from "./momento.js";
 import { receta } from "./rueda.js";
@@ -18,7 +18,8 @@ const debil = () => (navigator.deviceMemory && navigator.deviceMemory <= 3) || (
 const deDiv = (Ts, division) => (division ? Ts.filter((t) => t.id === division) : oficiales(Ts));
 // Qué se puede hacer hoy con lo que la liga tiene publicado: { promo, noticias, dias: [{ clave, n, titulo }] (los días de la última jornada, para un noticiero por día), estilos: [[clave, nombre]] }
 export function que(L, Ts, { division = null, ahora = Date.now() } = {}) { const Tq = deDiv(Ts, division), D = datos(L, Tq, ahora, marcaDe(L), division ? Tq[0] : null), N = noticiero(L, Ts, ahora, { torneo: division }); return { promo: D ? D.M : null, noticias: N, dias: N ? dias(L, Tq) : [], estilos: D ? estilosDe(D) : [] }; }
-const estilosDe = (D) => Object.keys(PLANTILLAS).filter((k) => (!PLANTILLAS[k].pide || PLANTILLAS[k].pide(D)) && (!PLANTILLAS[k].tresD || hay3D())).map((k) => [k, PLANTILLAS[k].nombre]);
+// Los estilos que hoy entran al turno. Nadie los escoge: van cambiando solos
+const estilosDe = (D) => enTurno(D).filter((k) => (!PLANTILLAS[k].tresD || hay3D())).map((k) => [k, PLANTILLAS[k].nombre]);
 
 const T1 = (s) => String(s || "").toLowerCase().replace(/(^|[\s(-])\p{L}/gu, (c) => c.toUpperCase());
 // Lo dicho en voz alta, otra vez como se escribe: «erre be efe ce, con veintiocho» → «R.B.F.C., con 28»
@@ -53,7 +54,7 @@ export async function hacer({ L, Ts, tipo = "promo", formato = "vertical", divis
   const hay = async (L, f) => { if (typeof navigator === "undefined" || navigator.onLine !== false) return L; const g = await Promise.all(L.map((x) => guardado(f(x)))); return L.filter((_, i) => g[i]); }, deN = (n) => `data/estudio/noticiero/${n}.bin`;
   clips = await hay(clips, (k) => `data/estudio/escudos/${k}.bin`); const pistas = await hay(["1", "2", "3", "4", "5", "6"], (n) => `data/musica/comercial-${n}.m4a`), papeles = {}; for (const [p, G] of Object.entries(PAPELES)) { const g = await hay(G, (n) => `data/estudio/jugadores/j${String(n).padStart(2, "0")}.webp`); papeles[p] = g.length ? g : G; }
   const [intros, pres, fueras] = marca.clips && NO ? await Promise.all([hay(INTROS[HO ? "horizontal" : "vertical"], deN), hay(PRES, deN), hay(FUERAS, deN)]) : [[], [], []], plantillas = estilosDe(D).map((x) => x[0]), clave = NO ? N.clave + (dia || "") + (division || "") : D.M.titulo + D.M.clave + (division || ""), h = leer(K(L)), q = receta({ tipo, clave, plantillas: estilo && plantillas.includes(estilo) ? [estilo] : plantillas, clips, salidas: clips.filter((k) => ix.escudos[k].s), pistas, papeles, intros, pres, fueras }, h), R = { ...q.receta, ...(forzar || {}) };
-  D.giro = R.giro; D.formato = formato; const P = NO ? NOTICIERO : PLANTILLAS[R.plantilla], lineas = P.lineas(D, D.M), voces = NO ? P.voces(N, modo, parDe(R.par)) : lineas.map(() => P.voz);
+  D.giro = R.giro; D.formato = formato; const P = NO ? NOTICIERO : armar(R.plantilla, D), lineas = P.lineas(D, D.M), voces = NO ? P.voces(N, modo, parDe(R.par)) : lineas.map(() => P.voz); D.actos = P.actos || [];
   const noti = !NO ? null : Object.fromEntries([["intro", R.intro], ["pre", R.pre], ["fuera", R.fuera], ...(marca.clips ? N.lista.map((n) => ["n" + n.num, numeros(n.num, R.giro)]) : [])].filter((x) => x[1])), nn = NO ? ix.noticiero || {} : {}, segundos = (k, o) => (nn[k] ? { toca: nn[k].toca || 0, dura: nn[k].n / 24 } : o);
   ojo(); const V = await voz(lineas, voces, NO ? (modo === "c" ? parDe(R.par).slice(0, 1) : parDe(R.par)) : undefined), du = V.map((v) => v && v.dur), T = NO ? tiemposNoticiero(D, lineas, du, V.map((v) => (v && v.eco ? v.eco[0] : null)), segundos(R.intro, { toca: 1.2, dura: 3.4 }), segundos(R.fuera, { toca: .3, dura: 2.6 })) : tiempos(P, lineas, du, R.cierre ? (ix.escudos[R.cierre].e[1] - ix.escudos[R.cierre].e[0]) / 24 : .6); D.T = T.T;
   avance("Vistiendo a los jugadores", .05); const [ancho, alto] = tam || TAMANOS[HO ? "horizontal" : "vertical"][debil() ? 1 : 0]; D.ligero = debil();
