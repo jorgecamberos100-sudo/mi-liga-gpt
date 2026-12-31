@@ -32,13 +32,16 @@ La música de `data/musica/comercial-*.m4a` es solo para comerciales de partidos
 
 ## Videos de un clic (dentro de la página)
 
-Los botones **Crear comercial** y **Crear noticiero (top 10)** arman el video en el aparato de quien los toca, sin servidor y sin costo. No reemplazan nada de lo de arriba: usan las mismas escenas.
+El botón **Generar contenido** (`pantalla.js`) junta todo: formato vertical u horizontal, toda la liga o una división, comercial (con el estilo que toca o el que se escoja), noticiero Top 10 (toda la jornada o un solo día, y el reparto de voces), las tablas para compartir, el video resumen y **Mi semana**. Todo se arma en el aparato de quien lo toca, sin servidor y sin costo.
 
-- Escenas: `c1` a `c8` (comerciales de lo que sigue) y `n1` (noticiero). Al cambiar una hay que correr `node servidor/comerciales/herramientas/plataforma.mjs`, que las pasa a `app/video/estudio/plantillas/`.
+- Escenas: `c1` a `c8` (solo vertical), `c9` a `c14` (golf, enfrentamientos estilo NFL y sus variantes; vertical y horizontal, medidas con `v(vertical, horizontal)`) y `n2` (noticiero, los dos formatos). `n1` es el noticiero anterior: se conserva, pero el botón usa `n2`. Al cambiar una hay que correr `node servidor/comerciales/herramientas/plataforma.mjs`, que las pasa a `app/video/estudio/plantillas/`.
 - Revisión de encuadre (`tests/revision/encuadre.*`): arma cada video sin grabarlo y avisa si un dato se sale de la pantalla, se encima con otro, queda tapado o pierde una letra cuando la toma ya está quieta. Correrla después de cambiar una escena: `PUPPETEER=… CHROME=… node tests/revision/encuadre.mjs [estilos] [momentos] [nombres] [vueltas] [procesos]`, o abrir `tests/revision/encuadre.html?todo` en cualquier navegador. En las escenas: `lim: [izq, der]` pone los topes de un letrero contando su inclinación; `adorno` marca una letra de fondo que no es dato; `detras`, una palabra que va detrás del jugador a propósito; `M.viajes` y `M.salto`, los tramos en que la cámara se mete en las letras.
+- Guion del noticiero: `app/video/estudio/redaccion.js` revisa cada partido y la temporada, les pone peso y escribe las diez noticias al momento, sin inteligencia artificial de paga y sin inventar.
+- Clips con transparencia (escudos, entradas oficiales, números): `clips.js` lee los `.bin` de `data/estudio/escudos` y `data/estudio/noticiero` (H.264, el color y la máscara en el mismo cuadro).
+- Mi semana: `plan.js` recomienda qué publicar y qué día, `semana.js` lo guarda en el aparato y avisa. Publicar solas está apagado: `docs/REDES-AUTOMATICO.md`.
 - Qué dice cada video y con qué datos: `app/video/estudio/guion.js`. Solo usa lo que la liga ya publicó; si falta un dato, esa parte cambia por otra que sí se puede contar.
 - Turnos (estilo, escudo que entra, escudo que sale, jugadores, música): `app/video/estudio/rueda.js`. Nada se repite hasta que ya salieron los demás.
 - Jugadores, escudos en movimiento, música y voces: `data/estudio/`. El video siempre cierra con el escudo oficial.
-- Voces: `servidor/voz-video/estudio.mjs` hace la lista de frases, `graba-estudio.py` las graba y `procesa-estudio.py` las deja listas. Con el secreto `VOZ_CLAVE`, `voz-video.yml` graba solo lo que falte cuando cambian los datos.
+- Voces: `servidor/voz-video/estudio.mjs` hace la lista de frases, `graba-estudio.py` las graba `procesa-estudio.py` las deja listas y `eco-estudio.py` marca dónde se dice «Reforma» para el eco de la firma (`sonido.js`). Las muestras de las opciones C, B y A salen de `tests/revision/muestras.mjs`. Con el secreto `VOZ_CLAVE`, `voz-video.yml` graba solo lo que falte cuando cambian los datos.
 - Si falta una frase con un nombre nuevo, el video usa otra más corta o una general, ya grabada entera; nunca un dato equivocado.
-- Pruebas: `node tests/unit/test_estudio.mjs`.
+- Pruebas: `node tests/unit/test_estudio.mjs`, `test_plan.mjs` y `test_publicador.mjs`.
