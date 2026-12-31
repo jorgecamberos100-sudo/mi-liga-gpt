@@ -43,6 +43,12 @@ const goleadores = (Ts) => Ts.flatMap((t) => (t.goleo || []).filter((g) => g.jug
 const lideres = (Ts) => (Ts.length === 1 ? filas(Ts[0]).slice(0, 3).map((f, i) => ({ eq: corto(f.equipo), voz: dicho(f.equipo), cat: ["PRIMER LUGAR", "SEGUNDO LUGAR", "TERCER LUGAR"][i], catv: ["primer lugar", "segundo lugar", "tercer lugar"][i], pts: f.pts, gf: f.gf, g: f.g })) : Ts.filter((t) => filas(t)[0]).map((t) => { const f = filas(t)[0]; return { eq: corto(f.equipo), voz: dicho(f.equipo), cat: rama(t.nombre), catv: dicho(t.nombre), pts: f.pts, gf: f.gf, g: f.g }; }));
 export const partidosTexto = (m) => m.modo === "partidos";
 
+// Sin cruces publicados no hay partido que anunciar: el mano a mano es por el goleo, y siempre entre dos de la misma división, que sí se pelean lo mismo. Nunca lleva fecha ni fase.
+export function dueloDeGoleo(g) {
+  const div = {}; g.forEach((x) => (div[x.cat] = div[x.cat] || []).push(x)); const L = Object.values(div).filter((d) => d.length > 1).sort((p, q) => q[0].goles + q[1].goles - p[0].goles - p[1].goles)[0]; if (!L) return null;
+  const lado = (x) => ({ eq: x.j, voz: x.voz, num: x.goles, de: x.eq, dev: x.eqv, cat: x.cat }); return { tipo: "goleo", a: lado(L[0]), b: lado(L[1]), cat: L[0].cat, catv: L[0].catv, sigue: L.slice(2), L, glob: `${L[0].goles}-${L[1].goles}` };
+}
+
 export function momento(L, Ts, ahora = Date.now()) {
   Ts = oficiales(Ts);
   const hoy = local(ahora), pos = new Map(); Ts.forEach((t) => filas(t).forEach((f, i) => pos.set(t.nombre + "|" + f.equipo, [i + 1, f])));
@@ -59,7 +65,7 @@ export function momento(L, Ts, ahora = Date.now()) {
   }
   const R = rondas(L, Ts.length).find((r) => r.b.d >= hoy.d); if (!R) return null; const g = comun.goleo;
   return { modo: "fase", titulo: R.t + (R.v ? " · " + R.v : ""), corto: R.corto, gigante: R.corto, vuelta: R.v, titv: R.corto === "FINAL" ? "la gran final" : "las semifinales" + (R.v === "VUELTA" ? " de vuelta" : ""), num: "", ...base(R.a, R.b, hoy), n: R.n, vivos: R.n * (R.corto === "FINAL" ? 2 : 2), lista: [],
-    estelar: g.length > 1 ? { tipo: "goleo", a: { eq: g[0].j, voz: g[0].voz, num: g[0].goles, de: g[0].eq, dev: g[0].eqv, cat: g[0].cat }, b: { eq: g[1].j, voz: g[1].voz, num: g[1].goles, de: g[1].eq, dev: g[1].eqv, cat: g[1].cat }, glob: `${g[0].goles}-${g[1].goles}` } : null, ...comun };
+    estelar: dueloDeGoleo(g), ...comun };
 }
 
 // La última jornada ya jugada de cada categoría (sin la consolación, si hay otra)
