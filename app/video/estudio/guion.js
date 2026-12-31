@@ -1,7 +1,7 @@
 // Lo que dice la voz en cada plantilla, con los datos de hoy. Cada renglón trae tres formas:
 //   ent: la frase entera (se graba de antemano)   med: una más corta, con menos datos   sin: una frase fija, sin datos   pz: la entera en pedazos; suena cortada, así que es lo último que se usa.
 // La plataforma usa la primera que esté grabada. Lo que no se dice, se ve escrito. Nunca se dice algo distinto a lo publicado.
-import { letra, dicho, may, junta, fechasVoz, suave } from "./momento.js";
+import { rama, letra, dicho, may, junta, fechasVoz, suave } from "./momento.js";
 const fijo = (ent) => ({ ent });
 
 // momento: 'partidos' (ya hay partidos con fecha) o 'fase' (solo se sabe la fecha de la ronda)
@@ -106,13 +106,13 @@ export function datos(L, Ts, ahora = Date.now(), marca = {}, division = null) {
   mar.sort((a, b) => b[4] - a[4] || b[5] - a[5]); tab.sort((a, b) => b[1] - a[1]); gol.sort((a, b) => b[1] - a[1]);
   const R = rondas(L, K), hoy = Math.floor(ahora / 864e5) - 1, i = R.find((r) => r.v === "IDA" && r.a.d >= hoy), v = R.find((r) => r.v === "VUELTA"), liguilla = Ts.some((t) => (t.partidos || []).some((p) => /cuartos|octavos|semi/i.test(p.jornada || ""))), lema = marca.lema || ["VIVE", "TU LIGA"];
   const par = M.num ? [M.corto, letra(M.num).toUpperCase()] : M.corto === "SEMIS" ? ["SEMI", "FINALES"] : M.corto === "FINAL" ? ["GRAN", "FINAL"] : /CUARTOS|OCTAVOS/.test(M.corto) ? [M.corto, "DE FINAL"] : ["SE JUEGA", M.corto];
-  return { giro: 0, par, liga: nombre, division: division ? { nombre: division.nombre.toUpperCase(), voz: dicho(division.nombre) } : null, ligaL: (division ? `la ${dicho(division.nombre)} de ` : "") + `la ${nombre}`, franja: franja(Ts), escudos: escudos(Ts), uno: (marca.uno || pal[0]).toUpperCase(), dos: (marca.dos || pal.slice(1).join(" ") || "LIGA").toUpperCase(), ciudad: (marca.ciudad || "").toUpperCase(), ciudadVoz: marca.ciudad || "la ciudad", temporada: (L.temporada || "").toUpperCase(), temporadaVoz: (L.temporada || "torneo").replace(/\d{4}/, (x) => letra(x)),
+  return { giro: 0, par, liga: nombre, division: division ? { nombre: rama(division.nombre), voz: dicho(division.nombre) } : null, ligaL: (division ? `la ${dicho(division.nombre)} de ` : "") + `la ${nombre}`, franja: franja(Ts), escudos: escudos(Ts), uno: (marca.uno || pal[0]).toUpperCase(), dos: (marca.dos || pal.slice(1).join(" ") || "LIGA").toUpperCase(), ciudad: (marca.ciudad || "").toUpperCase(), ciudadVoz: marca.ciudad || "la ciudad", temporada: (L.temporada || "").toUpperCase(), temporadaVoz: (L.temporada || "torneo").replace(/\d{4}/, (x) => letra(x)),
     equipos: Ts.reduce((s, t) => s + t.equipos.length, 0), quedan: liguilla && M.modo === "fase" ? M.vivos : 0, semis: 4, liguilla, categorias: Ts.map((t) => t.nombre.toUpperCase()), ida: i ? { a: String(i.a.n), b: i.a.n === i.b.n ? "" : String(i.b.n), da: DIA(i.a), db: DIA(i.b), mes: MES[i.b.m] } : null, vta: v ? { a: String(v.a.n), b: v.a.n === v.b.n ? "" : String(v.b.n), da: DIA(v.a) } : null, vuelta: v ? `VUELTA: ${v.a.n === v.b.n ? "" : v.a.n + " AL "}${v.b.n} DE ${MES[v.b.m]}` : "",
     final: M.final, sede: (L.sede || "TU CANCHA").toUpperCase(), sedeVoz: L.sede || "tu cancha", lema: lema.map((x) => x.toUpperCase()), lemaVoz: marca.lemaVoz || may(lema.join(" ").toLowerCase()), M, marcador: mar.slice(0, 3).map((x) => x.slice(0, 4)), tabla: tab.slice(0, 3), goleo: gol.slice(0, 3), C: marca.colores || null };
 }
 const DIA = (f) => "DOMINGO LUNES MARTES MIÉRCOLES JUEVES VIERNES SÁBADO".split(" ")[f.w];
 // La franja de abajo: los resultados de la última jornada registrada, por división
-export const franja = (Ts) => Ts.map((t) => { const u = ultima(t); return u && { cat: t.nombre.toUpperCase(), j: u.j.toUpperCase(), L: u.L.map((p) => ({ a: corto(p.local), b: corto(p.visita), x: p.gl, y: p.gv })) }; }).filter(Boolean);
+export const franja = (Ts) => Ts.map((t) => { const u = ultima(t); return u && { cat: rama(t.nombre), j: u.j.toUpperCase(), L: u.L.map((p) => ({ a: corto(p.local), b: corto(p.visita), x: p.gl, y: p.gv })) }; }).filter(Boolean);
 // El escudo de cada equipo, por su nombre corto; el que no ha subido el suyo lleva el de siempre de la plataforma (parche con sus iniciales)
 export const escudos = (Ts) => Object.fromEntries(Ts.flatMap((t) => t.equipos.map((e) => { const n = typeof e === "string" ? e : e.nombre; return [corto(n), escudoDe({ equipos: t.equipos.map((q) => (typeof q === "string" ? { nombre: q } : q)) }, n)]; })));
 // Los tiempos de cada escena salen de lo que dura cada frase. dur: segundos de cada renglón (null = sin voz: lo que tarda en leerse)

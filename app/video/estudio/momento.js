@@ -9,6 +9,8 @@ const FON = { Barcel: "Barsél", Sinpot: "Sinpót", XI: "Once", "1ra": "Primera"
 // El nombre como se dice en voz alta: sin «F.C.» y con las siglas deletreadas
 export function dicho(n) { n = String(n || ""); if (!/^([A-ZÑ]\.)+$/.test(n)) n = n.replace(/\s*\bF\.?\s?C\.?$/, ""); n = n.replace(/(?:[A-ZÑ]\.){2,}/g, (m) => [...m].filter((c) => c !== ".").map((c) => SIGLA[c] || c).join(" ") + " "); return n.replace(/[\p{L}\d]+/gu, (m) => FON[m] || m).replace(/ +/g, " ").trim(); }
 export const corto = (e) => String(e || "").replace(/^(Deportivo|Dep\.?|Club|Atlético)\s+/, "").replace(/\s*\bF\.?\s?C\.?$/, "").trim().toUpperCase();
+// La división, como cabe en un letrero: «Amistosos de fin de año» se lee «AMISTOSOS»
+export const rama = (n) => (/^amistosos?\b/i.test(n) ? "AMISTOSOS" : String(n || "").toUpperCase());
 export const junta = (L) => L.slice(0, -1).join(", ") + (L.length > 1 ? (/^h?i(?!e)/i.test(L[L.length - 1]) ? " e " : " y ") : "") + L[L.length - 1];
 export const may = (s) => s.slice(0, 1).toUpperCase() + s.slice(1);
 
@@ -37,8 +39,8 @@ export function rondas(L, k = 1) {
   if (f && M(f[2]) >= 0) { const x = dia(y, M(f[2]), +f[1]); R.push({ t: "GRAN FINAL", corto: "FINAL", v: "", a: x, b: x, n: k }); } return R;
 }
 const base = (a, b, hoy) => ({ a: a.n, b: b.n, da: DIAS[a.w], db: DIAS[b.w], mes: MES[b.m], mes_a: MES[a.m], faltan: a.d - hoy.d, dias: b.d - a.d + 1, clave: `${a.y}-${a.m + 1}-${a.n}` });
-const goleadores = (Ts) => Ts.flatMap((t) => (t.goleo || []).filter((g) => g.jugador).map((g) => ({ j: g.jugador.toUpperCase(), voz: g.jugador, goles: +g.goles, cat: t.nombre.toUpperCase(), catv: dicho(t.nombre), eq: corto(g.equipo), eqv: dicho(g.equipo) }))).sort((a, b) => b.goles - a.goles);
-const lideres = (Ts) => (Ts.length === 1 ? filas(Ts[0]).slice(0, 3).map((f, i) => ({ eq: corto(f.equipo), voz: dicho(f.equipo), cat: ["PRIMER LUGAR", "SEGUNDO LUGAR", "TERCER LUGAR"][i], catv: ["primer lugar", "segundo lugar", "tercer lugar"][i], pts: f.pts, gf: f.gf, g: f.g })) : Ts.filter((t) => filas(t)[0]).map((t) => { const f = filas(t)[0]; return { eq: corto(f.equipo), voz: dicho(f.equipo), cat: t.nombre.toUpperCase(), catv: dicho(t.nombre), pts: f.pts, gf: f.gf, g: f.g }; }));
+const goleadores = (Ts) => Ts.flatMap((t) => (t.goleo || []).filter((g) => g.jugador).map((g) => ({ j: g.jugador.toUpperCase(), voz: g.jugador, goles: +g.goles, cat: rama(t.nombre), catv: dicho(t.nombre), eq: corto(g.equipo), eqv: dicho(g.equipo) }))).sort((a, b) => b.goles - a.goles);
+const lideres = (Ts) => (Ts.length === 1 ? filas(Ts[0]).slice(0, 3).map((f, i) => ({ eq: corto(f.equipo), voz: dicho(f.equipo), cat: ["PRIMER LUGAR", "SEGUNDO LUGAR", "TERCER LUGAR"][i], catv: ["primer lugar", "segundo lugar", "tercer lugar"][i], pts: f.pts, gf: f.gf, g: f.g })) : Ts.filter((t) => filas(t)[0]).map((t) => { const f = filas(t)[0]; return { eq: corto(f.equipo), voz: dicho(f.equipo), cat: rama(t.nombre), catv: dicho(t.nombre), pts: f.pts, gf: f.gf, g: f.g }; }));
 export const partidosTexto = (m) => m.modo === "partidos";
 
 export function momento(L, Ts, ahora = Date.now()) {
@@ -52,8 +54,8 @@ export function momento(L, Ts, ahora = Date.now()) {
     const peso = ({ t, p }) => { const q = [p.local, p.visita].map((e) => (pos.get(t.nombre + "|" + e) || [99, { pts: 0 }])[1].pts || 0), g = glob(p); return (g.length === 2 ? Math.abs(g[0] - g[1]) : Math.abs(q[0] - q[1]) / 6) * 1000 - (q[0] + q[1]); };
     const { f, t, p } = p0.slice().sort((x, y) => peso(x) - peso(y))[0], g = glob(p), lado = (e) => { const [i, r] = pos.get(t.nombre + "|" + e) || [0, {}]; return { eq: corto(e), voz: dicho(e), pts: r.pts, pos: i, gf: r.gf }; };
     return { modo: "partidos", titulo: j.titulo, corto: j.corto, gigante: j.corto, titv: j.voz, num: j.num, vuelta: j.vuelta, ...base(a, b, hoy), n: p0.length, vivos: new Set(p0.flatMap((x) => [x.t.nombre + x.p.local, x.t.nombre + x.p.visita])).size,
-      lista: p0.map((x) => ({ a: corto(x.p.local), b: corto(x.p.visita), an: x.p.local, bn: x.p.visita, catn: x.t.nombre, dia: DIAS[x.f.w].slice(0, 3) + " " + x.f.n, hora: hora(x.f), cat: x.t.nombre.toUpperCase(), glob: glob(x.p).join("-") })),
-      estelar: { tipo: "partido", a: lado(p.local), b: lado(p.visita), dia: DIAS[f.w], n: f.n, mes: MES[f.m], hora: hora(f), cat: t.nombre.toUpperCase(), catv: dicho(t.nombre), glob: g.length === 2 ? g.join("-") : "", cuando: `${DIAS[f.w].toLowerCase()} ${letra(f.n)}, ${horaVoz(f)}` }, ...comun };
+      lista: p0.map((x) => ({ a: corto(x.p.local), b: corto(x.p.visita), an: x.p.local, bn: x.p.visita, catn: x.t.nombre, dia: DIAS[x.f.w].slice(0, 3) + " " + x.f.n, hora: hora(x.f), cat: rama(x.t.nombre), glob: glob(x.p).join("-") })),
+      estelar: { tipo: "partido", a: lado(p.local), b: lado(p.visita), dia: DIAS[f.w], n: f.n, mes: MES[f.m], hora: hora(f), cat: rama(t.nombre), catv: dicho(t.nombre), glob: g.length === 2 ? g.join("-") : "", cuando: `${DIAS[f.w].toLowerCase()} ${letra(f.n)}, ${horaVoz(f)}` }, ...comun };
   }
   const R = rondas(L, Ts.length).find((r) => r.b.d >= hoy.d); if (!R) return null; const g = comun.goleo;
   return { modo: "fase", titulo: R.t + (R.v ? " · " + R.v : ""), corto: R.corto, gigante: R.corto, vuelta: R.v, titv: R.corto === "FINAL" ? "la gran final" : "las semifinales" + (R.v === "VUELTA" ? " de vuelta" : ""), num: "", ...base(R.a, R.b, hoy), n: R.n, vivos: R.n * (R.corto === "FINAL" ? 2 : 2), lista: [],
