@@ -102,35 +102,30 @@ export const textosDe = (l) => [l.ent, l.med, l.sin, ...(l.pz || [])].filter(Boo
 
 // ---------- el noticiero ----------
 export const AMIGOS = ["estadio", "cabina", "cancha"], LOCUTOR = "jorge";
-// Cómo se reparten las voces. c: una sola voz de principio a fin.  b: esa voz abre y cierra, y dos de las otras cuentan las noticias.  a: solo las tres de los comerciales, dos por noticiero.
-export const MODOS_VOZ = { c: "Una sola voz", b: "Voz oficial en la entrada y la despedida", a: "Dos de las tres voces de siempre" };
-const PARES = [[0, 1], [1, 2], [2, 0], [1, 0], [2, 1], [0, 2]];
-// n: cuántos noticieros lleva la liga; cada uno estrena pareja
-export const parDe = (n = 0) => PARES[((n % 6) + 6) % 6].map((i) => AMIGOS[i]);
-export const entrada = (N, D) => { const cola = `en ${D.liga.startsWith("Liga") ? "la " : ""}${D.liga}.`, del = (v) => v.replace(/^el /, "del "); return N.dia ? { ent: `Esto es lo mejor ${del(N.dia.voz)}${N.division ? `, en ${N.division.voz}, de la ${D.liga}.` : `, ${cola}`}`, sin: `Esto es lo mejor de la ${D.liga}.` } : { ent: N.division ? `Esto es el top ten de ${N.division.voz}, ${cola}` : `Esto es el top ten de ${N.jornada.voz} de la ${D.liga}.`, sin: `Esto es el top ten de la ${D.liga}.` }; };
-export const salida = (N, D) => ({ ent: N.lista.length >= 10 ? `Esto fue el top ten de la ${D.liga}.` : `Esto fue lo mejor de la ${D.liga}.` });
-export const numero = (n) => ({ ent: `¡Número ${letra(n)}!` });
-// Renglones: entrada, enfoque, y por cada noticia su número, el hecho y el remate; al final, lo que viene y la despedida
-export const NOTICIERO = { nombre: "Top 10 de la jornada", plantilla: "n2", ancho: true, tempo: 1.12,
-  lineas: (D) => [entrada(D.N, D), D.N.apertura, ...D.N.lista.flatMap((n) => [numero(n.num), ...n.v]), D.N.viene, salida(D.N, D)],
-  voces: (N, modo = "c", par = parDe(0)) => { const k = N.lista.length, de = (i) => (modo === "c" ? LOCUTOR : par[i % 2]); return [modo === "a" ? par[0] : LOCUTOR, de(1), ...[...Array(k)].flatMap((_, i) => [de(i), de(i), de(i)]), de(k), modo === "a" ? par[1] : LOCUTOR]; } };
+// El noticiero lo cuenta una sola voz, la oficial. «Reforma», al abrir y al cerrar, lleva el eco de la firma.
+export const entrada = (N, D) => { const cola = `en ${D.liga.startsWith("Liga") ? "la " : ""}${D.liga}.`, del = (v) => v.replace(/^/, "de ").replace(/^de el /, "del "); return { ent: `Esto es lo mejor ${N.dia ? del(N.dia.voz) : N.division ? del(N.division.voz) : del(N.jornada.voz)}${N.dia && N.division ? `, en ${N.division.voz}` : ""}, ${cola}`, sin: `Esto es lo mejor de la ${D.liga}.` }; };
+export const salida = (N, D) => ({ ent: `Esto fue lo mejor de la ${D.liga}.` });
+// Renglones: la entrada, los titulares, y por cada nota el hecho y su dato; al final, lo que viene y la despedida. La voz nunca dice el número de la nota ni «top diez»: eso solo se ve.
+export const NOTICIERO = { nombre: "Noticiero de la jornada", plantilla: "n3", ancho: true, tempo: 1.12,
+  lineas: (D) => [entrada(D.N, D), D.N.apertura, ...D.N.lista.flatMap((n) => n.v), D.N.viene, salida(D.N, D)],
+  voces: (N) => [LOCUTOR, LOCUTOR, ...N.lista.flatMap(() => [LOCUTOR, LOCUTOR]), LOCUTOR, LOCUTOR] };
 // Los tiempos del noticiero. dur: lo que dura cada renglón; eco: en qué segundo de su frase se dice el nombre de la liga (la firma); en, fuera: los clips de entrada y de salida { toca: cuándo aparece el escudo completo, dura }
-// La palabra de la firma cae justo cuando el escudo queda completo, al entrar y al salir. Entre noticia y noticia hay música sola.
+// n: entra el número (solo se ve, con su golpe de música); c: el hecho; r: el dato. La palabra de la firma cae justo cuando el escudo queda completo, al entrar y al salir. Entre nota y nota hay música sola.
 export function tiemposNoticiero(D, lineas, dur, eco, en, fuera) {
-  const k = D.N.lista.length, d = lineas.map((l, i) => dur[i] || Math.max(i > 1 && i < 2 + k * 3 && (i - 2) % 3 === 0 ? .7 : 1.5, l.ent.length / 17)), ini = [], T = { a: 0 }, g = (i) => (eco[i] == null ? d[i] - .75 : eco[i]); ini[0] = Math.max(.6, en.toca - g(0)); let t = Math.max(en.dura, ini[0] + d[0] + .9); T.b = t; ini[1] = t + .45; t = ini[1] + d[1] + .55;
-  for (let i = 0; i < k; i++) { const q = 2 + i * 3; T["n" + i] = t; const grande = i === k - 1; ini[q] = t + (grande ? .95 : .55); const c = Math.max(t + (grande ? 2.1 : 1.45), ini[q] + d[q] + .15); T["c" + i] = c; ini[q + 1] = c + .3; ini[q + 2] = ini[q + 1] + d[q + 1] + .3; T["r" + i] = ini[q + 2]; t = ini[q + 2] + d[q + 2] + .75; }
-  const v = 2 + k * 3; T.v = t; ini[v] = t + .5; t = ini[v] + d[v] + .6; T.z = t; ini[v + 1] = Math.max(t + .25, t + fuera.toca - g(v + 1)); T.zt = ini[v + 1] + g(v + 1); T.zc = T.zt - fuera.toca; T.fin = +(Math.max(T.zc + fuera.dura, ini[v + 1] + d[v + 1] + 1.6)).toFixed(2); for (const q in T) T[q] = +(+T[q]).toFixed(3); return { T, ini, dur: d, cinta: [T.b + .5, T.z] };
+  const k = D.N.lista.length, d = lineas.map((l, i) => dur[i] || Math.max(1.5, l.ent.length / 17)), ini = [], T = { a: 0 }, g = (i) => (eco[i] == null ? d[i] - .75 : eco[i]); ini[0] = Math.max(.6, en.toca - g(0)); let t = Math.max(en.dura, ini[0] + d[0] + .7); T.b = t; ini[1] = t + .3; t = ini[1] + d[1] + .4; T.bf = ini[1] + d[1];
+  for (let i = 0; i < k; i++) { const q = 2 + i * 2, u = i === k - 1, c = t + (u ? 1.75 : 1.2); T["n" + i] = t; T["c" + i] = c; ini[q] = c + .16; const r = ini[q] + d[q] + .12; T["r" + i] = r; ini[q + 1] = r + .2; t = ini[q + 1] + d[q + 1] + (u ? .9 : .5); }
+  const v = 2 + k * 2; T.v = t; ini[v] = t + .4; t = ini[v] + d[v] + .6; T.z = t; ini[v + 1] = Math.max(t + .25, t + fuera.toca - g(v + 1)); T.zt = ini[v + 1] + g(v + 1); T.zc = T.zt - fuera.toca; T.zs = Math.max(T.z, T.zc - .4); T.fin = +(Math.max(T.zc + fuera.dura, ini[v + 1] + d[v + 1] + 1.6)).toFixed(2); for (const q in T) T[q] = +(+T[q]).toFixed(3); return { T, ini, dur: d, cinta: [T.b + .3, T.zs] };
 }
 
 // ---------- los datos que ven las escenas ----------
 import { rondas, corto, momento, ultima, MES } from "./momento.js";
-  const duelos = []; Ts.forEach((t) => { const u = ultima(t), F = (t.tabla || {}).filas || [], ps = (e) => F.findIndex((f) => f.equipo === e) + 1; if (u) u.L.forEach((p) => { const [a, x, y, b] = p.gl >= p.gv ? [p.local, p.gl, p.gv, p.visita] : [p.visita, p.gv, p.gl, p.local]; duelos.push({ a: corto(a), b: corto(b), av: dicho(a), bv: dicho(b), x, y, pa: ps(a), pb: ps(b), cat: rama(t.nombre), catv: dicho(t.nombre), j: u.j.toUpperCase() }); }); });
-  const total = { n: duelos.reduce((q, d) => q + d.x + d.y, 0), pj: duelos.length }, sorpresa = duelos.filter((d) => d.x > d.y && d.pa && d.pb && d.pa - d.pb >= 2).sort((a, b) => b.pa - b.pb - (a.pa - a.pb))[0] || null, orden = duelos.filter((d) => d.x > d.y).sort((a, b) => b.x - b.y - (a.x - a.y) || b.x - a.x), canon = Ts.flatMap((t) => (t.tabla || {}).filas || []).filter((f) => f.gf > 0).sort((a, b) => b.gf - a.gf)[0];
 import { escudoDe } from "../../reforma/escudos.js";
 import { oficiales } from "../../reforma/oficiales.js";
 export function datos(L, Ts, ahora = Date.now(), marca = {}, division = null) {
   Ts = oficiales(Ts); const M = momento(L, Ts, ahora); if (!M) return null; const nombre = marca.liga || L.nombre || "Liga", pal = nombre.split(/\s+/), K = Ts.length;
   const mar = [], tab = [], gol = []; Ts.forEach((t) => { const u = ultima(t), f = ((t.tabla || {}).filas || [])[0], g = (t.goleo || [])[0]; if (u) u.L.forEach((p) => { const [a, x, y, b] = p.gl >= p.gv ? [p.local, p.gl, p.gv, p.visita] : [p.visita, p.gv, p.gl, p.local]; mar.push([corto(a), String(x), String(y), corto(b), x - y, x]); }); if (f && K > 1) tab.push([corto(f.equipo), String(f.pts), t.nombre.toUpperCase()]); if (g && g.jugador && K > 1) gol.push([g.jugador.toUpperCase(), String(g.goles), t.nombre.toUpperCase()]); if (K === 1) { ((t.tabla || {}).filas || []).slice(0, 3).forEach((q, i) => tab.push([corto(q.equipo), String(q.pts), ["PRIMERO", "SEGUNDO", "TERCERO"][i]])); (t.goleo || []).filter((q) => q.jugador).slice(0, 3).forEach((q) => gol.push([q.jugador.toUpperCase(), String(q.goles), corto(q.equipo)])); } });
+  const duelos = []; Ts.forEach((t) => { const u = ultima(t), F = (t.tabla || {}).filas || [], ps = (e) => F.findIndex((f) => f.equipo === e) + 1; if (u) u.L.forEach((p) => { const [a, x, y, b] = p.gl >= p.gv ? [p.local, p.gl, p.gv, p.visita] : [p.visita, p.gv, p.gl, p.local]; duelos.push({ a: corto(a), b: corto(b), av: dicho(a), bv: dicho(b), x, y, pa: ps(a), pb: ps(b), cat: rama(t.nombre), catv: dicho(t.nombre), j: u.j.toUpperCase() }); }); });
+  const total = { n: duelos.reduce((q, d) => q + d.x + d.y, 0), pj: duelos.length }, sorpresa = duelos.filter((d) => d.x > d.y && d.pa && d.pb && d.pa - d.pb >= 2).sort((a, b) => b.pa - b.pb - (a.pa - a.pb))[0] || null, orden = duelos.filter((d) => d.x > d.y).sort((a, b) => b.x - b.y - (a.x - a.y) || b.x - a.x), canon = Ts.flatMap((t) => (t.tabla || {}).filas || []).filter((f) => f.gf > 0).sort((a, b) => b.gf - a.gf)[0];
   mar.sort((a, b) => b[4] - a[4] || b[5] - a[5]); tab.sort((a, b) => b[1] - a[1]); gol.sort((a, b) => b[1] - a[1]);
   const R = rondas(L, K), hoy = Math.floor(ahora / 864e5) - 1, i = R.find((r) => r.v === "IDA" && r.a.d >= hoy), v = R.find((r) => r.v === "VUELTA"), liguilla = Ts.some((t) => (t.partidos || []).some((p) => /cuartos|octavos|semi/i.test(p.jornada || ""))), lema = marca.lema || ["VIVE", "TU LIGA"];
   const par = M.num ? [M.corto, letra(M.num).toUpperCase()] : M.corto === "SEMIS" ? ["SEMI", "FINALES"] : M.corto === "FINAL" ? ["GRAN", "FINAL"] : /CUARTOS|OCTAVOS/.test(M.corto) ? [M.corto, "DE FINAL"] : ["SE JUEGA", M.corto];
@@ -142,11 +137,11 @@ const DIA = (f) => "DOMINGO LUNES MARTES MIÉRCOLES JUEVES VIERNES SÁBADO".spli
 // La franja de abajo: los resultados de la última jornada registrada, por división
 export const franja = (Ts) => Ts.map((t) => { const u = ultima(t); return u && { cat: rama(t.nombre), j: u.j.toUpperCase(), L: u.L.map((p) => ({ a: corto(p.local), b: corto(p.visita), x: p.gl, y: p.gv })) }; }).filter(Boolean);
 // El escudo de cada equipo, por su nombre corto; el que no ha subido el suyo lleva el de siempre de la plataforma (parche con sus iniciales)
-  { const q = Object.entries(T).sort((a, b) => a[1] - b[1]); q.forEach(([k, v], i) => { if (/^x\d/.test(k)) return; let j = i - 1, u = v; while (j >= 0 && /^x\d/.test(q[j][0])) u = q[j--][1]; T[k + "_"] = u; }); q.forEach(([k], i) => { if (/^x\d/.test(k)) T[k + "f"] = q[i + 1] ? q[i + 1][1] : t; }); } // K_: donde acaba la escena de antes; xNf: donde acaba el acto
 export const escudos = (Ts) => Object.fromEntries(Ts.flatMap((t) => t.equipos.map((e) => { const n = typeof e === "string" ? e : e.nombre; return [corto(n), escudoDe({ equipos: t.equipos.map((q) => (typeof q === "string" ? { nombre: q } : q)) }, n)]; })));
 // Los tiempos de cada escena salen de lo que dura cada frase. dur: segundos de cada renglón (null = sin voz: lo que tarda en leerse)
 // cierre: lo que dura el clip del escudo al final; el video espera a que termine y a que se lea lo que sale después. Entre frase y frase hay un respiro para que se oiga la música.
 export function tiempos(P, lineas, dur = [], cierre = 0) {
   const n = lineas.length - 1, aire = P.ancho ? 0 : .24; let t = 0; const ini = [], d = lineas.map((l, i) => dur[i] || Math.max(1.5, l.ent.length / 17)); d.forEach((x, i) => { t += (P.pausa[i] ?? P.resp ?? .14) + (i ? aire : .1); ini.push(t); t += x; }); const T = {}; let z = 1e9; for (const [k, [i, x]] of Object.entries(typeof P.T === "function" ? P.T(lineas.length) : P.T)) { T[k] = +Math.max(0, x < -5 ? 0 : ini[i] + (x > 0 ? x * d[i] : x)).toFixed(3); if (i === n) z = Math.min(z, T[k]); }
+  { const q = Object.entries(T).sort((a, b) => a[1] - b[1]); q.forEach(([k, v], i) => { if (/^x\d/.test(k)) return; let j = i - 1, u = v; while (j >= 0 && /^x\d/.test(q[j][0])) u = q[j--][1]; T[k + "_"] = u; }); q.forEach(([k], i) => { if (/^x\d/.test(k)) T[k + "f"] = q[i + 1] ? q[i + 1][1] : t; }); } // K_: donde acaba la escena de antes; xNf: donde acaba el acto
   T.fin = +Math.max(t + P.cola, z + (cierre ? cierre + 2.7 : 0)).toFixed(2); return { T, ini, dur: d, cinta: [.35, z - .05] };
 }
