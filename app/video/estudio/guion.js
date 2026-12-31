@@ -1,7 +1,7 @@
 // Lo que dice la voz en cada plantilla, con los datos de hoy. Cada renglón trae tres formas:
 //   ent: la frase entera (se graba de antemano)   med: una más corta, con menos datos   sin: una frase fija, sin datos   pz: la entera en pedazos; suena cortada, así que es lo último que se usa.
 // La plataforma usa la primera que esté grabada. Lo que no se dice, se ve escrito. Nunca se dice algo distinto a lo publicado.
-import { letra, dicho, may, junta, fechasVoz } from "./momento.js";
+import { letra, dicho, may, junta, fechasVoz, suave } from "./momento.js";
 const fijo = (ent) => ({ ent });
 
 // momento: 'partidos' (ya hay partidos con fecha) o 'fase' (solo se sabe la fecha de la ronda)
@@ -63,7 +63,7 @@ export const PLANTILLAS = {
     lineas: (D, m) => { const e = m.estelar; return [fijo("Que se prendan las luces."), { ent: `En una esquina, ${e.a.voz}.`, pz: ["En una esquina,", e.a.voz], sin: "En una esquina, los que quieren todo." }, { ent: `En la otra, ${e.b.voz}.`, pz: ["En la otra,", e.b.voz], sin: "En la otra, los que no se rinden." }, fijo("Solo uno se va a llevar los aplausos."), fijo(`${D.liga}. Que gane el mejor.`)]; } },
   c12: { nombre: "Cara a cara", ancho: true, duelo: true, voz: "estadio", tempo: 1.13, cola: 2.1, pausa: [.5, .65, .3, .5], pista: 2, pide: (D) => !!D.M.estelar,
     T: { a: [0, -9], b: [1, -.5], c: [2, -.25], d: [3, -.35] },
-    lineas: (D, m) => { const e = m.estelar; return [fijo("Este duelo no te lo puedes perder."), { ent: `${e.a.voz} y ${e.b.voz}, frente a frente.`, pz: [e.a.voz, "contra", e.b.voz], sin: "Los dos, frente a frente." }, e.tipo === "partido" ? { ent: `Es el ${e.cuando}.`, sin: "La fecha ya está puesta." } : { ent: `${may(letra(e.a.num, true))} goles uno, ${letra(e.b.num)} el otro.`, sin: "Y ninguno quiere quedarse atrás." }, fijo(`${D.liga}. ${D.lemaVoz}.`)]; } },
+    lineas: (D, m) => { const e = m.estelar; return [fijo("Este duelo no te lo puedes perder."), { ent: suave(`${e.a.voz} y ${e.b.voz}, frente a frente.`), pz: [e.a.voz, "contra", e.b.voz], sin: "Los dos, frente a frente." }, e.tipo === "partido" ? { ent: `Es el ${e.cuando}.`, sin: "La fecha ya está puesta." } : { ent: `${may(letra(e.a.num, true))} goles uno, ${letra(e.b.num)} el otro.`, sin: "Y ninguno quiere quedarse atrás." }, fijo(`${D.liga}. ${D.lemaVoz}.`)]; } },
   c13: { nombre: "Día grande", ancho: true, voz: "cabina", tempo: 1.13, cola: 2, pausa: [.5, .5, .4, .4, .5], pista: 3,
     T: { a: [0, -9], b: [1, -.3], c: [2, -.3], c2: [2, .5], d: [3, -.3], e: [4, -.35] },
     lineas: (D, m) => [{ ent: m.dias === 1 ? `${unDia(m)} no hagas planes.` : `De ${m.da.toLowerCase()} a ${m.db.toLowerCase()}, no hagas planes.`, sin: "Ya hay fecha, y es de las buenas." }, { ent: `Se juega${/^l[ao]s/.test(m.titv) ? "n" : ""} ${m.titv} de ${D.ligaL}.`, sin: `Se juega ${D.ligaL}.` }, m.estelar && m.estelar.tipo === "partido" ? { ent: `El plato fuerte: ${m.estelar.a.voz} contra ${m.estelar.b.voz}.`, pz: ["El plato fuerte:", m.estelar.a.voz, "contra", m.estelar.b.voz], sin: "Y todos los partidos valen oro." } : { ent: `${may(letra(m.vivos, true))} equipos, y todos quieren lo mismo.`, sin: "Todos quieren lo mismo: ganar." }, fijo("Llega temprano, trae a los tuyos y disfruta."), fijo(`${D.liga}. ¡Que ruede el balón!`)] },

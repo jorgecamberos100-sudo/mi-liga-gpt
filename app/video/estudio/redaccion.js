@@ -2,7 +2,7 @@
 // decide qué pesa más y escribe el guion en ese momento. No hay un guion fijo: cambian las noticias, su orden, el enfoque y las palabras. Nunca escribe algo que no esté en los datos.
 // Es puro (no toca la pantalla): lo prueba tests/unit/test_estudio.mjs.
 import { oficiales } from "../../reforma/oficiales.js";
-import { DIAS, MES, letra, dicho, corto, junta, may, local, jugado, ultima, nombreJornada, momento, fechasVoz } from "./momento.js";
+import { DIAS, MES, letra, dicho, corto, junta, suave, may, local, jugado, ultima, nombreJornada, momento, fechasVoz } from "./momento.js";
 import { semilla } from "./rueda.js";
 
 const ORD = "x primer segundo tercer cuarto quinto sexto séptimo octavo noveno décimo".split(" "), lugar = (n) => (n <= 10 ? `el ${ORD[n]} lugar` : `el lugar ${letra(n)}`), dig = (s) => (String(s || "").match(/\d+/g) || []).map(Number);
@@ -100,7 +100,7 @@ function sumas(J, Ts, cat) { const E = [], n = J.reduce((s, g) => s + g.x + g.y,
 // ---------- el guion ----------
 // Le pone palabras a cada hecho. La vuelta que le toca sale de la jornada y del lugar que ocupa entre los de su tipo: así dos noticias iguales nunca se cuentan con la misma frase, y el mismo hecho se dice igual en todos los noticieros de esa jornada (se graba una sola vez).
 function escribe(E, clave) { const n = {}; E.forEach((e) => { const T = TX[e.tipo], k = (n[e.tipo] = (n[e.tipo] ?? semilla(clave + e.tipo) % 97) + 1), h = T.H[k % T.H.length], r = T.R[Math.floor(k * 1.7) % T.R.length], ent = [h(e.d), r(e.d)].map(limpio); e.kicker = T.k; e.v = ent.map((x, i) => ({ ent: x, sin: T.sin[i] })); }); return E; }
-const limpio = (s) => may(s.replace(/ +/g, " ").replace(/ de el /g, " del ").replace(/ a el /g, " al ").trim());
+const limpio = (s) => may(suave(s.replace(/ +/g, " ")).replace(/ de el /g, " del ").replace(/ a el /g, " al ").trim());
 const ENFOQUE = { goleadas: ["Fue una jornada de goleadas, y aquí no perdonamos ninguna.", "Se abrió la llave del gol, y hay mucho que contar."], sorpresas: ["La jornada nos dejó con la boca abierta. Vamos con las sorpresas.", "Cayeron favoritos y crecieron los chicos. Esto es lo que pasó."], cerrada: ["Partidos cerrados, nervios y finales de infarto. Empezamos.", "Se jugó con el corazón en la mano. Esto es lo que tienes que saber."], tranquila: ["Diez noticias, cero relleno. Arrancamos la cuenta.", "Abróchate el cinturón, que empieza la cuenta regresiva."] };
 export const APERTURAS = Object.values(ENFOQUE).flat();
 

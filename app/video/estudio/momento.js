@@ -17,6 +17,8 @@ const ZONA = "America/Tijuana", FMT = new Intl.DateTimeFormat("en-CA", { timeZon
 export function local(f) { const p = Object.fromEntries(FMT.formatToParts(new Date(f)).map((x) => [x.type, x.value])), d = Date.UTC(+p.year, p.month - 1, +p.day) / 864e5; return { d, y: +p.year, m: p.month - 1, n: +p.day, w: (d + 4) % 7, h: +p.hour, mi: +p.minute }; }
 const dia = (y, m, n) => { const d = Date.UTC(y, m, n) / 864e5; return { d, y, m, n, w: (d + 4) % 7 }; };
 const hora = (f) => `${f.h % 12 || 12}:${String(f.mi).padStart(2, "0")} ${f.h < 12 ? "AM" : "PM"}`;
+// «Ángel e Iván», «Botafogo e Italia»: la «y» se vuelve «e» antes de i
+export const suave = (t) => t.replace(/ y (?=[Hh]?[iíIÍ](?!e))/g, " e ");
 const horaVoz = (f) => { const h = f.h % 12 || 12; return (h === 1 ? "a la una" : "a las " + letra(h)) + (f.mi ? (f.mi === 30 ? " y media" : f.mi === 15 ? " y cuarto" : " " + (f.mi < 30 ? "y " : "") + letra(f.mi)) : "") + (f.h < 12 ? " de la mañana" : f.h < 19 ? " de la tarde" : " de la noche"); };
 export const jugado = (p) => p.estado === "played" || (p.gl != null && p.gv != null);
 const cons = (p) => /consolaci/i.test(p.jornada || ""), filas = (t) => (t.tabla && t.tabla.filas) || [], glob = (p) => (String(p.global || "").match(/\d+/g) || []).map(Number);
