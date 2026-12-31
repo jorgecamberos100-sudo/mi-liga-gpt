@@ -25,8 +25,8 @@ function viste(im, mk, col, duo, filo) {
 // Un clip del escudo, a su velocidad original (24 cuadros por segundo), acomodado para que el escudo quede al centro. cual: "e" = entra y se luce, "s" = se va
 const abiertos = (f, C, o) => (C[f] ||= abreClip(f, o).catch(() => null));
 async function clip(n, cual, C, W, H) {
-  const c = await abiertos(`data/estudio/escudos/${n}.bin`, C, W > H); if (!c || !c.cab[cual]) return null; const { cab } = c, [a, z] = cab[cual], caja = cual === "s" && cab.cajaS ? cab.cajaS : cab.caja, HO = W > H, ac = cab.w > cab.h, s = HO ? Math.max(W / cab.w * (ac ? 1 : 0), (H * .74) / caja[2]) : ac ? 1.08 : 1.5;
-  return { n: z - a, vel: .8, w: cab.w, h: cab.h, s, caja, x0: HO ? W / 2 - (caja[0] + caja[2] / 2) * s : (W - cab.w * s) / 2, y0: HO ? H * .47 - (caja[1] + caja[2] * .47) * s : (H - cab.h * s) / 2 - (ac ? 120 : 0), src: (i) => `clip:data/estudio/escudos/${n}.bin:${a + i}`, num: n };
+  const ix = W > H ? (await trae("data/estudio/indice.json", "json")).escudos[n] || {} : {}, c = await abiertos(`data/estudio/escudos/${n}.bin`, C, ix.ancho === true ? 0 : ix.ancho || 0); if (!c || !c.cab[cual]) return null; const { cab } = c, [a, z] = cab[cual], caja = cual === "s" && cab.cajaS ? cab.cajaS : cab.caja, HO = W > H, ac = cab.w > cab.h, s = HO ? Math.max(W / cab.w * (ac ? 1 : 0), (H * (ix.alto || .74)) / caja[2]) : ac ? 1.08 : 1.5;
+  return { n: z - a, vel: .8, w: cab.w, h: cab.h, s, caja, x0: HO ? W / 2 - (caja[0] + caja[2] / 2) * s : (W - cab.w * s) / 2, y0: HO && ac ? (H - cab.h * s) / 2 : HO ? H * .47 - (caja[1] + caja[2] * .47) * s : (H - cab.h * s) / 2 - (ac ? 120 : 0), src: (i) => `clip:data/estudio/escudos/${n}.bin:${a + i}`, num: n };
 }
 let letras = null;
 export const conLetras = () => (letras ||= Promise.all([["Titular", "titular", "900"], ["Texto", "texto", "800"]].map(async ([n, f]) => { const l = new FontFace(n, await trae(`data/estudio/letras/${f}.woff2`, "arrayBuffer")); await l.load(); document.fonts.add(l); })));
