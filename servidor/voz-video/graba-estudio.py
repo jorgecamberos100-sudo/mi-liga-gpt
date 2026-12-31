@@ -1,6 +1,6 @@
 # Graba con el clon (VoxCPM2, gratis) lo que lista estudio.mjs. Lo ya grabado no se repite.
 # uso: graba-estudio.py estudio.json carpeta_de_tomas carpeta_de_referencias
-#   referencias: estadio|cabina|cancha .wav y .txt (servidor/voz-video/referencias.tar.gpg); metra.wav (solo abre y cierra el noticiero)
+#   referencias: estadio|cabina|cancha .wav y .txt (servidor/voz-video/referencias.tar.gpg); jorge.wav (la voz oficial del noticiero)
 # - Las frases enteras se graban de una en una; las piezas, en grupos separados por pausas, y luego se cortan.
 # - Cada toma se escucha sola (faster-whisper) y se queda la que mejor se entiende. Las que no salen se apuntan en faltan.json.
 import json,sys,os,time,re,difflib,unicodedata,hashlib,numpy as np,soundfile as sf
@@ -51,7 +51,7 @@ def decode(*a,**k):
 m.tts_model.audio_vae.decode=decode
 ENTRADA='Escuchen bien esto. '
 def genera(v,x):
-    if v=='metra': return [np.asarray(m.generate(text=x,reference_wav_path=f'{R}/metra.wav',cfg_value=2.0,inference_timesteps=10)).astype(float)]
+    if not os.path.exists(f'{R}/{v}.txt'): return [np.asarray(m.generate(text=x,reference_wav_path=f'{R}/{v}.wav',cfg_value=2.0,inference_timesteps=10)).astype(float)] # las voces sin transcripción (jorge, metra) se clonan solo con el audio
     w=np.asarray(m.generate(text=ENTRADA+x,prompt_wav_path=f'{R}/{v}.wav',prompt_text=open(f'{R}/{v}.txt').read().strip(),cfg_value=2.0,inference_timesteps=10)).astype(float); S,h,_=silencios(w,8); C=sorted([(b-a,b) for a,b in S if 60<b<270],reverse=True)[:3]; return [w[max(0,b-5)*h:] for _,b in C]
 def guarda(v,t,w): os.makedirs(f'{T}/{v}',exist_ok=True); sf.write(f(v,t),w,SR)
 def linea(v,t,N=int(os.environ.get("INTENTOS","3"))):
@@ -92,6 +92,7 @@ for n in range(PRO):
         h=os.fork()
         if h: hijos.append(h); continue
         torch.manual_seed(1000+n+int(T0)%1000)
+        os.environ.get('HILOS') and torch.set_num_threads(int(os.environ['HILOS'])) # ya separados: antes de separarse se traban
     oido=WhisperModel('small',device='cpu',compute_type='int8',cpu_threads=1 if PRO>1 else 0); faltan=[]
     while time.time()-T0<TOPE:
         with turno.get_lock(): i=turno.value; turno.value+=1

@@ -4,7 +4,7 @@
 import sys,json,os,subprocess,hashlib,numpy as np
 from scipy import signal as S
 from scipy.ndimage import uniform_filter1d
-SR=48000; L=json.load(open(sys.argv[1])); T,O=sys.argv[2:4]; TEMPO=dict(estadio=1.12,cabina=1.12,cancha=1.15,metra=1.06)
+SR=48000; L=json.load(open(sys.argv[1])); T,O=sys.argv[2:4]; TEMPO=dict(estadio=1.12,cabina=1.12,cancha=1.15,metra=1.06,jorge=1.05)
 def lee(f,tempo): return np.frombuffer(subprocess.run(['ffmpeg','-v','error','-i',f,'-af',f'atempo={tempo}','-ac','1','-ar',str(SR),'-f','f32le','-'],capture_output=True).stdout,'f4').astype(float)
 def recorta(x,hueco,cola):
     # quita el silencio de las orillas y acorta las pausas largas de en medio

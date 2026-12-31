@@ -57,7 +57,7 @@ jobs:
           P
           done
       # Los videos de un clic (app/video/estudio): graba solo las frases que todavía no existen, con las mismas tres voces.
-      # La voz que abre y cierra el noticiero ya tiene grabadas todas las jornadas y no se necesita aquí.
+      # También la voz oficial del noticiero (jorge), que va en el mismo archivo cifrado; al final se marca dónde se dice «Reforma» para el eco de la firma.
       - name: Grabar lo nuevo de los videos de un clic
         if: steps.listo.outputs.si == 'si'
         env: { MINUTOS: "150" }
@@ -68,6 +68,7 @@ jobs:
           pip install --quiet faster-whisper==1.2.1 scipy==1.18.1
           MALLOC_ARENA_MAX=2 PROCESOS=3 OMP_NUM_THREADS=1 python servidor/voz-video/graba-estudio.py /tmp/estudio.json /tmp/tomas /tmp/ref
           python servidor/voz-video/procesa-estudio.py /tmp/estudio.json /tmp/tomas data/estudio/voces
+          python servidor/voz-video/eco-estudio.py /tmp/estudio.json data/estudio/voces
       - name: Borrar las muestras
         if: always()
         run: rm -rf /tmp/ref
