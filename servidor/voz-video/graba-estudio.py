@@ -30,7 +30,8 @@ def nota(w,x): # el oído a veces se queda a medias en frases con pausa: si no c
     q=nota1(w,x,oye(w)); return q if q[0]>.91 else max(q,nota1(w,x,oye(w,True)),key=lambda z:z[0])
 def nota1(w,x,t):
     x=x.replace('erre be efe ce','RBFC').replace('de ele a','de elea') if re.search('rbfc|elea',t.lower()) else x; a,b=llano(x),llano(t); fin=bool(a and b) and max(difflib.SequenceMatcher(None,suena(a[-1:]),suena(b[-1:])).ratio(),difflib.SequenceMatcher(None,suena(a[-2:]),suena(b[-2:])).ratio())>.6
-    return par(x,t)-(0 if fin else .3),t # si no se oye la última palabra, está mocha
+    ini=bool(a and b) and (a[0]==b[0] or (not (a[0]+b[0]).isdigit() and difflib.SequenceMatcher(None,suena(a[:1]),suena(b[:1])).ratio()>.6) or suena(a[:2])==suena(b[:2]))
+    return par(x,t)-(0 if fin else .3)-(0 if ini else .25),t # si no se oye la última palabra, está mocha; si la primera es otra, le sobra o le falta algo al empezar
 def silencios(w,mn):
     h=int(.01*SR); e=np.sqrt(np.convolve(w**2,np.ones(h*2)/(h*2),'same'))[::h]; q=e<max(.015*np.abs(w).max(),.09*np.sqrt((w**2).mean())); O=[]; i=0
     while i<len(q):
