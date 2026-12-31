@@ -3,7 +3,6 @@
 // Nada se publica solo y nada se guarda en la nube.
 import { esc } from "../../util.js";
 import { archivo, pagina, torneos, torneo } from "../../reforma/datos.js";
-import { oficiales } from "../../reforma/oficiales.js";
 import { toast, copyText } from "../../ui.js";
 import * as sheet from "../../sheet.js";
 import { sinSenal, haySenal } from "../../red.js";
@@ -32,7 +31,7 @@ async function elegir() {
   const { que } = await import("./director.js"); if (S !== yo || !caja()) return; if (S.division && !S.Ts.some((t) => t.id === S.division)) S.division = null; const Q = que(S.L, S.Ts, { division: S.division, ahora: Date.now() });
   pinta(`<section class="vr-paso vr-dos"><button type="button" class="btn vr-g" data-gj="promo"${Q.promo ? "" : " disabled"}><b>Comercial</b><small>${Q.promo ? `Anuncia ${esc(Q.promo.titv)}` : "Todavía no hay partidos por jugar"}</small></button>
       <button type="button" class="btn vr-g" data-gj="noticias"${Q.noticias ? "" : " disabled"}><b>Noticiero</b><small>${Q.noticias ? `Lo mejor de ${esc(Q.noticias.jornada.voz || "la jornada")}` : "Todavía no hay resultados"}</small></button></section>
-    <section class="vr-paso vr-ya">${chips("formato", [["vertical", "Vertical"], ["horizontal", "Horizontal"]], S.formato, "Formato del video")}${chips("division", [[null, "Toda la liga"], ...oficiales(S.Ts).map((t) => [t.id, t.nombre])], S.division, "De qué división")}</section>`);
+    <section class="vr-paso vr-ya">${chips("formato", [["vertical", "Vertical"], ["horizontal", "Horizontal"]], S.formato, "Formato del video")}${chips("division", [[null, "Toda la liga"], ...S.Ts.map((t) => [t.id, t.nombre])], S.division, "De qué división")}</section>`);
 }
 
 async function crear() {
