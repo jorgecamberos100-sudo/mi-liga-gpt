@@ -24,8 +24,8 @@ function viste(im, mk, col, duo, filo) {
 }
 // Un clip del escudo, a su velocidad original (24 cuadros por segundo), acomodado para que el escudo quede al centro. cual: "e" = entra y se luce, "s" = se va
 const abiertos = (f, C, o) => (C[f] ||= abreClip(f, o).catch(() => null));
-async function clip(n, cual, C, W, H) {
-  const ix = W > H ? (await trae("data/estudio/indice.json", "json")).escudos[n] || {} : {}, c = await abiertos(`data/estudio/escudos/${n}.bin`, C, ix.ancho === true ? 0 : ix.ancho || 0); if (!c || !c.cab[cual]) return null; const { cab } = c, [a, z] = cab[cual], caja = cual === "s" && cab.cajaS ? cab.cajaS : cab.caja, HO = W > H, ac = cab.w > cab.h, s = HO ? Math.max(W / cab.w * (ac ? 1 : 0), (H * (ix.alto || .74)) / caja[2]) : ac ? 1.08 : 1.5;
+async function clip(n, cual, C, W, H, junto) { // junto: entra y sale con el mismo clip, así que la salida queda en el mismo lugar y tamaño
+  const ix = W > H ? (await trae("data/estudio/indice.json", "json")).escudos[n] || {} : {}, c = await abiertos(`data/estudio/escudos/${n}.bin`, C, ix.ancho === true ? 0 : ix.ancho || 0); if (!c || !c.cab[cual]) return null; const { cab } = c, [a, z] = cab[cual], caja = cual === "s" && !junto && cab.cajaS ? cab.cajaS : cab.caja, HO = W > H, ac = cab.w > cab.h, s = HO ? Math.max(W / cab.w * (ac ? 1 : 0), (H * (ix.alto || .74)) / caja[2]) : ac ? 1.08 : 1.5;
   return { n: z - a, vel: .8, w: cab.w, h: cab.h, s, caja, x0: HO ? W / 2 - (caja[0] + caja[2] / 2) * s : (W - cab.w * s) / 2, y0: HO && ac ? (H - cab.h * s) / 2 : HO ? H * .47 - (caja[1] + caja[2] * .47) * s : (H - cab.h * s) / 2 - (ac ? 120 : 0), src: (i) => `clip:data/estudio/escudos/${n}.bin:${a + i}`, num: n };
 }
 let letras = null;
@@ -43,7 +43,7 @@ export async function preparar({ plantilla, datos: D, reparto = {}, entra = null
   // los escudos que ya subieron los equipos; los demás llevan el parche con sus iniciales
   await Promise.all(Object.values(D.escudos || {}).filter((e) => e.foto).map(async (e) => { e.img = await imagen(e.foto).catch(() => null); }));
   const ropa = { segundo: C.segundo, principal: C.principal, claro: "#f4f5f8", oscuro: "#22242e" }, tonos = (c) => pin.tono(c);
-  const clips = {}, [cE, cS, cC] = await Promise.all([entra ? clip(entra, "e", clips, W, H) : null, sale ? clip(sale, "s", clips, W, H) : null, cierre ? clip(cierre, "e", clips, W, H) : null]);
+  const clips = {}, [cE, cS, cC] = await Promise.all([entra ? clip(entra, "e", clips, W, H) : null, sale ? clip(sale, "s", clips, W, H, sale === entra) : null, cierre ? clip(cierre, "e", clips, W, H) : null]);
   // los clips del noticiero: { nombre: archivo } → { nombre: { n, w, h, src, toca } }
   const cN = Object.fromEntries((await Promise.all(Object.entries(noti || {}).map(async ([k, f]) => { const c = await abiertos(`data/estudio/noticiero/${f}.bin`, clips); return [k, c && { n: c.total, vel: .8, w: c.cab.w, h: c.cab.h, toca: c.cab.toca, src: (i) => `clip:data/estudio/noticiero/${f}.bin:${i}`, num: f }]; }))).filter((x) => x[1]));
   const pide = {}, cual = (k) => { const i = k.lastIndexOf(":"); return [clips[k.slice(5, i)], +k.slice(i + 1)]; }, imagenes = new Proxy(hechas, { get(o, k) { if (typeof k !== "string") return undefined; if (k.startsWith("clip:")) { const q = bits.get(k); return q; } if (!o[k] && pide[k]) { const q = pide[k]; o[k] = viste(q.b.im, q.b.mk, q.col, q.duo, q.filo); } return o[k]; } });
