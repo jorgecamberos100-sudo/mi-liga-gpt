@@ -75,7 +75,7 @@ async function crear() {
   } finally { globalThis.__estudio--; }
 }
 const aviso = (t, b, k = "otro") => pinta(`<div class="vr-paso"><p>${esc(t)}</p><div class="row-acts">${b ? `<button type="button" class="btn" data-gj="${k}">${esc(b)}</button>` : ""}<button type="button" class="btn ghost" data-gj="menu">Volver a Generar contenido</button></div></div>`);
-function avance(txt, p, falta) { const c = caja(); if (!c) { if (S && S.ctl) S.ctl.abort(); return; } const b = c.querySelector(".vr-bar"), t = c.querySelector(".vr-txt"); if (b) { b.firstChild.style.width = Math.round(p * 100) + "%"; b.setAttribute("aria-valuenow", Math.round(p * 100)); } if (t) t.textContent = txt + (falta > 8 ? `. Falta ${minutos(falta)}` : ""); }
+function avance(txt, p, falta) { const c = caja(); if (!c) { if (S && S.ctl) S.ctl.abort(); return; } const b = c.querySelector(".vr-bar"), t = c.querySelector(".vr-txt"); if (b) { b.firstChild.style.width = Math.round(p * 100) + "%"; b.setAttribute("aria-valuenow", Math.round(p * 100)); } if (t) t.textContent = txt + (falta > 8 ? `. Falta${falta < 95 ? "" : "n"} ${minutos(falta)}` : ""); }
 
 const texto = () => (document.querySelector("#sheet [name=vktexto]") || {}).value || "";
 sheet.wireNs("g", async (k, el) => {
