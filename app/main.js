@@ -205,8 +205,8 @@ if ("serviceWorker" in navigator) { if (document.readyState === "complete") guar
 const sinInternet = () => { import("./red.js").then((m) => m.vigila()).catch(() => {}); };
 if (document.readyState === "complete") setTimeout(sinInternet, 1500); else addEventListener("load", () => setTimeout(sinInternet, 1500), { once: true });
 // Todo guardado en el aparato, para que funcione completo sin internet (app/sinred.js).
-// «Generar contenido» (app/video/estudio): un solo botón para comerciales, noticiero, tablas y la semana programada; puede estar en el panel o en la página.
-document.addEventListener("click", async (e) => { const b = e.target.closest && e.target.closest("[data-estudio]"); if (!b) return; e.preventDefault(); try { await (await import("./video/estudio/pantalla.js")).abrir(b.dataset.estudio, b.dataset.alcance || null); } catch (err) { console.error(err); (await import("./ui.js")).toast("No se pudo abrir. Revisa tu internet y vuelve a tocar.", true); } });
+// «Generar contenido» (app/video/estudio): se toca, se escoge Comercial o Noticiero y se arma solo; puede estar en el panel, en la página o en la hoja del video. «Mi semana» usa el mismo camino.
+document.addEventListener("click", async (e) => { const b = e.target.closest && e.target.closest("[data-estudio]"); if (!b) return; e.preventDefault(); try { await (await import("./video/estudio/pantalla.js")).abrir(b.dataset.estudio); } catch (err) { console.error(err); (await import("./ui.js")).toast("No se pudo abrir. Revisa tu internet y vuelve a tocar.", true); } });
 // El video de la jornada que se arma solo en el celular del encargado (app/video/auto.js).
 setTimeout(() => import("./video/auto.js").then((m) => m.iniciar()).catch((e) => console.error(e)), 2500);
 const guardarTodo = () => { import("./sinred.js").then((m) => m.montar()).catch(() => {}); };

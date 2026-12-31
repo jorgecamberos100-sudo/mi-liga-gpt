@@ -47,9 +47,13 @@ function escudo(T, nombre, cls = "") {
 }
 const tarjeta = (t, cuerpo, { der = "", cls = "", h = "h2" } = {}) => `<section class="tj ${cls}"><header class="tj-h"><${h}>${esc(t)}</${h}>${der}</header>${cuerpo}</section>`;
 const mas = (href, txt = "Más info") => `<a class="mas" href="${href}">${txt}</a>`;
-// Solo para quien administra la liga y ya entró en este aparato: un solo botón para todo lo que se publica (app/video/estudio/pantalla.js).
-// De ahí salen el comercial, el noticiero Top 10, la imagen de la tabla o del goleo, el video resumen y la semana programada.
-const vid = (alcance) => (miPanel().startsWith("#/liga/") ? `<p class="fbk-b"><button type="button" class="btn" data-estudio="menu" data-alcance="${esc(alcance)}">Generar contenido</button></p>` : "");
+// Solo para quien administra la liga y ya entró en este aparato: arma la imagen y abre Facebook (app/compartir.js).
+const fbk = (tipo, hay) => (hay && miPanel().startsWith("#/liga/") ? `<p class="fbk-b"><button type="button" class="btn" data-fbk="${tipo}">Compartir en Facebook</button></p>` : "");
+const compartirEnFacebook = async (tipo, T) => (await import("../compartir.js")).abrir(tipo, T);
+// También solo para quien administra la liga: el video resumen de la jornada, con voz y música (app/video/).
+// Y «Generar contenido» (app/video/estudio): el comercial de lo que sigue o el noticiero de la jornada. Cada vez salen distintos.
+const gen = () => (miPanel().startsWith("#/liga/") ? `<p class="fbk-b"><button type="button" class="btn" data-estudio="menu">Generar contenido</button></p>` : "");
+const vid = (alcance) => (miPanel().startsWith("#/liga/") ? `${gen()}<p class="fbk-b"><button type="button" class="btn" data-video="${esc(alcance)}">Video resumen de la jornada</button></p>` : "");
 const vacio = (t) => `<p class="vacio">${esc(t)}</p>`;
 const fuente = (T) => (T.fuente ? `<p class="fte">${esc(T.fuente)}</p>` : "");
 
@@ -239,7 +243,7 @@ function vResumen(T) {
 const jornada = (T, j) => lista(T, T.partidos.filter((p) => p.jornada === j), "Sin partidos en esta jornada.");
 function vLiga(T) {
   const ll = llaves(T), tb = tabla(T, false);
-  return (ll ? tarjeta(T.fases.length > 1 ? "Liguilla" : T.fase || "Eliminatoria", ll + fuente(T), {}) : "") + (tb || !ll ? tarjeta("Tabla general", (tb || vacio("Todavía no está cargada la tabla de este torneo.")) + fuente(T) + vid(T.id)) : "");
+  return (ll ? tarjeta(T.fases.length > 1 ? "Liguilla" : T.fase || "Eliminatoria", ll + fuente(T), {}) : "") + (tb || !ll ? tarjeta("Tabla general", (tb || vacio("Todavía no está cargada la tabla de este torneo.")) + fuente(T) + fbk("tabla", tb) + vid(T.id)) : "");
 }
 const esLiguilla = (p) => p.llave != null || p.ronda != null || p.ko;
 function vResultados(T) {
@@ -296,7 +300,7 @@ export async function renderSitio(app, partes) {
       const s = SEC[b] ? b : "resumen";
       const R = s === "reglamento" && (await import("./reglamento.js")), vReg = (t) => R.vTorneo(t, L.pag, !!L.pag.rulebook || (L.pag.docs || []).some((x) => !x.tournament_id));
       // cada pestaña
-      const v = { ...(R && { reglamento: vReg }), resumen: vResumen, liga: vLiga, resultados: vResultados, equipos: vEquipos, goleo: (t) => tarjeta("Goleadores", (goleo(t) || vacio("Todavía no está cargado el goleo de este torneo.")) + faltaGoleo(t) + vid(t.id)),
+      const v = { ...(R && { reglamento: vReg }), resumen: vResumen, liga: vLiga, resultados: vResultados, equipos: vEquipos, goleo: (t) => tarjeta("Goleadores", (goleo(t) || vacio("Todavía no está cargado el goleo de este torneo.")) + faltaGoleo(t) + fbk("goleo", t.goleo.length) + gen()),
         // sancionados
         sancionados: (t) => tarjeta("Jugadores sancionados", sanc(t) ? `<p class="sub">No pueden jugar. Se descuenta un partido cada vez que su equipo juega.</p>` + sanc(t) : vacio("Todavía no hay sanciones cargadas.")) }[s];
       // tablas de la app
@@ -340,6 +344,8 @@ function eventos(app, L, T) {
   W.onsubmit = async (e) => { const f = e.target.closest("[data-solicita]"); if (f) { e.preventDefault(); (await import("./inscribe.js")).envia(f, L); } };
   W.onclick = async (e) => {
     const ft = e.target.closest("[data-foto]"); if (ft) { const x = L.pag.photos[+ft.dataset.foto]; return (await import("../sheet.js")).open(x.text || "La liga en fotos", L.nombre, `<img class="foto-g" src="${esc(x.url)}" alt="${esc(x.text || "Foto de la liga")}">`); }
+    const f = e.target.closest("[data-fbk]"); if (f) return compartirEnFacebook(f.dataset.fbk, T);
+    const vd = e.target.closest("[data-video]"); if (vd) return (await import("../video/index.js")).abrir({ alcance: vd.dataset.video });
     const as = e.target.closest("[data-as-op]"); if (as) return as.dataset.asOp === "llamar" ? llamarAsistente() : (await import("../asistente/flotante.js")).escribir();
     const w = e.target.closest("[data-w]"), r = e.target.closest("[data-rol]"), tb = e.target.closest("[data-tb]"), jn = e.target.closest("[data-jn]");
     if (w) { const k = w.dataset.w; if (k === "cerrar") return cerrar(); if (k === "compartir") { try { if (navigator.share) await navigator.share({ title: L.nombre, url: location.href }); else if (sinSenal()) toast("WhatsApp necesita internet.", true); else open("https://wa.me/?text=" + encodeURIComponent(L.nombre + " " + location.href), "_blank", "noopener"); } catch (err) { /* canceló */ } return; } return abrir(k, w); }

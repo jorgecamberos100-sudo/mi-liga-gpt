@@ -70,10 +70,13 @@ export async function render(ctx) {
   else if (tab === "equipos") body = equipos(t, data, may, closed, links);
   else if (tab === "goleo") body = goleo(data);
   else body = reglasLiga.tarjeta(t, may.t && !closed) + reglas(t);
-  // Un solo botón para todo lo que se publica (app/video/estudio/pantalla.js): comercial, noticiero, la imagen de la tabla o del goleo, el video resumen y la semana programada.
-  // Sale de los mismos datos que la página pública, así que hace falta que el torneo esté publicado.
-  const contenido = ["tabla", "goleo", "calendario"].includes(tab) && t.status !== "draft" && !(t.conf || {}).private ? card("", `<p>Comerciales, noticiero Top 10 y las tablas para compartir, listos con los datos de este torneo.</p><div class="row-acts">${btn("Generar contenido", 'data-la="contenido"')}</div>`) : "";
-  return top + tabs + contenido + body;
+  // La imagen sale de los mismos datos que la página pública, así que hace falta que el torneo esté publicado.
+  const fbk = ["tabla", "goleo"].includes(tab) && t.status !== "draft" && !(t.conf || {}).private ? card("", `<p>Comparte ${tab === "tabla" ? "la tabla" : "el goleo"} en Facebook: se arma la imagen con el escudo de la liga y tú le das publicar.</p><div class="row-acts">${btn("Compartir en Facebook", `data-la="fbk" data-v="${tab}"`)}</div>`) : "";
+  // El video resumen de la jornada (app/video/): también sale de los datos publicados.
+  // «Generar contenido» (app/video/estudio): el comercial de lo que sigue o el noticiero de la jornada, junto a lo de compartir; cada vez salen distintos.
+  const estudio = ["tabla", "goleo", "calendario"].includes(tab) && t.status !== "draft" && !(t.conf || {}).private ? card("", `<p>Videos de un clic para redes, con las voces, la música y los jugadores de la liga. Se llenan solos con lo publicado y cada vez salen distintos.</p><div class="row-acts">${btn("Generar contenido", 'data-estudio="menu"')}</div>`) : "";
+  const video = ["tabla", "calendario"].includes(tab) && t.status !== "draft" && !(t.conf || {}).private ? card("", `<p>Video resumen de la jornada: marcadores, goleo y líder, con voz y música, listo para compartir. Lo arma tu celular, sin costo.</p><div class="row-acts">${btn("Crear video resumen", 'data-la="video"')}</div>`) : "";
+  return top + tabs + fbk + estudio + video + body;
 }
 
 function tabla(t, d) {
@@ -266,10 +269,6 @@ export const actions = {
   async fbk(ctx, el) {
     const { torneos, torneo } = await import("../reforma/datos.js"), x = (await torneos()).find((y) => y.api === S.t.id || (S.t.ref && y.id === S.t.ref)), { abrir } = await import("../compartir.js");
     await abrir(el.dataset.v, x ? await torneo(x.id) : null);
-  },
-  async contenido() {
-    const { torneos } = await import("../reforma/datos.js"), x = (await torneos()).find((y) => y.api === S.t.id || (S.t.ref && y.id === S.t.ref));
-    await (await import("../video/estudio/pantalla.js")).abrir("menu", x ? x.id : null);
   },
   async video() {
     const { torneos } = await import("../reforma/datos.js"), x = (await torneos()).find((y) => y.api === S.t.id || (S.t.ref && y.id === S.t.ref));

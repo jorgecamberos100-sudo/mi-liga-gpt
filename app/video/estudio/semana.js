@@ -68,12 +68,6 @@ async function una(p, { L, Ts }, senal) {
   const { hacer } = await import("./director.js"), r = await hacer({ L, Ts, tipo: p.tipo, formato: p.formato, division: p.division, dia: p.dia, estilo: p.estilo, senal, escudo: L.escudo || null, avance: (t, q) => { const c = caja(), b = c && c.querySelector(".vr-bar i"), x = c && c.querySelector(".vr-txt"); if (!c && S && S.ctl) return S.ctl.abort(); if (b) b.style.width = Math.round(q * 100) + "%"; if (x) x.textContent = t; } });
   return { blob: r.blob, poster: r.poster, texto: r.texto, archivo: `${p.tipo === "noticias" ? "noticiero" : "comercial"}-${p.id.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}.${r.ext}`, ancho: r.ancho > r.alto };
 }
-// Desde un video recién hecho: «Programar para otro día»
-export async function guarda(v, o) {
-  const cuando = Math.ceil((Date.now() + 864e5) / 36e5) * 36e5, h = v.hecho, id = ["propia", Date.now()].join("|"); await pon({ id, propia: true, tipo: v.tipo, formato: v.formato, division: v.division, dia: v.dia, estilo: v.estilo, cuando, titulo: `${v.tipo === "noticias" ? "Noticiero" : "Comercial"}: ${String(h.titulo).toLowerCase()}`, porque: "La agregaste tú.", espera: null, redes: ["facebook", "instagram", "tiktok"], estado: "lista", blob: h.blob, poster: h.poster, texto: h.texto, archivo: v.archivo, ancho: h.ancho > h.alto });
-  await abrir(o); S.abierta = id; await lista(); const f = caja() && caja().querySelector(`[data-id="${id}"]`); if (f) f.scrollIntoView({ block: "center" }); toast("Quedó guardada. Escoge el día y la hora.");
-}
-
 // ---------- ver y compartir ----------
 async function ver(p) {
   suelta(); const u = URL.createObjectURL(p.blob); urls.push(u); const file = new File([p.blob], p.archivo, { type: p.blob.type }); let menu = false; try { menu = !!navigator.canShare && navigator.canShare({ files: [file] }); } catch (e) { /* sin menú */ } S.p = p; S.file = file; S.url = u;
