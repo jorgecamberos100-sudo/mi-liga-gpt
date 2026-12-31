@@ -64,7 +64,7 @@ export async function guardarTodo(pedido = false) {
 
 // ---------- lo que se ve: un renglón al pie de cada pantalla ----------
 const TXT = {
-  guardando: () => { const c = cuenta(); return [`Guardando en este aparato: ${Math.round(c.p * 100)}%`, `Para que funcione sin internet. Va ${E.que}. Deja la página abierta.`]; },
+  guardando: () => { const c = cuenta(); return [`Guardando en este aparato: ${Math.round(c.p * 100)}%`, `Para que funcione sin internet. Ahora ${/^l[oa]s /.test(E.que) ? "van" : "va"} ${E.que}. Deja la página abierta.`]; },
   listo: () => ["Listo para usarse sin internet", "Todo quedó guardado y probado en este aparato."],
   espera: () => [`Falta guardar ${Math.round(cuenta().T - cuenta().v)} MB para usarla sin internet`, "Estás con datos del celular. Con wifi se guarda sola."],
   falta: () => ["Falta guardar una parte en este aparato", "Se completa sola en cuanto haya internet."],
