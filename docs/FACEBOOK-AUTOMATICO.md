@@ -1,5 +1,7 @@
 # Publicar solo en Facebook (preparado y apagado)
 
+> Desde el 30 de diciembre de 2026 esto es parte de algo más grande: [REDES-AUTOMATICO.md](REDES-AUTOMATICO.md) (Facebook, Instagram y TikTok).
+
 Hoy el video de la jornada se arma solo en el celular del encargado y le queda un aviso con un botón **Compartir** (Facebook o WhatsApp). Publicarlo sin ningún toque necesita permiso de Meta, que esta página todavía no tiene.
 
 ## Qué falta para encenderlo
