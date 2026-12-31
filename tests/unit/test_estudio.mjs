@@ -1,4 +1,5 @@
 // Los videos de un clic: que solo cuenten lo publicado, que nunca se repitan seguido y que aguanten cualquier momento de la temporada.
+import { oficiales } from "../../app/reforma/oficiales.js";
 import fs from "node:fs"; import path from "node:path"; import { fileURLToPath } from "node:url";
 import { noticiero, dias } from "../../app/video/estudio/redaccion.js";
 import { momento, letra, dicho, nombreJornada, rondas, ultima } from "../../app/video/estudio/momento.js";
@@ -10,13 +11,14 @@ const liga = () => lee("data/liga/reforma.json"), L = liga(), Ts = L.torneos, ma
 const dia = (s) => Date.parse(s + "T12:00:00-08:00"), hoy = dia("2026-12-29"), txt = (D, P) => P.lineas(D, D.M).map((l) => l.ent).join(" ");
 
 // ---- qué sigue
-const M = momento(L, Ts, hoy); check("hoy lo que sigue son las semifinales, del 8 al 11 de enero", M.corto === "SEMIS" && M.a === 8 && M.b === 11 && M.mes === "ENERO", M);
+const M = momento(L, Ts, hoy); check("hoy lo que sigue son las semifinales, el domingo 10 de enero", M.corto === "SEMIS" && M.a === 10 && M.b === 10 && M.mes === "ENERO", M);
+{ const am = Ts.filter((t) => /amistos/i.test(t.nombre)), m = momento(L, am, dia("2026-12-30")); if (am.length) { check("los amistosos no se cuelan en los videos de toda la liga", momento(L, Ts, dia("2026-12-30")).corto === "SEMIS"); check("pero sí se les puede hacer su comercial", m.modo === "partidos" && m.corto === "AMISTOSOS" && m.titv === "los amistosos" && m.a === 3 && m.n === 12, m); } }
 check("antes de la vuelta de cuartos salen sus partidos con fecha", (() => { const m = momento(L, Ts, dia("2026-12-16")); return m.modo === "partidos" && m.corto === "CUARTOS" && m.lista.length > 0; })());
 check("pasada la ida de semis sigue la vuelta", momento(L, Ts, dia("2027-01-13")).vuelta === "VUELTA"); check("y luego la gran final", momento(L, Ts, dia("2027-01-20")).corto === "FINAL"); check("terminada la temporada no inventa nada", momento(L, Ts, dia("2027-02-20")) === null);
 check("sin datos no hay comercial ni noticiero", datos({ nombre: "Liga X" }, [], hoy) === null && noticiero({ nombre: "Liga X" }, [], hoy) === null);
 
 // ---- el noticiero
-const casosN = [["la liga", {}], ...Ts.map((t) => [t.nombre, { torneo: t.id }]), ...dias(L, Ts).map((d) => [d.titulo, { dia: d.clave }])], NS = casosN.map(([n, o]) => [n, o, noticiero(L, Ts, hoy, o)]), N = NS[0][2], jug = (n, Tq = Ts) => Tq.some((t) => t.partidos.some((p) => [p.gl, p.gv].sort().join() === [n.x, n.y].sort().join() && [p.local, p.visita].includes(n.a.n) && [p.local, p.visita].includes(n.b.n)));
+const casosN = [["la liga", {}], ...oficiales(Ts).map((t) => [t.nombre, { torneo: t.id }]), ...dias(L, Ts).map((d) => [d.titulo, { dia: d.clave }])], NS = casosN.map(([n, o]) => [n, o, noticiero(L, Ts, hoy, o)]), N = NS[0][2], jug = (n, Tq = Ts) => Tq.some((t) => t.partidos.some((p) => [p.gl, p.gv].sort().join() === [n.x, n.y].sort().join() && [p.local, p.visita].includes(n.a.n) && [p.local, p.visita].includes(n.b.n)));
 check("hay noticiero de la liga, de cada división y de cada día", NS.length >= 6 && NS.every((x) => x[2]), NS.map((x) => [x[0], !!x[2]])); check("salen diez noticias", N.lista.length === 10, N.lista.map((n) => n.tipo)); check("cuenta del 10 al 1", N.lista.map((n) => n.num).join() === "10,9,8,7,6,5,4,3,2,1");
 for (const [n, o, X] of NS) { const Tq = o.torneo ? Ts.filter((t) => t.id === o.torneo) : Ts, s = [X.apertura, ...X.lista.flatMap((e) => e.v), X.viene].map((l) => l.ent), D = datos(L, Tq, hoy, marca, o.torneo ? Tq[0] : null); D.N = X; const l = NOTICIERO.lineas(D), T = tiemposNoticiero(D, l, [], [], { toca: 1.2, dura: 3.4 }, { toca: .3, dura: 2.6 });
   check(n + ": va de la menos a la más importante", X.lista[X.lista.length - 1].peso >= Math.max(...X.lista.map((e) => e.peso)) - 1e-6, X.lista.map((e) => e.peso)); check(n + ": cada marcador existe en lo publicado", X.lista.filter((e) => e.x != null && e.b && e.juego && e.p).every((e) => jug(e, Tq)), X.lista.filter((e) => e.x != null && e.b && e.p && !jug(e, Tq)).map((e) => e.tipo));

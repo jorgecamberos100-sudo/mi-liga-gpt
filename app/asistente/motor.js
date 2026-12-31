@@ -2,6 +2,7 @@
 // torneos, partidos, tablas, goleo, equipos, cancha y los datos de contacto que la liga puso en su panel.
 // No inventa: si no tiene el dato, lo dice y ofrece el teléfono, el WhatsApp o el Facebook de la liga.
 // Es puro (no toca la pantalla): lo prueba tests/unit/test_asistente.mjs.
+import { amistoso, oficiales } from "../reforma/oficiales.js"; import { corto } from "../video/estudio/momento.js";
 import { ZONA } from "../config.js";
 
 // ---------- texto ----------
@@ -83,7 +84,7 @@ export const SUGERENCIAS = ["¿Quién va primero?", "¿Cuándo juega mi equipo?"
 export function crearMotor({ L, Ts, ahora = () => Date.now() }) {
   L = L || {}; Ts = (Ts || []).filter(Boolean);
   const nombreLiga = L.nombre || "la liga";
-  const equipos = Ts.flatMap((T) => T.equipos.map((e) => ({ T, nombre: e.nombre, e })));
+  const cats = oficiales(Ts), equipos = cats.flatMap((T) => T.equipos.map((e) => ({ T, nombre: e.nombre, e })));
 
   function equipoEn(q) {
     const c = equipos.map((x) => ({ ...x, s: parecido(q, x.nombre) })).filter((x) => x.s >= .8).sort((a, b) => b.s - a.s);
@@ -101,11 +102,13 @@ export function crearMotor({ L, Ts, ahora = () => Date.now() }) {
   const prox = (T, nombre) => T.partidos.filter((p) => vivo(p, ahora()) && (!nombre || p.local === nombre || p.visita === nombre)).sort((a, b) => cuando(a).localeCompare(cuando(b)));
   const ult = (T, nombre) => T.partidos.filter((p) => jugado(p) && (!nombre || p.local === nombre || p.visita === nombre)).sort((a, b) => cuando(b).localeCompare(cuando(a)));
   const fila = (T, nombre) => { const f = T.tabla && T.tabla.filas; if (!f) return null; const i = f.findIndex((x) => x.equipo === nombre); return i < 0 ? null : { ...f[i], lugar: f[i].lugar || i + 1 }; };
+  // los amistosos de un equipo: ahí la liga a veces escribe el nombre más corto («Tonaya» por «Deportivo Tonaya»)
+  const amis = (n) => Ts.filter((T) => amistoso(T) && !cats.includes(T)).flatMap((T) => prox(T).filter((p) => corto(p.local) === corto(n) || corto(p.visita) === corto(n)).map((p) => ({ ...p, T, local: corto(p.local) === corto(n) ? n : p.local, visita: corto(p.visita) === corto(n) ? n : p.visita })))[0];
   const rival = (p, n) => (p.local === n ? p.visita : p.local);
   const sede = (p) => p.sede || L.sede || "";
 
   function proximoDe(x) {
-    const p = prox(x.T, x.nombre)[0];
+    const p0 = prox(x.T, x.nombre)[0], pa = amis(x.nombre), p = pa && (!p0 || cuando(pa) < cuando(p0)) ? pa : p0, T = (p && p.T) || x.T;
     if (!p) {
       const pend = x.T.partidos.filter((q) => !jugado(q) && q.estado !== "canceled" && (q.local === x.nombre || q.visita === x.nombre) && !vivo(q, ahora())).sort((a, b) => cuando(b).localeCompare(cuando(a)))[0];
       if (pend) { const w = cuandoTexto(pend); return r(`${x.nombre} jugó contra ${rival(pend, x.nombre)}${w ? " (" + w + ")" : ""}, pero la liga todavía no publica el resultado.${L.calendario ? " Lo que sigue en la liga: " + L.calendario : ""}`, { voz: `${x.nombre} jugó contra ${rival(pend, x.nombre)} ${cuandoVoz(pend)}, pero la liga todavía no publica el resultado.` }); }
@@ -114,7 +117,7 @@ export function crearMotor({ L, Ts, ahora = () => Date.now() }) {
       return r(txt, { voz: txt.replace(/(\d+) - (\d+)/g, "$1 a $2") });
     }
     const w = cuandoTexto(p), wv = cuandoVoz(p), s = sede(p);
-    return r(`${x.nombre} juega contra ${rival(p, x.nombre)}${w ? ", " + w : ""}${s ? ", en " + s : ""} (${x.T.nombre}${p.jornada ? ", " + p.jornada : ""}).${p.global ? ` El global de ida va ${p.global}.` : ""}`,
+    return r(`${x.nombre} juega contra ${rival(p, x.nombre)}${w ? ", " + w : ""}${s ? ", en " + s : ""} (${/amistos/i.test(p.jornada || "") ? p.jornada : T.nombre + (p.jornada ? ", " + p.jornada : "")}).${p.global ? ` El global de ida va ${p.global}.` : ""}`,
       { voz: `${x.nombre} juega contra ${rival(p, x.nombre)} ${wv}${s ? ", en " + s : ""}.${p.global ? ` El global de ida va ${p.global.replace(/ - /, " a ")}.` : ""}`, acciones: mapa(L) });
   }
   function ultimoDe(x) {
@@ -200,11 +203,11 @@ export function crearMotor({ L, Ts, ahora = () => Date.now() }) {
     // por categoría o de toda la liga
     const lugar = T ? [T] : Ts;
     if (tiene(n, "categoria", "categorias", "torneos", "divisiones", "fuerzas", "que hay")) {
-      return r(`${nombreLiga} tiene ${Ts.length} categorías: ${lista(Ts.map((t) => `${t.nombre} (${Math.max(t.total || 0, t.equipos.length)} equipos)`))}.`);
+      return r(`${nombreLiga} tiene ${cats.length} categorías: ${lista(cats.map((t) => `${t.nombre} (${Math.max(t.total || 0, t.equipos.length)} equipos)`))}.`);
     }
-    if (/^(los )?equipos$/.test(n)) return r(`${nombreLiga} tiene ${Ts.length} categorías: ${lista(Ts.map((t) => `${t.nombre} con ${t.equipos.length} equipos`))}. ¿De cuál te digo los equipos?`, { sugerencias: Ts.map((t) => `Equipos de ${t.nombre}`) });
+    if (/^(los )?equipos$/.test(n)) return r(`${nombreLiga} tiene ${cats.length} categorías: ${lista(cats.map((t) => `${t.nombre} con ${t.equipos.length} equipos`))}. ¿De cuál te digo los equipos?`, { sugerencias: cats.map((t) => `Equipos de ${t.nombre}`) });
     if (tiene(n, "que equipos", "cuales equipos", "cuantos equipos", "equipos hay", "lista de equipos", "equipos de", "equipos en", "equipos juegan")) {
-      if (!T) return r(`Hay ${Ts.length} categorías: ${lista(Ts.map((t) => `${t.nombre} con ${t.equipos.length} equipos`))}. ¿De cuál te digo los equipos?`, { sugerencias: Ts.map((t) => `Equipos de ${t.nombre}`) });
+      if (!T) return r(`Hay ${cats.length} categorías: ${lista(cats.map((t) => `${t.nombre} con ${t.equipos.length} equipos`))}. ¿De cuál te digo los equipos?`, { sugerencias: cats.map((t) => `Equipos de ${t.nombre}`) });
       return r(`En ${T.nombre} juegan ${T.equipos.length} equipos: ${lista(T.equipos.map((e) => e.nombre))}.`, { voz: `En ${T.nombre} juegan ${T.equipos.length} equipos. Te los dejo en pantalla.` });
     }
     if (tiene(n, "goleador", "goleo", "mas goles", "pichichi", "anotador", "romper redes")) {

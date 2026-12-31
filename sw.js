@@ -23,7 +23,7 @@ const BASE = [
   "app/league/respaldo.js",
   "app/league/views.js", "app/live.js", "app/main.js", "app/matches.js", "app/ocr/engines.js", "app/ocr/foto.js", "app/ocr/parse.js", "app/plans.js", "app/platform.js",
   "app/qr.js", "app/verificar.js",
-  "app/public.js", "app/rating.js", "app/reforma/datos.js", "app/reforma/escena.js", "app/reforma/escudos.js", "app/reforma/modo.js", "app/reforma/pasto.js",
+  "app/public.js", "app/rating.js", "app/reforma/datos.js", "app/reforma/escena.js", "app/reforma/escudos.js", "app/reforma/modo.js", "app/reforma/oficiales.js", "app/reforma/pasto.js",
   "app/registro-datos.js",
   "app/reforma/semilla.js", "app/reforma/sitio.js", "app/reforma/suave.js", "app/reforma/tema.js", "app/seguridad.js", "app/sheet.js", "app/teamadmin.js", "app/theme.js", "app/ui.js", "app/util.js",
   "app/reforma/semilla-historial.js", "app/reforma/jornadas-muestra.js",
@@ -68,7 +68,7 @@ const FUENTE = /^https:\/\/fonts\.(googleapis|gstatic)\.com\//;
 // Todo lo demás que usa la página en alguna pantalla: con esto y lo de arriba, el aparato la tiene completa (app/sinred.js lo pide cuando ya se ve la página).
 const COMPLETO = [
   "data/musica/comercial-1.m4a", "data/musica/comercial-2.m4a", "data/musica/comercial-3.m4a", "data/musica/comercial-4.m4a", "data/musica/comercial-5.m4a", "data/musica/comercial-6.m4a", "data/musica/noticiero.m4a",
-  "1ra-fuerza.html", "2da-fuerza.html", "intermedia.html", "informacion.html", "inscripciones.html", "icons/icon-512.png",
+  "1ra-fuerza.html", "2da-fuerza.html", "amistosos-de-fin-de-ano.html", "intermedia.html", "informacion.html", "inscripciones.html", "icons/icon-512.png",
   "data/clubs/ejemplo/club.json", "data/clubs/ejemplo/escudo.svg", "data/clubs/ejemplo/players.json", "data/clubs/ejemplo/teams/primera.json",
   "data/clubs/muestra/fotos/andres.webp", "data/clubs/muestra/fotos/andres-hd.webp", "data/clubs/muestra/fotos/gabo.webp", "data/clubs/muestra/fotos/gabo-hd.webp", "data/clubs/muestra/fotos/luis.webp", "data/clubs/muestra/fotos/luis-hd.webp",
   "img/entrada/acostada.webp", "img/entrada/dia/acostada.webp", "img/entrada/aerea-ancha.webp", "img/entrada/pasto-ancho.webp", "img/entrada/luces.webp", "img/entrada/luces-ancho.webp", "img/entrada/dia/aerea-ancha.webp", "img/entrada/dia/pasto-ancho.webp",

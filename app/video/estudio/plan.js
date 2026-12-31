@@ -1,5 +1,6 @@
 // Qué conviene publicar y qué día: arma la semana de la liga con lo que ya tiene publicado (la última jornada jugada y lo que sigue). Es puro: no toca la pantalla ni publica nada. Lo prueba tests/unit/test_plan.mjs.
 // La idea: resultados cuando están frescos, tablas a media semana, y comerciales cuando se acerca el partido.
+import { oficiales, amistoso } from "../../reforma/oficiales.js";
 import { momento, ultima, local, DIAS, MES } from "./momento.js";
 import { noticiero, dias } from "./redaccion.js";
 
@@ -13,6 +14,7 @@ export const RITMOS = [[3, "Tranquilo: 3 a la semana"], [5, "Parejo: 5 a la sema
 // { L, Ts, ahora, cuantos, estilos: claves de los comerciales disponibles } → [{ id, tipo, formato, division, dia, estilo, cuando, titulo, porque, espera, redes }]
 //   espera: texto de lo que falta para poder armarlo (un noticiero de partidos que todavía no se juegan), o null si ya se puede.
 export function semana({ L, Ts, ahora = Date.now(), cuantos = 5, estilos = [] }) {
+  const am = Ts.find((t) => amistoso(t)), A = am && Ts.length > 1 ? momento(L, [am], ahora) : null; Ts = oficiales(Ts);
   const hoy = local(ahora), C = [], M = momento(L, Ts, ahora), N = noticiero(L, Ts, ahora, {}), con = Ts.filter((t) => ultima(t)), nd = (d) => DIAS[(d + 4) % 7].toLowerCase(), pon = (peso, d, h, o) => { let k = Math.max(d, hoy.d); if (hora(k, h) < ahora + 18e5) k++; if (k <= hoy.d + 6) C.push({ peso, d: k, h, formato: "vertical", division: null, dia: null, estilo: null, espera: null, redes: ["facebook", "instagram", "tiktok"], ...o }); };
   const ini = M ? hoy.d + M.faltan : null, fin = M ? ini + M.dias - 1 : null, lejos = ini === null || ini - hoy.d > 3;
   if (N && N.lista.length) {
@@ -21,6 +23,7 @@ export function semana({ L, Ts, ahora = Date.now(), cuantos = 5, estilos = [] })
     con.length > 1 && con.forEach((t, i) => pon(3 + i * .9, hoy.d + 1 + i * (lejos ? 2 : 1), 19, { tipo: "noticias", division: t.id, titulo: `Noticiero Top 10 de ${t.nombre}`, porque: `Solo habla de ${t.nombre}: a esos equipos les toca más tiempo en pantalla.` }));
   }
   con.forEach((t, i) => { if (t.tabla && t.tabla.filas && t.tabla.filas.length) pon(3.4 + i, hoy.d + 2 + i, 13, { tipo: "tabla", division: t.id, formato: "imagen", redes: ["facebook", "instagram"], titulo: `Tabla de ${t.nombre}`, porque: "La tabla mantiene la plática entre una jornada y otra." }); if ((t.goleo || []).length) pon(5 + i, hoy.d + 3 + i, 13, { tipo: "goleo", division: t.id, formato: "imagen", redes: ["facebook", "instagram"], titulo: `Goleadores de ${t.nombre}`, porque: "Los goleadores y sus amigos la comparten." }); });
+  if (A && A.modo === "partidos") pon(1.3, hoy.d + A.faltan - 1, 12, { tipo: "promo", division: am.id, titulo: `Comercial: ${A.titulo.toLowerCase().replace(/^\p{L}/u, (c) => c.toUpperCase())}`, porque: "Un día antes, para que todos lleguen a su partido." });
   if (M) {
     const duelo = estilos.find((k) => ["c10", "c11", "c12", "c13", "c14"].includes(k)) || null, que = M.titulo.toLowerCase().replace(/^\p{L}/u, (c) => c.toUpperCase());
     pon(lejos ? 2 : 1.2, lejos ? hoy.d + 2 : ini - 2, 18, { tipo: "promo", titulo: `Comercial: ${que}`, porque: lejos ? `Avisa con tiempo: ${M.faltan === 1 ? "falta un día" : `faltan ${M.faltan} días`}.` : "Dos días antes la gente todavía puede apartar el día." });

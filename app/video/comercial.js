@@ -5,6 +5,7 @@
 // Nunca dice «en vivo», «este domingo» ni un partido que no esté en el calendario con su fecha por venir.
 // Es puro (no toca la pantalla): lo prueba tests/unit/test_comercial.mjs.
 
+import { oficiales } from "../reforma/oficiales.js";
 const jugado = (p) => p.estado === "played" || (p.gl != null && p.gv != null);
 const filas = (T) => (T && T.tabla ? (Array.isArray(T.tabla) ? T.tabla : T.tabla.filas || []) : []);
 const goleo = (T) => (T && Array.isArray(T.goleo) ? T.goleo : []);
@@ -24,8 +25,8 @@ function enTijuana(f) {
 // Lo que el calendario de la liga dice de lo que viene (texto como lo publica la liga).
 function calendario(L) {
   const c = String((L && L.calendario) || ""), out = {};
-  const s = /Semifinales?:\s*ida del (\d+) al (\d+) de (\w+)(?:,\s*vuelta del (\d+) al (\d+)(?: de (\w+))?)?/i.exec(c);
-  if (s) out.semis = { ida: `del ${s[1]} al ${s[2]} de ${s[3]}`, vuelta: s[4] ? `del ${s[4]} al ${s[5]} de ${s[6] || s[3]}` : "" };
+  const s = /Semifinales?:\s*ida (del \d+ al \d+|el (?:\p{L}+ )?\d+) de (\p{L}+)(?:,\s*vuelta del (\d+) al (\d+)(?: de (\p{L}+))?)?/iu.exec(c);
+  if (s) out.semis = { ida: `${s[1]} de ${s[2]}`, vuelta: s[3] ? `del ${s[3]} al ${s[4]} de ${s[5] || s[2]}` : "" };
   const f = /Final:\s*(\w+ \d+ de \w+)(?: de (\d{4}))?/i.exec(c);
   if (f) out.final = f[1];
   return out;
@@ -110,5 +111,5 @@ export const PLANTILLAS = [
 
 // Las plantillas que esta liga puede hacer hoy, cada una con sus escenas.
 export function disponibles(L, Ts, ahora = Date.now()) {
-  return PLANTILLAS.map((P) => ({ id: P.id, nombre: P.nombre, musica: P.musica || "comercial", escenas: P.hacer(L, Ts.filter(Boolean), ahora) })).filter((x) => x.escenas && x.escenas.length > 2);
+  return PLANTILLAS.map((P) => ({ id: P.id, nombre: P.nombre, musica: P.musica || "comercial", escenas: P.hacer(L, oficiales(Ts), ahora) })).filter((x) => x.escenas && x.escenas.length > 2);
 }

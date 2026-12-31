@@ -1,6 +1,7 @@
 // La mesa de redacción del noticiero: lee lo que la liga ya publicó, busca qué pasó de verdad en la jornada (goleadas, sorpresas, duelos de arriba, rachas, tripletas, porterías en cero…),
 // decide qué pesa más y escribe el guion en ese momento. No hay un guion fijo: cambian las noticias, su orden, el enfoque y las palabras. Nunca escribe algo que no esté en los datos.
 // Es puro (no toca la pantalla): lo prueba tests/unit/test_estudio.mjs.
+import { oficiales } from "../../reforma/oficiales.js";
 import { DIAS, MES, letra, dicho, corto, junta, may, local, jugado, ultima, nombreJornada, momento, fechasVoz } from "./momento.js";
 import { semilla } from "./rueda.js";
 
@@ -9,7 +10,7 @@ const goles = (n) => `${letra(n, true)} ${n === 1 ? "gol" : "goles"}`, puntos = 
 const eq = (n) => ({ eq: corto(n), voz: dicho(n), n }), filas = (t) => (t.tabla && t.tabla.filas) || [];
 
 // Los días en que se jugó la última jornada (para hacer un noticiero de cada uno)
-export function dias(L, Ts) { const D = new Map(); Ts.forEach((t) => deJornada(t).forEach((p) => { const k = dia(p); if (k) D.set(k, (D.get(k) || 0) + 1); })); return [...D].sort().map(([clave, n]) => { const [y, m, d] = clave.split("-").map(Number), w = new Date(Date.UTC(y, m - 1, d)).getUTCDay(); return { clave, n, titulo: `${DIAS[w]} ${d}`, corto: DIAS[w], voz: `el ${DIAS[w].toLowerCase()} ${letra(d)} de ${MES[m - 1].toLowerCase()}` }; }); }
+export function dias(L, Ts) { Ts = oficiales(Ts); const D = new Map(); Ts.forEach((t) => deJornada(t).forEach((p) => { const k = dia(p); if (k) D.set(k, (D.get(k) || 0) + 1); })); return [...D].sort().map(([clave, n]) => { const [y, m, d] = clave.split("-").map(Number), w = new Date(Date.UTC(y, m - 1, d)).getUTCDay(); return { clave, n, titulo: `${DIAS[w]} ${d}`, corto: DIAS[w], voz: `el ${DIAS[w].toLowerCase()} ${letra(d)} de ${MES[m - 1].toLowerCase()}` }; }); }
 // Los partidos de la última jornada de un torneo; la consolación que se jugó en los mismos días también cuenta
 function deJornada(t) { const u = ultima(t); if (!u) return []; const T = u.L.map((p) => +new Date(p.fecha || p.pub || 0)), a = Math.min(...T) - 4 * 864e5, z = Math.max(...T) + 2 * 864e5; return u.L.concat((t.partidos || []).filter((p) => jugado(p) && CON.test(p.jornada || "") && !u.L.includes(p) && +new Date(p.fecha || p.pub || 0) >= a && +new Date(p.fecha || p.pub || 0) <= z)); }
 // Lo jugado por un equipo, de lo más viejo a lo más nuevo
@@ -105,7 +106,7 @@ export const APERTURAS = Object.values(ENFOQUE).flat();
 
 // o.torneo: solo esa división.  o.dia: solo lo que se jugó ese día («2026-12-13»).  Devuelve { jornada, lista (de la 10 a la 1), apertura, clave, enfoque, dia, division }
 export function noticiero(L, Ts, ahora = Date.now(), o = {}) {
-  const con = Ts.filter((t) => ultima(t)); if (!con.length) return null; const Tq = o.torneo ? con.filter((t) => t.id === o.torneo) : con; if (!Tq.length) return null;
+  if (!o.torneo) Ts = oficiales(Ts); const con = Ts.filter((t) => ultima(t)); if (!con.length) return null; const Tq = o.torneo ? con.filter((t) => t.id === o.torneo) : con; if (!Tq.length) return null;
   const nom = {}; Tq.forEach((t) => { const j = ultima(t).j; nom[j] = (nom[j] || 0) + 1; }); const j = Object.keys(nom).sort((a, b) => nom[b] - nom[a])[0], clave = Object.values(Tq.map((t) => ultima(t).j)).join("|").slice(0, 60), J = nombreJornada(j, false), D = o.dia ? dias(L, Tq).find((d) => d.clave === o.dia) : null; if (o.dia && !D) return null;
   const todo = escribe(hechos(L, con, ahora).sort((a, b) => b.peso - a.peso || (a.tid + a.tipo + (a.juego || "")).localeCompare(b.tid + b.tipo + (b.juego || ""))), con.map((t) => ultima(t).j).join("|")), sirve = todo.filter((e) => Tq.some((t) => t.id === e.tid) && (!o.dia || !e.p || e.dia === o.dia) && !(o.dia && ["serie"].includes(e.tipo)));
   const div = o.torneo ? Tq[0] : null, partidos = sirve.filter((e) => e.juego && !/g$/.test(e.juego)); if (!partidos.length) return null;

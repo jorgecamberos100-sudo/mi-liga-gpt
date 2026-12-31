@@ -1,15 +1,16 @@
 // Qué entra en el video: solo lo que la liga ya tiene publicado en su página. Nada se inventa:
 // si un dato no está (no hay goleo, no hay tabla, no hay próximos), esa escena no sale.
 // Es puro (no toca la pantalla): lo prueba tests/unit/test_video.mjs.
+import { amistoso, oficiales } from "../reforma/oficiales.js";
 const jugado = (p) => p.estado === "played" || (p.gl != null && p.gv != null);
 const cuando = (p) => { const f = p.fecha || p.pub; return f ? new Date(f).getTime() : 0; };
 export const ULTIMA = "_ultima"; // "lo más reciente de cada torneo"
 
 // A qué se le puede hacer video: toda la liga o cada categoría (cada torneo publicado).
 export function alcances(Ts) {
-  return [{ id: "liga", nombre: "Toda la liga" }, ...Ts.map((T) => ({ id: T.id, nombre: T.nombre }))];
+  return [{ id: "liga", nombre: "Toda la liga" }, ...Ts.filter((T) => !amistoso(T) || T.partidos.some(jugado)).map((T) => ({ id: T.id, nombre: T.nombre }))];
 }
-const enAlcance = (Ts, a) => (a === "liga" ? Ts : Ts.filter((T) => T.id === a));
+const enAlcance = (Ts, a) => (a === "liga" ? oficiales(Ts) : Ts.filter((T) => T.id === a));
 
 // Las jornadas que ya tienen partidos jugados, de la más reciente a la más vieja.
 export function jornadas(Ts, alcance) {
@@ -45,7 +46,7 @@ export function armar({ L, Ts, alcance = "liga", jornada = ULTIMA, ahora = Date.
     .sort((a, b) => cuando(a) - cuando(b)).slice(0, 5);
   const nombreJ = jornada === ULTIMA ? (new Set(bloques.map((b) => b.jornada)).size === 1 ? bloques[0].jornada : "La jornada") : jornada;
   return {
-    liga: { nombre: L.nombre || "", lema: L.lema || "", temporada: L.temporada || "", facebook: L.facebook || "", sede: L.sede || "", calendario: L.calendario || "" },
+    liga: { nombre: L.nombre || "", lema: L.lema || "", temporada: L.temporada || "", facebook: L.facebook || "", sede: L.sede || "", calendario: String(L.calendario || "").replace(/^Amistosos:[^.]*\.\s*(?=\S)/i, "") },
     alcance, una, categoria: una && conDatos[0] ? conDatos[0].nombre : "Toda la liga", jornada: nombreJ, bloques, goleo, lideres, ultimo, proximos: prox,
     hay: bloques.length > 0,
   };

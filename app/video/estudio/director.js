@@ -1,5 +1,6 @@
 // Un clic, un video: mira qué sigue en la liga (o qué pasó en la última jornada), escoge lo que toca en el turno, le pone voz, música y efectos, y lo entrega en MP4.
 // Todo en el aparato, sin costo. Solo dice y escribe lo que la liga ya tiene publicado.
+import { oficiales } from "../../reforma/oficiales.js";
 import { PLANTILLAS, NOTICIERO, LOCUTOR, AMIGOS, datos, tiempos, tiemposNoticiero, parDe } from "./guion.js";
 import { noticiero, dias } from "./redaccion.js";
 import { dicho, letra } from "./momento.js";
@@ -14,7 +15,7 @@ const K = (L) => "estudio-turnos-" + (L.id || "liga"), leer = (k) => { try { ret
 const marcaDe = (L) => MARCAS[L.id] || (L.color ? { colores: { principal: L.color, segundo: L.color2 || "#ff6a00" } } : {});
 const debil = () => (navigator.deviceMemory && navigator.deviceMemory <= 3) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency < 4);
 
-const deDiv = (Ts, division) => (division ? Ts.filter((t) => t.id === division) : Ts);
+const deDiv = (Ts, division) => (division ? Ts.filter((t) => t.id === division) : oficiales(Ts));
 // Qué se puede hacer hoy con lo que la liga tiene publicado: { promo, noticias, dias: [{ clave, n, titulo }] (los días de la última jornada, para un noticiero por día), estilos: [[clave, nombre]] }
 export function que(L, Ts, { division = null, ahora = Date.now(), formato = "vertical" } = {}) { const Tq = deDiv(Ts, division), D = datos(L, Tq, ahora, marcaDe(L), division ? Tq[0] : null), N = noticiero(L, Ts, ahora, { torneo: division }); return { promo: D ? D.M : null, noticias: N, dias: N ? dias(L, Tq) : [], estilos: D ? estilosDe(D, formato === "horizontal") : [] }; }
 const estilosDe = (D, ancho = false) => Object.keys(PLANTILLAS).filter((k) => (!ancho || PLANTILLAS[k].ancho) && (!PLANTILLAS[k].pide || PLANTILLAS[k].pide(D)) && (!PLANTILLAS[k].tresD || hay3D())).map((k) => [k, PLANTILLAS[k].nombre]);

@@ -4,4 +4,4 @@ Disallow: /herramientas/
 Disallow: /supabase/
 Disallow: /docs/
 
-Sitemap: https://liga-reforma-tijuana.vercel.app/sitemap.xml
+Sitemap: https://liga-reforma.ligas-tijuana.workers.dev/sitemap.xml
