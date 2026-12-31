@@ -111,7 +111,9 @@ export async function pintar() {
   if (est.armando) { let oculto = false; try { oculto = sessionStorage.getItem("va-oculto") === est.armando.clave; } catch (e) { /* sin almacenamiento */ }
     c.innerHTML = oculto ? "" : `<div class="va-c va-mini" title="${esc(est.armando.categoria)} · ${esc(est.armando.jornada)}"><div class="va-t"><b>Armando el video de la jornada</b><div class="va-bar"><i style="width:${Math.round(avance * 100)}%"></i></div></div><button type="button" class="va-x" data-va="ocultar" aria-label="Esconder aviso">×</button></div>`; return espacio(); }
   const hs = await hechos(), nuevos = hs.filter((x) => !x.visto), v = nuevos[0]; // el más reciente sin cerrar; al cerrarlo sale el siguiente
-  if (!v) { c.innerHTML = ""; return espacio(); }
+  // Sin video de jornada por ver: si ya toca publicar algo de la semana programada (app/video/estudio/semana.js), se avisa aquí
+  if (!v) { const p = await (await import("./estudio/semana.js")).toca().catch(() => null); if (!enPanel()) return espacio();
+    c.innerHTML = p ? `<div class="va-c"><img src="${p.poster}" alt=""><div class="va-t"><b>Ya toca publicar</b><small>${esc(p.titulo)}</small><div class="va-a"><button type="button" class="btn sm" data-va="semana" data-v="${esc(p.id)}">Ver y compartir</button></div></div></div>` : ""; return espacio(); }
   c.innerHTML = `<div class="va-c" data-clave="${esc(v.clave)}"><img src="${v.poster}" alt=""><div class="va-t"><b>Tu video de la jornada está listo</b><small>${esc(v.categoria)} · ${esc(v.jornada)} · ${Math.round(v.dura)} s${nuevos.length > 1 ? ` · hay ${nuevos.length - 1} más` : ""}</small>
     <div class="va-a"><button type="button" class="btn sm" data-va="compartir">Compartir</button>${v.imagen ? '<button type="button" class="btn sm ghost" data-va="imagen">Imagen de la tabla</button>' : ""}<button type="button" class="btn sm ghost" data-va="ver">Ver</button></div></div>
     <button type="button" class="va-x" data-va="cerrar" aria-label="Cerrar aviso">×</button></div>`;
@@ -131,6 +133,7 @@ function bajar(f) { const u = URL.createObjectURL(f), a = document.createElement
 document.addEventListener("click", async (e) => {
   const b = e.target.closest && e.target.closest("#va [data-va]"); if (!b) return;
   if (b.dataset.va === "ocultar") { const a = leer().armando; try { if (a) sessionStorage.setItem("va-oculto", a.clave); } catch (er) { /* sin almacenamiento */ } return pintar(); }
+  if (b.dataset.va === "semana") return (await import("./estudio/semana.js")).abrirUna(b.dataset.v);
   const cl = (b.closest("[data-clave]") || {}).dataset, v = (await hechos()).find((x) => cl && x.clave === cl.clave); if (!v) return pintar();
   const k = b.dataset.va;
   if (k === "compartir") return compartir(new File([v.blob], v.nombre, { type: v.blob.type }), v.texto);
