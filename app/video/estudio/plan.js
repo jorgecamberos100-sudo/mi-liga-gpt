@@ -26,7 +26,7 @@ export function semana({ L, Ts, ahora = Date.now(), cuantos = 5, estilos = [] })
   if (A && A.modo === "partidos") pon(1.3, hoy.d + A.faltan - 1, 12, { tipo: "promo", division: am.id, titulo: `Comercial: ${A.titulo.toLowerCase().replace(/^\p{L}/u, (c) => c.toUpperCase())}`, porque: "Un día antes, para que todos lleguen a su partido." });
   if (M) {
     const duelo = estilos.find((k) => ["c10", "c11", "c12", "c13", "c14"].includes(k)) || null, que = M.titulo.toLowerCase().replace(/^\p{L}/u, (c) => c.toUpperCase());
-    pon(lejos ? 2 : 1.2, lejos ? hoy.d + 2 : ini - 2, 18, { tipo: "promo", titulo: `Comercial: ${que}`, porque: lejos ? `Avisa con tiempo: ${M.faltan === 1 ? "falta un día" : `faltan ${M.faltan} días`}.` : "Dos días antes la gente todavía puede apartar el día." });
+    pon(lejos ? 2 : 1.2, lejos ? hoy.d + 2 : ini - 2, 18, { tipo: "promo", titulo: `Comercial: ${que}`, porque: lejos ? `Avisa con tiempo: para entonces faltan ${M.faltan - 2} días.` : "Dos días antes la gente todavía puede apartar el día." });
     pon(1.6, ini - 1, 12, { tipo: "promo", estilo: duelo, titulo: "Comercial de enfrentamientos", porque: "Un día antes: quién contra quién y a qué hora." });
     if (Ts.length > 1) Ts.forEach((t, i) => momento(L, [t], ahora) && pon(4.2 + i, ini - 3 + i, 19, { tipo: "promo", division: t.id, titulo: `Comercial de ${t.nombre}`, porque: "Uno por división, para que todas tengan el suyo." }));
     // lo que se podrá hacer cuando se jueguen esos partidos
