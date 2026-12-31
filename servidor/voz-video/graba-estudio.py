@@ -16,18 +16,20 @@ NUM={k:str(i) for i,k in enumerate('cero uno dos tres cuatro cinco seis siete oc
 def llano(s):
     s=''.join(c for c in unicodedata.normalize('NFD',s.lower()) if unicodedata.category(c)!='Mn'); s=re.sub(r'(\d)-(\d)',r'\1 a \2',s); s=re.sub(r'dos mil (\w+)',lambda k:'20'+NUM.get(k[1],k[1]),re.sub(r'[^a-z0-9ñ ]',' ',s)); s=re.sub(r'\b(treinta|cuarenta) y (\w+)\b',lambda k:str(int(NUM[k[1]])+int(NUM.get(k[2],0))),s); s=s.replace('futbol','futbol'); return [NUM.get(w,w) for w in s.split()]
 def f(v,t): return f"{T}/{v}/{hashlib.sha1(t.encode()).hexdigest()[:10]}.wav"
-def oye(w):
+def oye(w,sin=False):
     g=gcd(SR,16000); y=resample_poly(np.concatenate([np.zeros(int(.3*SR)),w,np.zeros(int(.2*SR))]),16000//g,SR//g).astype('f4'); 
     with pesado:
-        s,_=oido.transcribe(y,language='es',condition_on_previous_text=False); return ' '.join(k.text for k in s).strip()
+        s,_=oido.transcribe(y,language='es',condition_on_previous_text=False,without_timestamps=sin); return ' '.join(k.text for k in s).strip()
 def suena(L):
     # como suena, no como se escribe: los nombres de equipos el oído los escribe a su manera
     s=''.join(L)
     for a,b in (('qu','k'),('ch','x'),('ll','y'),('ce','se'),('ci','si'),('ea','i'),('ee','i'),('ph','f'),('th','t'),('sh','x'),('c','k'),('q','k'),('z','s'),('v','b'),('w','u'),('h',''),('y','i'),('j','g')): s=s.replace(a,b)
     return re.sub(r'(.)\1',r'\1',s)
 def par(x,t): a,b=llano(x),llano(t); return max(difflib.SequenceMatcher(None,' '.join(a),' '.join(b)).ratio()-(.1 if a[:1]!=b[:1] else 0),difflib.SequenceMatcher(None,suena(a),suena(b)).ratio()-.01)
-def nota(w,x):
-    t=oye(w); x=x.replace('erre be efe ce','RBFC').replace('de ele a','de elea') if re.search('rbfc|elea',t.lower()) else x; a,b=llano(x),llano(t); fin=bool(a and b) and max(difflib.SequenceMatcher(None,suena(a[-1:]),suena(b[-1:])).ratio(),difflib.SequenceMatcher(None,suena(a[-2:]),suena(b[-2:])).ratio())>.6
+def nota(w,x): # el oído a veces se queda a medias en frases con pausa: si no cuadra, se escucha otra vez de corrido
+    q=nota1(w,x,oye(w)); return q if q[0]>.91 else max(q,nota1(w,x,oye(w,True)),key=lambda z:z[0])
+def nota1(w,x,t):
+    x=x.replace('erre be efe ce','RBFC').replace('de ele a','de elea') if re.search('rbfc|elea',t.lower()) else x; a,b=llano(x),llano(t); fin=bool(a and b) and max(difflib.SequenceMatcher(None,suena(a[-1:]),suena(b[-1:])).ratio(),difflib.SequenceMatcher(None,suena(a[-2:]),suena(b[-2:])).ratio())>.6
     return par(x,t)-(0 if fin else .3),t # si no se oye la última palabra, está mocha
 def silencios(w,mn):
     h=int(.01*SR); e=np.sqrt(np.convolve(w**2,np.ones(h*2)/(h*2),'same'))[::h]; q=e<max(.015*np.abs(w).max(),.09*np.sqrt((w**2).mean())); O=[]; i=0
@@ -58,7 +60,7 @@ def linea(v,t,N=int(os.environ.get("INTENTOS","3"))):
     mejor=(-1,None,'')
     for k in range(N):
         a=time.time()
-        for w in genera(v,t if k%2==0 else re.sub(r'\s*[:;]\s*',', ',t).replace('¡','').replace('!','.')): # con dos puntos a veces se come el final: se intenta también con comas
+        for w in genera(v,t):
             n,o=nota(w,t); esp=len(t)/15; n-=max(0,len(w)/SR/esp-(1.35 if len(t)>34 else 1.9))*(1 if len(t)>34 else .3)+(.5 if re.search('escuch|bien esto',o.lower()) else 0) # si se tardó de más, trae pausas raras o la frase de entrada
             if n>mejor[0]: mejor=(n,w,o)
             if n>.91: break
