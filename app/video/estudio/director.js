@@ -1,7 +1,7 @@
 // Un clic, un video: mira qué sigue en la liga (o qué pasó en la última jornada), escoge lo que toca en el turno, le pone voz, música y efectos, y lo entrega en MP4.
 // Todo en el aparato, sin costo. Solo dice y escribe lo que la liga ya tiene publicado.
 import { oficiales } from "../../reforma/oficiales.js";
-import { PLANTILLAS, NOTICIERO, LOCUTOR, armar, enTurno, datos, tiempos, tiemposNoticiero } from "./guion.js";
+import { PLANTILLAS, NOTICIERO, LOCUTOR, AMIGOS, armar, enTurno, datos, tiempos, tiemposNoticiero } from "./guion.js";
 import { noticiero, dias } from "./redaccion.js";
 import { dicho, letra } from "./momento.js";
 import { receta } from "./rueda.js";
