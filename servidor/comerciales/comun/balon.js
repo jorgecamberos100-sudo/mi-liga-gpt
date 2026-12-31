@@ -48,19 +48,24 @@
       x.putImageData(im, 0, 0); y2.clearRect(0, 0, cv.width, cv.height); y2.imageSmoothingQuality = "high"; y2.drawImage(q.lienzo || q, 0, 0, cv.width, cv.height);
     } };
   }
-  function crear(cv) {
-    const g = cv.getContext("webgl", { preserveDrawingBuffer: true, premultipliedAlpha: true, antialias: false });
-    if (!g) return aMano(cv); // aparato sin graficos 3D
+  // Todos los balones de un video comparten una sola tarjeta de graficos (los celulares solo dejan abrir unas cuantas a la vez) y cada uno se copia a su propio lienzo.
+  let uno = null; const LADO = 1024;
+  function taller() {
+    if (uno) return uno; const cv = document.createElement("canvas"); cv.width = cv.height = LADO; const g = cv.getContext("webgl", { preserveDrawingBuffer: true, premultipliedAlpha: true, antialias: false }); if (!g) return null;
     const pr = g.createProgram(); [[g.VERTEX_SHADER, VS], [g.FRAGMENT_SHADER, FS]].forEach(([t, s]) => { const o = g.createShader(t); g.shaderSource(o, s); g.compileShader(o); if (!g.getShaderParameter(o, g.COMPILE_STATUS)) throw new Error(g.getShaderInfoLog(o)); g.attachShader(pr, o); });
     g.linkProgram(pr); g.useProgram(pr); const b = g.createBuffer(); g.bindBuffer(g.ARRAY_BUFFER, b); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW); const l = g.getAttribLocation(pr, "p"); g.enableVertexAttribArray(l); g.vertexAttribPointer(l, 2, g.FLOAT, false, 0, 0);
-    const U = (k) => g.getUniformLocation(pr, k); g.uniform3fv(U("P"), new Float32Array(P.flat())); g.uniform3fv(U("H"), new Float32Array(H.flat())); g.uniform1f(U("px"), 3 / cv.width); g.viewport(0, 0, cv.width, cv.height);
+    const U = (k) => g.getUniformLocation(pr, k); g.uniform3fv(U("P"), new Float32Array(P.flat())); g.uniform3fv(U("H"), new Float32Array(H.flat())); const upx = U("px");
     const u = Object.fromEntries(["R", "cl", "md", "os", "pe", "po", "bo", "L", "gr"].map((k) => [k, U(k)]));
-    return { pinta(o) {
-      const [cx, sx, cy, sy, cz, sz] = [Math.cos(o.rx || 0), Math.sin(o.rx || 0), Math.cos(o.ry || 0), Math.sin(o.ry || 0), Math.cos(o.rz || 0), Math.sin(o.rz || 0)];
+    return (uno = { g, cv, pinta(o, L) {
+      g.viewport(0, 0, L, L); g.uniform1f(upx, 3 / L); const [cx, sx, cy, sy, cz, sz] = [Math.cos(o.rx || 0), Math.sin(o.rx || 0), Math.cos(o.ry || 0), Math.sin(o.ry || 0), Math.cos(o.rz || 0), Math.sin(o.rz || 0)];
       const m = [cy * cz, sx * sy * cz - cx * sz, cx * sy * cz + sx * sz, cy * sz, sx * sy * sz + cx * cz, cx * sy * sz - sx * cz, -sy, sx * cy, cx * cy];
       g.uniformMatrix3fv(u.R, false, new Float32Array(m)); g.uniform3fv(u.cl, col(o.claro)); g.uniform3fv(u.md, col(o.medio)); g.uniform3fv(u.os, col(o.oscuro)); g.uniform3fv(u.pe, col(o.penta)); g.uniform3fv(u.po, col(o.pentaOsc)); g.uniform3fv(u.bo, col(o.borde)); g.uniform3fv(u.L, new Float32Array(o.luz || [-.5, .75, .6])); g.uniform1f(u.gr, o.grano == null ? .05 : o.grano);
       g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT); g.drawArrays(g.TRIANGLES, 0, 3);
-    } };
+    } });
   }
-  window.Balon = { crear };
+  function crear(cv) {
+    const t = taller(); if (!t) return aMano(cv); // aparato sin graficos 3D
+    const x = cv.getContext("2d"); return { pinta(o) { const w = cv.width, L = Math.min(w, LADO); t.pinta(o, L); x.clearRect(0, 0, w, w); x.drawImage(t.cv.lienzo || t.cv, 0, LADO - L, L, L, 0, 0, w, w); } };
+  }
+  window.Balon = { crear, suelta() { const e = uno && uno.g.getExtension("WEBGL_lose_context"); if (e) e.loseContext(); uno = null; } };
 })();

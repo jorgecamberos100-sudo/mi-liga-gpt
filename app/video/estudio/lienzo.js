@@ -33,8 +33,8 @@ for (const [k, d] of [["visibility", "visible"], ["display", "block"], ["clipPat
 const memo = (f) => { const m = new Map(); return (k) => { let v = m.get(k); if (v === undefined) { if (m.size > 6000) m.clear(); m.set(k, (v = f(k))); } return v; }; };
 const partes = (s, sep = ",") => { const o = []; let n = 0, a = ""; for (const c of s) { if (c === "(") n++; if (c === ")") n--; if (!n && c === sep) { if (a.trim()) o.push(a.trim()); a = ""; } else a += c; } if (a.trim()) o.push(a.trim()); return o; };
 
-export function crearPintor({ ancho = 1080, alto = 1920, colores, imagenes }) {
-  const W = 1080, H = 1920, tono = memo(mapaColor(colores));
+export function crearPintor({ ancho = 1080, alto = 1920, W = 1080, H = 1920, colores, imagenes }) {
+  const tono = memo(mapaColor(colores));
   const color = memo((c) => (c === "transparent" || !c ? null : tono(c)));
   const paradas = (L) => { const P = L.map((s) => { const q = partes(s, " "); return [color(q[0]) || "rgba(0,0,0,0)", q[1] == null ? null : parseFloat(q[1]) / 100, q[0]]; }); if (P[0][1] == null) P[0][1] = 0; if (P[P.length - 1][1] == null) P[P.length - 1][1] = 1; for (let i = 1; i < P.length - 1; i++) if (P[i][1] == null) { let j = i; while (P[j][1] == null) j++; for (let k = i; k < j; k++) P[k][1] = P[i - 1][1] + ((P[j][1] - P[i - 1][1]) * (k - i + 1)) / (j - i + 1); }
     // «transparent» toma el color de su vecino para que el borde no salga gris
@@ -134,13 +134,19 @@ export function crearPintor({ ancho = 1080, alto = 1920, colores, imagenes }) {
   // ---------- el cuadro ----------
   const raiz = new Nodo("div"); Object.assign(raiz.style, { left: 0, top: 0, width: W + "px", height: H + "px", overflow: "hidden" }); const K = ancho / W;
   const lienzo = document.createElement("canvas"); lienzo.width = ancho; lienzo.height = alto; const sal = lienzo.getContext("2d", { alpha: false }), sub = document.createElement("canvas"); sub.width = ancho; sub.height = alto; const sx = sub.getContext("2d", { alpha: false });
-  const cuadro = (x) => { x.setTransform(K, 0, 0, alto / H, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = "source-over"; x.imageSmoothingQuality = "high"; x.fillStyle = "#000"; x.fillRect(0, 0, W, H); x.save(); x.beginPath(); x.rect(0, 0, W, H); x.clip(); hijas(x, raiz, W, H, true); x.restore(); };
+  let franja = null; // { alto, k (cuánto ha entrado, 0 a 1), pinta(x) }: la franja de resultados. La toma se hace un poco más chica para que nada quede debajo, como en la tele
+  const cuadro = (x) => {
+    x.setTransform(K, 0, 0, alto / H, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = "source-over"; x.imageSmoothingQuality = "high"; x.fillStyle = "#000"; x.fillRect(0, 0, W, H); const f = franja && franja.k > 0 ? franja : null, hf = f ? f.alto * f.k : 0, e = (H - hf) / H, ex = e + (1 - e) * .55, g = (W - W * ex) / 2;
+    x.save(); if (f) { x.translate(g, 0); x.scale(ex, e); } x.beginPath(); x.rect(0, 0, W, H); x.clip(); hijas(x, raiz, W, H, true); x.restore();
+    if (f) { // las orillas que deja la toma al encogerse se llenan con el reflejo de su propio borde, mas oscuro: el fondo sigue y no se lee ningún dato repetido
+      const q = Math.ceil(g * K) + 1, w = x.canvas.width, h = Math.ceil((H - hf) * (alto / H)); if (q > 1) { x.save(); x.setTransform(1, 0, 0, 1, 0, 0); for (const d of [0, 1]) { x.save(); if (d) { x.translate(w, 0); x.scale(-1, 1); } x.drawImage(x.canvas, d ? w - q * 2 : q, 0, q, h, 0, 0, q, h); x.restore(); x.save(); if (d) { x.translate(w, 0); x.scale(-1, 1); } const o = x.createLinearGradient(0, 0, q, 0); o.addColorStop(0, "rgba(4,6,20,.86)"); o.addColorStop(1, "rgba(4,6,20,.42)"); x.fillStyle = o; x.fillRect(0, 0, q, h); x.restore(); } x.restore(); } x.save(); x.translate(0, H - hf); f.pinta(x); x.restore(); }
+  };
   // el cuadro del segundo t: varias tomas muy juntas en el tiempo que se promedian, como el barrido de una cámara de verdad
   function dibujar(ir, t, tomas = 1, abre = .5, fps = 30) { if (tomas < 2) { ir(t); cuadro(sal); return; } for (let j = 0; j < tomas; j++) { ir(t + (j * abre) / (fps * tomas)); cuadro(j ? sx : sal); if (j) { sal.setTransform(1, 0, 0, 1, 0, 0); sal.globalCompositeOperation = "source-over"; sal.globalAlpha = 1 / (j + 1); sal.drawImage(sub, 0, 0); } } }
   // solo para revisar (tests/revision/encuadre.js): dibuja el cuadro como está y avisa de cada letra, dónde quedó; si f contesta false, esa letra no se pinta
   function mira(f) { ojo = f; try { cuadro(sal); } finally { ojo = null; } }
   // lo que las plantillas creen que es la página
   const doc = { createElement: (t) => new Nodo(t), createElementNS: (_, t) => new Nodo(t), getElementById: (i) => (i === "root" ? raiz : null), fonts: { load: () => Promise.resolve([]) } };
-  return { raiz, lienzo, dibujar, mira, doc, tono };
+  return { raiz, lienzo, dibujar, mira, doc, tono, set franja(v) { franja = v; }, get franja() { return franja; } };
 }
 const rgba = (c) => { const m = /^#(..)(..)(..)/.exec(c); return m ? [1, 2, 3].map((i) => parseInt(m[i], 16)) : (c.match(/[\d.]+/g) || [0, 0, 0]).map(Number); };
