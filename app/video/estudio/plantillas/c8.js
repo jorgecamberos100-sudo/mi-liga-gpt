@@ -1,5 +1,5 @@
 // Hecho con servidor/comerciales/herramientas/plataforma.mjs a partir de servidor/comerciales. No editar aquí.
-export const usa = ["pecho","capitan","chilena","cabeza","festejo","corre","tiro"], trofeo = false, metal = false, abre = true;
+export const usa = ["pecho","capitan","chilena","cabeza","festejo","corre","tiro"], trofeo = false, metal = false, abre = true, fotos = [];
 export default function (window, document, gsap, M, Metal, console) {
 // Plantilla 8, «Cartel»: dos figuras frente a frente, letrero bajo de partido, hoja de papel con un jugador que revienta el recorte, ventana en L y cierre con orilla rasgada.
 // papeles: pecho cabeza chilena festejo capitan corre tiro
