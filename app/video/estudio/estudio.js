@@ -2,7 +2,8 @@
 // Todo corre en el aparato. Las piezas (jugadores, escudo, letras) se bajan una vez y quedan guardadas para usarse sin internet.
 import { crearPintor } from "./lienzo.js";
 import { abreClip } from "./clips.js";
-const RAIZ = new URL("../../../", import.meta.url).href, CAJA = "estudio-v2";
+const RAIZ = new URL("../../../", import.meta.url).href, CAJA = "estudio-v3"; // subirle el número cuando cambie un clip o una voz sin cambiar de nombre: así el aparato suelta lo viejo y baja lo nuevo
+if (typeof caches !== "undefined") caches.keys().then((k) => k.filter((x) => /^estudio-v\d+$/.test(x) && x !== CAJA).forEach((x) => caches.delete(x))).catch(() => 0);
 export const U = (f) => (/^(https?:|data:|blob:)/.test(f) ? f : RAIZ + f);
 // Baja un archivo y lo guarda en el aparato; sin señal, sale de lo guardado
 export async function trae(f, tipo = "blob", fresco = false) { const u = U(f), c = !/^https?:/.test(u) ? null : typeof caches !== "undefined" ? await caches.open(CAJA).catch(() => null) : null; let r = c && !fresco ? await c.match(u) : null; if (!r) { r = await fetch(u, fresco ? { cache: "no-cache" } : undefined).catch(() => null); if (r && r.ok && c) c.put(u, r.clone()).catch(() => 0); if ((!r || !r.ok) && c) r = await c.match(u); } if (!r || !r.ok) throw new Error("no llegó " + f); return r[tipo](); }

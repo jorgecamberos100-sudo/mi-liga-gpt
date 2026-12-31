@@ -11,9 +11,9 @@ const AAC = "https://esm.sh/@mediabunny/aac-encoder@1.66.8?deps=mediabunny@1.66.
 export const piezas = () => Promise.all([import(/* @vite-ignore */ MB), import(/* @vite-ignore */ AAC)]);
 
 export class Cancelado extends Error { constructor() { super("cancelado"); this.name = "Cancelado"; } }
-// Peso para compartir desde el celular: unos 6 a 8 MB por cada 30 s (WhatsApp y Facebook los suben sin batallar).
-// 1.7 Mbps a 1080x1920 y proporcional en otros tamaños, nunca menos de 1.1 Mbps para que no se vea pixeleado; audio a 128 kbps.
-export const pesoVideo = (w, h) => Math.round(Math.max(1.1e6, 1.7e6 * Math.sqrt((w * h) / (1080 * 1920))));
+// Que se vea limpio en pantalla completa: con menos peso, el humo, el fuego y lo oscuro salen en cuadritos.
+// 6 Mbps a 1080x1920 (unos 22 MB por cada 30 s) y proporcional en otros tamaños; los de más de 75 s van a 4.5 para que se puedan mandar. Nunca menos de 2.5. Audio a 128 kbps.
+export const pesoVideo = (w, h, dura = 0) => Math.round(Math.max(2.5e6, (dura > 75 ? 4.5e6 : 6e6) * Math.sqrt((w * h) / (1080 * 1920))));
 const AUDIO_BPS = 128e3;
 const para = (s) => { if (s && s.aborted) throw new Cancelado(); };
 
@@ -35,7 +35,7 @@ async function conMediabunny({ lienzo, dibujar, dura, fps, audio, avance, senal,
   const out = new M.Output({ format: new M.Mp4OutputFormat({ fastStart: "in-memory" }), target: new M.BufferTarget() });
   const vc = await M.getFirstEncodableVideoCodec(["avc", "hevc", "vp9", "av1"].filter((c) => out.format.getSupportedVideoCodecs().includes(c)), { width: lienzo.width, height: lienzo.height });
   if (!vc) throw new Error("sin codificador de video");
-  const vs = new M.CanvasSource(lienzo, { codec: vc, bitrate: pesoVideo(lienzo.width, lienzo.height), keyFrameInterval: 2, latencyMode: "quality" });
+  const vs = new M.CanvasSource(lienzo, { codec: vc, bitrate: pesoVideo(lienzo.width, lienzo.height, dura), keyFrameInterval: 2, latencyMode: "quality" });
   out.addVideoTrack(vs, { frameRate: fps });
   let as = null, acod = null;
   if (audio) {
@@ -62,7 +62,7 @@ async function grabadora({ lienzo, dibujar, dura, fps, audio, avance, senal }) {
   // captureStream(0) + requestFrame: cada cuadro dibujado entra al video (algunos navegadores no capturan un lienzo que no se ve)
   const d0 = dibujar(0); if (d0 && d0.then) await d0; const vid = lienzo.captureStream(0), pistas = [...vid.getVideoTracks()], cuadro = () => { const v = pistas[0]; if (v && v.requestFrame) v.requestFrame(); }; let ac = null, src = null;
   if (audio) { ac = new AudioContext({ sampleRate: audio.sampleRate }); const dest = ac.createMediaStreamDestination(); src = ac.createBufferSource(); src.buffer = audio; src.connect(dest); pistas.push(...dest.stream.getAudioTracks()); }
-  const rec = new MediaRecorder(new MediaStream(pistas), { mimeType: tipo || undefined, videoBitsPerSecond: pesoVideo(lienzo.width, lienzo.height), audioBitsPerSecond: AUDIO_BPS }), partes = [];
+  const rec = new MediaRecorder(new MediaStream(pistas), { mimeType: tipo || undefined, videoBitsPerSecond: pesoVideo(lienzo.width, lienzo.height, dura), audioBitsPerSecond: AUDIO_BPS }), partes = [];
   rec.ondataavailable = (e) => e.data.size && partes.push(e.data);
   const listo = new Promise((ok) => (rec.onstop = ok));
   rec.start(500); if (src) { await ac.resume(); src.start(); }

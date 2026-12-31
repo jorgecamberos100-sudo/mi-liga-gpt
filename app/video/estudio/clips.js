@@ -5,18 +5,18 @@ let puedeAbrir = null;
 export const abreClips = async () => (puedeAbrir ??= typeof VideoDecoder === "undefined" ? false : await VideoDecoder.isConfigSupported({ codec: "avc1.64001f", codedWidth: 1280, codedHeight: 720 }).then((r) => !!r.supported).catch(() => false));
 const lz = (w, h) => { if (typeof OffscreenCanvas !== "undefined") try { const c = new OffscreenCanvas(w, h); if (c.getContext) return c; } catch (e) { /* sigue con uno normal */ } const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
 // Junta el color con su transparencia (vienen lado a lado, o una sobre otra) con la tarjeta de gráficos
-function juntador(w, h, modo, orilla) {
+function juntador(w, h, modo, orilla, pre) {
   const c = lz(w, h), g = c.getContext("webgl", { premultipliedAlpha: true, preserveDrawingBuffer: true, antialias: false }); if (!g) return null; const p = g.createProgram();
-  const VS = "attribute vec2 p;varying vec2 u;void main(){u=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}", FS = `precision mediump float;varying vec2 u;uniform sampler2D t;void main(){vec2 k=${modo === 1 ? "vec2(.5,1.)" : "vec2(1.,.5)"},d=${modo === 1 ? "vec2(.5,0.)" : "vec2(0.,.5)"};vec3 c=texture2D(t,u*k).rgb;float a=clamp((texture2D(t,u*k+d).g-.02)/.95,0.,1.);${orilla ? "a*=smoothstep(0.,.24,u.x)*smoothstep(0.,.24,1.-u.x)*smoothstep(0.,.05,u.y)*smoothstep(0.,.05,1.-u.y);" : ""}gl_FragColor=vec4(c*a,a);}`;
+  const VS = "attribute vec2 p;varying vec2 u;void main(){u=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}", FS = `precision mediump float;varying vec2 u;uniform sampler2D t;void main(){vec2 k=${modo === 1 ? "vec2(.5,1.)" : "vec2(1.,.5)"},d=${modo === 1 ? "vec2(.5,0.)" : "vec2(0.,.5)"};vec3 c=texture2D(t,u*k).rgb;float a=clamp((texture2D(t,u*k+d).g-.02)/.95,0.,1.);float o=${orilla ? `smoothstep(0.,${orilla.toFixed(3)},u.x)*smoothstep(0.,${orilla.toFixed(3)},1.-u.x)*smoothstep(0.,.05,u.y)*smoothstep(0.,.05,1.-u.y)` : "1."};gl_FragColor=vec4(${pre ? "min(c,vec3(a))" : "c*a"},a)*o;}`;
   for (const [k, s] of [[g.VERTEX_SHADER, VS], [g.FRAGMENT_SHADER, FS]]) { const o = g.createShader(k); g.shaderSource(o, s); g.compileShader(o); g.attachShader(p, o); } g.linkProgram(p); g.useProgram(p); g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW); const l = g.getAttribLocation(p, "p"); g.enableVertexAttribArray(l); g.vertexAttribPointer(l, 2, g.FLOAT, false, 0, 0);
   g.bindTexture(g.TEXTURE_2D, g.createTexture()); for (const [k, v] of [[g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE], [g.TEXTURE_MIN_FILTER, g.LINEAR], [g.TEXTURE_MAG_FILTER, g.LINEAR]]) g.texParameteri(g.TEXTURE_2D, k, v); g.viewport(0, 0, w, h);
   return { junta: async (f) => { g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, f); g.drawArrays(g.TRIANGLES, 0, 3); return c.transferToImageBitmap ? c.transferToImageBitmap() : createImageBitmap(c); }, cierra() { const e = g.getExtension("WEBGL_lose_context"); if (e) e.loseContext(); } };
 }
 // Devuelve { cab, cuadro(i), ya(i), deja(cuadros), suelta() } o null si el aparato no puede abrirlo (el video sale con el escudo dibujado)
-// orilla: se desvanece en los bordes (cuando un clip parado va en un video acostado)
-export async function abreClip(f, orilla = false) {
+// orilla: qué tanto se desvanece en los lados, de 0 a 1 (cuando un clip parado va en un video acostado). cab.pre: el color ya viene multiplicado por su transparencia, así las orillas del humo y del fuego salen limpias
+export async function abreClip(f, orilla = 0) {
   if (!(await abreClips())) return null; const b = await trae(f, "arrayBuffer"), l = new DataView(b).getUint32(0, true), cab = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, l))), B = []; let p = 4 + l; cab.n.forEach((n) => { B.push([p, n]); p += n; });
-  const desc = Uint8Array.from(atob(cab.desc), (c) => c.charCodeAt(0)), hechos = new Map(), G = cab.alfa ? juntador(cab.w, cab.h, cab.alfa, orilla) : null, K = cab.k; if (cab.alfa && !G) return null; let turno = Promise.resolve();
+  const desc = Uint8Array.from(atob(cab.desc), (c) => c.charCodeAt(0)), hechos = new Map(), G = cab.alfa ? juntador(cab.w, cab.h, cab.alfa, orilla, cab.pre) : null, K = cab.k; if (cab.alfa && !G) return null; let turno = Promise.resolve();
   const tramo = (i) => { let k = 0; while (k + 1 < K.length && K[k + 1] <= i) k++; return [K[k], K[k + 1] ?? B.length]; };
   async function abre(a, z) {
     const L = []; let mal = null; const d = new VideoDecoder({ output: (v) => L.push(v), error: (e) => { mal = e; } }); d.configure({ codec: cab.codec, codedWidth: cab.ew, codedHeight: cab.eh, description: desc, optimizeForLatency: true });
