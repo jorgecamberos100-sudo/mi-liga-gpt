@@ -6,7 +6,7 @@ L=json.load(open(sys.argv[1])); O=sys.argv[2]; P=(sys.argv[3] if len(sys.argv)>3
 llano=lambda s: re.sub('[^a-z]','',''.join(c for c in unicodedata.normalize('NFD',s.lower()) if unicodedata.category(c)!='Mn'))
 for q in L:
     v,k=q['voz'],q['k']; d=ix.get(v,{}).get(k)
-    if d is None or isinstance(d,list) or P not in llano(q['t']): continue
+    if d is None or isinstance(d,list) or P not in llano(q['t']) or not re.match(r'Esto (es|fue) (el top|lo mejor)',q['t']): continue # solo la entrada y la despedida llevan eco
     oido=oido or WhisperModel('mobiuslabsgmbh/faster-whisper-large-v3-turbo',device='cpu',compute_type='int8',cpu_threads=2)
     x=np.frombuffer(subprocess.run(['ffmpeg','-v','error','-i',f'{O}/{v}/{k}.m4a','-ac','1','-ar','16000','-f','f32le','-'],capture_output=True).stdout,'f4')
     W=[w for s in oido.transcribe(x,language='es',word_timestamps=True,condition_on_previous_text=False,initial_prompt='Liga Reforma Tijuana.')[0] for w in s.words]

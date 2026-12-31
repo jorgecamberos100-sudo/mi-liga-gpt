@@ -58,7 +58,7 @@ def linea(v,t,N=int(os.environ.get("INTENTOS","3"))):
     mejor=(-1,None,'')
     for k in range(N):
         a=time.time()
-        for w in genera(v,t):
+        for w in genera(v,t if k%2==0 else re.sub(r'\s*[:;]\s*',', ',t).replace('¡','').replace('!','.')): # con dos puntos a veces se come el final: se intenta también con comas
             n,o=nota(w,t); esp=len(t)/15; n-=max(0,len(w)/SR/esp-(1.35 if len(t)>34 else 1.9))*(1 if len(t)>34 else .3)+(.5 if re.search('escuch|bien esto',o.lower()) else 0) # si se tardó de más, trae pausas raras o la frase de entrada
             if n>mejor[0]: mejor=(n,w,o)
             if n>.91: break
