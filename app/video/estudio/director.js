@@ -10,6 +10,8 @@ import { voz, mezcla, olvida } from "./sonido.js";
 import { MARCAS } from "./marca.js";
 import { crear, Cancelado, puede } from "../codificar.js";
 
+// cada aparato trae su propia semilla: aunque nunca haya hecho un video, no empieza con el mismo escudo ni el mismo estilo que otro
+const conSemilla = (h) => (h.s ? h : { ...h, s: Math.floor(Math.random() * 4294967295 + 1).toString(36) });
 const K = (L) => "estudio-turnos-" + (L.id || "liga"), leer = (k) => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch (e) { return {}; } }, guarda = (k, h) => { try { localStorage.setItem(k, JSON.stringify(h)); } catch (e) { /* sin almacenamiento: el turno sale al azar */ } };
 // La liga que no trae marca propia usa el nombre, el color y el escudo que ya tiene en la plataforma
 const marcaDe = (L) => MARCAS[L.id] || (L.color ? { colores: { principal: L.color, segundo: L.color2 || "#ff6a00" } } : {});
@@ -46,7 +48,7 @@ export function diaQueToca(L, Ts, N, division, h, ahora) { const D = dias(L, deD
 // estilo: una plantilla en especial (la usan «Mi semana» y las pruebas), o null = la que toca. escudo: el de la liga, si no trae marca propia.
 export async function hacer({ L, Ts, tipo = "promo", formato = "vertical", division = null, dia, estilo = null, ahora = Date.now(), forzar = null, avance = () => {}, senal, escudo = null, tam = null, prueba = false }) {
   if (!puede().alguno) throw new Error("Este navegador no puede crear videos."); const ojo = () => { if (senal && senal.aborted) throw new Cancelado(); };
-  const NO = tipo === "noticias", HO = formato === "horizontal", marca = marcaDe(L), Tq = deDiv(Ts, division), dv = division ? Tq[0] : null, D = datos(L, Tq, ahora, marca, dv) || (NO ? datos({ ...L, calendario: `Final: ${new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "long", timeZone: "America/Tijuana" }).format(ahora)} de ${new Date(ahora).getFullYear()}` }, Tq, ahora, marca, dv) : null), h = leer(K(L)), auto = NO && dia === undefined, N0 = NO ? noticiero(L, Ts, ahora, { torneo: division, dia: auto ? null : dia }) : null; if (auto) dia = N0 ? diaQueToca(L, Ts, N0, division, h, ahora) : null; const N = auto && dia ? noticiero(L, Ts, ahora, { torneo: division, dia }) : N0;
+  const NO = tipo === "noticias", HO = formato === "horizontal", marca = marcaDe(L), Tq = deDiv(Ts, division), dv = division ? Tq[0] : null, D = datos(L, Tq, ahora, marca, dv) || (NO ? datos({ ...L, calendario: `Final: ${new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "long", timeZone: "America/Tijuana" }).format(ahora)} de ${new Date(ahora).getFullYear()}` }, Tq, ahora, marca, dv) : null), h = conSemilla(leer(K(L))), auto = NO && dia === undefined, N0 = NO ? noticiero(L, Ts, ahora, { torneo: division, dia: auto ? null : dia }) : null; if (auto) dia = N0 ? diaQueToca(L, Ts, N0, division, h, ahora) : null; const N = auto && dia ? noticiero(L, Ts, ahora, { torneo: division, dia }) : N0;
   if (!D) throw new Error("SIN_PARTIDOS"); if (NO && !(N && N.lista.length)) throw new Error("SIN_RESULTADOS"); D.N = N;
   avance("Escogiendo lo que toca", .02); olvida();
   const ix = await trae("data/estudio/indice.json", "json", true); let clips = marca.clips ? Object.keys(ix.escudos).filter((k) => !HO || ix.escudos[k].ancho).map(Number) : []; // acostado: solo los clips donde el escudo cabe entero a lo ancho
