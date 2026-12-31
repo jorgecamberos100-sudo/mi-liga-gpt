@@ -1,5 +1,5 @@
 // Hecho con servidor/comerciales/herramientas/plataforma.mjs a partir de servidor/comerciales. No editar aquí.
-export const usa = ["pecho","tiro","chilena","festejo","portero","ataja","corre","cabeza","barrida","capitan","roja","amarilla","banderin","senala","linea"], trofeo = false, metal = false, abre = false;
+export const usa = ["pecho","tiro","chilena","festejo","portero","ataja","corre","cabeza","barrida","capitan","roja","amarilla","banderin","senala","linea"], trofeo = false, metal = false, abre = false, fotos = [];
 export default function (window, document, gsap, M, Metal, console) {
 /* El noticiero de la jornada: el escudo abre con la voz de la liga, pasan las diez noticias (cada una con su propio acomodo) y el escudo se despide.
    Los datos y los tiempos llegan en window.D (D.N = noticias). sin-apertura */

@@ -34,8 +34,8 @@ export function rondas(L, k = 1) {
   if (f && M(f[2]) >= 0) { const x = dia(y, M(f[2]), +f[1]); R.push({ t: "GRAN FINAL", corto: "FINAL", v: "", a: x, b: x, n: k }); } return R;
 }
 const base = (a, b, hoy) => ({ a: a.n, b: b.n, da: DIAS[a.w], db: DIAS[b.w], mes: MES[b.m], mes_a: MES[a.m], faltan: a.d - hoy.d, dias: b.d - a.d + 1, clave: `${a.y}-${a.m + 1}-${a.n}` });
-const goleadores = (Ts) => Ts.flatMap((t) => (t.goleo || []).filter((g) => g.jugador).map((g) => ({ j: g.jugador.toUpperCase(), voz: g.jugador, goles: +g.goles, cat: t.nombre.toUpperCase(), catv: dicho(t.nombre), eq: corto(g.equipo) }))).sort((a, b) => b.goles - a.goles);
-const lideres = (Ts) => Ts.filter((t) => filas(t)[0]).map((t) => { const f = filas(t)[0]; return { eq: corto(f.equipo), voz: dicho(f.equipo), cat: t.nombre.toUpperCase(), catv: dicho(t.nombre), pts: f.pts, gf: f.gf, g: f.g }; });
+const goleadores = (Ts) => Ts.flatMap((t) => (t.goleo || []).filter((g) => g.jugador).map((g) => ({ j: g.jugador.toUpperCase(), voz: g.jugador, goles: +g.goles, cat: t.nombre.toUpperCase(), catv: dicho(t.nombre), eq: corto(g.equipo), eqv: dicho(g.equipo) }))).sort((a, b) => b.goles - a.goles);
+const lideres = (Ts) => (Ts.length === 1 ? filas(Ts[0]).slice(0, 3).map((f, i) => ({ eq: corto(f.equipo), voz: dicho(f.equipo), cat: ["PRIMER LUGAR", "SEGUNDO LUGAR", "TERCER LUGAR"][i], catv: ["primer lugar", "segundo lugar", "tercer lugar"][i], pts: f.pts, gf: f.gf, g: f.g })) : Ts.filter((t) => filas(t)[0]).map((t) => { const f = filas(t)[0]; return { eq: corto(f.equipo), voz: dicho(f.equipo), cat: t.nombre.toUpperCase(), catv: dicho(t.nombre), pts: f.pts, gf: f.gf, g: f.g }; }));
 export const partidosTexto = (m) => m.modo === "partidos";
 
 export function momento(L, Ts, ahora = Date.now()) {
@@ -53,39 +53,10 @@ export function momento(L, Ts, ahora = Date.now()) {
   }
   const R = rondas(L, Ts.length).find((r) => r.b.d >= hoy.d); if (!R) return null; const g = comun.goleo;
   return { modo: "fase", titulo: R.t + (R.v ? " · " + R.v : ""), corto: R.corto, gigante: R.corto, vuelta: R.v, titv: R.corto === "FINAL" ? "la gran final" : "las semifinales" + (R.v === "VUELTA" ? " de vuelta" : ""), num: "", ...base(R.a, R.b, hoy), n: R.n, vivos: R.n * (R.corto === "FINAL" ? 2 : 2), lista: [],
-    estelar: g.length > 1 ? { tipo: "goleo", a: { eq: g[0].j, voz: g[0].voz, num: g[0].goles, de: g[0].eq, cat: g[0].cat }, b: { eq: g[1].j, voz: g[1].voz, num: g[1].goles, de: g[1].eq, cat: g[1].cat }, glob: `${g[0].goles}-${g[1].goles}` } : null, ...comun };
+    estelar: g.length > 1 ? { tipo: "goleo", a: { eq: g[0].j, voz: g[0].voz, num: g[0].goles, de: g[0].eq, dev: g[0].eqv, cat: g[0].cat }, b: { eq: g[1].j, voz: g[1].voz, num: g[1].goles, de: g[1].eq, dev: g[1].eqv, cat: g[1].cat }, glob: `${g[0].goles}-${g[1].goles}` } : null, ...comun };
 }
 
 // La última jornada ya jugada de cada categoría (sin la consolación, si hay otra)
 export function ultima(t) { const m = new Map(); (t.partidos || []).filter((p) => jugado(p) && p.jornada).forEach((p) => { const x = m.get(p.jornada) || { j: p.jornada, t: 0, o: 0, L: [] }; x.t = Math.max(x.t, +new Date(p.fecha || p.pub || 0)); x.o = Math.max(x.o, t.partidos.indexOf(p)); x.L.push(p); m.set(p.jornada, x); }); const js = [...m.values()].sort((a, b) => b.t - a.t || b.o - a.o); return js.find((x) => !cons({ jornada: x.j })) || js[0] || null; }
 
-// El top 10 de noticias, en orden. Cada una: { tipo, cat, kicker, titulo…, dato, voz: [frase entera, piezas, frase sin nombres] }
-export function noticias(L, Ts, ahora = Date.now()) {
-  const U = Ts.map((t) => ({ t, u: ultima(t) })).filter((x) => x.u); if (!U.length) return null; const nom = {}; U.forEach(({ u }) => (nom[u.j] = (nom[u.j] || 0) + 1)); const j = Object.keys(nom).sort((a, b) => nom[b] - nom[a])[0], J = nombreJornada(j, false), LIGUILLA = /cuartos|octavos|semi|final/i;
-  const juegos = U.flatMap(({ t, u }) => u.L.map((p) => { const [a, b, x, y] = p.gl >= p.gv ? [p.local, p.visita, p.gl, p.gv] : [p.visita, p.local, p.gv, p.gl]; return { t, a, b, x, y, d: x - y, s: x + y }; })), uso = new Set(), N = [];
-  const k = (g) => g.t.nombre + g.a + g.b, pon = (n) => N.push(n), eq = (e) => ({ eq: corto(e), voz: dicho(e), n: e });
-  const res = (g, tipo, kicker, v) => { uso.add(k(g)); pon({ tipo, kicker, cat: g.t.nombre.toUpperCase(), a: eq(g.a), b: eq(g.b), x: g.x, y: g.y, v }); };
-  // 1. lo que sigue en disputa: la serie más cerrada que falta por jugarse
-  // (si la fecha ya pasó y nadie ha capturado el resultado, no se dice que «sigue»: ya se jugó)
-  const vieja = (t, p) => { const F = p.fecha ? [+new Date(p.fecha)] : Ts.flatMap((q) => (q.partidos || []).filter((x) => x.jornada === p.jornada && x.fecha).map((x) => +new Date(x.fecha))); return F.length > 0 && Math.max(...F) < ahora - 72e5; };
-  const vivas = Ts.flatMap((t) => (t.partidos || []).filter((p) => !jugado(p) && !vieja(t, p) && !cons(p) && p.estado !== "canceled" && glob(p).length === 2 && LIGUILLA.test(p.jornada || "")).map((p) => { const g = glob(p); return { t, p, g, d: Math.abs(g[0] - g[1]) }; })).sort((a, b) => a.d - b.d || b.g[0] + b.g[1] - a.g[0] - a.g[1]);
-  const serie = (s) => { const A = dicho(s.p.local), B = dicho(s.p.visita); pon({ tipo: "serie", kicker: "SIGUE EN DISPUTA", cat: s.t.nombre.toUpperCase(), a: eq(s.p.local), b: eq(s.p.visita), x: s.g[0], y: s.g[1], v: { ent: `En ${dicho(s.t.nombre)} sigue la pelea entre ${A} y ${B}${s.d ? "" : ": van empatados"}.`, pz: ["Sigue la pelea:", A, "contra", B], sin: `En ${dicho(s.t.nombre)}, la serie sigue en disputa.` } }); };
-  if (vivas[0]) serie(vivas[0]);
-  // 2 y 3. la goleada y el partido más cerrado
-  const mar = (g) => `${letra(g.x)} a ${letra(g.y)}`, gol = juegos.slice().sort((a, b) => b.d - a.d || b.x - a.x)[0];
-  if (gol && gol.d > 0) res(gol, "goleada", gol.d >= 3 ? "LA GOLEADA" : "EL TRIUNFO", { ent: `${dicho(gol.a)} ${gol.d >= 3 ? "goleó" : "le ganó"} ${mar(gol)} a ${dicho(gol.b)}.`, med: gol.d >= 3 ? `Goleada de ${dicho(gol.a)}.` : `Victoria para ${dicho(gol.a)}.`, pz: [dicho(gol.a), gol.d >= 3 ? "goleó a" : "le ganó a", dicho(gol.b), mar(gol)], sin: gol.d >= 3 ? "Hubo goleada, y esta fue la más grande." : "Este fue el triunfo más claro." });
-  const cer = juegos.filter((g) => !uso.has(k(g))).sort((a, b) => a.d - b.d || b.s - a.s)[0];
-  if (cer) res(cer, cer.d ? "cerrado" : "empate", cer.d ? "EL MÁS CERRADO" : "EL EMPATE", cer.d ? { ent: `${dicho(cer.a)} le ganó por la mínima a ${dicho(cer.b)}: ${mar(cer)}.`, med: `Victoria para ${dicho(cer.a)}.`, pz: [dicho(cer.a), "le ganó a", dicho(cer.b), mar(cer)], sin: "Este fue el partido más cerrado." } : { ent: `${dicho(cer.a)} y ${dicho(cer.b)} empataron a ${letra(cer.x)}.`, pz: ["Hay empate:", dicho(cer.a), "contra", dicho(cer.b)], sin: "Y este se fue al empate." }); if (cer && cer.d > 1) N[N.length - 1].v.ent = `${dicho(cer.a)} le ganó ${mar(cer)} a ${dicho(cer.b)}.`;
-  // los tres primeros y el goleo de cada categoría
-  Ts.forEach((t) => { const f = filas(t).slice(0, 3), fin = t.eliminatoria || (t.partidos || []).some((p) => LIGUILLA.test(p.jornada || "")), c = dicho(t.nombre); if (f.length === 3) pon({ tipo: "top3", kicker: fin ? "LOS TRES PRIMEROS" : "ASÍ VA LA TABLA", cat: t.nombre.toUpperCase(), filas: f.map((r) => ({ ...eq(r.equipo), pts: r.pts })), v: { ent: `En ${c} ${fin ? "mandó" : "manda"} ${dicho(f[0].equipo)}, seguido de ${junta([dicho(f[1].equipo), dicho(f[2].equipo)])}.`, pz: [`En ${c}, el primer lugar es`, dicho(f[0].equipo)], sin: `Estos son los tres primeros de ${c}.` } }); });
-  Ts.forEach((t) => { const g = (t.goleo || [])[0], c = dicho(t.nombre); if (g && g.jugador && +g.goles > 0) { const e = (t.goleo || []).filter((q) => +q.goles === +g.goles).length > 1; pon({ tipo: "goleo", kicker: "EL GOLEADOR", cat: t.nombre.toUpperCase(), j: g.jugador.toUpperCase(), n: g.jugador, de: corto(g.equipo), den: g.equipo || "", goles: +g.goles, v: { ent: `El goleador de ${c}${e ? ", empatado," : ""} es ${g.jugador}, con ${letra(g.goles, true)} ${+g.goles === 1 ? "gol" : "goles"}.`, pz: [`El goleador de ${c} es`, g.jugador, `con ${letra(g.goles, true)} ${+g.goles === 1 ? "gol" : "goles"}`], sin: `Este es el goleador de ${c}.` } }); } });
-  // lo que viene, siempre al final
-  const m = momento(L, Ts, ahora), cierre = m ? { tipo: "viene", kicker: "LO QUE VIENE", cat: m.titulo, m, v: { ent: `Lo que viene: ${m.titv}, ${fechasVoz(m)}.`, pz: ["Lo que viene:", m.titv], sin: "Y prepárate, porque ya viene la siguiente." } } : null;
-  // si todavía caben, más resultados y más series vivas
-  const max = 10 - (cierre ? 1 : 0), mas = juegos.filter((g) => !uso.has(k(g))).sort((a, b) => b.s - a.s || b.d - a.d); let i = 0, s = 1;
-  while (N.length < max && (mas[i] || vivas[s])) { if (mas[i]) { const g = mas[i++]; res(g, g.d ? "resultado" : "empate", g.d ? "RESULTADO" : "OTRO EMPATE", g.d ? { ent: `${dicho(g.a)} le ganó ${mar(g)} a ${dicho(g.b)}.`, med: `Victoria para ${dicho(g.a)}.`, pz: [dicho(g.a), "le ganó a", dicho(g.b), mar(g)], sin: "Otro resultado que movió la jornada." } : { ent: `${dicho(g.a)} y ${dicho(g.b)} empataron a ${letra(g.x)}.`, pz: ["Hay empate:", dicho(g.a), "contra", dicho(g.b)], sin: "Y este también se fue al empate." }); } else serie(vivas[s++]); }
-  // que no salgan pegadas dos noticias del mismo tipo
-  const cola = N.slice(0, max), O = []; while (cola.length) { const u = O[O.length - 1], q = cola.findIndex((n) => !u || n.tipo !== u.tipo); O.push(...cola.splice(q < 0 ? 0 : q, 1)); } if (cierre) O.push(cierre);
-  return { jornada: J, lista: O, clave: j };
-}
 export const fechasVoz = (m) => (m.dias === 1 ? `el ${m.da.toLowerCase()} ${letra(m.a)} de ${m.mes.toLowerCase()}` : `del ${letra(m.a)}${m.mes_a !== m.mes ? " de " + m.mes_a.toLowerCase() : ""} al ${letra(m.b)} de ${m.mes.toLowerCase()}`);
