@@ -2,7 +2,7 @@
 // La idea: resultados cuando están frescos, tablas a media semana, y comerciales cuando se acerca el partido.
 import { oficiales, amistoso } from "../../reforma/oficiales.js";
 import { momento, ultima, local, DIAS, MES } from "./momento.js";
-import { noticiero, dias } from "./redaccion.js";
+import { noticiero } from "./redaccion.js";
 
 const ZONA = "America/Tijuana", DIA = 864e5;
 // El momento exacto (ms) de un día absoluto a cierta hora en Tijuana, también con el cambio de horario
@@ -17,11 +17,14 @@ export function semana({ L, Ts, ahora = Date.now(), cuantos = 5, estilos = [] })
   const am = Ts.find((t) => amistoso(t)), A = am && Ts.length > 1 ? momento(L, [am], ahora) : null; Ts = oficiales(Ts);
   const hoy = local(ahora), C = [], M = momento(L, Ts, ahora), N = noticiero(L, Ts, ahora, {}), con = Ts.filter((t) => ultima(t)), nd = (d) => DIAS[(d + 4) % 7].toLowerCase(), pon = (peso, d, h, o) => { let k = Math.max(d, hoy.d); if (hora(k, h) < ahora + 18e5) k++; if (k <= hoy.d + 6) C.push({ peso, d: k, h, formato: "vertical", division: null, dia: null, estilo: null, espera: null, redes: ["facebook", "instagram", "tiktok"], ...o }); };
   const ini = M ? hoy.d + M.faltan : null, fin = M ? ini + M.dias - 1 : null, lejos = ini === null || ini - hoy.d > 3;
-  if (N && N.lista.length) {
-    pon(1, hoy.d, 19, { tipo: "noticias", titulo: "Noticiero Top 10 de toda la liga", porque: "Los resultados interesan más mientras están frescos: es lo primero que conviene subir." });
-    const D = dias(L, Ts); if (D.length > 1) D.forEach((x, i) => pon(4 + i * .4, hoy.d + 1 + i, 12, { tipo: "noticias", dia: x.clave, titulo: `Noticiero: ${String(x.titulo || "").toLowerCase()}`, porque: "Un noticiero por día de partidos: así salen más equipos y cada uno lo comparte." }));
-    con.length > 1 && con.forEach((t, i) => pon(3 + i * .9, hoy.d + 1 + i * (lejos ? 2 : 1), 19, { tipo: "noticias", division: t.id, titulo: `Noticiero Top 10 de ${t.nombre}`, porque: `Solo habla de ${t.nombre}: a esos equipos les toca más tiempo en pantalla.` }));
-  }
+  // Un solo noticiero por división a la semana, para no repetir las mismas noticias: el de su última jornada, o el de la que viene si se juega esta semana y los resultados que hay ya no son nuevos.
+  // (Los noticieros de toda la liga y los de un solo día se siguen pudiendo hacer; nada más no se recomiendan.)
+  const unico = con.length < 2 && Ts.length < 2, cierra = (t) => { const m = momento(L, [t], ahora); return m ? hoy.d + m.faltan + m.dias - 1 : Infinity; }, edad = (t) => { const u = ultima(t); return u && u.t ? hoy.d - local(u.t).d : 99; };
+  (N ? Ts : Ts.filter((t) => cierra(t) < Infinity)).forEach((t, i) => {
+    const f = cierra(t), hay = con.includes(t) && !!(noticiero(L, [t], ahora, { torneo: t.id }) || { lista: [] }).lista.length, de = unico ? "" : ` de ${t.nombre}`, o = { tipo: "noticias", division: unico ? null : t.id };
+    if (f + 1 + (i >> 1) <= hoy.d + 6 && !(hay && edad(t) <= 3)) pon(1 + i * .5, f + 1 + (i >> 1), i % 2 ? 12 : 19, { ...o, titulo: `Noticiero${de} de la jornada que viene`, porque: "Al día siguiente es cuando todos buscan cómo quedaron.", espera: `Se arma cuando captures los resultados del ${nd(f)}.` });
+    else if (hay) pon(1 + i * .9, hoy.d + i * (lejos ? 2 : 1), 19, { ...o, titulo: `Noticiero Top 10${de}`, porque: i ? `Solo habla de ${t.nombre}: a esos equipos les toca más tiempo en pantalla.` : "Los resultados interesan más mientras están frescos: es lo primero que conviene subir." });
+  });
   con.forEach((t, i) => { if (t.tabla && t.tabla.filas && t.tabla.filas.length) pon(3.4 + i, hoy.d + 2 + i, 13, { tipo: "tabla", division: t.id, formato: "imagen", redes: ["facebook", "instagram"], titulo: `Tabla de ${t.nombre}`, porque: "La tabla mantiene la plática entre una jornada y otra." }); if ((t.goleo || []).length) pon(5 + i, hoy.d + 3 + i, 13, { tipo: "goleo", division: t.id, formato: "imagen", redes: ["facebook", "instagram"], titulo: `Goleadores de ${t.nombre}`, porque: "Los goleadores y sus amigos la comparten." }); });
   if (A && A.modo === "partidos") pon(1.3, hoy.d + A.faltan - 1, 12, { tipo: "promo", division: am.id, titulo: `Comercial: ${A.titulo.toLowerCase().replace(/^\p{L}/u, (c) => c.toUpperCase())}`, porque: "Un día antes, para que todos lleguen a su partido." });
   if (M) {
@@ -29,12 +32,9 @@ export function semana({ L, Ts, ahora = Date.now(), cuantos = 5, estilos = [] })
     pon(lejos ? 2 : 1.2, lejos ? hoy.d + 2 : ini - 2, 18, { tipo: "promo", titulo: `Comercial: ${que}`, porque: lejos ? `Avisa con tiempo: para entonces faltan ${M.faltan - 2} días.` : "Dos días antes la gente todavía puede apartar el día." });
     pon(1.6, ini - 1, 12, { tipo: "promo", estilo: duelo, titulo: "Comercial de enfrentamientos", porque: "Un día antes: quién contra quién y a qué hora." });
     if (Ts.length > 1) Ts.forEach((t, i) => momento(L, [t], ahora) && pon(4.2 + i, ini - 3 + i, 19, { tipo: "promo", division: t.id, titulo: `Comercial de ${t.nombre}`, porque: "Uno por división, para que todas tengan el suyo." }));
-    // lo que se podrá hacer cuando se jueguen esos partidos
-    for (let d = ini; d <= fin; d++) if (M.dias > 1) pon(2.4 + (d - ini) * .3, d + 1, 11, { tipo: "noticias", dia: new Date(d * DIA).toISOString().slice(0, 10), titulo: `Noticiero del ${nd(d)}`, porque: "La mañana siguiente es cuando todos buscan cómo quedaron.", espera: `Se arma cuando captures los resultados del ${nd(d)}.` });
-    pon(1.4, fin + 1, 19, { tipo: "noticias", titulo: "Noticiero Top 10 de la jornada que viene", porque: "El cierre de la jornada, con todos los resultados.", espera: "Se arma cuando estén todos los resultados capturados." });
   }
-  // los de más peso, sin pasar de dos por día y sin dos a la misma hora
-  const S = [], dia = {}; for (const c of C.sort((a, b) => a.peso - b.peso || a.d - b.d)) { if (S.length >= cuantos) break; let k = c.d; while (k <= hoy.d + 6 && (dia[k] || []).length >= (cuantos > 7 ? 2 : 1)) k++; if (k > hoy.d + 6 || (c.espera === null && c.tipo === "promo" && ini !== null && k > fin)) continue; let h = c.h; if ((dia[k] || []).includes(h)) h = h >= 18 ? 12 : 19; (dia[k] ||= []).push(h); S.push({ ...c, d: k, h }); }
+  // los de más peso, sin pasar de dos por día (de uno, si son pocas y no es noticiero) y sin dos a la misma hora
+  const S = [], dia = {}; for (const c of C.sort((a, b) => a.peso - b.peso || a.d - b.d)) { if (S.length >= cuantos) break; let k = c.d; while (k <= hoy.d + 6 && (dia[k] || []).length >= (cuantos > 7 || c.tipo === "noticias" ? 2 : 1)) k++; if (k > hoy.d + 6 || (c.espera === null && c.tipo === "promo" && ini !== null && k > fin)) continue; let h = c.h; if ((dia[k] || []).includes(h)) h = h >= 18 ? 12 : 19; (dia[k] ||= []).push(h); S.push({ ...c, d: k, h }); }
   return S.map(({ peso, d, h, ...c }) => ({ ...c, cuando: hora(d, h), id: [c.tipo, c.division || "liga", c.dia || "", c.estilo || "", d].join("|"), estado: "nueva" })).sort((a, b) => a.cuando - b.cuando);
 }
 

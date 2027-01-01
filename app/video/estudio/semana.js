@@ -26,7 +26,7 @@ export async function abrir(o = null) {
   if (S && S.ctl) S.ctl.abort(); await (await import("../../asistente/flotante.js")).estilo();
   sheet.open("Mi semana", "Qué publicar y qué día", `<div class="vr vs"><p class="hint">Preparando tu semana…</p></div>`);
   S = { ...(o || (await (await import("./pantalla.js")).datosLiga())), ctl: null, abierta: null }; await viejas();
-  if (!(await todas()).some((p) => p.cuando > Date.now())) await recomienda(); return lista();
+  if (gusto().regla !== 2 || !(await todas()).some((p) => p.cuando > Date.now())) { await recomienda(); gusto({ regla: 2 }); } return lista(); // regla 2: un solo noticiero por división; las semanas recomendadas antes se rehacen una vez
 }
 async function recomienda() {
   const { que } = await import("./director.js"), P = semana({ L: S.L, Ts: S.Ts, cuantos: gusto().cuantos, estilos: que(S.L, S.Ts).estilos.map((e) => e[0]) }), ya = await todas();
