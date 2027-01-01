@@ -40,7 +40,7 @@ function firma(ctx, sal, b, en, [de, a]) {
   s.connect(env).connect(agudo).connect(grave).connect(medio).connect(roce).connect(dl); dl.connect(vuelta).connect(dl); dl.connect(fuerza).connect(lado).connect(sal); s.start(en, de, larga + .1);
 }
 // La música respira: suena más fuerte cuando nadie habla y baja sola antes de que entre la voz
-const FUERTE = 1.32, BAJA = .35;
+const FUERTE = 1.32, BAJA = .29;
 
 // Por dónde pasa la pista para durar lo que el video: [[de, a], …], siempre desde su arranque y acabando en su final verdadero. Los brincos salen de la tabla (musica.json): son los lugares donde no se nota.
 export function camino(t, dura) {
