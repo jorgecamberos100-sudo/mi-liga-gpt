@@ -44,12 +44,14 @@ const FUERTE = 1.32, BAJA = .29;
 
 // Por dónde pasa la pista para durar lo que el video: [[de, a], …], siempre desde su arranque y acabando en su final verdadero. Los brincos salen de la tabla (musica.json): son los lugares donde no se nota.
 export function camino(t, dura) {
-  const L = t.t.filter((r) => r[0] <= dura - .02 && r[0] > dura - .8), simple = (r) => (r[1] === r[2] ? [[0, t.u]] : [[0, r[1]], [r[2], t.u]]);
-  if (L.length || dura <= t.t[t.t.length - 1][0] + .8) return simple((L.length ? L : t.t).slice().sort((a, b) => (L.length ? b[3] - a[3] : Math.abs(a[0] - dura) - Math.abs(b[0] - dura)))[0]);
-  // más largo que la tabla: repite vueltas completas, sin entrar nunca al desvanecido del final
-  const V = t.t.filter((r) => r[1] > r[2] + 4 && r[1] <= t.u * .83).sort((a, b) => b[3] - a[3]), falta = dura - t.u; let mejor = null; if (!V.length) return [[0, t.u]];
-  for (let k = 2; k <= 14; k++) for (const base of k > 2 ? V.slice(0, 10) : [V[0]]) { const q = falta - (k - 2) * (base[1] - base[2]); if (q < 0) continue; for (const a of V) for (const b of V) { const x = q - (a[1] - a[2]) - (b[1] - b[2]); if (x < .02 || x > .7) continue; const J = [...Array(k - 2).fill(base), a, b]; let pos = 0; if (!J.every((j) => { const ok = j[1] > pos + 2.5; pos = j[2]; return ok; })) continue; const n = Math.min(...J.map((j) => j[3])) - k * .02; if (!mejor || n > mejor.n) mejor = { n, J }; } }
-  if (!mejor) return [[0, t.u]]; const S = []; let de = 0; for (const j of mejor.J) { S.push([de, j[1]]); de = j[2]; } S.push([de, t.u]); return S;
+  const L = t.t.filter((r) => r[0] <= dura - .02 && r[0] > dura - .8), simple = (r) => (r[1] === r[2] ? [[0, t.u]] : [[0, r[1]], [r[2], t.u]]), uno = (L.length ? L : t.t).slice().sort((a, b) => (L.length ? b[3] - a[3] : Math.abs(a[0] - dura) - Math.abs(b[0] - dura)))[0];
+  if (L.length && uno[3] >= .6) return simple(uno);
+  // más largo que la tabla, o el brinco se notaría: junta varias vueltas, sin entrar nunca al desvanecido del final
+  const V = t.t.filter((r) => r[1] > r[2] + 3 && r[1] <= t.u * .83).sort((a, b) => b[3] - a[3]), falta = dura - t.u; let mejor = null;
+  const prueba = (J) => { const x = falta - J.reduce((s, j) => s + j[1] - j[2], 0); if (x < .02 || x > .7) return; let pos = 0; for (const j of J) { if (j[1] <= pos + 2.5) return; pos = j[2]; } const n = Math.min(...J.map((j) => j[3])) - J.length * .02; if (!mejor || n > mejor.n) mejor = { n, J }; };
+  if (falta > 0) for (let k = 2; k <= 14; k++) for (const base of k > 2 ? V.slice(0, 10) : [null]) { const B = base ? Array(k - 2).fill(base) : []; if (base && falta - (k - 2) * (base[1] - base[2]) < 0) continue; for (const a of V) for (const b of V) prueba([...B, a, b]); }
+  if (L.length && (!mejor || uno[3] >= mejor.n)) return simple(uno); if (!mejor) return simple(uno);
+  const S = []; let de = 0; for (const j of mejor.J) { S.push([de, j[1]]); de = j[2]; } S.push([de, t.u]); return S;
 }
 // dura: segundos del video. lineas: [{ desde, v, firma }] con v de voz() y firma: true donde el nombre de la liga lleva eco. son: [[efecto, t, fuerza, lado]] del estudio. pista: "1".."6" o "n". Devuelve el AudioBuffer listo.
 export async function mezcla({ dura, lineas = [], son = [], pista = null }) {
