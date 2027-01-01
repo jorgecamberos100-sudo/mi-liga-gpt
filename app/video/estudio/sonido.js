@@ -17,8 +17,8 @@ export function escoge(ix, voz, l) {
 }
 // Cuántas frases le faltan a esta voz (enteras), y cuántas no puede decir de ninguna forma
 export const faltantes = (ix, v, lineas) => lineas.reduce(([a, b], l) => { const q = escoge(ix, v, l); return [a + (!q || q.que !== "entera"), b + !q]; }, [0, 0]);
-// De estas voces, las que mejor cubren el guion: un comercial lleva una sola voz, así que no se escoge una a la que le falten frases si hay otra completa. lineasDe: qué renglones le tocan a cada una
-export async function cubren(voces, lineasDe) { const ix = await leeIndice(), F = voces.map((v) => { const [a, b] = faltantes(ix, v, lineasDe(v)); return b * 100 + a; }), m = Math.min(...F); return voces.filter((_, i) => F[i] === m); }
+// De estas voces, las que mejor cubren el guion: un comercial lleva una sola voz, así que no se escoge una a la que le falten frases si hay otra completa. reparto: quién dice cada renglón cuando la opción es una pareja («una+otra», el noticiero)
+export async function cubren(voces, lineas, reparto = (v) => lineas.map(() => v)) { const ix = await leeIndice(), F = voces.map((o) => { const V = reparto(o); return [...new Set(V)].reduce((s, v) => { const [a, b] = faltantes(ix, v, lineas.filter((_, i) => V[i] === v)); return s + b * 100 + a; }, 0); }), m = Math.min(...F); return voces.filter((_, i) => F[i] === m); }
 // voces: el nombre de la voz de cada renglón. suplentes: quién la dice si a esa voz le falta la frase (en el noticiero, solo las dos voces de ese video; en un comercial, nadie más)
 // En el índice cada frase trae lo que dura o [lo que dura, cuándo empieza "Reforma", cuándo acaba]: con eso se le pone el eco a la firma.
 export async function voz(lineas, voces, suplentes = []) {
