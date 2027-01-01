@@ -15,6 +15,8 @@ export class Cancelado extends Error { constructor() { super("cancelado"); this.
 // 6 Mbps a 1080x1920 (unos 22 MB por cada 30 s) y proporcional en otros tamaños; los de más de 75 s van a 4.5 para que se puedan mandar. Nunca menos de 2.5. Audio a 128 kbps.
 export const pesoVideo = (w, h, dura = 0) => Math.round(Math.max(2.5e6, (dura > 75 ? 4.5e6 : 6e6) * Math.sqrt((w * h) / (1080 * 1920))));
 const AUDIO_BPS = 128e3;
+// Un respiro para la pantalla. Con la página tapada (otra aplicación adelante) los relojes del navegador van a uno por segundo: ahí se usa un mensaje, que no se frena
+const canal = typeof MessageChannel === "function" ? new MessageChannel() : null, turno = () => new Promise((ok) => { if (canal && typeof document !== "undefined" && document.hidden) { canal.port1.onmessage = () => ok(); canal.port2.postMessage(0); } else setTimeout(ok, 0); });
 const para = (s) => { if (s && s.aborted) throw new Cancelado(); };
 
 export function puede() {
@@ -49,7 +51,7 @@ async function conMediabunny({ lienzo, dibujar, dura, fps, audio, avance, senal,
   const n = Math.round(dura * fps);
   for (let i = 0; i < n; i++) {
     para(senal); const t = i / fps, d = dibujar(t); if (d && d.then) await d; await vs.add(t, 1 / fps);
-    if (i % respira === 0) { avance(i / n * .97); await new Promise((ok) => setTimeout(ok, 0)); } // deja respirar a la pantalla (el automático, más seguido)
+    if (i % respira === 0) { avance(i / n * .97); await turno(); } // deja respirar a la pantalla (el automático, más seguido)
   }
   if (as) await as.add(audio);
   vs.close(); if (as) as.close(); para(senal);
