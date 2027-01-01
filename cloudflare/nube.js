@@ -89,7 +89,13 @@ export class Videos extends DurableObject {
   // El video, entero o por tramos (para adelantar y para iPhone)
   video(t, r) {
     if (t.estado !== "listo") return J({ error: "todavía no" }, 409); const i = JSON.parse(t.info), T = t.tam, g = /^bytes=(\d*)-(\d*)$/.exec(r.headers.get("range") || ""); let a = 0, z = T - 1; if (g) { if (g[1]) { a = +g[1]; if (g[2]) z = Math.min(z, +g[2]); } else a = Math.max(0, T - +g[2]); if (a > z || a >= T) return new Response(null, { status: 416, headers: { "content-range": `bytes */${T}` } }); }
-    let n = Math.floor(a / PEDAZO); const q = this.q, id = t.id, cuerpo = new ReadableStream({ type: "bytes", pull(c) { if (n * PEDAZO > z) return c.close(); const f = q.exec("SELECT b FROM partes WHERE id = ? AND n = ?", id, n).toArray()[0]; if (!f) return c.error(new Error("falta una parte")); const b = new Uint8Array(f.b), o = n * PEDAZO; c.enqueue(b.slice(Math.max(0, a - o), Math.min(b.length, z - o + 1))); n++; if (n * PEDAZO > z) c.close(); } });
+    // se manda pedazo por pedazo, esperando a que cada uno salga: así no se junta todo en memoria
+    const q = this.q, id = t.id, { readable: cuerpo, writable } = typeof FixedLengthStream === "undefined" ? new TransformStream() : new FixedLengthStream(z - a + 1), manda = async () => {
+      const w = writable.getWriter();
+      try { for (let n = Math.floor(a / PEDAZO); n * PEDAZO <= z; n++) { const f = q.exec("SELECT b FROM partes WHERE id = ? AND n = ?", id, n).toArray()[0]; if (!f) throw new Error("falta una parte"); const b = new Uint8Array(f.b), o = n * PEDAZO; await w.write(b.slice(Math.max(0, a - o), Math.min(b.length, z - o + 1))); } await w.close(); } catch (e) { await w.abort(e).catch(() => 0); } // quien veía el video lo cerró, o falta una parte
+    };
+    if (r.method === "HEAD") return new Response(null, { headers: { "content-type": i.mime || "video/mp4", "content-length": String(T), "accept-ranges": "bytes" } });
+    this.ctx.waitUntil(manda());
     return new Response(cuerpo, { status: g ? 206 : 200, headers: { "content-type": i.mime || "video/mp4", "content-length": String(z - a + 1), "accept-ranges": "bytes", "cache-control": "private, max-age=86400", ...(g ? { "content-range": `bytes ${a}-${z}/${T}` } : {}) } });
   }
 
