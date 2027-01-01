@@ -7,6 +7,7 @@ import { sinSenal, haySenal } from "../../red.js";
 import { semana, calendario, nombreDia, nombreHora, RITMOS, REDES } from "./plan.js";
 import { ENCENDIDO, conectadas, enviar } from "./redes.js";
 import { Cancelado } from "../codificar.js";
+import * as nube from "./nube.js";
 
 // ---------- guardado en el aparato ----------
 const bd = () => new Promise((ok, no) => { const r = indexedDB.open("contenido", 1); r.onupgradeneeded = () => r.result.createObjectStore("semana", { keyPath: "id" }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
@@ -34,39 +35,46 @@ async function recomienda() {
   for (const p of P) if (!ya.some((y) => y.id === p.id && (y.estado !== "nueva" || y.propia))) await pon(p);
 }
 async function lista() {
-  const P = await todas(), faltan = P.filter((p) => p.estado === "nueva" && !p.espera), listas = P.filter((p) => p.estado === "lista"), con = conectadas(); suelta();
+  await recoge(); const P = await todas(), enNube = P.filter((p) => p.estado === "nube"), faltan = P.filter((p) => p.estado === "nueva" && !p.espera), listas = P.filter((p) => p.estado === "lista"), con = conectadas(); suelta();
   const foto = (p) => (p.poster ? `<img src="${p.poster}" alt="">` : `<i>${TIPO[p.tipo] || ""}</i>`), quien = (p) => (p.division ? (S.Ts.find((t) => t.id === p.division) || {}).nombre || "" : "Toda la liga");
-  const fila = (p) => { const ab = S.abierta === p.id; return `<li class="vs-i ${p.estado}" data-id="${esc(p.id)}">${foto(p)}<time>${esc(nombreDia(p.cuando))} · ${esc(nombreHora(p.cuando))}</time><b>${esc(p.titulo)}</b><small>${esc([quien(p), FORMATO[p.formato]].filter(Boolean).join(" · "))}${p.estado === "publicada" ? " · Ya publicada" : ""}</small><small>${esc(p.espera || p.porque || "")}</small>
+  const fila = (p) => { const ab = S.abierta === p.id; return `<li class="vs-i ${p.estado}" data-id="${esc(p.id)}">${foto(p)}<time>${esc(nombreDia(p.cuando))} · ${esc(nombreHora(p.cuando))}</time><b>${esc(p.titulo)}</b><small>${esc([quien(p), FORMATO[p.formato]].filter(Boolean).join(" · "))}${p.estado === "publicada" ? " · Ya publicada" : ""}</small><small>${esc(p.estado === "nube" ? "Se está armando. Puedes cerrar la página: aquí queda." : p.espera || p.porque || "")}</small>
       ${ab ? `<label class="vr-pub" style="grid-column:1/-1"><span>Día y hora</span><input type="datetime-local" value="${paraCampo(p.cuando)}" data-sc="cuando"></label><div class="vr-chips" aria-label="Redes">${REDES.map(([k, n]) => `<button type="button" role="checkbox" aria-checked="${(p.redes || []).includes(k)}" data-hj="red" data-v="${k}">${n}</button>`).join("")}</div>
       ${p.tipo === "promo" || p.tipo === "noticias" ? `<div class="vr-chips" aria-label="Formato">${["vertical", "horizontal"].map((f) => `<button type="button" role="radio" aria-checked="${p.formato === f}" data-hj="formato" data-v="${f}">${f === "vertical" ? "Vertical" : "Horizontal"}</button>`).join("")}</div>` : ""}` : ""}
-      <div class="row-acts">${p.estado === "lista" || p.estado === "publicada" ? `<button type="button" class="btn sm" data-hj="ver">Ver y compartir</button>` : p.espera ? "" : `<button type="button" class="btn sm" data-hj="una">Armar</button>`}<button type="button" class="btn sm ghost" data-hj="cambiar">${ab ? "Listo" : "Cambiar"}</button><button type="button" class="btn sm ghost" data-hj="quitar">Quitar</button></div></li>`; };
+      <div class="row-acts">${p.estado === "lista" || p.estado === "publicada" ? `<button type="button" class="btn sm" data-hj="ver">Ver y compartir</button>` : p.espera || p.estado === "nube" ? "" : `<button type="button" class="btn sm" data-hj="una">Armar</button>`}<button type="button" class="btn sm ghost" data-hj="cambiar">${ab ? "Listo" : "Cambiar"}</button><button type="button" class="btn sm ghost" data-hj="quitar">Quitar</button></div></li>`; };
   pinta(`<section class="vr-paso"><h4>¿Cuánto quieres publicar?</h4><div class="vr-chips" role="radiogroup" aria-label="Cuántas publicaciones">${RITMOS.map(([n, t]) => `<button type="button" role="radio" aria-checked="${gusto().cuantos === n}" data-hj="ritmo" data-v="${n}">${esc(t)}</button>`).join("")}</div><p class="hint">Es una recomendación según tus resultados y tus próximos partidos. Puedes cambiar el día, quitar o agregar.</p></section>
     <section class="vr-paso"><div class="row-acts">${faltan.length ? `<button type="button" class="btn" data-hj="todas">Armar ${faltan.length === 1 ? "la que falta" : `las ${faltan.length} de una vez`}</button>` : ""}${P.some((p) => p.cuando > Date.now()) ? `<button type="button" class="btn ghost" data-hj="calendario">Recordarme en mi calendario</button>` : ""}<button type="button" class="btn ghost" data-hj="agregar">Agregar otra</button></div>
     ${P.length ? `<ul class="vs-l">${P.map(fila).join("")}</ul>` : `<p>Todavía no hay resultados ni partidos por jugar publicados. En cuanto los captures, aquí sale tu semana.</p>`}</section>
     <section class="vr-paso vr-tarj"><h4>Que se publiquen solas</h4><p>${ENCENDIDO ? (con.length ? `Conectadas: ${esc(con.map((k) => REDES.find((r) => r[0] === k)[1]).join(", "))}. Las que estén listas salen a su hora.` : "Conecta tus cuentas para que salgan a su hora sin tocar nada.") : "Ya está preparado y apagado: Facebook, Instagram y TikTok piden revisar y aprobar la plataforma antes de dejarla publicar por ti. Mientras tanto te avisa a la hora y lo compartes con un toque, o lo dejas programado en cada red así:"}</p>
     ${ENCENDIDO ? `<div class="row-acts"><button type="button" class="btn ghost" data-hj="conectar" data-v="facebook">Conectar Facebook e Instagram</button><button type="button" class="btn ghost" data-hj="conectar" data-v="tiktok">Conectar TikTok</button></div>` : `<details class="vs-como"><summary>Dejarlo programado en cada red</summary><p><b>Instagram</b> (cuenta de empresa o de creador)</p><ol><li>Guarda el video y ábrelo en Instagram como reel.</li><li>Antes de publicar, abre <b>Configuración avanzada</b> y prende <b>Programar</b>.</li><li>Escoge el día y la hora.</li></ol><p><b>Facebook</b>, desde la aplicación Meta Business Suite</p><ol><li>Toca <b>Crear publicación</b> y agrega el video.</li><li>Escoge <b>Programar</b>, el día y la hora. Ahí también puedes marcar Instagram.</li></ol><p><b>TikTok</b>, desde la aplicación TikTok Studio</p><ol><li>Toca <b>Subir</b> y agrega el video.</li><li>Toca <b>Programar</b> y escoge hasta 30 días adelante.</li></ol></details>`}</section>
-    <div class="row-acts"><button type="button" class="btn ghost" data-hj="menu">Volver a Generar contenido</button></div>`);
+    <div class="row-acts"><button type="button" class="btn ghost" data-hj="menu">Volver a Generar contenido</button></div>`); S.p = null; if (enNube.length) vigila();
 }
 
 // ---------- armar ----------
+// Los videos se le piden a la nube, para no tener la pantalla abierta; los que no acepte, y las imágenes, los arma este aparato.
+async function recoge() { // trae los que la nube ya terminó
+  let n = 0; for (const p of await todas()) { if (p.estado !== "nube") continue; const t = await nube.uno(p.nube); if (!t) break; if (t.estado === "listo") { try { const r = await nube.trae(t, S && S.L); await pon({ ...p, ...pieza(p, r), estado: "lista", nube: null }); n++; } catch (e) { console.warn(e); } } else if (t.http === 404 || t.estado === "fallo") await pon({ ...p, estado: "nueva", nube: null }); } return n;
+}
+let reloj = 0; const vigila = () => { clearTimeout(reloj); reloj = setTimeout(async () => { if (!caja() || !S) return; const n = S.ctl ? 0 : await recoge(); if (!caja() || !S) return; if (n && !S.p) { toast(n === 1 ? "Quedó lista una publicación" : `Quedaron listas ${n} publicaciones`); return lista(); } if ((await todas()).some((p) => p.estado === "nube")) vigila(); }, 6000); };
 async function arma(P) {
-  if (S.ctl) return; const ctl = new AbortController(), yo = S; S.ctl = ctl; let hechas = 0, malas = 0; globalThis.__estudio = (globalThis.__estudio || 0) + 1;
+  if (S.ctl) return; const ctl = new AbortController(), yo = S; S.ctl = ctl; let hechas = 0, malas = 0, alla = 0; globalThis.__estudio = (globalThis.__estudio || 0) + 1; if (P.some((p) => p.tipo === "promo" || p.tipo === "noticias")) nube.avisame(); const resto = [];
   try {
-    for (const p of P) {
-      pinta(`<div class="vr-paso vr-hace"><h4>Armando tu semana</h4><p class="vr-dat">${hechas + malas + 1} de ${P.length}: ${esc(p.titulo)}</p><div class="vr-bar" role="progressbar" aria-label="Avance"><i></i></div><p class="vr-txt" aria-live="polite">Preparando…</p><p class="hint">Deja esta pantalla abierta. Cada video queda guardado en cuanto termina.</p><div class="row-acts"><button type="button" class="btn ghost" data-hj="detener">Detener</button></div></div>`);
+    for (const p of P) { const t = p.tipo === "promo" || p.tipo === "noticias" ? await nube.pide({ L: yo.L, Ts: yo.Ts, tipo: p.tipo, formato: p.formato, division: p.division, dia: p.dia, estilo: p.estilo, escudo: yo.L.escudo || null, publica: p.id }) : null; if (t) { await pon({ ...p, estado: "nube", nube: t.id }); alla++; } else resto.push(p); }
+    for (const p of resto) {
+      pinta(`<div class="vr-paso vr-hace"><h4>Armando tu semana</h4><p class="vr-dat">${hechas + malas + 1} de ${resto.length}: ${esc(p.titulo)}</p><div class="vr-bar" role="progressbar" aria-label="Avance"><i></i></div><p class="vr-txt" aria-live="polite">Preparando…</p><p class="hint">${alla ? `${alla === 1 ? "Otra se arma" : `Otras ${alla} se arman`} aparte. ` : ""}Deja esta pantalla abierta mientras termina ${resto.length === 1 ? "esta" : "el resto"}. Cada video queda guardado en cuanto está.</p><div class="row-acts"><button type="button" class="btn ghost" data-hj="detener">Detener</button></div></div>`);
       try { await pon({ ...p, ...(await una(p, yo, ctl.signal)), estado: "lista" }); hechas++; } catch (e) { if (e instanceof Cancelado || ctl.signal.aborted) break; console.error(e); malas++; }
       if (!caja()) { ctl.abort(); break; } // cerró la hoja: lo hecho ya quedó guardado
     }
   } finally { globalThis.__estudio--; yo.ctl = null; }
-  if (S !== yo || !caja()) return; if (hechas) toast(hechas === 1 ? "Quedó lista una publicación" : `Quedaron listas ${hechas} publicaciones`); if (malas) toast(malas === 1 ? "Una no se pudo armar. Toca «Armar» para intentarla otra vez." : `${malas} no se pudieron armar. Toca «Armar» para intentarlas otra vez.`, true); return lista();
+  if (S !== yo || !caja()) return; if (alla) toast(`${alla === 1 ? "Se está armando una publicación" : `Se están armando ${alla} publicaciones`}. Ya puedes cerrar la página.`); else if (hechas) toast(hechas === 1 ? "Quedó lista una publicación" : `Quedaron listas ${hechas} publicaciones`); if (malas) toast(malas === 1 ? "Una no se pudo armar. Toca «Armar» para intentarla otra vez." : `${malas} no se pudieron armar. Toca «Armar» para intentarlas otra vez.`, true); return lista();
 }
+const pieza = (p, r) => ({ blob: r.blob, poster: r.poster, texto: r.texto, archivo: `${p.tipo === "noticias" ? "noticiero" : "comercial"}-${p.id.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}.${r.ext}`, ancho: r.ancho > r.alto });
 async function una(p, { L, Ts }, senal) {
   if (p.tipo === "tabla" || p.tipo === "goleo") {
     const C = await import("../../compartir.js"), T = Ts.find((t) => t.id === p.division) || Ts[0], c = await C.pintar(p.tipo, T), blob = await new Promise((ok) => c.toBlob(ok, "image/jpeg", .93)), m = document.createElement("canvas"); m.width = 216; m.height = 288; const k = Math.max(216 / c.width, 288 / c.height); m.getContext("2d").drawImage(c, (216 - c.width * k) / 2, 0, c.width * k, c.height * k);
     return { blob, poster: m.toDataURL("image/jpeg", .8), texto: C.texto(p.tipo, T, L), archivo: `${p.tipo}-${T.id}.jpg` };
   }
   const { hacer } = await import("./director.js"), r = await hacer({ L, Ts, tipo: p.tipo, formato: p.formato, division: p.division, dia: p.dia, estilo: p.estilo, senal, escudo: L.escudo || null, avance: (t, q) => { const c = caja(), b = c && c.querySelector(".vr-bar i"), x = c && c.querySelector(".vr-txt"); if (!c && S && S.ctl) return S.ctl.abort(); if (b) b.style.width = Math.round(q * 100) + "%"; if (x) x.textContent = t; } });
-  return { blob: r.blob, poster: r.poster, texto: r.texto, archivo: `${p.tipo === "noticias" ? "noticiero" : "comercial"}-${p.id.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}.${r.ext}`, ancho: r.ancho > r.alto };
+  return pieza(p, r);
 }
 // ---------- ver y compartir ----------
 async function ver(p) {

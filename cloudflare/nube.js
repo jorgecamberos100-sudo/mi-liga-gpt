@@ -40,15 +40,15 @@ export class Videos extends DurableObject {
     if (!this.env.BROWSER) return J({ error: "apagado" }, 503); const s = await r.text(); if (s.length > 1.8e6) return J({ error: "muy grande" }, 413); const d = JSON.parse(s); if (!d.L || !d.Ts) return J({ error: "sin datos" }, 400);
     const cola = this.q.exec("SELECT COUNT(*) AS n FROM trabajos WHERE estado IN ('fila','armando')").toArray()[0].n; if (this.usado() > TOPE - 2.5 * MIN || cola > 3) return J({ error: "sin tiempo", usado: this.usado() }, 429);
     const id = crypto.randomUUID().slice(0, 13), ficha = b64(crypto.getRandomValues(new Uint8Array(24)));
-    this.q.exec("INSERT INTO trabajos(id, creado, estado, avance, texto, ficha, origen, datos, info) VALUES(?,?,?,?,?,?,?,?,?)", id, Date.now(), "fila", 0, "En la fila", ficha, u.origin, s, JSON.stringify({ tipo: d.tipo, formato: d.formato, division: d.division || null, publica: d.publica || null }));
-    await this.sigue(); const t = this.uno("SELECT * FROM trabajos WHERE id = ?", id); return t.estado === "fallo" ? J({ error: t.texto, usado: this.usado() }, 503) : J(this.ve(t), 201);
+    this.q.exec("INSERT INTO trabajos(id, creado, estado, avance, texto, ficha, origen, datos, info) VALUES(?,?,?,?,?,?,?,?,?)", id, Date.now(), "fila", 0, "En la fila", ficha, u.origin, s, JSON.stringify({ tipo: d.tipo, formato: d.formato, division: d.division || null, publica: d.publica || null, liga: String(d.L.id || "") }));
+    await this.sigue(id); const t = this.uno("SELECT * FROM trabajos WHERE id = ?", id); return t.estado === "fallo" ? J({ error: t.texto, usado: this.usado() }, 503) : J(this.ve(t), 201);
   }
   // De uno en uno: empieza el que sigue en la fila
-  async sigue() {
+  async sigue(recien) { // recien: el que se acaba de pedir; si ese no abre, no hay aviso: el celular lo arma en ese momento
     if (this.uno("SELECT id FROM trabajos WHERE estado = 'armando'")) return this.reloj(); const t = this.uno("SELECT * FROM trabajos WHERE estado = 'fila' ORDER BY creado LIMIT 1"); if (!t) return this.reloj();
     this.q.exec("UPDATE trabajos SET estado = 'armando', empezo = ?, texto = 'Empezando' WHERE id = ?", Date.now(), t.id);
     try { const s = await this.lanza(`${t.origen}/nube.html?id=${t.id}&ficha=${t.ficha}`); this.q.exec("UPDATE trabajos SET sesion = ? WHERE id = ?", s, t.id); }
-    catch (e) { console.error("no abrió el navegador", e.message); await this.falla(t.id, "No se pudo armar en la nube"); }
+    catch (e) { console.error("no abrió el navegador", e.message); await this.falla(t.id, "No se pudo armar en la nube", t.id !== recien); }
     return this.reloj();
   }
   reloj() { const t = this.uno("SELECT empezo FROM trabajos WHERE estado = 'armando'"); return this.ctx.storage.setAlarm(t ? Math.min(Date.now() + 2 * MIN, t.empezo + TOPE) : Date.now() + DIA); }
@@ -56,7 +56,7 @@ export class Videos extends DurableObject {
     const t = this.uno("SELECT * FROM trabajos WHERE estado = 'armando'"), ya = Date.now(); if (t && ya - t.empezo > TOPE - 5e3) { await this.cierra(t); await this.falla(t.id, "Tardó demasiado"); }
     for (const v of this.q.exec("SELECT id FROM trabajos WHERE creado < ?", ya - VIDA).toArray()) { this.q.exec("DELETE FROM partes WHERE id = ?", v.id); this.q.exec("DELETE FROM trabajos WHERE id = ?", v.id); } return this.sigue();
   }
-  async falla(id, por) { this.q.exec("UPDATE trabajos SET estado = 'fallo', acabo = ?, texto = ?, datos = NULL WHERE id = ?", Date.now(), por, id); this.q.exec("DELETE FROM partes WHERE id = ?", id); await this.manda(); }
+  async falla(id, por, avisar = true) { this.q.exec("UPDATE trabajos SET estado = 'fallo', acabo = ?, texto = ?, datos = NULL WHERE id = ?", Date.now(), por, id); this.q.exec("DELETE FROM partes WHERE id = ?", id); if (avisar) await this.manda(); }
 
   // ---------- el navegador de Cloudflare ----------
   async cdp(s, pasos) {
@@ -67,14 +67,15 @@ export class Videos extends DurableObject {
   }
   async lanza(url) {
     const r = await this.env.BROWSER.fetch(`https://x/v1/devtools/browser?keep_alive=${TOPE}`, { method: "POST" }), q = await r.text(); if (!r.ok) throw new Error(`${r.status} ${q.slice(0, 200)}`); const s = JSON.parse(q).sessionId;
-    await this.cdp(s, (m) => m("Target.createTarget", { url, width: 800, height: 600 })); return s; // la página trabaja sola: aquí ya no hay que esperar
+    try { await this.cdp(s, (m) => m("Target.createTarget", { url })); } catch (e) { await this.cierra({ sesion: s }); throw e; } return s; // la página trabaja sola: aquí ya no hay que esperar
   }
   async cierra(t) { if (t.sesion) await this.cdp(t.sesion, (m) => m("Browser.close")).catch(() => 0); }
 
   // ---------- lo que manda la página que lo arma ----------
   async obra(t, que, r, M) {
     if (t.estado !== "armando") return J({ error: "ya no" }, 409);
-    if (que === "datos") return new Response(t.datos, { headers: { "content-type": "application/json", "cache-control": "no-store" } });
+    if (que === "datos") { // si otro video salió después de pedir este, sus turnos van adelante: así no se repiten escudo, estilo ni voz
+      const d = JSON.parse(t.datos), n = (x) => { try { return JSON.parse(x).n || 0; } catch (e) { return -1; } }; for (const v of this.q.exec("SELECT info FROM trabajos WHERE estado = 'listo' ORDER BY acabo DESC LIMIT 3").toArray()) { const i = JSON.parse(v.info); if (i.turnos && (i.liga || "") === String(d.L.id || "") && n(i.turnos) > n(d.turnos)) d.turnos = i.turnos; } return J(d); }
     if (que === "avance" && M === "POST") { const a = await r.json(); this.q.exec("UPDATE trabajos SET avance = ?, texto = ? WHERE id = ?", Math.min(1, Math.max(0, +a.p || 0)), String(a.t || "").slice(0, 90), t.id); return J({ ok: 1 }); }
     if (que === "parte" && M === "POST") { const n = +r.headers.get("x-parte"), b = await r.arrayBuffer(); if (!(n >= 0 && n * PEDAZO < MAXIMO) || b.byteLength > PEDAZO) return J({ error: "parte" }, 400); this.q.exec("INSERT OR REPLACE INTO partes VALUES(?,?,?)", t.id, n, b); return J({ ok: 1 }); }
     if (que === "listo" && M === "POST") {

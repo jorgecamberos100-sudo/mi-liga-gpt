@@ -207,6 +207,10 @@ if (document.readyState === "complete") setTimeout(sinInternet, 1500); else addE
 // Todo guardado en el aparato, para que funcione completo sin internet (app/sinred.js).
 // «Generar contenido» (app/video/estudio): se toca, se escoge Comercial o Noticiero y se arma solo; puede estar en el panel, en la página o en la hoja del video. «Mi semana» usa el mismo camino.
 document.addEventListener("click", async (e) => { const b = e.target.closest && e.target.closest("[data-estudio]"); if (!b) return; e.preventDefault(); try { await (await import("./video/estudio/pantalla.js")).abrir(b.dataset.estudio); } catch (err) { console.error(err); (await import("./ui.js")).toast("No se pudo abrir. Revisa tu internet y vuelve a tocar.", true); } });
+// Al tocar el aviso de que un video quedó listo (sw.js): se abre ese video.
+const videoListo = (id) => import("./video/estudio/pantalla.js").then((m) => m.abrir(id ? "video:" + id : "menu")).catch((e) => console.error(e));
+if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", (e) => { if (e.data && e.data.que === "video") videoListo(e.data.id); });
+{ const u = new URL(location.href), id = u.searchParams.get("video"); if (id) { u.searchParams.delete("video"); history.replaceState(history.state, "", u); setTimeout(() => videoListo(id), 1200); } }
 // El video de la jornada que se arma solo en el celular del encargado (app/video/auto.js).
 setTimeout(() => import("./video/auto.js").then((m) => m.iniciar()).catch((e) => console.error(e)), 2500);
 const guardarTodo = () => { import("./sinred.js").then((m) => m.montar()).catch(() => {}); };
