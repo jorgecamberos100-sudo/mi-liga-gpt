@@ -2,7 +2,6 @@
 // La voz: por cada renglón se usa la frase entera; si no está grabada, una más corta o una fija, también enteras (en pedazos suena cortada: es lo último). Nunca dice algo distinto a lo publicado.
 import { clave } from "../../asistente/clon.js";
 import { trae, guardado } from "./estudio.js";
-import { AMIGOS } from "./guion.js";
 const SR = 48000, HUECO = .05;
 let indice = null, tabla = null;
 const leeIndice = async () => (indice ||= await trae("data/estudio/voces/indice.json", "json", true).catch(() => ({}))), leeTabla = async () => (tabla ||= await trae("data/estudio/musica.json", "json"));
@@ -16,9 +15,13 @@ export function escoge(ix, voz, l) {
   for (const [que, T] of [["entera", [l.ent]], ["corta", l.med ? [l.med] : []], ["general", sinDivision(l.ent)], ["fija", l.sin ? [l.sin] : []], ["piezas", l.pz || []]]) { const P = T.map(de); if (T.length && P.every(Boolean)) return { que, voz, archivos: P.map((p) => `data/estudio/voces/${voz}/${p.k}.m4a`), durs: P.map((p) => p.d), dur: P.reduce((s, p) => s + p.d, 0) + HUECO * (P.length - 1), texto: P.map((p) => p.t).join(" "), eco: P.length === 1 && P[0].eco ? P[0].eco : null }; }
   return null;
 }
-// voces: el nombre de la voz de cada renglón. suplentes: quién la dice si a esa voz le falta la frase (en el noticiero, solo las dos voces de ese video)
+// Cuántas frases le faltan a esta voz (enteras), y cuántas no puede decir de ninguna forma
+export const faltantes = (ix, v, lineas) => lineas.reduce(([a, b], l) => { const q = escoge(ix, v, l); return [a + (!q || q.que !== "entera"), b + !q]; }, [0, 0]);
+// De estas voces, las que mejor cubren el guion: un comercial lleva una sola voz, así que no se escoge una a la que le falten frases si hay otra completa. lineasDe: qué renglones le tocan a cada una
+export async function cubren(voces, lineasDe) { const ix = await leeIndice(), F = voces.map((v) => { const [a, b] = faltantes(ix, v, lineasDe(v)); return b * 100 + a; }), m = Math.min(...F); return voces.filter((_, i) => F[i] === m); }
+// voces: el nombre de la voz de cada renglón. suplentes: quién la dice si a esa voz le falta la frase (en el noticiero, solo las dos voces de ese video; en un comercial, nadie más)
 // En el índice cada frase trae lo que dura o [lo que dura, cuándo empieza "Reforma", cuándo acaba]: con eso se le pone el eco a la firma.
-export async function voz(lineas, voces, suplentes = AMIGOS) {
+export async function voz(lineas, voces, suplentes = []) {
   const ix = await leeIndice(), V = lineas.map((l, i) => escoge(ix, voces[i], l) || suplentes.map((v) => escoge(ix, v, l)).find(Boolean) || null);
   if (typeof navigator === "undefined" || navigator.onLine !== false) return V;
   return Promise.all(V.map(async (v) => (v && (await Promise.all(v.archivos.map(guardado))).every(Boolean) ? v : null))); // sin internet: solo lo que ya está en el aparato

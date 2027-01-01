@@ -103,14 +103,15 @@ export const enTurno = (D) => Object.keys(PLANTILLAS).filter((k) => !PLANTILLAS[
 export const textosDe = (l) => [l.ent, l.med, l.sin, ...(l.pz || [])].filter(Boolean);
 
 // ---------- el noticiero ----------
-export const AMIGOS = ["estadio", "cabina", "cancha"], LOCUTOR = "jorge";
-// El noticiero lo cuenta una sola voz, la oficial. «Reforma», al abrir y al cerrar, lleva el eco de la firma.
+// Las voces de los videos. Para sumar otra: agregar aquí su nombre, su muestra a servidor/voz-video y grabarla; entra sola al turno de comerciales y noticieros.
+export const AMIGOS = ["estadio", "cabina", "cancha"], LOCUTOR = "jorge", VOCES = [LOCUTOR, ...AMIGOS];
+// El noticiero lo cuentan dos voces que se van alternando: la oficial presenta y despide, y la acompaña una de las otras, que cambia en cada video. «Reforma», al abrir y al cerrar, lleva el eco de la firma.
 export const entrada = (N, D) => { const cola = `en ${D.liga.startsWith("Liga") ? "la " : ""}${D.liga}.`, del = (v) => v.replace(/^/, "de ").replace(/^de el /, "del "); return { ent: `Esto es lo mejor ${N.dia ? del(N.dia.voz) : N.division ? del(N.division.voz) : del(N.jornada.voz)}${N.dia && N.division ? `, en ${N.division.voz}` : ""}, ${cola}`, sin: `Esto es lo mejor de la ${D.liga}.` }; };
 export const salida = (N, D) => ({ ent: `Esto fue lo mejor de la ${D.liga}.` });
 // Renglones: la entrada, los titulares, y por cada nota el hecho y su dato; al final, lo que viene y la despedida. La voz nunca dice el número de la nota ni «top diez»: eso solo se ve.
 export const NOTICIERO = { nombre: "Noticiero de la jornada", plantilla: "n3", ancho: true, tempo: 1.12,
   lineas: (D) => [entrada(D.N, D), D.N.apertura, ...D.N.lista.flatMap((n) => n.v), D.N.viene, salida(D.N, D)],
-  voces: (N) => [LOCUTOR, LOCUTOR, ...N.lista.flatMap(() => [LOCUTOR, LOCUTOR]), LOCUTOR, LOCUTOR] };
+  voces: (N, otra = AMIGOS[0]) => { const de = (i) => (i % 2 ? LOCUTOR : otra), n = N.lista.length; return [LOCUTOR, LOCUTOR, ...N.lista.flatMap((_, i) => [de(i), de(i)]), de(n), LOCUTOR]; } };
 // Los tiempos del noticiero. dur: lo que dura cada renglón; eco: en qué segundo de su frase se dice el nombre de la liga (la firma); en, fuera: los clips de entrada y de salida { toca: cuándo aparece el escudo completo, dura }
 // n: entra el número (solo se ve, con su golpe de música); c: el hecho; r: el dato. La palabra de la firma cae justo cuando el escudo queda completo, al entrar y al salir. Entre nota y nota hay música sola.
 export function tiemposNoticiero(D, lineas, dur, eco, en, fuera) {

@@ -1,12 +1,12 @@
 // Un clic, un video: mira qué sigue en la liga (o qué pasó en la última jornada), escoge lo que toca en el turno, le pone voz, música y efectos, y lo entrega en MP4.
 // Todo en el aparato, sin costo. Solo dice y escribe lo que la liga ya tiene publicado.
 import { oficiales } from "../../reforma/oficiales.js";
-import { PLANTILLAS, NOTICIERO, LOCUTOR, AMIGOS, armar, enTurno, datos, tiempos, tiemposNoticiero } from "./guion.js";
+import { PLANTILLAS, NOTICIERO, LOCUTOR, AMIGOS, VOCES, armar, enTurno, datos, tiempos, tiemposNoticiero } from "./guion.js";
 import { noticiero, dias } from "./redaccion.js";
 import { dicho, letra } from "./momento.js";
-import { receta } from "./rueda.js";
+import { receta, toca, anota, azar, semilla } from "./rueda.js";
 import { preparar, trae, guardado, PAPELES, FOTOS } from "./estudio.js";
-import { voz, mezcla, olvida } from "./sonido.js";
+import { voz, cubren, mezcla, olvida } from "./sonido.js";
 import { MARCAS } from "./marca.js";
 import { crear, Cancelado, puede } from "../codificar.js";
 
@@ -56,9 +56,11 @@ export async function hacer({ L, Ts, tipo = "promo", formato = "vertical", divis
   const hay = async (L, f) => { if (typeof navigator === "undefined" || navigator.onLine !== false) return L; const g = await Promise.all(L.map((x) => guardado(f(x)))); return L.filter((_, i) => g[i]); }, deN = (n) => `data/estudio/noticiero/${n}.bin`;
   clips = await hay(clips, (k) => `data/estudio/escudos/${k}.bin`); const pistas = await hay(["1", "2", "3", "4", "5", "6"], (n) => `data/musica/comercial-${n}.m4a`), papeles = {}; for (const [p, G] of Object.entries(PAPELES)) { const g = await hay(G, (n) => `data/estudio/jugadores/j${String(n).padStart(2, "0")}.webp`); papeles[p] = g.length ? g : G; }
   const [intros, pres, fueras] = marca.clips && NO ? await Promise.all([hay(INTROS[HO ? "horizontal" : "vertical"], deN), hay(PRES, deN), hay(FUERAS, deN)]) : [[], [], []], plantillas = estilosDe(D).map((x) => x[0]), clave = NO ? N.clave + (dia || "") + (division || "") : D.M.titulo + D.M.clave + (division || ""), q = receta({ tipo, clave, plantillas: estilo && plantillas.includes(estilo) ? [estilo] : plantillas, clips, salidas: clips.filter((k) => ix.escudos[k].s), pistas, papeles, intros, pres, fueras }, h), R = { ...q.receta, ...(forzar || {}) };
-  D.giro = R.giro; D.formato = formato; const P = NO ? NOTICIERO : armar(R.plantilla, D), lineas = P.lineas(D, D.M), voces = NO ? P.voces(N) : lineas.map(() => P.voz); D.actos = P.actos || [];
+  D.giro = R.giro; D.formato = formato; const P = NO ? NOTICIERO : armar(R.plantilla, D), lineas = P.lineas(D, D.M); D.actos = P.actos || [];
+  // las voces también se turnan: una por comercial, y en el noticiero la oficial con otra que la acompaña
+  const turno = NO ? "otra" : "voz", RV = azar(semilla(`voz|${q.H.s || ""}|${tipo}|${h.n || 0}`)); for (let i = 0; i < 5; i++) RV(); const suya = (forzar && forzar.voz) || toca(await cubren(NO ? AMIGOS : VOCES, (v) => (NO ? lineas.filter((_, i) => P.voces(N, v)[i] === v) : lineas)), h[turno], RV), voces = NO ? P.voces(N, suya) : lineas.map(() => suya); R.voz = suya; q.H[turno] = anota(h[turno], suya); for (const k of ["voz", "otra"]) if (k !== turno && h[k]) q.H[k] = h[k];
   const noti = !NO ? null : Object.fromEntries([["intro", R.intro], ["pre", R.pre], ["fuera", R.fuera], ...(marca.clips ? N.lista.map((n) => ["n" + n.num, numeros(n.num, R.giro)]) : [])].filter((x) => x[1])), nn = NO ? ix.noticiero || {} : {}, segundos = (k, o) => (nn[k] ? { toca: nn[k].toca || 0, dura: nn[k].n / 24 } : o);
-  ojo(); const V = await voz(lineas, voces, NO ? [LOCUTOR] : undefined), du = V.map((v) => v && v.dur), T = NO ? tiemposNoticiero(D, lineas, du, V.map((v) => (v && v.eco ? v.eco[0] : null)), segundos(R.intro, { toca: 1.2, dura: 3.4 }), segundos(R.fuera, { toca: .3, dura: 2.6 })) : tiempos(P, lineas, du, R.cierre ? (ix.escudos[R.cierre].e[1] - ix.escudos[R.cierre].e[0]) / 24 : .6); D.T = T.T;
+  ojo(); const V = await voz(lineas, voces, NO ? [LOCUTOR, suya] : []), du = V.map((v) => v && v.dur), T = NO ? tiemposNoticiero(D, lineas, du, V.map((v) => (v && v.eco ? v.eco[0] : null)), segundos(R.intro, { toca: 1.2, dura: 3.4 }), segundos(R.fuera, { toca: .3, dura: 2.6 })) : tiempos(P, lineas, du, R.cierre ? (ix.escudos[R.cierre].e[1] - ix.escudos[R.cierre].e[0]) / 24 : .6); D.T = T.T;
   avance("Vistiendo a los jugadores", .05); const [ancho, alto] = tam || TAMANOS[HO ? "horizontal" : "vertical"][debil() ? 1 : 0]; D.ligero = debil();
   const S = await preparar({ plantilla: R.plantilla, datos: D, reparto: R.reparto, entra: NO ? null : R.entra, sale: NO ? null : R.sale, cierre: R.cierre, noti, cinta: T.cinta, escudo: marca.escudo || escudo, circulo: marca.circulo || null, ancho, alto, balance: R.balance }); let r, seguro = null;
   try {
@@ -73,7 +75,7 @@ export async function hacer({ L, Ts, tipo = "promo", formato = "vertical", divis
   } finally { if (seguro) seguro.release().catch(() => {}); S.limpia(); }
 }
 async function piezas() {
-  const ix = await trae("data/estudio/indice.json", "json", true), vo = await trae("data/estudio/voces/indice.json", "json", true).catch(() => ({})), d2 = (n) => String(n).padStart(2, "0"), F = ["data/estudio/musica.json", "data/estudio/trofeo.webp", "data/estudio/escudo-reforma.webp", "data/estudio/circulo-reforma.webp", ...Object.values(FOTOS), "data/estudio/letras/titular.woff2", "data/estudio/letras/texto.woff2", "data/estudio/letras/titular.ttf", ..."barrido entra golpe boom tic raya pelota sube".split(" ").map((e) => `data/estudio/efectos/${e}.wav`), ...Object.entries(ix.jugadores).flatMap(([n, j]) => [`data/estudio/jugadores/j${d2(n)}.webp`, ...(j.zona ? [`data/estudio/jugadores/m${d2(n)}.webp`] : [])]), "data/musica/noticiero.m4a", ...[1, 2, 3, 4, 5, 6].map((n) => `data/musica/comercial-${n}.m4a`), ...Object.entries(vo).filter(([v]) => v === LOCUTOR || AMIGOS.includes(v)).flatMap(([v, m]) => Object.keys(m).map((k) => `data/estudio/voces/${v}/${k}.m4a`)), ...Object.keys(ix.escudos).map((k) => `data/estudio/escudos/${k}.bin`), ...Object.keys(ix.noticiero || {}).map((k) => `data/estudio/noticiero/${k}.bin`)];
+  const ix = await trae("data/estudio/indice.json", "json", true), vo = await trae("data/estudio/voces/indice.json", "json", true).catch(() => ({})), d2 = (n) => String(n).padStart(2, "0"), F = ["data/estudio/musica.json", "data/estudio/trofeo.webp", "data/estudio/escudo-reforma.webp", "data/estudio/circulo-reforma.webp", ...Object.values(FOTOS), "data/estudio/letras/titular.woff2", "data/estudio/letras/texto.woff2", "data/estudio/letras/titular.ttf", ..."barrido entra golpe boom tic raya pelota sube".split(" ").map((e) => `data/estudio/efectos/${e}.wav`), ...Object.entries(ix.jugadores).flatMap(([n, j]) => [`data/estudio/jugadores/j${d2(n)}.webp`, ...(j.zona ? [`data/estudio/jugadores/m${d2(n)}.webp`] : [])]), "data/musica/noticiero.m4a", ...[1, 2, 3, 4, 5, 6].map((n) => `data/musica/comercial-${n}.m4a`), ...Object.entries(vo).filter(([v]) => VOCES.includes(v)).flatMap(([v, m]) => Object.keys(m).map((k) => `data/estudio/voces/${v}/${k}.m4a`)), ...Object.keys(ix.escudos).map((k) => `data/estudio/escudos/${k}.bin`), ...Object.keys(ix.noticiero || {}).map((k) => `data/estudio/noticiero/${k}.bin`)];
   return F;
 }
 // Deja en el aparato todo lo necesario para hacerlos sin internet
