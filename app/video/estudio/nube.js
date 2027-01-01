@@ -19,8 +19,16 @@ export async function pide({ L, Ts, ...o }) {
 export async function espera(id, va = () => {}, senal) {
   for (let mal = 0; ;) { if (senal && senal.aborted) return null; const t = await uno(id); if (t && t.ok) { mal = 0; if (t.estado === "listo") return t; if (t.estado === "fallo") return null; va(t); } else if ((t && t.http === 404) || ++mal > 40) return null; await new Promise((ok) => setTimeout(ok, 3500)); }
 }
-// Trae el video terminado, con la misma forma que entrega director.js
-export async function trae(t, L) { const r = await fetch(`${A}/${t.id}/video`); if (!r.ok) throw new Error("no llegó el video"); const b = await r.blob(), i = t.info; if (t.tam && b.size !== t.tam) throw new Error("llegó incompleto"); if (L) anota(L, i.turnos); return { ...i, blob: b.type === i.mime ? b : new Blob([b], { type: i.mime || "video/mp4" }), nube: t.id }; }
+// Trae el video terminado, con la misma forma que entrega director.js. Baja por tramos: si la señal se corta, sigue donde iba
+const TRAMO = 2e6;
+async function tramo(u, a, z) {
+  for (let k = 0; ; k++) try { const r = await fetch(u, { headers: { range: `bytes=${a}-${z}` } }); if (!r.ok) throw new Error("no llegó el video"); const b = await r.blob(); if (r.status === 206 && b.size !== z - a + 1) throw new Error("llegó incompleto"); return { b, todo: r.status !== 206 }; } catch (e) { if (k > 4) throw e; await new Promise((ok) => setTimeout(ok, 600 * (k + 1))); }
+}
+export async function trae(t, L, va = () => {}) {
+  const u = `${A}/${t.id}/video`, i = t.info, P = [], n = Math.ceil(t.tam / TRAMO); let hechos = 0, todo = null, sig = 0;
+  const jala = async () => { while (sig < n && !todo) { const k = sig++, q = await tramo(u, k * TRAMO, Math.min(t.tam, (k + 1) * TRAMO) - 1); if (q.todo) todo = q.b; else P[k] = q.b; va(++hechos / n); } };
+  await Promise.all([jala(), jala(), jala()]); const b = new Blob(todo ? [todo] : P, { type: i.mime || "video/mp4" }); if (b.size !== t.tam) throw new Error("llegó incompleto"); if (L) anota(L, i.turnos); return { ...i, blob: b, nube: t.id };
+}
 
 // ---------- avisos ----------
 export const sePuedeAvisar = () => typeof Notification === "function" && "serviceWorker" in navigator && typeof PushManager === "function";

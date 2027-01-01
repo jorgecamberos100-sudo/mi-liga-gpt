@@ -62,10 +62,11 @@ async function crear() {
     console.error(e); if (S !== yo) return; S.ctl = null;
     if (e.message === "SIN_PARTIDOS") return aviso("La liga todavía no tiene publicado lo que sigue. Pon los próximos partidos con su fecha, o las fechas de la liguilla en el calendario, y vuelve a tocar el botón.");
     if (e.message === "SIN_RESULTADOS") return aviso("Todavía no hay una jornada con resultados. Captura los marcadores y vuelve a tocar el botón.");
+    if (e.message === "NO_BAJO") return aviso(`Tu ${QUE(yo.tipo)} ya está armado, pero no alcanzó a bajar. Revisa tu internet y ábrelo en «Tus videos».`, "Ver tus videos", "menu");
     aviso(sinSenal() ? "Sin internet no se pudieron bajar las piezas del video. Ábrelo una vez con señal y después funciona también sin ella." : "No se pudo crear el video en este aparato.", "Volver a intentar");
   } finally { globalThis.__estudio--; }
 }
-async function sigueNube(yo, ctl, id) { const t = await nube.espera(id, (v) => S === yo && avance(v.estado === "fila" ? "Espera su turno" : v.texto || "Empezando", v.avance || .01), ctl.signal); if (!t || ctl.signal.aborted) return null; if (S === yo) avance("Trayendo el video", 1); return nube.trae(t, yo.L); }
+async function sigueNube(yo, ctl, id) { const t = await nube.espera(id, (v) => S === yo && avance(v.estado === "fila" ? "Espera su turno" : v.texto || "Empezando", v.avance || .01), ctl.signal); if (!t || ctl.signal.aborted) return null; const baja = (x) => S === yo && avance(`Trayendo el video: ${Math.round(x * 100)}%`, .9 + x / 10); baja(0); return nube.trae(t, yo.L, baja).catch((e) => { throw Object.assign(new Error("NO_BAJO"), { cause: e }); }); }
 // Uno que ya se pidió: el del aviso, o el que se escogió en la lista
 async function deLaNube(id) {
   const yo = S, ctl = new AbortController(); S.ctl = ctl; S.enNube = id; const t = await nube.uno(id); if (S !== yo) return; if (!t || !t.ok || t.estado === "fallo") { S.ctl = null; return aviso(sinSenal() ? "Sin internet no se puede traer el video." : "Ese video ya no está. Los videos se guardan siete días.", "Generar otro", "menu"); }
