@@ -3,7 +3,7 @@
 // Costo cero: usa lo gratis de la cuenta (10 minutos de navegador al día). Si ya se acabaron o algo falla, contesta que no y el celular lo arma como siempre.
 // Las llaves de los avisos se crean solas la primera vez y nunca salen de aquí: no están en la página ni en el repositorio.
 import { DurableObject } from "cloudflare:workers";
-const MIN = 6e4, DIA = 864e5, TOPE = 10 * MIN, VIDA = 7 * DIA, PEDAZO = 1.95e6, MAXIMO = 90e6;
+const MIN = 6e4, DIA = 864e5, TOPE = 10 * MIN, VIDA = 7 * DIA, PEDAZO = 1.95e6, MAXIMO = 90e6, PAGINAS = 3; // páginas a la vez por video: cada una arma una parte
 const J = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
 const b64 = (b) => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""), txt = (s) => new TextEncoder().encode(s);
 const AVISA = /^https:\/\/(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|[\w-]+\.push\.apple\.com|[\w.-]+\.notify\.windows\.com)\//; // los únicos que entregan avisos
@@ -38,7 +38,7 @@ export class Videos extends DurableObject {
   }
   async crea(r, u) {
     if (!this.env.BROWSER) return J({ error: "apagado" }, 503); const s = await r.text(); if (s.length > 1.8e6) return J({ error: "muy grande" }, 413); const d = JSON.parse(s); if (!d.L || !d.Ts) return J({ error: "sin datos" }, 400);
-    const cola = this.q.exec("SELECT COUNT(*) AS n FROM trabajos WHERE estado IN ('fila','armando')").toArray()[0].n; if (this.usado() > TOPE - 2.5 * MIN || cola > 3) return J({ error: "sin tiempo", usado: this.usado() }, 429);
+    const cola = this.q.exec("SELECT COUNT(*) AS n FROM trabajos WHERE estado IN ('fila','armando')").toArray()[0].n; if (this.usado() > TOPE - 2 * MIN || cola > 3) return J({ error: "sin tiempo", usado: this.usado() }, 429);
     const id = crypto.randomUUID().slice(0, 13), ficha = b64(crypto.getRandomValues(new Uint8Array(24)));
     this.q.exec("INSERT INTO trabajos(id, creado, estado, avance, texto, ficha, origen, datos, info) VALUES(?,?,?,?,?,?,?,?,?)", id, Date.now(), "fila", 0, "En la fila", ficha, u.origin, s, JSON.stringify({ tipo: d.tipo, formato: d.formato, division: d.division || null, publica: d.publica || null, liga: String(d.L.id || "") }));
     await this.sigue(id); const t = this.uno("SELECT * FROM trabajos WHERE id = ?", id); return t.estado === "fallo" ? J({ error: t.texto, usado: this.usado() }, 503) : J(this.ve(t), 201);
@@ -67,7 +67,7 @@ export class Videos extends DurableObject {
   }
   async lanza(url) {
     const r = await this.env.BROWSER.fetch(`https://x/v1/devtools/browser?keep_alive=${TOPE}`, { method: "POST" }), q = await r.text(); if (!r.ok) throw new Error(`${r.status} ${q.slice(0, 200)}`); const s = JSON.parse(q).sessionId;
-    try { await this.cdp(s, (m) => m("Target.createTarget", { url })); } catch (e) { await this.cierra({ sesion: s }); throw e; } return s; // la página trabaja sola: aquí ya no hay que esperar
+    try { await this.cdp(s, async (m) => { await m("Target.createTarget", { url }); for (let k = 1; k < PAGINAS; k++) await m("Target.createTarget", { url: `${url}&k=${k}` }).catch((e) => console.warn("sin ayudante", e.message)); }); } catch (e) { await this.cierra({ sesion: s }); throw e; } return s; // la página trabaja sola: aquí ya no hay que esperar
   }
   async cierra(t) { if (t.sesion) await this.cdp(t.sesion, (m) => m("Browser.close")).catch(() => 0); }
 
@@ -75,7 +75,7 @@ export class Videos extends DurableObject {
   async obra(t, que, r, M) {
     if (t.estado !== "armando") return J({ error: "ya no" }, 409);
     if (que === "datos") { // si otro video salió después de pedir este, sus turnos van adelante: así no se repiten escudo, estilo ni voz
-      const d = JSON.parse(t.datos), n = (x) => { try { return JSON.parse(x).n || 0; } catch (e) { return -1; } }; for (const v of this.q.exec("SELECT info FROM trabajos WHERE estado = 'listo' ORDER BY acabo DESC LIMIT 3").toArray()) { const i = JSON.parse(v.info); if (i.turnos && (i.liga || "") === String(d.L.id || "") && n(i.turnos) > n(d.turnos)) d.turnos = i.turnos; } return J(d); }
+      const d = JSON.parse(t.datos), n = (x) => { try { return JSON.parse(x).n || 0; } catch (e) { return -1; } }; for (const v of this.q.exec("SELECT info FROM trabajos WHERE estado = 'listo' ORDER BY acabo DESC LIMIT 3").toArray()) { const i = JSON.parse(v.info); if (i.turnos && (i.liga || "") === String(d.L.id || "") && n(i.turnos) > n(d.turnos)) d.turnos = i.turnos; } if (!d.turnos) d.turnos = JSON.stringify({ s: t.id, n: 0 }); return J(d); } // todas las páginas parten de lo mismo
     if (que === "avance" && M === "POST") { const a = await r.json(); this.q.exec("UPDATE trabajos SET avance = ?, texto = ? WHERE id = ?", Math.min(1, Math.max(0, +a.p || 0)), String(a.t || "").slice(0, 90), t.id); return J({ ok: 1 }); }
     if (que === "parte" && M === "POST") { const n = +r.headers.get("x-parte"), b = await r.arrayBuffer(); if (!(n >= 0 && n * PEDAZO < MAXIMO) || b.byteLength > PEDAZO) return J({ error: "parte" }, 400); this.q.exec("INSERT OR REPLACE INTO partes VALUES(?,?,?)", t.id, n, b); return J({ ok: 1 }); }
     if (que === "listo" && M === "POST") {
