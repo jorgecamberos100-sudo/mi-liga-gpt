@@ -2,6 +2,8 @@
 // solo deja entrar a quien abra el enlace con la clave (?clave=...). La clave NO está aquí: vive en Cloudflare
 // como secreto (CLAVE). Si CLAVE está vacía, la página queda abierta para todos.
 // También pone las mismas cabeceras de seguridad que vercel.json.
+import { esNube, nube, Videos } from "./nube.js";
+export { Videos };
 const CABECERAS = {
   "Strict-Transport-Security": "max-age=63072000; includeSubDomains; preload",
   "X-Content-Type-Options": "nosniff",
@@ -18,7 +20,12 @@ const PRIVADA = `<!doctype html><html lang="es"><meta charset="utf-8"><meta name
 
 export default {
   async fetch(request, env) {
-    const clave = env.CLAVE || "";
+    const clave = env.CLAVE || "", aca = new URL(request.url), deNube = !!env.VIDEOS && esNube(aca);
+    // El navegador que arma los videos en la nube entra con la ficha de su trabajo (una por video, al azar)
+    if (deNube && (request.headers.get("x-ficha") || aca.pathname === "/nube.html")) {
+      if (aca.pathname !== "/nube.html") return conCabeceras(await nube(request, env)); const v = await nube(new Request(`${aca.origin}/api/videos/${encodeURIComponent(aca.searchParams.get("id") || "x")}/hola`, { headers: { "x-ficha": aca.searchParams.get("ficha") || "x" } }), env); if (v.status !== 404 || (await v.json()).error !== "qué") return conCabeceras(new Response(PRIVADA, { status: 401, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } }));
+      const h = conCabeceras(await env.ASSETS.fetch(request)); if (clave) h.headers.set("set-cookie", `${GALLETA}=${clave}; Path=/; Max-Age=3600; Secure; HttpOnly; SameSite=Lax`); return h;
+    }
     if (clave) {
       const url = new URL(request.url);
       const dada = url.searchParams.get("clave");
@@ -32,6 +39,7 @@ export default {
         return conCabeceras(new Response(PRIVADA, { status: 401, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex" } }));
       }
     }
+    if (deNube) { const o = request.headers.get("origin"); if (request.method !== "GET" && o && o !== aca.origin) return new Response(null, { status: 403 }); return conCabeceras(await nube(request, env)); }
     // Como en Vercel: una dirección que termina en "/" abre su index.html (sin cambiar la dirección).
     let pedido = request;
     const u = new URL(request.url);
