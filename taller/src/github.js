@@ -35,8 +35,10 @@ export class GitHub {
     const c = await this.pide(p, `/repos/${repo}/git/commits`, { d: { message: mensaje, tree: t.sha, parents: [base.commit], author: { name: quien, email: "taller@users.noreply.github.com", date: new Date().toISOString() } } });
     await this.pide(p, `/repos/${repo}/git/refs/heads/${rama}`, { m: "PATCH", d: { sha: c.sha, force: false } }); return c.sha;
   }
-  async publicado(p, repo, commit) {
+  async lleva(p, repo, commit, publicado) { if (commit === publicado) return true; try { const x = await this.pide(p, `/repos/${repo}/compare/${commit}...${publicado}?per_page=1`); return x.status === "ahead" || x.status === "identical"; } catch { return false; } } // ¿lo publicado ya trae ese cambio?
+  async privado(p, repo) { return (await this.pide(p, `/repos/${repo}`)).private === true; }
+  async armado(p, repo, commit) {
     const l = (await this.pide(p, `/repos/${repo}/commits/${commit}/check-runs?per_page=100`)).check_runs.filter((x) => /^Workers Builds/i.test(x.name) || x.app?.slug === "cloudflare-workers-and-pages");
-    if (!l.length) return null; const x = l.find((y) => /liga-reforma/.test(y.name)) || l[0]; return x.status !== "completed" ? "armando" : ["success", "neutral"].includes(x.conclusion) ? "listo" : x.conclusion === "cancelled" || x.conclusion === "skipped" ? "saltado" : "fallo";
+    if (!l.length) return null; const x = l.find((y) => /liga-reforma/.test(y.name)) || l[0]; return x.status !== "completed" ? "armando" : ["success", "neutral"].includes(x.conclusion) ? "armado" : x.conclusion === "cancelled" || x.conclusion === "skipped" ? "saltado" : "fallo";
   }
 }

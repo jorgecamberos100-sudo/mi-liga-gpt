@@ -4,6 +4,7 @@
   "name": "taller-liga",
   "main": "src/worker.js",
   "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["global_fetch_strictly_public"], // para poder preguntarle a la página de la liga qué versión tiene
   "workers_dev": true,
   "preview_urls": false,
   "durable_objects": { "bindings": [{ "name": "TALLER", "class_name": "Taller" }] },

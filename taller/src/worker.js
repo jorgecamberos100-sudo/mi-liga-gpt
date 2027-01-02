@@ -82,13 +82,15 @@ export class Taller extends DurableObject {
     });
   }
   async historia(n = 30) {
-    const l = this.q.exec("SELECT * FROM cambios ORDER BY t DESC LIMIT ?", n).toArray();
-    for (const c of l.slice(0, 6)) if (["espera", "armando", "sin"].includes(c.estado) && Date.now() - c.t < 3 * 864e5) { try { const e = await this.gh.publicado(await this.pase(), APP.repo, c.commit_); let x = e === "saltado" ? "espera" : e || (Date.now() - c.t > 3e5 ? "sin" : "espera"); if (e === "listo") { await this.s.put("publica", true); } if (x !== c.estado) { this.q.exec("UPDATE cambios SET estado=? WHERE id=?", x, c.id); c.estado = x; } } catch { /* se intenta en la otra vuelta */ } }
+    const l = this.q.exec("SELECT * FROM cambios ORDER BY t DESC LIMIT ?", n).toArray(); let viva;
+    for (const c of l.slice(0, 6)) if (["espera", "armando", "sin"].includes(c.estado) && Date.now() - c.t < 3 * 864e5) { try { const p = await this.pase(); viva ??= await this.publicada(); let x; if (viva && (await this.gh.lleva(p, APP.repo, c.commit_, viva))) { x = "listo"; await this.s.put("publica", true); } else { const e = await this.gh.armado(p, APP.repo, c.commit_); x = e === "fallo" ? "fallo" : e === "armando" || (e === "armado" && Date.now() - c.t < 9e5) ? "armando" : Date.now() - c.t > 6e5 ? "sin" : "espera"; } if (x !== c.estado) { this.q.exec("UPDATE cambios SET estado=? WHERE id=?", x, c.id); c.estado = x; } } catch { /* se intenta en la otra vuelta */ } }
     // si uno más nuevo ya salió, los de antes también
     const k = l.findIndex((c) => c.estado === "listo"); if (k >= 0) for (const c of l.slice(k + 1)) if (["espera", "armando", "sin", "fallo"].includes(c.estado)) { c.estado = "listo"; this.q.exec("UPDATE cambios SET estado='listo' WHERE id=?", c.id); }
     return l.map((c) => ({ id: c.id, t: c.t, quien: c.quien, via: c.via, resumen: c.resumen, estado: c.estado, archivos: JSON.parse(c.archivos), esDeshacer: !!c.deshizo }));
   }
 
+  async cerrado(ya) { if (!ya) return false; if (this.cierre?.si || (this.cierre && Date.now() - this.cierre.t < 5e3)) return this.cierre.si; try { this.cierre = { si: await this.gh.privado(await this.pase(), APP.repo), t: Date.now() }; } catch { this.cierre = { si: false, t: Date.now() }; } return this.cierre.si; }
+  async publicada() { try { const r = await fetch((this.env.PAGINA || APP.pagina) + "version.json?" + Date.now(), { cf: { cacheTtl: 0 } }), x = r.ok ? await r.json() : {}; return /^[0-9a-f]{40}$/.test(x.cambio) ? x.cambio : ""; } catch { return ""; } }
   async fetch(req) {
     const u = new URL(req.url), P = u.pathname;
     try {
@@ -105,12 +107,14 @@ export class Taller extends DurableObject {
 const ve = (a) => new Response(null, { status: 302, headers: { location: a, "cache-control": "no-store" } });
 const nom = (s) => String(s || "").replace(/[\u0000-\u001f<>@]/g, " ").replace(/\s+/g, " ").trim().slice(0, 40);
 const API = {
-  hola: { m: "GET", f: async (T, d, u) => { const g = await T.s.get("github"); if (g?.instalacion) T.ctx.waitUntil(T.trae().catch(() => {})); return { app: APP.corto, pagina: APP.pagina, repo: APP.repo, puerta: u.origin + "/mcp", github: !!g?.instalacion, publica: !!(await T.s.get("publica")), ias: (await T.s.get("ias")) || [], ultima: (await T.s.get("ultima")) || "", agentes: await T.accesos.lista() }; } },
+  hola: { m: "GET", f: async (T, d, u) => { const g = await T.s.get("github"); if (g?.instalacion) T.ctx.waitUntil(T.trae().catch(() => {})); return { app: APP.corto, pagina: APP.pagina, repo: APP.repo, puerta: u.origin + "/mcp", github: !!g?.instalacion, publica: !!(await T.s.get("publica")), cerrado: await T.cerrado(!!g?.instalacion), ias: (await T.s.get("ias")) || [], ultima: (await T.s.get("ultima")) || "", agentes: await T.accesos.lista() }; } },
   historia: { m: "GET", f: async (T) => ({ cambios: await T.historia() }) },
   ia: { f: async (T, d) => { const n = nom(d.nombre), l = ((await T.s.get("ias")) || []).filter((x) => x.toLowerCase() !== n.toLowerCase()); if (!n) throw new Aviso("Escribe cómo se llama."); if (!d.quitar) l.push(n); await T.s.put("ias", l.slice(-20)); return { ias: l.slice(-20) }; } },
   pedido: { f: async (T, d) => { const p = String(d.pedido || "").trim().slice(0, 4000); if (p.length < 6) throw new Aviso("Escribe qué quieres cambiar."); await T.s.put("ultima", nom(d.ia)); const A = new Map([...(await T.archivos())].filter(([r]) => puedeCambiar(r))), rutas = elige(p, A); return { texto: armaPedido({ app: APP, pedido: p, archivos: A, rutas }), rutas }; } },
   lee: { f: async (T, d) => { const r = lee(String(d.texto || "").slice(0, 1e6)); if (r.pide.length && !r.cambios.length) return { mas: armaMas({ pide: r.pide, archivos: await T.archivos() }), pide: r.pide.length }; if (r.mal.length) throw new Aviso(r.mal.join(" ")); if (!r.cambios.length) return { nada: true }; const { l } = await T.prepara(r.cambios); return { resumen: r.resumen || "Cambio sin descripción", archivos: l.map((x) => ({ ruta: x.ruta, nuevo: !x.antes, tam: x.tam })) }; } },
   publica: { f: async (T, d) => { const r = lee(String(d.texto || "").slice(0, 1e6)); if (r.mal.length) throw new Aviso(r.mal.join(" ")); const c = await T.aplica({ quien: nom(d.ia) || "Otra IA", via: "pegar", resumen: r.resumen, cambios: r.cambios }); return { id: c.id, resumen: c.resumen }; } },
+  // Un cambio que no se ve (un renglón en docs/), para comprobar el camino completo hasta la página
+  prueba: { f: async (T) => { const r = "docs/PRUEBA-DE-PUBLICACION.md", n = `Última prueba de que un cambio llega solo a la página: ${new Date().toISOString()}\n`, A = await T.archivos(), c = await T.aplica({ quien: "Metra", via: "prueba", resumen: "Prueba de publicación", cambios: [A.has(r) ? { archivo: r, buscar: A.get(r), poner: n } : { archivo: r, contenido: n }] }); return { id: c.id }; } },
   deshaz: { f: async (T, d) => { const c = await T.deshaz(d.id, "Metra"); return { id: c.id }; } },
   agente: { f: async (T, d) => { if (["prender", "apagar", "quitar"].includes(d.que)) await T.accesos.mueve(String(d.id), d.que); return { agentes: await T.accesos.lista() }; } },
   llave: { f: async (T, d) => ({ llave: await T.accesos.llave(d.nombre), agentes: await T.accesos.lista() }) },
