@@ -3,6 +3,7 @@
 // como secreto (CLAVE). Si CLAVE está vacía, la página queda abierta para todos.
 // También pone las mismas cabeceras de seguridad que vercel.json.
 import { esNube, nube, Videos } from "./nube.js";
+import { saca } from "./publicado.js"; // los archivos de la página: los de base y los que llegaron después
 export { Videos };
 const CABECERAS = {
   "Strict-Transport-Security": "max-age=63072000; includeSubDomains; preload",
@@ -24,10 +25,10 @@ export default {
     // El navegador que arma los videos en la nube entra con la ficha de su trabajo (una por video, al azar)
     if (deNube && (request.headers.get("x-ficha") || aca.pathname === "/nube.html")) {
       if (aca.pathname !== "/nube.html") return conCabeceras(await nube(request, env)); const v = await nube(new Request(`${aca.origin}/api/videos/${encodeURIComponent(aca.searchParams.get("id") || "x")}/hola`, { headers: { "x-ficha": aca.searchParams.get("ficha") || "x" } }), env); if (v.status !== 404 || (await v.json()).error !== "qué") return conCabeceras(new Response(PRIVADA, { status: 401, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } }));
-      const h = conCabeceras(await env.ASSETS.fetch(request)); if (clave) h.headers.set("set-cookie", `${GALLETA}=${clave}; Path=/; Max-Age=3600; Secure; HttpOnly; SameSite=Lax`); return h;
+      const h = conCabeceras(await saca(request, env)); if (clave) h.headers.set("set-cookie", `${GALLETA}=${clave}; Path=/; Max-Age=3600; Secure; HttpOnly; SameSite=Lax`); return h;
     }
     // Qué cambio está publicado (solo una clave de versión, nada de la liga): lo pregunta el Taller.
-    if (aca.pathname === "/version.json") { const r = conCabeceras(await env.ASSETS.fetch(request)); r.headers.set("cache-control", "no-store"); return r; }
+    if (aca.pathname === "/version.json") { const r = conCabeceras(await saca(request, env)); r.headers.set("cache-control", "no-store"); return r; }
     if (clave) {
       const url = new URL(request.url);
       const dada = url.searchParams.get("clave");
@@ -46,7 +47,7 @@ export default {
     let pedido = request;
     const u = new URL(request.url);
     if (u.pathname.endsWith("/")) { u.pathname += "index.html"; pedido = new Request(u, request); }
-    const r = await env.ASSETS.fetch(pedido);
+    const r = await saca(pedido, env);
     const s = conCabeceras(r);
     if (clave) s.headers.set("x-robots-tag", "noindex");
     return s;

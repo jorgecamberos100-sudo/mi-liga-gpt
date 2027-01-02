@@ -19,6 +19,8 @@
   },
   // Videos armados en la nube (cloudflare/nube.js): el navegador de Cloudflare (10 minutos gratis al día) y donde se guardan siete días
   "browser": { "binding": "BROWSER" },
+  // Lo publicado después de la base: llega solo desde GitHub (cloudflare/publicado.js)
+  "kv_namespaces": [{ "binding": "PUBLICADO", "id": "0cda1db674da4a288dd51d1b2e534197" }],
   "durable_objects": { "bindings": [{ "name": "VIDEOS", "class_name": "Videos" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Videos"] }],
   "observability": { "enabled": false }

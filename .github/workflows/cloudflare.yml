@@ -1,36 +1,39 @@
-# Arma la página para Cloudflare (gratis en GitHub): corre herramientas/armar.mjs, igual que Vercel,
-# y guarda lo armado en la rama publicar/<rama>, para subirlo a Cloudflare tal cual.
-# No publica nada por sí solo: la subida a Cloudflare se hace aparte.
-name: Armar para Cloudflare
+# Publica la página de la liga (gratis en GitHub). En cada cambio de claude/cloudflare: arma la página (herramientas/armar.mjs) y la entrega
+# a Cloudflare (herramientas/entrega.mjs). No usa ninguna llave guardada: GitHub firma la identidad de este trabajo (id-token) y el Taller la comprueba.
+# Sirve igual con el código privado. Si algo falla, la página se queda como estaba.
+# OJO: el Taller solo acepta este archivo, en esta rama, con este nombre. Si lo mueves, la página deja de publicarse.
+name: Publicar la página de la liga
 on:
   push:
-    branches: ["claude/cloudflare", "claude/cloudflare-*"]
+    branches: ["claude/cloudflare"]
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
+  id-token: write
 concurrency:
-  group: cloudflare-${{ github.ref }}
+  group: publicar-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  armar:
+  publicar:
+    if: github.ref == 'refs/heads/claude/cloudflare'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with: { persist-credentials: false }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - name: Armar (como Vercel)
+      - name: Avisar que empezó
+        run: node herramientas/entrega.mjs avisa
+      - name: Revisar y armar
         run: |
-          npm i --no-save --no-package-lock --no-audit --no-fund esbuild@0.24.2
+          sh tests/check_syntax.sh
+          npm i --no-save --no-package-lock --no-audit --no-fund --ignore-scripts esbuild@0.24.2 acorn@8.19.2
           node herramientas/armar.mjs
-          cp cloudflare/_headers publicar/_headers && rm -rf publicar/cloudflare publicar/node_modules publicar/package.json publicar/wrangler.jsonc
-      - name: Guardar lo armado en publicar/<rama>
-        env: { RAMA: "${{ github.ref_name }}", SHA: "${{ github.sha }}" }
-        run: |
-          cd publicar
-          git init -q -b armado
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
-          git commit -qm "Armado de $RAMA en $SHA"
-          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "armado:refs/heads/publicar/${RAMA#claude/}"
+      - name: Entregar a la página
+        run: node herramientas/entrega.mjs entrega
+      - name: Dejar guardadas las piezas de servidor (no se instalan solas)
+        run: node herramientas/entrega.mjs servidor
+      - name: Avisar si algo falló
+        if: failure()
+        run: node herramientas/entrega.mjs falla

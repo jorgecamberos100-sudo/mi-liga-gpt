@@ -12,7 +12,7 @@ Dueño: Metra. Háblale en español sencillo, sin palabras técnicas. Usa solo e
 
 ## Cómo llega un cambio a la página
 1. Guardas en `claude/cloudflare`.
-2. Cloudflare lo nota, arma la página con el comando de `wrangler.jsonc` y la publica. Tarda unos minutos. Si algo falla al armar, la página se queda como estaba.
+2. GitHub la arma y la entrega sola (`.github/workflows/cloudflare.yml`), con el código abierto o privado. Tarda unos minutos. Si algo falla, la página se queda como estaba.
 3. La app instalada lo toma al abrirse con internet. No hay que reinstalar.
 
 No hay que subir nada a mano ni usar claves. `publicar/` se arma sola: no la edites ni la guardes.
