@@ -1,0 +1,12 @@
+// El Taller: página privada de Metra para pedir cambios de Mi Liga a cualquier IA. No es parte de la página de la liga ni de su app.
+// Secretos (viven en Cloudflare, nunca aquí): CLAVE (abre el Taller) y SELLO (cifra el permiso de GitHub guardado).
+{
+  "name": "taller-liga",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "durable_objects": { "bindings": [{ "name": "TALLER", "class_name": "Taller" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Taller"] }],
+  "observability": { "enabled": false }
+}
