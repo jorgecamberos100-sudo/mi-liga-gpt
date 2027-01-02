@@ -20,7 +20,7 @@ La música de `data/musica/comercial-*.m4a` es solo para comerciales de partidos
 
 ## Hacerlo solo, sin costo
 
-`automatico.yml.ejemplo` trae los pasos para que GitHub los arme gratis en este repositorio público. Está apagado: para encenderlo se copia a `.github/workflows/` y se necesita el secreto `VOZ_CLAVE`. Mientras tanto no hace nada ni toca la página.
+`automatico.yml.ejemplo` trae los pasos para que GitHub los arme gratis en este repositorio. Está apagado: para encenderlo se copia a `.github/workflows/` y se necesita el secreto `VOZ_CLAVE`. Mientras tanto no hace nada ni toca la página.
 
 ## De qué está hecho
 

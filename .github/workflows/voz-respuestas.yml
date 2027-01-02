@@ -1,9 +1,9 @@
 # Regraba solo las respuestas del asistente con la voz de la liga (servidor/voz-respuestas), gratis en GitHub.
-# Cada 6 horas y a mano: saca las respuestas de hoy de la página, graba solo las nuevas y, si hubo cambios, las sube y vuelve a armar la página.
+# Una vez al día y a mano (con el código privado, GitHub regala 2,000 minutos al mes): saca las respuestas de hoy de la página, graba solo las nuevas y, si hubo cambios, las sube y vuelve a armar la página.
 # Si falta el secreto VOZ_CLAVE o el audio cifrado (servidor/voz-respuestas/referencia.tar.gpg), no hace nada y deja las grabaciones de antes.
 name: Regrabar la voz del asistente
 on:
-  schedule: [{ cron: "17 */6 * * *" }]
+  schedule: [{ cron: "17 9 * * *" }]
   workflow_dispatch:
 permissions:
   contents: write
@@ -14,7 +14,7 @@ concurrency:
 jobs:
   grabar:
     runs-on: ubuntu-24.04
-    timeout-minutes: 340
+    timeout-minutes: 90
     env:
       VOZ_CLAVE: ${{ secrets.VOZ_CLAVE }}
     steps:

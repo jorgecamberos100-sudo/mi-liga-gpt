@@ -9,13 +9,13 @@ La voz elegida por Metra el 28-dic es la muestra 15 (VoxCPM2, Apache-2.0, clonan
    Solo graba lo nuevo (cada grabación se llama por la huella del texto), y si se corta sigue donde quedó.
 3. Publicar `data/voz/` con la página.
 
-El audio de referencia NO va en el repositorio (es público).
+El audio de referencia va cifrado en el repositorio, nunca suelto.
 
 ## Medidas (28-dic, servidor de 4 núcleos, sin tarjeta de video)
 Unas 150 respuestas distintas con los datos de hoy; ~1 s de voz tarda ~8 s en grabarse. Todo de cero: ~2 h. Al cambiar una jornada cambian unas 20-40 respuestas: ~15-30 min. Cada respuesta pesa ~40-80 KB.
 
 ## Que se regrabe solo (GitHub, gratis)
-`.github/workflows/voz-respuestas.yml` corre cada 6 horas (y a mano): saca las respuestas de hoy, graba solo las nuevas, borra las que ya nadie dice, sube los cambios a `claude/cloudflare` y vuelve a armar la página. Gratis mientras el repositorio sea público; si se vuelve privado, 2,000 minutos al mes gratis.
+`.github/workflows/voz-respuestas.yml` corre una vez al día (y a mano): saca las respuestas de hoy, graba solo las nuevas, borra las que ya nadie dice, sube los cambios a `claude/cloudflare` y vuelve a armar la página. Gratis mientras el repositorio sea público; si se vuelve privado, 2,000 minutos al mes gratis.
 Necesita dos cosas. Mientras falte cualquiera, se salta sin error y se quedan las grabaciones de antes:
 1. El audio de referencia **cifrado** (AES-256) en `servidor/voz-respuestas/referencia.tar.gpg`. Sin la clave no se puede abrir.
 2. El secreto `VOZ_CLAVE` con la clave.

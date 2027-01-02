@@ -1,9 +1,9 @@
 # Graba con las tres voces de los videos (Estadio, Cabina, Cancha) las frases del guion de la jornada (servidor/voz-video), gratis en GitHub.
-# Cada 6 horas y a mano: saca de la página el guion de hoy, graba solo lo nuevo y, si hubo cambios, lo sube y vuelve a armar la página.
+# Una vez al día y a mano (con el código privado, GitHub regala 2,000 minutos al mes): saca de la página el guion de hoy, graba solo lo nuevo y, si hubo cambios, lo sube y vuelve a armar la página.
 # Si falta el secreto VOZ_CLAVE o el audio cifrado (servidor/voz-video/referencias.tar.gpg), no hace nada y deja las grabaciones de antes.
 name: Grabar las voces de los videos
 on:
-  schedule: [{ cron: "47 */6 * * *" }]
+  schedule: [{ cron: "47 9 * * *" }]
   workflow_dispatch:
 permissions:
   contents: write
@@ -14,7 +14,7 @@ concurrency:
 jobs:
   grabar:
     runs-on: ubuntu-24.04
-    timeout-minutes: 340
+    timeout-minutes: 120
     env:
       VOZ_CLAVE: ${{ secrets.VOZ_CLAVE }}
     steps:
@@ -60,13 +60,13 @@ jobs:
       # También la voz oficial del noticiero (jorge), que va en el mismo archivo cifrado; al final se marca dónde se dice «Reforma» para el eco de la firma.
       - name: Grabar lo nuevo de los videos de un clic
         if: steps.listo.outputs.si == 'si'
-        env: { MINUTOS: "150" }
+        env: { MINUTOS: "60" }
         run: |
           node servidor/voz-video/estudio.mjs /tmp/estudio.json data/estudio/voces/indice.json
           if [ "$(python -c "import json;print(len(json.load(open('/tmp/estudio.json'))))")" = "0" ]; then echo "Nada nuevo."; exit 0; fi
           sudo apt-get install -y -q ffmpeg > /dev/null
           pip install --quiet faster-whisper==1.2.1 scipy==1.18.1
-          MALLOC_ARENA_MAX=2 PROCESOS=3 OMP_NUM_THREADS=1 python servidor/voz-video/graba-estudio.py /tmp/estudio.json /tmp/tomas /tmp/ref
+          MALLOC_ARENA_MAX=2 PROCESOS=$([ $(nproc) -gt 3 ] && echo 3 || echo 1) OMP_NUM_THREADS=1 python servidor/voz-video/graba-estudio.py /tmp/estudio.json /tmp/tomas /tmp/ref
           python servidor/voz-video/procesa-estudio.py /tmp/estudio.json /tmp/tomas data/estudio/voces
           python servidor/voz-video/eco-estudio.py /tmp/estudio.json data/estudio/voces
       - name: Borrar las muestras
