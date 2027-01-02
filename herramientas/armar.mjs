@@ -51,6 +51,15 @@ nuevo = nuevo.replace(/const CACHE = "([^"]+)"/, (_, c) => `const CACHE = "${c}-
 // Las herramientas de otros sitios van guardadas aquí mismo (ver piezas.mjs). SIN_PIEZAS=1 arma sin ellas, más rápido: ahí se piden a su sitio original.
 if (!process.env.SIN_PIEZAS) { if (!nuevo.includes("const COPIA = {};")) throw new Error("no encontré la lista COPIA en sw.js"); const copia = await traer(P); nuevo = nuevo.replace("const COPIA = {};", () => `const COPIA = ${JSON.stringify(copia)};`); }
 writeFileSync(path.join(P, "sw.js"), nuevo);
+// Lo que es solo del taller no se publica: guías, pruebas, base de datos, grabación de voces y los módulos sueltos que ya van dentro de armado/.
+// (nube.html sí usa módulos sueltos: esos se quedan.) Con CON_PRUEBAS=1 se publica todo, para revisar en una vista previa.
+if (!process.env.CON_PRUEBAS) {
+  for (const f of readdirSync(P)) if (/^(docs|tests|supabase|servidor|herramientas|dependencias|taller)$|\.md$|^vercel\.json$/.test(f)) rmSync(path.join(P, f), { recursive: true, force: true });
+  const n = await build({ absWorkingDir: R, entryPoints: ["app/video/nube-obra.js"], outdir: path.join(P, "no"), write: false, bundle: true, splitting: true, format: "esm", plugins: [lugar], metafile: true, logLevel: "error" });
+  const usa = new Set(Object.keys(n.metafile.inputs)); let quita = 0;
+  for (const f of Object.keys(r.metafile.inputs)) if (/^app\/.*\.js$/.test(f) && !usa.has(f)) { rmSync(path.join(P, f), { force: true }); quita++; }
+  console.log(`no se publican ${quita} módulos sueltos de app/ (ya van en armado/)`);
+}
 for (const f of base) if (f !== "./" && !existsSync(path.join(P, f))) throw new Error("la copia del celular pide " + f + " y no está en publicar/");
 let total = 0; for (const o of Object.values(r.metafile.outputs)) total += o.bytes;
 console.log(`publicar/: ${piezas.length} piezas armadas (${Math.round(total / 1024)} KB sin comprimir), estilos sin espacios, sw.js con ${base.length} archivos`);
