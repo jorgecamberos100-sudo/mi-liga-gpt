@@ -2,7 +2,7 @@
 import fs from "node:fs"; import path from "node:path"; import { fileURLToPath } from "node:url"; import { DatabaseSync } from "node:sqlite";
 const R = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../.."); let ok = 0, mal = 0; const check = (n, c, i = "") => { c ? ok++ : mal++; if (!c) console.log("  FALLA " + n + " -> " + (JSON.stringify(i) || "").slice(0, 400)); };
 const url = (s) => "data:text/javascript;base64," + Buffer.from(s).toString("base64"), nub = url(fs.readFileSync(path.join(R, "cloudflare/nube.js"), "utf8").replace('import { DurableObject } from "cloudflare:workers";', "class DurableObject { constructor(c, e) { this.ctx = c; this.env = e; } }"));
-const { Videos } = await import(nub), pro = (await import(url(fs.readFileSync(path.join(R, "cloudflare/proteger.js"), "utf8").replace('"./nube.js"', JSON.stringify(nub))))).default;
+const { Videos } = await import(nub), pro = (await import(url(fs.readFileSync(path.join(R, "cloudflare/proteger.js"), "utf8").replace('"./nube.js"', JSON.stringify(nub)).replace('"./publicado.js"', JSON.stringify(url(fs.readFileSync(path.join(R, "cloudflare/publicado.js"), "utf8"))))))).default;
 // ---- un Cloudflare chiquito
 let abiertas = [], cerradas = [], alarma = 0, espera = []; const db = new DatabaseSync(":memory:");
 const sql = { exec(s, ...a) { const P = s.split(";").map((x) => x.trim()).filter(Boolean); let r = []; for (const p of P) { const q = db.prepare(p), v = a.map((x) => (x instanceof ArrayBuffer ? new Uint8Array(x) : x)); if (/^(SELECT)/i.test(p)) r = q.all(...v); else q.run(...v); } return { toArray: () => r }; } };

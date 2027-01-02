@@ -1,6 +1,6 @@
 // Guarda la página en el celular desde la primera visita, para que abra sin internet.
 // Con señal siempre pide la versión más nueva; la copia guardada solo se usa si no hay red o si tarda demasiado.
-const CACHE = "reforma-v116", LETRA = "letra-v1", HERR = "herramientas-v1";
+const CACHE = "reforma-v117", LETRA = "letra-v1", HERR = "herramientas-v1";
 // Lo que hace falta para abrir la página y la app. tests/unit/test_sinred.mjs comprueba que la lista esté completa.
 const BASE = [
   "./", "manifest.webmanifest", "manifest-dia.webmanifest", "styles/app.css", "styles/reforma.css",
@@ -100,7 +100,7 @@ async function guardarTodo() {
   await Promise.all(BASE.map((u) => traer(c, dir(u))));
   await Promise.allSettled([letra(), ...DESPUES.map((u) => traer(c, dir(u)))]);
 }
-self.addEventListener("install", (e) => { self.skipWaiting(); e.waitUntil(guardarTodo()); });
+self.addEventListener("install", (e) => { self.skipWaiting(); e.waitUntil(guardarTodo().catch((x) => { if (!x || x.name !== "QuotaExceededError") throw x; })); }); // sin espacio en el aparato la versión nueva entra de todos modos: al activarse borra la pasada, queda lugar y app/sinred.js guarda lo que faltó
 self.addEventListener("activate", (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => /^(reforma|letra)-/.test(k) && k !== CACHE && k !== LETRA && k !== HERR).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
@@ -113,7 +113,7 @@ async function responder(req) {
   const k = pagina && (u.href === raiz || u.href === dir("index.html")) ? raiz : u.href;
   const copia = (await guardado(k)) || (pagina && /^[^/]+\.html$/.test(u.href.slice(raiz.length)) && u.href.startsWith(raiz) ? await guardado(raiz) : undefined); // sin red, las páginas de cada torneo (solo las de la raíz) abren con la principal
   if (copia && (Date.now() < sinRed || /\.mp4$/.test(u.pathname))) return copia; // los videos guardados no se vuelven a pedir: son de esta misma versión
-  const red = salir(req, pagina ? {} : { cache: "no-cache" }).then(async (r) => { if (r.ok && !r.redirected) await (await caches.open(CACHE)).put(k, r.clone()); return r; });
+  const red = salir(req, pagina ? {} : { cache: "no-cache" }).then(async (r) => { if (r.ok && !r.redirected) await (await caches.open(CACHE)).put(k, r.clone()).catch(() => {}); return r; }); // si no cabe, se entrega igual: no es que falte señal
   if (!copia) return red;
   red.catch(() => {});
   try {

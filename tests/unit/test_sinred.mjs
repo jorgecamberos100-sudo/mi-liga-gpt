@@ -4,13 +4,13 @@ const R = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../.."), s
 let ok = 0, mal = 0; const check = (n, c, i = "") => { c ? ok++ : mal++; if (!c) console.log("  FALLA " + n + " -> " + JSON.stringify(i)); };
 
 // ---- un navegador de mentiras
-const B = "https://liga.prueba/"; let red = true, codigo = 200, pedidos = 0;
+const B = "https://liga.prueba/"; let nueva = false, red = true, codigo = 200, pedidos = 0;
 class Resp { constructor(b, o = {}) { this.b = b; this.status = o.status || 200; this.ok = this.status < 400; this.redirected = false; this.headers = new Headers(); } async blob() { return new Blob([String(this.b)]); } clone() { return new Resp(this.b, { status: this.status }); } async text() { return String(this.b); } }
 const almacen = new Map();
 const cache = () => { const m = new Map(); return { m, async put(k, r) { m.set(k.url || k, r); }, async match(k) { const r = m.get(k.url || k); return r && r.clone(); }, async keys() { return [...m.keys()]; } }; };
 const caches = { async open(n) { if (!almacen.has(n)) almacen.set(n, cache()); return almacen.get(n); }, async keys() { return [...almacen.keys()]; }, async delete(n) { return almacen.delete(n); } };
 const fetchM = async (q) => {
-  const u = new URL(q.url || q); pedidos++; if (!red) throw new TypeError("Failed to fetch"); if (codigo !== 200) return new Resp("caído", { status: codigo });
+  const u = new URL(q.url || q); pedidos++; if (!red) throw new TypeError("Failed to fetch"); if (codigo !== 200) return new Resp("caído", { status: codigo }); if (nueva) return new Resp("versión nueva");
   if (u.origin + "/" !== B) return new Resp("@font-face{src:url(https://fonts.gstatic.com/s/a.woff2);unicode-range: U+0000-00FF}");
   const f = R + "/" + (u.pathname.slice(1) || "index.html"); return fs.existsSync(f) ? new Resp(fs.readFileSync(f)) : new Resp("no", { status: 404 });
 };
@@ -57,4 +57,8 @@ for (const u of ["https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.mi
   const a = await pide2(U); check("junta las partes con su tipo y tamaño", (await a.clone().text()) === "hola mundo" && a.headers.get("content-type") === "application/wasm" && a.headers.get("content-length") === "10" && !fuera); check("la herramienta queda guardada con su dirección de siempre", cs.has(U));
   { const n = pedidas; check("ya guardada, no vuelve a pedir nada", (await (await pide2(U)).text()) === "hola mundo" && pedidas === n); cs.delete(B + "local/p/x.1"); check("si falta una parte, solo pide esa", (await (await pide2(U)).text()) === "hola mundo" && pedidas === n + 1); cs.clear(); lleno = true; check("sin espacio en el aparato, igual se entrega", (await (await pide2(U)).text()) === "hola mundo" && !cs.has(U)); lleno = false; }
   check("la voz y el oído se entregan de aquí, sin guardarlos doble", (await (await pide2(H)).text()) === "hola mundo" && !cs.has(H) && !fuera); falta = "local/p/x.0"; check("si la copia no está, se usa el sitio original", (await (await pide2(H)).text()) === "de fuera" && fuera === 1); }
+// ---- aparato sin espacio: con señal, sale lo nuevo aunque no se pueda guardar; y la versión nueva entra de todos modos
+{ red = true; codigo = 200; nueva = true; await new Promise((r) => setTimeout(r, 0)); const abre = caches.open, sinLugar = Object.assign(new Error("lleno"), { name: "QuotaExceededError" }); vm.runInContext("sinRed = 0", ctx); caches.open = async (n) => ({ ...(await abre(n)), put: async () => { throw sinLugar; } });
+  let r; oy.fetch({ request: { url: B + "styles/app.css", method: "GET", mode: "cors" }, waitUntil() {}, respondWith: (x) => { r = x; } }); check("sin espacio y con señal, entrega lo nuevo", (await (await r).text()) === "versión nueva");
+  let q; oy.install({ waitUntil: (x) => { q = x; } }); check("sin espacio, la versión nueva entra", await q.then(() => true, () => false)); caches.open = abre; red = false; oy.install({ waitUntil: (x) => { q = x; } }); check("sin señal a media instalación, se queda la de antes", await q.then(() => false, () => true)); red = true; nueva = false; }
 console.log(`${ok} de ${ok + mal} pruebas pasaron`); process.exit(mal ? 1 : 0);
