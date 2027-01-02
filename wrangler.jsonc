@@ -15,7 +15,7 @@
     "not_found_handling": "none"
   },
   "build": {
-    "command": "npm i --no-save --no-package-lock --no-audit --no-fund esbuild@0.24.2 && node herramientas/armar.mjs && cp cloudflare/_headers publicar/_headers && rm -rf publicar/cloudflare publicar/node_modules publicar/package.json publicar/wrangler.jsonc"
+    "command": "npm i --no-save --no-package-lock --no-audit --no-fund esbuild@0.24.2 && node herramientas/armar.mjs && cp cloudflare/_headers publicar/_headers && rm -rf publicar/cloudflare publicar/node_modules publicar/package.json publicar/wrangler.jsonc publicar/arbol.json"
   },
   // Videos armados en la nube (cloudflare/nube.js): el navegador de Cloudflare (10 minutos gratis al día) y donde se guardan siete días
   "browser": { "binding": "BROWSER" },
