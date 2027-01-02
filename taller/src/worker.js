@@ -5,11 +5,12 @@ import { parse } from "acorn";
 import pagina from "./pagina.html";
 import { APP, TOPE, puedeCambiar, puedeLeer } from "./app.js";
 import { Aviso, armaMas, armaPedido, elige, lee, pon } from "./texto.js";
-import { GitHub, abre, huellaGit, manifiesto, sella } from "./github.js";
+import { GitHub, abre, creaLlave, huellaGit, sella } from "./github.js";
+import { Entrega } from "./entrega.js";
 import { Accesos, json, leeCliente, puerta, revisa } from "./puerta.js";
 
 const GALLETA = "__Host-taller", igual = (a, b) => { if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; };
-const ABIERTA = /^\/(mcp|token|registro|autorizar|v1\/\w{1,40}|\.well-known\/[\w-]+(\/mcp)?)\/?$/;
+const ABIERTA = /^\/(entrega\/[\w/]{1,60}|mcp|token|registro|autorizar|v1\/\w{1,40}|\.well-known\/[\w-]+(\/mcp)?)\/?$/;
 const SEGURA = { "strict-transport-security": "max-age=63072000", "x-content-type-options": "nosniff", "referrer-policy": "strict-origin-when-cross-origin", "x-robots-tag": "noindex, nofollow", "x-frame-options": "DENY", "permissions-policy": "camera=(), microphone=(), geolocation=()", "cross-origin-opener-policy": "same-origin" };
 const con = (r, h = {}) => { const s = new Response(r.body, r); for (const [k, v] of Object.entries({ ...SEGURA, ...h })) s.headers.set(k, v); return s; };
 const CERRADO = `<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Privado</title><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#060b2b;color:#fff;font:18px system-ui;text-align:center;padding:24px"><p>Esta página es privada. Ábrela con tu enlace completo.</p>`;
@@ -25,24 +26,21 @@ export default {
     if (dada !== null) { if (!igual(dada, env.CLAVE)) return con(new Response(CERRADO, { status: 401, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } })); return con(new Response(null, { status: 302, headers: { location: "/", "cache-control": "no-store", "set-cookie": `${GALLETA}=${env.CLAVE}; Path=/; Max-Age=31536000; Secure; HttpOnly; SameSite=Lax` } })); }
     const g = (req.headers.get("cookie") || "").split(/;\s*/).find((c) => c.startsWith(GALLETA + "=")); if (!g || !igual(g.slice(GALLETA.length + 1), env.CLAVE)) return con(new Response(CERRADO, { status: 401, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } }));
     if (u.pathname === "/app.webmanifest") return con(json({ name: "Taller de Mi Liga", short_name: "Taller", start_url: "/", display: "standalone", background_color: "#060b2b", theme_color: "#060b2b", lang: "es-MX", icons: [{ src: "/icono.svg", sizes: "any", type: "image/svg+xml", purpose: "any maskable" }] }, 200, { "content-type": "application/manifest+json" }));
-    if (u.pathname.startsWith("/api/") || u.pathname.startsWith("/github/")) { const de = req.headers.get("origin"); if (req.method !== "GET" && (de === null ? req.headers.get("sec-fetch-site") !== "same-origin" : de !== u.origin)) return json({ error: "No permitido" }, 403); return con(await T.fetch(req)); }
+    if (u.pathname.startsWith("/api/")) { const de = req.headers.get("origin"); if (req.method !== "GET" && (de === null ? req.headers.get("sec-fetch-site") !== "same-origin" : de !== u.origin)) return json({ error: "No permitido" }, 403); return con(await T.fetch(req)); }
     if (u.pathname !== "/") return con(new Response("No existe", { status: 404 }));
     const n = crypto.randomUUID().replace(/-/g, "");
-    return con(new Response(pagina.replaceAll("NONCE", n), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } }), { "content-security-policy": `default-src 'none'; script-src 'nonce-${n}'; style-src 'nonce-${n}'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; form-action https://github.com; base-uri 'none'; frame-ancestors 'none'` });
+    return con(new Response(pagina.replaceAll("NONCE", n), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } }), { "content-security-policy": `default-src 'none'; script-src 'nonce-${n}'; style-src 'nonce-${n}'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'` });
   },
 };
 
-const SECRETO = /sb_secret_[\w-]{8,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|\bsk-[A-Za-z0-9]{32,}|AIza[\w-]{35}|gh[pousr]_[A-Za-z0-9]{30,}|eyJ[\w-]{10,}\.eyJ[\w-]{10,}\./;
+const SECRETO = /sb_secret_[\w-]{8,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|\bsk-[A-Za-z0-9]{32,}|AIza[\w-]{35}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_\w{30,}|eyJ[\w-]{10,}\.eyJ[\w-]{10,}\./;
 export class Taller extends DurableObject {
   constructor(ctx, env) {
-    super(ctx, env); this.s = ctx.storage; this.q = ctx.storage.sql; this.gh = new GitHub(env.GITHUB_API); this.accesos = new Accesos(this.s); this.fila = Promise.resolve();
+    super(ctx, env); this.s = ctx.storage; this.q = ctx.storage.sql; this.gh = new GitHub(env.GITHUB_API); this.accesos = new Accesos(this.s); this.entrega = new Entrega(this.s, env.PUBLICADO); this.fila = Promise.resolve();
     this.q.exec("CREATE TABLE IF NOT EXISTS textos(sha TEXT PRIMARY KEY, t TEXT); CREATE TABLE IF NOT EXISTS cambios(id TEXT PRIMARY KEY, t INTEGER, quien TEXT, via TEXT, resumen TEXT, commit_ TEXT, archivos TEXT, estado TEXT, deshizo TEXT)");
   }
   turno(f) { const p = this.fila.then(f, f); this.fila = p.catch(() => {}); return p; } // los cambios, de uno en uno
-  async pase() {
-    if (this.p && this.p.vence > Date.now() + 12e4) return this.p.k; const g = await this.s.get("github"); if (!g?.instalacion) throw new Aviso("Falta conectar tu GitHub. Está en Conexiones.");
-    try { const r = await this.gh.pase(g.id, await abre(this.env.SELLO, g.llave), g.instalacion); this.p = { k: r.token, vence: Date.parse(r.expires_at) || Date.now() + 3e6 }; return this.p.k; } catch (e) { if ([401, 403, 404].includes(e.estado)) throw new Aviso("GitHub ya no deja entrar al Taller. Vuelve a conectarlo en Conexiones."); throw e; }
-  }
+  async pase() { if (this.p) return this.p; const g = await this.s.get("github"); if (!g?.pase) throw new Aviso("Falta conectar tu GitHub. Es el primer paso, arriba."); return (this.p = await abre(this.env.SELLO, g.pase)); }
   async trae() { // el código de hoy: Map ruta -> texto. Solo baja lo que cambió.
     const p = await this.pase(), h = await this.gh.cabeza(p, APP.repo, APP.rama); if (this.hoy?.commit === h.commit) return this.hoy;
     const l = (await this.gh.arbol(p, APP.repo, h.arbol)).filter((x) => puedeLeer(x.path) && x.size < TOPE), tengo = new Set(this.q.exec("SELECT sha FROM textos").toArray().map((x) => x.sha)), faltan = [...new Set(l.map((x) => x.sha))].filter((x) => !tengo.has(x));
@@ -83,31 +81,26 @@ export class Taller extends DurableObject {
   }
   async historia(n = 30) {
     const l = this.q.exec("SELECT * FROM cambios ORDER BY t DESC LIMIT ?", n).toArray(); let viva;
-    for (const c of l.slice(0, 6)) if (["espera", "armando", "sin"].includes(c.estado) && Date.now() - c.t < 3 * 864e5) { try { const p = await this.pase(); viva ??= await this.publicada(); let x; if (viva && (await this.gh.lleva(p, APP.repo, c.commit_, viva))) { x = "listo"; await this.s.put("publica", true); } else { const e = await this.gh.armado(p, APP.repo, c.commit_); x = e === "fallo" ? "fallo" : e === "armando" || (e === "armado" && Date.now() - c.t < 9e5) ? "armando" : Date.now() - c.t > 6e5 ? "sin" : "espera"; } if (x !== c.estado) { this.q.exec("UPDATE cambios SET estado=? WHERE id=?", x, c.id); c.estado = x; } } catch { /* se intenta en la otra vuelta */ } }
+    for (const c of l.slice(0, 6)) if (["espera", "armando", "sin"].includes(c.estado) && Date.now() - c.t < 3 * 864e5) { try { const p = await this.pase(); viva ??= await this.publicada(); let x; if (viva && (await this.gh.lleva(p, APP.repo, c.commit_, viva))) { x = "listo"; } else { const e = this.entrega.estado(c.commit_), v = Date.now() - c.t; x = e === "fallo" ? "fallo" : v > 12e5 ? "sin" : e ? "armando" : "espera"; } if (x !== c.estado) { this.q.exec("UPDATE cambios SET estado=? WHERE id=?", x, c.id); c.estado = x; } } catch { /* se intenta en la otra vuelta */ } }
     // si uno más nuevo ya salió, los de antes también
     const k = l.findIndex((c) => c.estado === "listo"); if (k >= 0) for (const c of l.slice(k + 1)) if (["espera", "armando", "sin", "fallo"].includes(c.estado)) { c.estado = "listo"; this.q.exec("UPDATE cambios SET estado='listo' WHERE id=?", c.id); }
     return l.map((c) => ({ id: c.id, t: c.t, quien: c.quien, via: c.via, resumen: c.resumen, estado: c.estado, archivos: JSON.parse(c.archivos), esDeshacer: !!c.deshizo }));
   }
 
-  async cerrado(ya) { if (!ya) return false; if (this.cierre?.si || (this.cierre && Date.now() - this.cierre.t < 5e3)) return this.cierre.si; try { this.cierre = { si: await this.gh.privado(await this.pase(), APP.repo), t: Date.now() }; } catch { this.cierre = { si: false, t: Date.now() }; } return this.cierre.si; }
+  async cerrado(ya) { if (this.cierre?.si || (this.cierre && Date.now() - this.cierre.t < 5e3)) return this.cierre.si; try { this.cierre = { si: ya ? await this.gh.privado(await this.pase(), APP.repo) : await this.gh.escondido(APP.repo), t: Date.now() }; } catch { this.cierre = { si: false, t: Date.now() }; } return this.cierre.si; }
   async publicada() { try { const r = await fetch((this.env.PAGINA || APP.pagina) + "version.json?" + Date.now(), { cf: { cacheTtl: 0 } }), x = r.ok ? await r.json() : {}; return /^[0-9a-f]{40}$/.test(x.cambio) ? x.cambio : ""; } catch { return ""; } }
   async fetch(req) {
     const u = new URL(req.url), P = u.pathname;
     try {
-      if (P === "/github/vuelta") return await this.vuelta(u); if (P === "/github/instalada") { const g = await this.s.get("github"), i = u.searchParams.get("installation_id"); if (g && /^\d+$/.test(i || "")) { await this.s.put("github", { ...g, instalacion: i }); this.p = this.hoy = null; } return ve("/?github=listo"); }
+      if (P.startsWith("/entrega/")) return await this.entrega.atiende(req, u, this.env.EMISOR);
       if (!P.startsWith("/api/")) return await puerta(req, u, this);
       const d = req.method === "POST" ? await req.json() : {}, que = P.slice(5); if (!Object.hasOwn(API, que) || (API[que].m || "POST") !== req.method) return json({ error: "No existe" }, 404); return json(await API[que].f(this, d, u));
-    } catch (e) { if (e instanceof Aviso) return json({ error: e.message }, 400); console.error("taller", e?.estado, e?.message); return json({ error: "No se pudo en este momento. Inténtalo otra vez." }, 502); }
-  }
-  async vuelta(u) {
-    const e = await this.s.get("estado"); if (!e || e.vence < Date.now() || u.searchParams.get("state") !== e.k) return ve("/?github=vencido"); await this.s.delete("estado"); const r = await this.gh.canjea(u.searchParams.get("code") || "");
-    await this.s.put("github", { id: r.id, nombre: r.name, slug: r.slug, llave: await sella(this.env.SELLO, r.pem), instalacion: null }); return ve(`https://github.com/apps/${encodeURIComponent(r.slug)}/installations/new`);
+    } catch (e) { if (e instanceof Aviso) return json({ error: e.message }, 400); if (e?.estado === 401 && P.startsWith("/api/")) { const g = await this.s.get("github"); if (g) await this.s.put("github", { ...g, vencida: true }); return json({ error: "GitHub ya no reconoce la llave del Taller. Crea otra: el botón está arriba." }, 400); } console.error("taller", e?.estado, e?.message); return json({ error: "No se pudo en este momento. Inténtalo otra vez." }, 502); }
   }
 }
-const ve = (a) => new Response(null, { status: 302, headers: { location: a, "cache-control": "no-store" } });
 const nom = (s) => String(s || "").replace(/[\u0000-\u001f<>@]/g, " ").replace(/\s+/g, " ").trim().slice(0, 40);
 const API = {
-  hola: { m: "GET", f: async (T, d, u) => { const g = await T.s.get("github"); if (g?.instalacion) T.ctx.waitUntil(T.trae().catch(() => {})); return { app: APP.corto, pagina: APP.pagina, repo: APP.repo, puerta: u.origin + "/mcp", github: !!g?.instalacion, publica: !!(await T.s.get("publica")), cerrado: await T.cerrado(!!g?.instalacion), ias: (await T.s.get("ias")) || [], ultima: (await T.s.get("ultima")) || "", agentes: await T.accesos.lista() }; } },
+  hola: { m: "GET", f: async (T, d, u) => { const g = await T.s.get("github"), si = !!g?.pase && !g.vencida; if (si) T.ctx.waitUntil(T.trae().catch(() => {})); return { app: APP.corto, pagina: APP.pagina, repo: APP.repo, puerta: u.origin + "/mcp", github: si, vencida: !!g?.vencida, crea: creaLlave(APP.repo), cerrado: await T.cerrado(si), ias: (await T.s.get("ias")) || [], ultima: (await T.s.get("ultima")) || "", agentes: await T.accesos.lista() }; } },
   historia: { m: "GET", f: async (T) => ({ cambios: await T.historia() }) },
   ia: { f: async (T, d) => { const n = nom(d.nombre), l = ((await T.s.get("ias")) || []).filter((x) => x.toLowerCase() !== n.toLowerCase()); if (!n) throw new Aviso("Escribe cómo se llama."); if (!d.quitar) l.push(n); await T.s.put("ias", l.slice(-20)); return { ias: l.slice(-20) }; } },
   pedido: { f: async (T, d) => { const p = String(d.pedido || "").trim().slice(0, 4000); if (p.length < 6) throw new Aviso("Escribe qué quieres cambiar."); await T.s.put("ultima", nom(d.ia)); const A = new Map([...(await T.archivos())].filter(([r]) => puedeCambiar(r))), rutas = elige(p, A); return { texto: armaPedido({ app: APP, pedido: p, archivos: A, rutas }), rutas }; } },
@@ -120,5 +113,10 @@ const API = {
   llave: { f: async (T, d) => ({ llave: await T.accesos.llave(d.nombre), agentes: await T.accesos.lista() }) },
   permiso: { f: async (T, d) => { const mal = revisa(d.p || {}); if (mal) throw new Aviso(mal); return { dice: leeCliente(d.p.client_id).n, sitio: new URL(d.p.redirect_uri).hostname }; } },
   permitir: { f: async (T, d, u) => ({ ir: d.si ? await T.accesos.permitir(d.p, d.nombre, u.origin) : T.accesos.regresa(d.p, u.origin, "error", "access_denied") }) },
-  github: { f: async (T, d, u) => { const k = crypto.randomUUID(); await T.s.put("estado", { k, vence: Date.now() + 9e5 }); return { a: "https://github.com/settings/apps/new?state=" + k, manifiesto: JSON.stringify(manifiesto(u.origin)) }; } },
+  // La llave de GitHub: se comprueba, se cifra y se guarda. Al quedar, hace sola la prueba de publicación.
+  github: { f: async (T, d) => {
+    const k = String(d.llave || "").trim(); if (/^gh[pousr]_/.test(k)) throw new Aviso("Esa es otra clase de llave, que entra a todo. Usa el botón Crear la llave."); if (!/^github_pat_\w{40,300}$/.test(k)) throw new Aviso("Eso no es la llave de GitHub. Empieza con github_pat_ y se copia con el botón que sale junto a ella.");
+    const mal = await T.gh.prueba(k, APP.repo); if (mal) throw new Aviso(mal); await T.s.put("github", { pase: await sella(T.env.SELLO, k), t: Date.now() }); T.p = k; T.hoy = T.cierre = null;
+    if (!(await T.s.get("probada"))) { try { await API.prueba.f(T); await T.s.put("probada", true); } catch (e) { console.error("prueba", e?.estado, e?.message); } } return { bien: true };
+  } },
 };
