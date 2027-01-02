@@ -1,3 +1,5 @@
+> **Documento viejo.** Se guarda como historia. Lo que vale hoy está en `AGENTS.md`: la rama es `claude/cloudflare` y publica Cloudflare, no GitHub Pages.
+
 # Avance de la plataforma (Mi Liga GPT → equipos y ligas)
 
 Estados: **Hecho y probado** = implementado y cubierto por pruebas automáticas. **Parcial** = existe, con huecos que se indican. **Pendiente** = no empezado.

@@ -1,3 +1,5 @@
+> **Documento viejo.** Se guarda como historia. Lo que vale hoy está en `AGENTS.md`: la rama es `claude/cloudflare` y publica Cloudflare, no GitHub Pages.
+
 # Revisión de la página de la Liga Reforma Tijuana
 
 Sigue estas instrucciones de principio a fin y responde siempre en español, con palabras sencillas.

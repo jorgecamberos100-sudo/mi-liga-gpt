@@ -1,8 +1,10 @@
 # Activar Mi Liga GPT con Supabase real (guía de activación)
 
+> Las cuentas reales siguen apagadas: no actives nada sin que Metra lo pida. La versión preparada está en la rama `claude/cuentas-encendidas`. Cómo se publica: `AGENTS.md`.
+
 **Estado honesto:** el código y el SQL se probaron contra PostgreSQL 16 local con un simulador de Supabase (que imita sus permisos por omisión) y contra el modo demo del navegador. **Nunca se ha activado contra un proyecto real de Supabase.** No declares la app lista para producción hasta completar el punto 6.
 
-Mientras `app/config.js` esté vacío, la app funciona como siempre (el club de ejemplo desde sus archivos, sin cuentas). Para probar cuentas, ligas y torneos sin servidor: agrega `?demo` antes del `#` del enlace (por ejemplo `.../mi-liga-gpt/?demo#/cuenta`). En demo todo se guarda solo en ese navegador.
+Mientras `app/config.js` esté vacío, la app funciona como siempre (el club de ejemplo desde sus archivos, sin cuentas). Para probar cuentas, ligas y torneos sin servidor: agrega `?demo` antes del `#` del enlace (por ejemplo `/?demo#/cuenta`). En demo todo se guarda solo en ese navegador.
 
 ## Pasos, en este orden (unos 30 minutos)
 
@@ -14,15 +16,15 @@ Mientras `app/config.js` esté vacío, la app funciona como siempre (el club de 
 
 ### 2. Cuentas con correo
 1. **Authentication > URL Configuration**:
-   - **Site URL**: `https://jorgecamberos100-sudo.github.io/mi-liga-gpt/`
-   - **Redirect URLs**: agrega `https://jorgecamberos100-sudo.github.io/mi-liga-gpt/**`
+   - **Site URL**: `https://liga-reforma.ligas-tijuana.workers.dev/`
+   - **Redirect URLs**: agrega `https://liga-reforma.ligas-tijuana.workers.dev/**`
 2. **Authentication > Sign In / Providers > Email**: deja **Confirm email** encendido (recomendado). La app avisa que hay que abrir el correo de confirmación. Si lo apagas, cualquiera puede crear cuentas con correos que no son suyos.
 3. Para producción, configura un **servidor de correo propio (SMTP)** en la sección de correos de Authentication: Supabase indica que su correo incluido es para pruebas y tiene un límite bajo de envíos. (No verificado aquí: revisa la página de Supabase al hacerlo.)
 
 ### 3. Entrar con Google (opcional, recomendado)
 Guía oficial: https://supabase.com/docs/guides/auth/social-login/auth-google
 1. En https://console.cloud.google.com, en **Google Auth Platform > Clients**, crea un cliente OAuth de tipo **Web application**.
-2. **Authorized JavaScript origins**: `https://jorgecamberos100-sudo.github.io` (solo el dominio, sin ruta).
+2. **Authorized JavaScript origins**: `https://liga-reforma.ligas-tijuana.workers.dev` (solo el dominio, sin ruta).
 3. **Authorized redirect URIs**: la URL de callback que muestra Supabase en la página del proveedor Google (termina en `/auth/v1/callback`).
 4. En **Data Access (Scopes)** confirma `openid`, `userinfo.email` y `userinfo.profile`. No pidas más permisos.
 5. Copia **Client ID** y **Client Secret** en Supabase (**Authentication > Sign In / Providers > Google**) y actívalo. El secreto de Google se queda en Supabase: nunca en el repositorio.
@@ -34,7 +36,7 @@ Guía oficial: https://supabase.com/docs/guides/auth/social-login/auth-google
    `export const CLOUD = { url: "https://TU-PROYECTO.supabase.co", key: "sb_publishable_..." };`
 
 3. **Nunca** pongas la clave **secret** (`sb_secret_...`) ni la **service_role**: saltan todas las reglas de seguridad. La prueba `tests/check_secrets.sh` falla si aparece alguna en el repositorio o en su historial.
-4. Sube el cambio a `main` (GitHub Pages lo publica solo).
+4. Guarda el cambio en `claude/cloudflare` (Cloudflare lo publica solo).
 
 ### 5. Primer uso
 1. Entra tú primero. En `#/cuenta` elige «Liga» y crea tu liga: quedas como **superadministrador**.
