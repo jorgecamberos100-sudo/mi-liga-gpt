@@ -1,0 +1,1 @@
+var e={url:"demo",key:""},o=!0,r={id:"liga-reforma-tijuana",archivo:"reforma.json"},t="America/Tijuana",s={asistencia:!1,planes:!1},a={server:""},n={server:""};export{e as a,o as b,r as c,t as d,s as e,a as f,n as g};

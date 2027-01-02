@@ -1,0 +1,7 @@
+User-agent: *
+Disallow: /tests/
+Disallow: /herramientas/
+Disallow: /supabase/
+Disallow: /docs/
+
+Sitemap: https://liga-reforma.ligas-tijuana.workers.dev/sitemap.xml

@@ -1,0 +1,1 @@
+import{a,b,c,d,e,f,g,h,i,j,k}from"./chunk-KA3JICE4.js";import"./chunk-WOT6VMZA.js";export{a as MODELO,j as a16k,i as cortador,c as disponible,f as entender,k as escuchar,h as limpia,d as lista,b as pesoMB,e as preparar,g as soltar};
