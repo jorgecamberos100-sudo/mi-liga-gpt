@@ -33,13 +33,26 @@ def parejo(R,q,s=1.2,corte=0):
 TR=np.array([[1,0,PD],[0,1,PD],[0,0,1]],'f8')
 def suavo(a,s):
     k=max(1,int(s/6)); b=cv2.resize(a,None,fx=1/k,fy=1/k,interpolation=cv2.INTER_AREA); return cv2.resize(cv2.GaussianBlur(b,(0,0),s/k),(a.shape[1],a.shape[0]),interpolation=cv2.INTER_LINEAR)
-def completa(g,H,rf,fu=None,sin=0,piso=0,lejos=170,orilla=0,debajo=0,tinte=(.45,2.2),sinrelleno=0,funde=0):
+def estira(g,z,cy,y0,y1,ancho=.5): # lo de abajo (fuego, humo) se estira hasta la orilla nueva en vez de repetirse en espejo: en medio no se mueve y se va abriendo hacia las orillas
+    h,w=g.shape[:2]; yy,xx=np.mgrid[-PD:h+PD,-PD:w+PD].astype('f4'); mx=w/2*(1/z-1); my=(h-cy)*(1/z-1)
+    def inv(d,L,m): # de la distancia en el lienzo grande a la del cuadro: derivada 1 en medio, llega justo a la orilla
+        t=np.linspace(0,1,400); f=L*t+m*t**2.2; return np.interp(d,f,L*t,right=L*9).astype('f4')
+    a=np.clip((yy-y0)/(y1-y0),0,1); a=a*a*(3-2*a); dx=np.abs(xx-w/2); sx=inv(dx,w/2-1,mx)
+    fx=dx*(1-a)+np.where(sx>w,dx+1e4,sx)*a; ys=yy.copy(); b=yy>y0; ys[b]=y0+inv(yy[b]-y0,h-1-y0,my)
+    F=cv2.remap(pre(g),w/2+np.sign(xx-w/2)*fx,ys,cv2.INTER_CUBIC,borderMode=cv2.BORDER_CONSTANT,borderValue=(0,0,0,0)).clip(0,1); q=np.clip((w/2-fx)/120,0,1); q=q*q*(3-2*q); q=q*(1-a)+a*np.maximum(q,np.clip(a*3-2,0,1)); return F*np.where(yy>y0,q,0)[...,None],a
+def completa(g,H,rf,fu=None,sin=0,piso=0,lejos=170,orilla=0,debajo=0,tinte=(.45,2.2),sinrelleno=0,funde=0,abajo=None,anillo=None,disco=None,suave=0):
     h,w=g.shape[:2]; o=pre(g); E=cv2.warpPerspective(rf,TR@H,(w+2*PD,h+2*PD),flags=cv2.INTER_CUBIC).clip(0,1) if H is not None else np.zeros((h+2*PD,w+2*PD,4),'f4')
     m=np.zeros((h,w),'f4') if fu is None else cv2.warpPerspective(fu,H,(w,h)); lim=1-cv2.dilate((m>.02).astype('f4'),np.ones((5,5))) # el escudo no se repite afuera: solo el humo, el fuego y la luz, y donde estaba el escudo se rellena con lo de alrededor
     if orilla: y=np.arange(w); q=np.clip(np.minimum(y,w-1-y)/orilla,0,1); q=(q*q*(3-2*q)).astype('f4')[None]; mw=cv2.GaussianBlur(cv2.warpPerspective(rf[...,3],H,(w,h)) if H is not None else m,(0,0),3); ab=np.clip((np.arange(h)-(piso or 1e6)+40)/80,0,1).astype('f4')[:,None]; o=o*np.maximum(np.maximum(q,mw),ab)[...,None]
     d=suavo(lim,34); d2=suavo(lim,90); fo=o*lim[...,None]; fi=suavo(fo,34); f2=suavo(fo,90)/np.maximum(d2,.05)[...,None]; fi=(fi+f2*.12)/(d+.12)[...,None]; l2=np.clip(cv2.GaussianBlur(lim,(0,0),12)*2-1,0,1)[...,None]; l3=cv2.GaussianBlur(cv2.erode(lim,np.ones((3,3)),iterations=18),(0,0),16)[...,None]; fo=(fo*l3 if sinrelleno else fo*l2+fi*(1-l2))*(0 if sin else 1)
-    B=cv2.copyMakeBorder(fo,PD,PD,PD,PD,cv2.BORDER_REFLECT); b=cv2.GaussianBlur(B,(0,0),3); u=np.ones(B.shape[:2],'f4'); u[PD:-PD,PD:-PD]=0; u=cv2.GaussianBlur(u,(0,0),12)[...,None]; B=B*(1-u)+b*u
+    if suave: # lo de afuera sigue a la orilla y se va difuminando: una luz o un humo cortado se alarga, no se repite en espejo
+        B=cv2.copyMakeBorder(suavo(fo,5),PD,PD,PD,PD,cv2.BORDER_REPLICATE); yy,xx=np.mgrid[-PD:h+PD,-PD:w+PD].astype('f4'); ds=np.maximum(np.maximum(-xx,xx-w+1),np.maximum(-yy,yy-h+1)); u=np.clip(ds/50,0,1)[...,None]; v=np.clip((ds-50)/90,0,1)[...,None]; B=(B*(1-u)+suavo(B,16)*u)*(1-v)+suavo(B,44)*v; B=B*np.array(suave if isinstance(suave,tuple) else (1,1,1,1),'f4')
+        B[PD:-PD,PD:-PD]=fo*0+suavo(fo,4)
+    else: B=cv2.copyMakeBorder(fo,PD,PD,PD,PD,cv2.BORDER_REFLECT)
+    b=cv2.GaussianBlur(B,(0,0),3); u=np.ones(B.shape[:2],'f4'); u[PD:-PD,PD:-PD]=0; u=cv2.GaussianBlur(u,(0,0),12)[...,None]; B=B*(1-u)+b*u
     yy,xx=np.mgrid[-PD:h+PD,-PD:w+PD].astype('f4'); ds=np.maximum(np.maximum(-xx,xx-w+1),-yy); ds=ds if piso else np.maximum(ds,yy-h+1); t=1-np.clip(ds/lejos,0,1); t=t if not piso else np.where(yy>piso,1,t); t=cv2.GaussianBlur((t*t*(3-2*t)).astype('f4'),(0,0),8); B*=t[...,None]
+    if abajo is not None: B=abajo[0]+B*(1-abajo[1][...,None])*(1-abajo[0][...,3:])*disco[1]
+    if anillo is not None: B=anillo+B*(1-anillo[...,3:])
     for lado in (0,1): # color de lo agregado = el del cuadro junto al corte
         x0=PD if lado==0 else PD+w-70; s=slice(x0,x0+70); oo=o[:,x0-PD:x0-PD+70]; ee=E[PD:-PD,s]; k=((oo[...,3]>.85)&(ee[...,3]>.85)).astype('f4')[...,None]
         if k.sum()<400: continue
@@ -50,6 +63,8 @@ def completa(g,H,rf,fu=None,sin=0,piso=0,lejos=170,orilla=0,debajo=0,tinte=(.45,
     X=E+B*(1-E[...,3:]); r=np.zeros(X.shape[:2],'f4'); r[PD+3:-PD-3,PD+3:-PD-3]=1; r=cv2.GaussianBlur(r,(0,0),1); u=np.zeros(X.shape[:2],'f4'); u[PD:-PD,PD:-PD]=1; r=np.minimum(r,u)
     if H is not None: # cerca del corte, donde la palabra sí coincide, se pasa poco a poco de lo agregado a lo original
         x=np.arange(w+2*PD)-PD; c=np.clip(np.minimum(x-2,w-3-x)/10,0,1).astype('f4')[None]; r=np.where(E[...,3]>.5,np.minimum(r,c),r)
+    if abajo is not None: # por los lados, arriba del fuego, el cuadro se funde con lo de afuera; el escudo y las letras no
+        x=np.arange(w+2*PD)-PD; c=np.clip(np.minimum(x,w-1-x)/(60 if anillo is None else 16),0,1).astype('f4')[None]; c=c*c*(3-2*c); r=np.minimum(r,np.maximum(c,np.maximum(disco[0],np.where(E[...,3]>.5,1,0)))); r=r*(1-np.clip(abajo[1]*6,0,1))
     if funde and H is not None: x=np.arange(w+2*PD)-PD; c=np.clip(np.minimum(x,w-1-x)/funde,0,1).astype('f4')[None]; r=np.minimum(r,np.maximum(c*c*(3-2*c),np.where((E[...,3]>.5)&(np.minimum(x,w-1-x)[None]>12),1,0)))
     O=np.zeros_like(X); O[PD:-PD,PD:-PD]=o; O=O+X*(1-O[...,3:]) if debajo else O; return O*r[...,None]+X*(1-r[...,None])
 def arma(k,cf,prueba=None,ruta=RAIZ+'/data/estudio/escudos/'):
@@ -81,8 +96,9 @@ def arma(k,cf,prueba=None,ruta=RAIZ+'/data/estudio/escudos/'):
     if cf.get('fijo'): Z[:]=cf['fijo']
     print(k,'abre a',round(Z.min(),3),'en',int(Z.argmin()),'caja',c['caja'],c.get('cajaS')); cy=cf.get('cy',h*.5); O=[]
     for i in (prueba or range(n)):
+        z=Z[i]; mas=cf['extra'](i,G,HH,z,cy) if cf.get('extra') and Z[i]<=.9995 else {}
         if i not in HH and Z[i]>.9995: O.append(G[i]); continue
-        H,rf,fu=HH.get(i) or (None,None,None); rf=cf['mezcla'](i,rf) if H is not None and cf.get('mezcla') else rf; X=completa(G[i],H,rf,fu,**{q:cf[q](i) if callable(cf[q]) else cf[q] for q in ('sin','piso','lejos','orilla','debajo','tinte','sinrelleno','funde') if q in cf}); z=Z[i]; M=np.array([[z,0,w/2-z*(w/2+PD)],[0,z,cy-z*(cy+PD)]]); Y=cv2.warpAffine(X,M,(w,h),flags=cv2.INTER_AREA if z<.5 else cv2.INTER_CUBIC,borderValue=(0,0,0,0)).clip(0,1); Y[...,:3]=np.minimum(Y[...,:3],Y[...,3:]); O.append((Y*255).round().astype('u1'))
+        H,rf,fu=HH.get(i) or (None,None,None); rf=cf['mezcla'](i,rf) if H is not None and cf.get('mezcla') else rf; X=completa(G[i],H,rf,fu,**{q:cf[q](i) if callable(cf[q]) else cf[q] for q in ('sin','piso','lejos','orilla','debajo','tinte','sinrelleno','funde','suave') if q in cf},**mas); M=np.array([[z,0,w/2-z*(w/2+PD)],[0,z,cy-z*(cy+PD)]]); Y=cv2.warpAffine(X,M,(w,h),flags=cv2.INTER_AREA if z<.5 else cv2.INTER_CUBIC,borderValue=(0,0,0,0)).clip(0,1); Y[...,:3]=np.minimum(Y[...,:3],Y[...,3:]); O.append((Y*255).round().astype('u1'))
     if prueba: return O,Z
     mv=lambda b,i:[round(w/2+(b[0]-w/2)*Z[i],1),round(cy+(b[1]-cy)*Z[i],1),round(b[2]*Z[i],1)]
     c['caja']=mv(c['caja'],c['e'][1]-1); 
