@@ -10,7 +10,7 @@ import { Entrega } from "./entrega.js";
 import { Accesos, json, leeCliente, puerta, revisa } from "./puerta.js";
 
 const GALLETA = "__Host-taller", igual = (a, b) => { if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; };
-const ABIERTA = /^\/(entrega\/[\w/]{1,60}|mcp|token|registro|autorizar|v1\/\w{1,40}|\.well-known\/[\w-]+(\/mcp)?)\/?$/;
+const ABIERTA = /^\/(entrega\/[\w/-]{1,60}|mcp|token|registro|autorizar|v1\/\w{1,40}|\.well-known\/[\w-]+(\/mcp)?)\/?$/;
 const SEGURA = { "strict-transport-security": "max-age=63072000", "x-content-type-options": "nosniff", "referrer-policy": "strict-origin-when-cross-origin", "x-robots-tag": "noindex, nofollow", "x-frame-options": "DENY", "permissions-policy": "camera=(), microphone=(), geolocation=()", "cross-origin-opener-policy": "same-origin" };
 const con = (r, h = {}) => { const s = new Response(r.body, r); for (const [k, v] of Object.entries({ ...SEGURA, ...h })) s.headers.set(k, v); return s; };
 const CERRADO = `<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Privado</title><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#060b2b;color:#fff;font:18px system-ui;text-align:center;padding:24px"><p>Esta página es privada. Ábrela con tu enlace completo.</p>`;
