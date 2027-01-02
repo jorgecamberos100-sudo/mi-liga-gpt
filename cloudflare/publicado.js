@@ -2,8 +2,13 @@
 // Quién lo entrega: .github/workflows/cloudflare.yml → taller/src/entrega.js. Aquí solo se lee: «hoy» = { commit, cambia: { ruta: huella }, quita: [rutas] } y «b:huella» = cada archivo.
 // Si el KV no contesta, sale lo último que se leyó; si nunca se leyó, la base.
 const TIPOS = { html: "text/html; charset=utf-8", js: "text/javascript; charset=utf-8", mjs: "text/javascript; charset=utf-8", css: "text/css; charset=utf-8", json: "application/json", webmanifest: "application/manifest+json", svg: "image/svg+xml", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp", avif: "image/avif", gif: "image/gif", ico: "image/x-icon", mp4: "video/mp4", webm: "video/webm", mp3: "audio/mpeg", m4a: "audio/mp4", ogg: "audio/ogg", opus: "audio/ogg", wav: "audio/wav", woff2: "font/woff2", woff: "font/woff", ttf: "font/ttf", wasm: "application/wasm", pdf: "application/pdf", txt: "text/plain; charset=utf-8", xml: "application/xml", gz: "application/gzip" };
-let hoy = null, visto = 0; const cerca = new Map(); let peso = 0; // piezas chicas ya leídas, hasta 12 MB
-async function lista(env) { if (Date.now() - visto < 5000) return hoy; visto = Date.now(); try { hoy = await env.PUBLICADO.get("hoy", { type: "json", cacheTtl: 30 }); } catch { /* se queda lo último */ } return hoy; }
+let hoy = null, visto = 0, leido = false; const cerca = new Map(); let peso = 0; // piezas chicas ya leídas, hasta 12 MB
+const lee = (env) => env.PUBLICADO.get("hoy", { type: "json", cacheTtl: 30 });
+async function lista(env) {
+  if (leido && Date.now() - visto < 5000) return hoy; if (leido) visto = Date.now(); // mientras uno pregunta, los demás siguen con lo último
+  // Recién despierto, cada pedido espera su respuesta: contestar con la base mientras tanto mezclaría dos versiones
+  try { const v = await lee(env).catch(() => lee(env)); hoy = v; leido = true; visto = Date.now(); } catch { /* se queda lo último */ } return hoy;
+}
 async function pieza(env, h) {
   if (cerca.has(h)) return cerca.get(h); const trae = () => env.PUBLICADO.get("b:" + h, { type: "arrayBuffer", cacheTtl: 86400 }); let b = await trae().catch(() => null); if (!b) { await new Promise((s) => setTimeout(s, 400)); b = await trae(); }
   if (b && b.byteLength < 2e6) { cerca.set(h, b); peso += b.byteLength; while (peso > 12e6) { const [k, v] = cerca.entries().next().value; cerca.delete(k); peso -= v.byteLength; } } return b;
