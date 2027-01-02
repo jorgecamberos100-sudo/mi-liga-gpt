@@ -232,7 +232,7 @@ async function league(app, user, id, sec, parte) {
     if (sec === "ajustes") body += card("Administradores", `<div class="cl-row static"><span><b>${esc(user.email)}</b><small>${esc(ROLE_NAME[l.me?.role] || "")}</small></span></div><p class="hint">Invitar administradores con permisos y revocarlos llega en la siguiente etapa.</p>`);
   }
   const tabs = Object.entries(SECTIONS);
-  app.innerHTML = shell(sec === "inicio" ? l.name : S.label, sec === "inicio" ? "Panel de la liga" : l.name, body, acc)
+  app.innerHTML = shell(sec === "inicio" ? l.name : S.label, sec === "inicio" ? "Panel de la liga." : l.name, body, acc)
     + `<nav class="tabbar" style="--n:${tabs.length}" aria-label="Secciones">${tabs.map(([k, v]) => `<a href="#/liga/${esc(id)}/${k}"${k === sec ? ' aria-current="page"' : ""}>${icon[k] || icon.inicio}<span>${v.label}</span></a>`).join("")}</nav>`;
 }
 
