@@ -10,6 +10,7 @@
 import { build, transform } from "esbuild";
 import { readFileSync, writeFileSync, readdirSync, rmSync, cpSync, existsSync } from "node:fs";
 import { createHash } from "node:crypto";
+import { execFileSync } from "node:child_process";
 import vm from "node:vm";
 import path from "node:path";
 import { traer } from "./piezas.mjs";
@@ -51,6 +52,9 @@ nuevo = nuevo.replace(/const CACHE = "([^"]+)"/, (_, c) => `const CACHE = "${c}-
 // Las herramientas de otros sitios van guardadas aquí mismo (ver piezas.mjs). SIN_PIEZAS=1 arma sin ellas, más rápido: ahí se piden a su sitio original.
 if (!process.env.SIN_PIEZAS) { if (!nuevo.includes("const COPIA = {};")) throw new Error("no encontré la lista COPIA en sw.js"); const copia = await traer(P); nuevo = nuevo.replace("const COPIA = {};", () => `const COPIA = ${JSON.stringify(copia)};`); }
 writeFileSync(path.join(P, "sw.js"), nuevo);
+// version.json: qué cambio es el que está publicado. El Taller lo lee para decir «ya está en la página» solo cuando de verdad está.
+let cambio = process.env.WORKERS_CI_COMMIT_SHA || ""; if (!cambio) try { cambio = execFileSync("git", ["rev-parse", "HEAD"], { cwd: R, stdio: ["ignore", "pipe", "ignore"] }).toString().trim(); } catch { /* sin git: se queda vacío */ }
+writeFileSync(path.join(P, "version.json"), JSON.stringify({ cambio }));
 // Lo que es solo del taller no se publica: guías, pruebas, base de datos, grabación de voces y los módulos sueltos que ya van dentro de armado/.
 // (nube.html sí usa módulos sueltos: esos se quedan.) Con CON_PRUEBAS=1 se publica todo, para revisar en una vista previa.
 if (!process.env.CON_PRUEBAS) {

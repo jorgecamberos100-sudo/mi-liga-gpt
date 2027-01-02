@@ -26,6 +26,8 @@ export default {
       if (aca.pathname !== "/nube.html") return conCabeceras(await nube(request, env)); const v = await nube(new Request(`${aca.origin}/api/videos/${encodeURIComponent(aca.searchParams.get("id") || "x")}/hola`, { headers: { "x-ficha": aca.searchParams.get("ficha") || "x" } }), env); if (v.status !== 404 || (await v.json()).error !== "qué") return conCabeceras(new Response(PRIVADA, { status: 401, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } }));
       const h = conCabeceras(await env.ASSETS.fetch(request)); if (clave) h.headers.set("set-cookie", `${GALLETA}=${clave}; Path=/; Max-Age=3600; Secure; HttpOnly; SameSite=Lax`); return h;
     }
+    // Qué cambio está publicado (solo una clave de versión, nada de la liga): lo pregunta el Taller.
+    if (aca.pathname === "/version.json") { const r = conCabeceras(await env.ASSETS.fetch(request)); r.headers.set("cache-control", "no-store"); return r; }
     if (clave) {
       const url = new URL(request.url);
       const dada = url.searchParams.get("clave");
