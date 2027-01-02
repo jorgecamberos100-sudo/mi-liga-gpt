@@ -77,11 +77,12 @@ def arma(k,cf,prueba=None,ruta=RAIZ+'/data/estudio/escudos/'):
     if len(tr)>1: # la salida empieza del mismo tamaño en que terminó la entrada
         (a,b),(p,q)=tr; Z[p:q]=una(A[p:q]); Z[a:b]=una(np.append(A[a:b-1],min(A[b-1],Z[p]*rz))); f=(Z[b-1]/rz)/Z[p]; u=np.clip(1-np.arange(q-p)/12,0,1); u=u*u*(3-2*u); Z[p:q]*=1+(min(f,1)-1)*u
     else: Z[:]=una(A)
+    if cf.get('abre'): a,z=cf['abre']; u=np.clip((np.arange(n)-a)/(z-a),0,1); u=u*u*(3-2*u); Z=Z*u+1-u # antes de que se formen las letras la cámara no se abre
     if cf.get('fijo'): Z[:]=cf['fijo']
     print(k,'abre a',round(Z.min(),3),'en',int(Z.argmin()),'caja',c['caja'],c.get('cajaS')); cy=cf.get('cy',h*.5); O=[]
     for i in (prueba or range(n)):
         if i not in HH and Z[i]>.9995: O.append(G[i]); continue
-        H,rf,fu=HH.get(i) or (None,None,None); rf=cf['mezcla'](i,rf) if H is not None and cf.get('mezcla') else rf; X=completa(G[i],H,rf,fu,**{q:cf[q] for q in ('sin','piso','lejos','orilla','debajo','tinte','sinrelleno','funde') if q in cf}); z=Z[i]; M=np.array([[z,0,w/2-z*(w/2+PD)],[0,z,cy-z*(cy+PD)]]); Y=cv2.warpAffine(X,M,(w,h),flags=cv2.INTER_AREA if z<.5 else cv2.INTER_CUBIC,borderValue=(0,0,0,0)).clip(0,1); Y[...,:3]=np.minimum(Y[...,:3],Y[...,3:]); O.append((Y*255).round().astype('u1'))
+        H,rf,fu=HH.get(i) or (None,None,None); rf=cf['mezcla'](i,rf) if H is not None and cf.get('mezcla') else rf; X=completa(G[i],H,rf,fu,**{q:cf[q](i) if callable(cf[q]) else cf[q] for q in ('sin','piso','lejos','orilla','debajo','tinte','sinrelleno','funde') if q in cf}); z=Z[i]; M=np.array([[z,0,w/2-z*(w/2+PD)],[0,z,cy-z*(cy+PD)]]); Y=cv2.warpAffine(X,M,(w,h),flags=cv2.INTER_AREA if z<.5 else cv2.INTER_CUBIC,borderValue=(0,0,0,0)).clip(0,1); Y[...,:3]=np.minimum(Y[...,:3],Y[...,3:]); O.append((Y*255).round().astype('u1'))
     if prueba: return O,Z
     mv=lambda b,i:[round(w/2+(b[0]-w/2)*Z[i],1),round(cy+(b[1]-cy)*Z[i],1),round(b[2]*Z[i],1)]
     c['caja']=mv(c['caja'],c['e'][1]-1); 
